@@ -2090,6 +2090,9 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .wnflash{animation:wnflash 1.2s ease 2;border-radius:16px}
 @keyframes wnflash{50%{box-shadow:0 0 0 6px rgba(240,108,162,.45)}}
 
+.migpaste{display:block;margin:10px auto 0;background:none;border:1.5px dashed #D6467F;color:#B8336A;border-radius:14px;padding:10px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.migbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;background:#fff;color:#3B2F3A;border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(80,20,60,.28);font-size:14px;line-height:1.55}
+.migbar p{margin:0 0 10px}.migbar div{display:flex;gap:8px}.migbar button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:700}.migbar .mc{background:#D6467F;color:#fff}.migbar .mx{flex:.4;background:#F3E8EE;color:#6A5464}
 </style>
 </head>
 <body>
@@ -2116,7 +2119,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
     const data = JSON.parse(new TextDecoder().decode(bytes)); let n = 0;
     Object.keys(data).forEach(k => { if (!/^(duty|libRead|libHint|lessonSound|nySnow|talkLang|festHide|festOff)/.test(k)) return; const cur = localStorage.getItem(k); if (cur == null || cur === '' || cur === '{}' || cur === '[]') { localStorage.setItem(k, data[k]); n++; } });
     localStorage.setItem('dutyMigrated', String(Date.now()));
-    window.__migN = n;
+    window.__migN = n; window.__migB64 = m[1];
   } catch (e) {}
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 })();
@@ -2448,6 +2451,7 @@ function renderLogin(msg){
       </div>
       <div style="margin-top:14px">${`<div class="warn" role="note">${I('shield')}<span>${CHECK_NOTE}</span></div>`}</div>
       <p class="foot">ระบบจำรหัสไว้ในเครื่องนี้ ครั้งหน้าเปิดมาเห็น Duty ทันที</p>
+      <button type="button" class="migpaste" onclick="migPaste()">ย้ายมาจากแอปเดิม กดวางข้อมูลที่คัดลอกไว้</button>
     </div>
   </section>`;
   const inp = document.getElementById('emp'), sg = document.getElementById('sugg');
@@ -6707,6 +6711,37 @@ function bindFunNew(){
   app.querySelectorAll('[data-wn2]').forEach(b => b.onclick = () => { try { localStorage.setItem('dutyWN2', WN2); } catch(e){} const c = b.closest('.wnchip'); if (b.dataset.wn2 === 'go') { const lm = app.querySelector('.lntools') || app.querySelector('.lmap'); if (lm) lm.scrollIntoView({behavior:'smooth', block:'center'}); if (lm) { lm.classList.add('wnflash'); setTimeout(() => lm.classList.remove('wnflash'), 2400); } } if (c) c.remove(); });
 }
 
+/* ย้ายบ้าน iPhone: ไอคอนบนหน้าจอโฮมแยกที่เก็บข้อมูลจาก Safari จึงย้ายผ่านการคัดลอกและวาง */
+const MIG_RE = /^(duty|libRead|libHint|lessonSound|nySnow|talkLang|festHide|festOff)/;
+function migIsIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+function migStandalone(){ return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function migImport(txt){
+  const m = /DUTYMIG:([A-Za-z0-9_\-]+)/.exec(txt || ''); if (!m) return -1;
+  const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'), bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const data = JSON.parse(new TextDecoder().decode(bytes)); let n = 0;
+  Object.keys(data).forEach(k => { if (!MIG_RE.test(k)) return; const cur = localStorage.getItem(k); if (cur == null || cur === '' || cur === '{}' || cur === '[]') { localStorage.setItem(k, data[k]); n++; } });
+  localStorage.setItem('dutyMigrated', String(Date.now()));
+  return n;
+}
+async function migPaste(){
+  let txt = '';
+  try { txt = await navigator.clipboard.readText(); } catch(e) {}
+  if (!/DUTYMIG:/.test(txt)) txt = prompt('วางข้อมูลที่คัดลอกมาจากแอปเดิมตรงนี้ (กดค้างในช่อง แล้วเลือก วาง)') || '';
+  let n = -1; try { n = migImport(txt); } catch(e) { n = -1; }
+  if (n < 0) { try { toast('ยังไม่เจอข้อมูลที่คัดลอกไว้ ลองกลับไปกดคัดลอกที่แอปเดิมอีกครั้งนะ'); } catch(e){} return; }
+  try { sessionStorage.setItem('migDone', '1'); } catch(e){}
+  location.reload();
+}
+function migCopyBanner(){
+  if (!window.__migB64 || !migIsIOS() || migStandalone()) return;
+  const b = document.createElement('div'); b.className = 'migbar';
+  b.innerHTML = '<p><b>ใช้ iPhone ใช่ไหม</b> ก่อนกดเพิ่มไปยังหน้าจอโฮม กดคัดลอกข้อมูลไว้ก่อน พอเปิดไอคอนใหม่ให้กดปุ่ม "วางข้อมูล" ชุดและของสะสมจะตามไปครบ</p><div><button type="button" class="mc">คัดลอกข้อมูลของฉัน</button><button type="button" class="mx">ปิด</button></div>';
+  b.querySelector('.mc').onclick = async () => { try { await navigator.clipboard.writeText('DUTYMIG:' + window.__migB64); b.querySelector('.mc').textContent = 'คัดลอกแล้ว'; } catch(e) { prompt('คัดลอกข้อความนี้ไว้', 'DUTYMIG:' + window.__migB64); } };
+  b.querySelector('.mx').onclick = () => b.remove();
+  document.body.appendChild(b);
+}
+window.addEventListener('load', () => { let done = false; try { done = sessionStorage.getItem('migDone') === '1'; sessionStorage.removeItem('migDone'); } catch(e){} if (done) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุดและของสะสมอยู่ครบนะ'); } catch(e){} }, 1500); setTimeout(migCopyBanner, 1200); });
 window.addEventListener('load', () => { if (window.__migN != null) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุด โน้ต และสีปฏิทินอยู่ครบนะ'); } catch(e){} }, 2500); });
 </script>
 </body>

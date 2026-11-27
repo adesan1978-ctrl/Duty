@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ต่อพ่วงขบวนรถ Coupling</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Kanit:wght@600;700;800&display=swap">
+<style>
+/* Layout: animated side-view of the guideway on top, the checklist of the current chapter under it, player bar at the bottom. Single light look on purpose, like the other lessons. */
+:root{
+  --desk:#E6EEF6; --desk2:#D7E2EE;
+  --card:#FFFFFF; --ink:#22202B; --ink2:#666274; --line:#E3E0EA;
+  --pink:#E0307F; --pinkS:#FCE4EF; --navy:#2B2D6B; --navyS:#E5E6F5; --grey:#8B8796; --greyS:#ECEAF0;
+  --yellow:#FFD23F; --red:#E53935; --green:#2E9D62; --greenS:#E1F4EA;
+  --hand:'Mali','Itim','Sarabun',system-ui,sans-serif;
+  --head:'Kanit','Prompt','Sarabun',system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,var(--desk),var(--desk2));color:var(--ink);font-family:var(--hand);display:flex;flex-direction:column;align-items:center;gap:10px;padding-block:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));box-sizing:border-box;overflow:hidden}
+:root{--w:min(100%,460px)}
+.top{width:var(--w);display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink2)}
+.top b{font-family:var(--head);font-size:16px;color:var(--ink);font-weight:700}
+.stage{width:var(--w);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 10px 26px rgba(30,40,80,.16);flex:none}
+.stage svg{display:block;width:100%;height:auto}
+.panel{width:var(--w);flex:1;min-height:0;background:var(--card);border-radius:18px;box-shadow:0 6px 18px rgba(30,40,80,.10);display:flex;flex-direction:column;overflow:hidden}
+.ph{padding:12px 14px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ph h2{margin:0;font-family:var(--head);font-size:18px;font-weight:700;line-height:1.3}
+.ph span{font-size:12px;color:var(--ink2);white-space:nowrap}
+.steps{list-style:none;margin:0;padding:4px 10px 12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.st{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;padding:7px 9px;border-radius:12px;border:1.5px solid transparent;opacity:.42;transition:opacity .3s,background .3s,border-color .3s}
+.st.done{opacity:1}
+.st.now{opacity:1;background:#FFF9E3;border-color:var(--yellow)}
+.st .ck{width:20px;height:20px;border-radius:50%;border:2px solid #C9C5D3;display:flex;align-items:center;justify-content:center;margin-top:2px;transition:background .25s,border-color .25s}
+.st.done .ck{background:var(--green);border-color:var(--green)}
+.st.done .ck::after{content:'';width:9px;height:5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.st .tx{font-size:15px;line-height:1.45;min-width:0}
+.who{display:inline-block;font-family:var(--head);font-size:11px;font-weight:600;border-radius:999px;padding:0 8px;margin-right:4px;vertical-align:1px}
+.who.R{background:var(--pinkS);color:#A8195C}.who.F{background:var(--greyS);color:#4E4A5A}.who.B{background:var(--navyS);color:var(--navy)}.who.N{background:#FFF0C2;color:#7A5300}
+.st b{font-weight:700}
+.bar{width:var(--w);display:flex;align-items:center;justify-content:space-between;gap:7px;flex:none}
+.bar button{font-family:var(--hand);font-size:15px;font-weight:700;border:0;border-radius:999px;min-height:44px;min-width:44px;padding:0 12px;white-space:nowrap;justify-content:center;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.06),0 4px 10px rgba(30,40,80,.12);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.bar button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar .play{background:var(--navy);color:#fff;min-width:52px;padding:0}
+.dots{display:flex;gap:4px;flex:1;justify-content:center;min-width:0;flex-wrap:wrap}
+.dots i{width:6px;height:6px;border-radius:50%;background:#B9C3D2}
+.dots i.on{background:var(--pink);width:16px;border-radius:4px}
+@media (max-width:460px){.bar button.txt span{display:none}.bar button.txt{padding:0;font-size:22px}}
+.bar .snd{font-size:20px;padding:0;position:relative}
+.bar .snd.off{color:var(--ink2)}
+.bar .snd.off::after{content:'';position:absolute;left:12px;right:12px;top:50%;height:2px;background:var(--red);transform:rotate(-40deg)}
+.bar .snd.ask{background:var(--yellow);animation:sndAsk 1.4s ease-in-out infinite}
+@keyframes sndAsk{50%{transform:scale(1.08)}}
+/* ฉาก */
+.chip{font-family:var(--head);font-weight:700}
+.cam{animation:camBlink 1s steps(2) infinite}
+@keyframes camBlink{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.cam{animation:none}.st{transition:none}}
+</style>
+</head>
+<body>
+
+
+<div class="top"><b>ต่อพ่วงขบวนรถ</b><span id="lbl">หน้าปก</span></div>
+
+<div class="stage" aria-hidden="true">
+<svg viewBox="0 0 360 230" id="scene">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE6FA"/><stop offset="1" stop-color="#F4F9FE"/></linearGradient>
+    <linearGradient id="bodyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E8EF"/></linearGradient>
+    <linearGradient id="bodyF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F0F4"/><stop offset="1" stop-color="#D5D3DC"/></linearGradient>
+    <pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#FFD23F"/><rect width="4" height="8" fill="#22202B"/></pattern>
+  </defs>
+  <rect width="360" height="230" fill="url(#sky)"/>
+  <g fill="#DCE8F4"><rect x="8" y="70" width="26" height="70"/><rect x="38" y="52" width="20" height="88"/><rect x="62" y="84" width="30" height="56"/><rect x="250" y="60" width="24" height="80"/><rect x="278" y="78" width="32" height="62"/><rect x="314" y="46" width="22" height="94"/><rect x="140" y="92" width="26" height="48"/><rect x="170" y="74" width="18" height="66"/></g>
+  <!-- คานทางวิ่ง -->
+  <rect x="0" y="160" width="360" height="16" fill="#C4C0CC"/>
+  <rect x="0" y="160" width="360" height="3" fill="#E6E3EC"/>
+  <rect id="rail" x="0" y="171" width="360" height="3" fill="#F2B705"/>
+  <g fill="#B7B3BF"><rect x="60" y="176" width="16" height="54"/><rect x="284" y="176" width="16" height="54"/></g>
+  <g id="bolt" transform="translate(338 186)"><path d="M4 0 L-4 10 H1 L-2 18 L7 6 H2 L5 0 Z" fill="#F2B705" stroke="#22202B" stroke-width="1"/></g>
+  <text id="railTxt" x="330" y="218" text-anchor="end" font-size="10" fill="#6A6578" font-family="Mali,sans-serif">Conductor Rail มีไฟ</text>
+
+  <!-- ขบวนรถขัดข้อง หันหน้าไปทางซ้าย -->
+  <g id="trainF" transform="translate(206 0)">
+    <rect x="-4" y="140" width="8" height="8" rx="1.5" fill="#22202B"/>
+    <g id="noseF"><path d="M0 158 L0 132 Q0 120 12 118 L14 118 L14 158 Z" fill="url(#bodyF)" stroke="#6A6578" stroke-width="1.5"/></g>
+    <rect x="14" y="118" width="62" height="40" rx="3" fill="url(#bodyF)" stroke="#6A6578" stroke-width="1.5"/>
+    <rect x="78" y="118" width="62" height="40" rx="3" fill="url(#bodyF)" stroke="#6A6578" stroke-width="1.5"/>
+    <path d="M140 118 h6 q12 2 12 14 v26 h-18 z" fill="url(#bodyF)" stroke="#6A6578" stroke-width="1.5"/>
+    <g fill="#9FB4C8"><rect x="22" y="124" width="14" height="12" rx="2"/><rect x="40" y="124" width="14" height="12" rx="2"/><rect x="58" y="124" width="12" height="12" rx="2"/><rect x="86" y="124" width="14" height="12" rx="2"/><rect x="104" y="124" width="14" height="12" rx="2"/><rect x="122" y="124" width="12" height="12" rx="2"/></g>
+    <rect x="14" y="146" width="126" height="4" fill="#8B8796"/>
+    <text x="45" y="170" font-size="9" text-anchor="middle" fill="#4E4A5A" font-family="Kanit,sans-serif" font-weight="700">Car A</text>
+    <text x="109" y="170" font-size="9" text-anchor="middle" fill="#4E4A5A" font-family="Kanit,sans-serif" font-weight="700">Car B</text>
+    <g transform="translate(118 98)"><path d="M0 14 L8 0 L16 14 Z" fill="#FFD23F" stroke="#22202B" stroke-width="1.2"/><rect x="7.2" y="4.5" width="1.6" height="5" fill="#22202B"/><rect x="7.2" y="10.5" width="1.6" height="1.6" fill="#22202B"/></g>
+    <g id="camF" opacity="0"><circle class="cam" cx="10" cy="128" r="4" fill="#E53935"/></g>
+    <g id="cabF" opacity="0"><path d="M14 124 h-14 v10 h14" fill="none" stroke="#E0307F" stroke-width="2"/></g>
+  </g>
+
+  <!-- ขบวนรถช่วยเหลือ หันหน้าไปทางขวา -->
+  <g id="trainR" transform="translate(-170 0)">
+    <path d="M18 118 h-6 q-12 2 -12 14 v26 h18 z" fill="url(#bodyR)" stroke="#2B2D6B" stroke-width="1.5"/>
+    <rect x="18" y="118" width="62" height="40" rx="3" fill="url(#bodyR)" stroke="#2B2D6B" stroke-width="1.5"/>
+    <rect x="82" y="118" width="62" height="40" rx="3" fill="url(#bodyR)" stroke="#2B2D6B" stroke-width="1.5"/>
+    <rect x="18" y="146" width="126" height="4" fill="#E0307F"/>
+    <g fill="#A8CDEB"><rect x="26" y="124" width="14" height="12" rx="2"/><rect x="44" y="124" width="14" height="12" rx="2"/><rect x="62" y="124" width="12" height="12" rx="2"/><rect x="90" y="124" width="14" height="12" rx="2"/><rect x="108" y="124" width="14" height="12" rx="2"/><rect x="126" y="124" width="12" height="12" rx="2"/></g>
+    <rect x="140" y="140" width="8" height="8" rx="1.5" fill="#22202B"/>
+    <g id="noseR"><path d="M144 158 L144 118 L146 118 Q158 120 158 132 L158 158 Z" fill="url(#bodyR)" stroke="#2B2D6B" stroke-width="1.5"/><rect x="144" y="146" width="14" height="4" fill="#E0307F"/></g>
+    <g id="camR" opacity="0"><circle class="cam" cx="152" cy="128" r="4" fill="#E53935"/></g>
+    <text x="49" y="170" font-size="9" text-anchor="middle" fill="#2B2D6B" font-family="Kanit,sans-serif" font-weight="700">Car B</text>
+    <text x="113" y="170" font-size="9" text-anchor="middle" fill="#2B2D6B" font-family="Kanit,sans-serif" font-weight="700">Car A</text>
+  </g>
+
+  <!-- ป้ายสถานะ -->
+  <g id="modeR" opacity="0"><rect id="modeRb" x="0" y="0" width="64" height="20" rx="10" fill="#2B2D6B"/><text id="modeRt" x="32" y="14" text-anchor="middle" font-size="11" fill="#fff" class="chip" font-family="Kanit,sans-serif">MCS</text></g>
+  <g id="tagsF" font-family="Kanit,sans-serif" font-size="9.5" font-weight="700"></g>
+  <g id="tagsR" font-family="Kanit,sans-serif" font-size="9.5" font-weight="700"></g>
+  <!-- ระยะห่าง -->
+  <g id="dist" opacity="0"><path id="distL" d="" stroke="#E0307F" stroke-width="1.6" fill="none"/><rect id="distBg" x="0" y="0" width="56" height="18" rx="9" fill="#E0307F"/><text id="distT" x="0" y="0" text-anchor="middle" font-size="11" fill="#fff" font-family="Kanit,sans-serif" font-weight="700">3 เมตร</text></g>
+  <!-- จอ TMS -->
+  <g id="tms" opacity="0" transform="translate(110 4)"><rect width="140" height="44" rx="8" fill="#1F2240"/><rect x="5" y="5" width="130" height="34" rx="5" fill="#2B2F5C"/><text id="tmsT1" x="70" y="19" text-anchor="middle" font-size="9.5" fill="#CFD4FF" font-family="Kanit,sans-serif">Face switch coupled</text><text id="tmsT2" x="70" y="33" text-anchor="middle" font-size="11" fill="#7CF0A6" font-family="Kanit,sans-serif" font-weight="800">Active</text></g>
+  <!-- คนเฝ้าระวัง -->
+  <g id="lookout" opacity="0" transform="translate(196 186)"><circle cx="0" cy="0" r="5" fill="#F3C6A8" stroke="#22202B" stroke-width="1"/><path d="M-6 8 h12 l2 16 h-16 z" fill="#FF8A1E" stroke="#22202B" stroke-width="1"/><rect x="-6" y="12" width="12" height="2.5" fill="#E8F1F8"/><text x="10" y="18" font-size="9" fill="#22202B" font-family="Kanit,sans-serif" font-weight="700">Look Out Man</text></g>
+  <!-- คำพูด -->
+  <g id="talk" opacity="0" transform="translate(146 8)"><path d="M0 0 h60 a8 8 0 0 1 8 8 v12 a8 8 0 0 1 -8 8 h-38 l-10 8 v-8 h-12 a8 8 0 0 1 -8 -8 v-12 a8 8 0 0 1 8 -8 z" fill="#fff" stroke="#2B2D6B" stroke-width="1.5"/><text id="talkT" x="30" y="18" text-anchor="middle" font-size="10" fill="#2B2D6B" font-family="Kanit,sans-serif" font-weight="700">พร้อม</text></g>
+  <!-- ป้ายใหญ่ -->
+  <g id="big" opacity="0"><rect id="bigB" x="80" y="8" width="200" height="40" rx="6" fill="#22202B"/><text id="bigT" x="180" y="36" text-anchor="middle" font-size="26" fill="#fff" font-family="Kanit,sans-serif" font-weight="800">COUPLED</text></g>
+</svg>
+</div>
+
+<div class="panel" aria-live="polite">
+  <div class="ph"><h2 id="title">ต่อพ่วงขบวนรถ</h2><span id="cnt"></span></div>
+  <ol class="steps" id="steps"></ol>
+</div>
+
+<div class="bar">
+  <button type="button" id="prev" class="txt" aria-label="ตอนก่อนหน้า">‹ <span>ก่อนหน้า</span></button>
+  <button type="button" id="play" class="play" aria-label="หยุดชั่วคราว">❚❚</button>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <button type="button" id="snd" class="snd" aria-label="ปิดเสียงเพลง" aria-pressed="true">♪</button>
+  <button type="button" id="again" class="txt" aria-label="เล่นตอนนี้อีกครั้ง">↺ <span>ซ้ำ</span></button>
+  <button type="button" id="next" class="txt" aria-label="ตอนถัดไป"><span>ถัดไป</span> ›</button>
+</div>
+
+<script>
+/* เสียงประกอบบทเรียน: เพลงคลอเบา ๆ สร้างสดด้วย Web Audio (แต่งขึ้นเอง ไม่ใช้ไฟล์เพลง) + เสียงดินสอ เสียงปั๊ม เสียงพลิกหน้า */
+window.SFX = (() => {
+  let ctx = null, master, music, fx, scratchG, noiseBuf, srcs = [], timer = null, step = 0, nextT = 0, paused = false, on = true, started = false;
+  try { const v = localStorage.getItem('lessonSound'); if (v === '0') on = false; } catch(e){}
+  const btn = () => document.getElementById('snd');
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // iPhone ที่เปิดโหมดเงียบ จะปิดเสียง Web Audio ทั้งหมด เล่นไฟล์เสียงเงียบคู่กันเพื่อให้เพลงยังดังได้
+  function silentEl(){ try { if (window.__silentEl) return window.__silentEl; const sr = 8000, n = sr / 2, b = new ArrayBuffer(44 + n), v = new DataView(b); const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      const a = new Audio(URL.createObjectURL(new Blob([b], {type: 'audio/wav'}))); a.loop = true; a.setAttribute('playsinline', ''); a.volume = .01; window.__silentEl = a; return a; } catch(e) { return null; } }
+  function session(){ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){} try { const a = silentEl(); if (a && a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } } catch(e){} }
+  function getCtx(){
+    if (ctx) return ctx;
+    try { if (window.parent !== window && window.parent.__lessonAC) ctx = window.parent.__lessonAC; } catch(e){}
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .2; comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
+    try { ctx.addEventListener('statechange', () => { if (ctx.state === 'running') begin(); else ui(); }); } catch(e){}
+    music = ctx.createGain(); music.gain.value = .95; music.connect(master);
+    fx = ctx.createGain(); fx.gain.value = .9; fx.connect(master);
+    // ดีเลย์นุ่ม ๆ ให้เมโลดี้
+    const dl = ctx.createDelay(1); dl.delayTime.value = .36; const fb = ctx.createGain(); fb.gain.value = .28; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    dl.connect(fb); fb.connect(lp); lp.connect(dl); dl.connect(music); music._dl = dl;
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // ดินสอ: เสียงซ่าเบา ๆ ที่เปิดปิดตามจังหวะเขียน
+    const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3800; bp.Q.value = .7;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
+    scratchG = ctx.createGain(); scratchG.gain.value = 0;
+    const trem = ctx.createGain(); trem.gain.value = .6; const lfo = ctx.createOscillator(); lfo.frequency.value = 13; const lfoG = ctx.createGain(); lfoG.gain.value = .4; lfo.connect(lfoG); lfoG.connect(trem.gain);
+    ns.connect(bp); bp.connect(hp); hp.connect(trem); trem.connect(scratchG); scratchG.connect(fx); ns.start(); lfo.start(); srcs.push(ns, lfo);
+    return ctx;
+  }
+  const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + dec); };
+  function keys(m, t, len, vol){ // เสียงเปียโนไฟฟ้านุ่ม ๆ
+    const g = ctx.createGain(); env(g, t, .012, vol, len); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; g.connect(lp); lp.connect(music);
+    const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = mtof(m);
+    const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = mtof(m) * 2; const g2 = ctx.createGain(); g2.gain.value = .12;
+    o1.connect(g); o2.connect(g2); g2.connect(g); o1.start(t); o2.start(t); o1.stop(t + len + .1); o2.stop(t + len + .1);
+  }
+  function bass(m, t, len){ const g = ctx.createGain(); env(g, t, .02, .34, len); const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; o.connect(lp); lp.connect(g); g.connect(music); o.start(t); o.stop(t + len + .1); }
+  function kick(t){ const g = ctx.createGain(); env(g, t, .004, .5, .28); const o = ctx.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .25); o.connect(g); g.connect(music); o.start(t); o.stop(t + .35); }
+  function hat(t, v){ const s = ctx.createBufferSource(); s.buffer = noiseBuf; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7500; const g = ctx.createGain(); env(g, t, .002, v, .05); s.connect(hp); hp.connect(g); g.connect(music); s.start(t, rnd()); s.stop(t + .08); }
+  function rim(t){ const s = ctx.createBufferSource(); s.buffer = noiseBuf; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 1.2; const g = ctx.createGain(); env(g, t, .002, .16, .09); s.connect(bp); bp.connect(g); g.connect(music); s.start(t, rnd()); s.stop(t + .12); }
+  function pluck(m, t){ const g = ctx.createGain(); env(g, t, .006, .15, .55); const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); o.connect(g); g.connect(music); g.connect(music._dl); o.start(t); o.stop(t + .7); }
+  // คอร์ด C maj7 / A m7 / D m7 / G7sus ความเร็ว 84 จังหวะต่อนาที
+  const BEAT = 60 / 84, E8 = BEAT / 2;
+  const PROG = [[48,[60,64,67,71]],[45,[60,64,67,69]],[50,[60,62,65,69]],[43,[62,65,67,72]]];
+  const PENTA = [72,74,76,79,81,84];
+  function tick(){
+    if (!ctx || paused || !on) return;
+    while (nextT < ctx.currentTime + .3) {
+      const bar = Math.floor(step / 8) % 4, s8 = step % 8, t = nextT + (s8 % 2 ? E8 * .12 : 0); // สวิงนิด ๆ
+      const [root, ch] = PROG[bar];
+      if (s8 === 0) { ch.forEach(m => keys(m, t, 2.2, .085)); bass(root, t, 1.2); kick(t); }
+      if (s8 === 3) ch.slice(1).forEach(m => keys(m, t, .9, .055));
+      if (s8 === 4) { bass(root + (bar === 3 ? 2 : 7), t, .9); kick(t); }
+      if (s8 === 2 || s8 === 6) rim(t);
+      hat(t, s8 % 2 ? .03 : .045);
+      if (step >= 16 && rnd() < .3 && s8 !== 7) pluck(PENTA[Math.floor(rnd() * PENTA.length)], t);
+      nextT += E8; step++;
+    }
+  }
+  function fade(to, s){ if (!ctx) return; const n = ctx.currentTime; master.gain.cancelScheduledValues(n); master.gain.setValueAtTime(master.gain.value, n); master.gain.linearRampToValueAtTime(to, n + s); }
+  function begin(){
+    if (!getCtx()) return;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx.state === 'running' && on && !started) { started = true; nextT = ctx.currentTime + .1; timer = setInterval(tick, 60); }
+    if (on && !paused && ctx.state === 'running') fade(1, 1.2);
+    ui();
+  }
+  function ui(){ const b = btn(); if (!b) return; const live = on && ctx && ctx.state === 'running'; b.classList.toggle('off', !on); b.classList.toggle('ask', on && !live); b.setAttribute('aria-label', on ? 'ปิดเสียงเพลง' : 'เปิดเสียงเพลง'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  return {
+    unlock(){ session(); begin(); if (ctx && ctx.state !== 'running') ctx.resume().then(begin).catch(() => {}); },
+    toggle(){ on = !on; try { localStorage.setItem('lessonSound', on ? '1' : '0'); } catch(e){} if (on) { this.unlock(); } else fade(0, .3); ui(); },
+    pause(p){ paused = p; if (!ctx) return; if (p) fade(0, .4); else if (on) { nextT = Math.max(nextT, ctx.currentTime + .05); fade(1, .6); } },
+    scratch(v){ if (!ctx || !on || paused) { if (scratchG && ctx) scratchG.gain.setTargetAtTime(0, ctx.currentTime, .02); return; } scratchG.gain.setTargetAtTime(v ? .22 : 0, ctx.currentTime, v ? .03 : .05); },
+    thump(){ if (!ctx || !on || paused) return; const t = ctx.currentTime; const g = ctx.createGain(); env(g, t, .003, .7, .22); const o = ctx.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); o.connect(g); g.connect(fx); o.start(t); o.stop(t + .3);
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; const g2 = ctx.createGain(); env(g2, t, .002, .5, .12); s.connect(lp); lp.connect(g2); g2.connect(fx); s.start(t); s.stop(t + .2); },
+    flip(){ if (!ctx || !on || paused) return; const t = ctx.currentTime; const s = ctx.createBufferSource(); s.buffer = noiseBuf; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9; bp.frequency.setValueAtTime(700, t); bp.frequency.exponentialRampToValueAtTime(3200, t + .35); const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .4); s.connect(bp); bp.connect(g); g.connect(fx); s.start(t); s.stop(t + .45); },
+    tick(){ if (!ctx || !on || paused) return; const t = ctx.currentTime; const g = ctx.createGain(); env(g, t, .004, .18, .12); const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(1320, t); o.frequency.exponentialRampToValueAtTime(990, t + .1); o.connect(g); g.connect(fx); o.start(t); o.stop(t + .18); },
+    clank(){ if (!ctx || !on || paused) return; const t = ctx.currentTime; [523, 1187, 2093].forEach((f, i) => { const g = ctx.createGain(); env(g, t, .002, .22 / (i + 1), .5 - i * .1); const o = ctx.createOscillator(); o.type = i ? 'triangle' : 'square'; o.frequency.value = f; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; o.connect(lp); lp.connect(g); g.connect(fx); o.start(t); o.stop(t + .6); }); this.thump(); },
+    hum(v){ if (!ctx) return; if (!this._h) { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; const g = ctx.createGain(); g.gain.value = 0; s.connect(lp); lp.connect(g); g.connect(fx); s.start(); srcs.push(s); this._h = g; } this._h.gain.setTargetAtTime(v && on && !paused ? .5 : 0, ctx.currentTime, .15); },
+    stop(){ clearInterval(timer); try { fade(0, .2); srcs.forEach(s => { try { s.stop(ctx.currentTime + .25); } catch(e){} }); setTimeout(() => { try { master.disconnect(); } catch(e){} }, 300); } catch(e){} },
+    ui
+  };
+})();
+addEventListener('pagehide', () => SFX.stop());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') SFX.unlock(); });
+</script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ตำแหน่งหัวรถช่วยเหลือ (ปลายจมูกอยู่ที่ x = tx + 158) หัวรถขัดข้องอยู่ที่ x = 206
+  const NOSE_F = 206, R_LEN = 158;
+  const POS = { off: -170, target: 0, m3: 20, m05: 44, coupled: 48, m5: 6 };
+  // สถานะฉาก
+  const S0 = () => ({ rx: POS.off, fx: 0, mode: null, noseR: 0, noseF: 0, camR: 0, camF: 0, tagsF: [], tagsR: [], dist: null, tms: null, rail: 1, look: 0, talk: null, big: null, cabF: 0 });
+  let S = S0();
+  function tagRow(g, list, x0, y, align){
+    g.innerHTML = '';
+    let x = x0;
+    list.forEach(t => { const w = t.length * 5.6 + 12; const gx = align === 'r' ? x - w : x;
+      const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', gx); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', 15); r.setAttribute('rx', 7.5);
+      const bad = /OFF|Apply/.test(t), good = /ATO|Secure|ON/.test(t);
+      r.setAttribute('fill', bad ? '#E53935' : good ? '#2E9D62' : '#2B2D6B');
+      const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', gx + w / 2); tx.setAttribute('y', y + 11); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('fill', '#fff'); tx.textContent = t;
+      g.appendChild(r); g.appendChild(tx); x = align === 'r' ? x - w - 4 : x + w + 4; });
+  }
+  function draw(){
+    const rx = S.rx, fx = S.fx;
+    $('trainR').setAttribute('transform', `translate(${rx} 0)`);
+    $('trainF').setAttribute('transform', `translate(${206 + fx} 0)`);
+    $('noseR').setAttribute('transform', `rotate(${-S.noseR * 75} 144 118)`);
+    $('noseF').setAttribute('transform', `rotate(${S.noseF * 75} 14 118)`);
+    $('camR').setAttribute('opacity', S.camR); $('camF').setAttribute('opacity', S.camF); $('cabF').setAttribute('opacity', S.cabF);
+    if (S.mode) { $('modeR').setAttribute('opacity', 1); $('modeRt').textContent = S.mode; const w = S.mode.length * 7 + 18; $('modeRb').setAttribute('width', w); $('modeRt').setAttribute('x', w / 2); $('modeR').setAttribute('transform', `translate(${Math.max(4, rx + 80 - w / 2)} 94)`); } else $('modeR').setAttribute('opacity', 0);
+    tagRow($('tagsF'), S.tagsF, 206 + fx + 156, 72, 'r');
+    tagRow($('tagsR'), S.tagsR, Math.max(4, rx + 6), 54, 'l');
+    if (S.dist) { const a = rx + R_LEN, b = NOSE_F + fx; const y = 112; $('dist').setAttribute('opacity', 1);
+      $('distL').setAttribute('d', `M${a} ${y - 6} V${y + 6} M${a} ${y} H${b} M${b} ${y - 6} V${y + 6}`);
+      const cx = (a + b) / 2; $('distT').textContent = S.dist; const w = S.dist.length * 6.4 + 14; $('distBg').setAttribute('x', cx - w / 2); $('distBg').setAttribute('y', y - 24); $('distBg').setAttribute('width', w); $('distT').setAttribute('x', cx); $('distT').setAttribute('y', y - 11); }
+    else $('dist').setAttribute('opacity', 0);
+    if (S.tms) { $('tms').setAttribute('opacity', 1); $('tmsT1').textContent = S.tms[0]; $('tmsT2').textContent = S.tms[1]; $('tmsT2').setAttribute('fill', /Inactive/.test(S.tms[1]) ? '#FFB4B4' : '#7CF0A6'); } else $('tms').setAttribute('opacity', 0);
+    $('rail').setAttribute('fill', S.rail ? '#F2B705' : '#8B8796'); $('bolt').setAttribute('opacity', S.rail ? 1 : .25); $('railTxt').textContent = S.rail ? 'Conductor Rail มีไฟ' : 'ตัดไฟ Conductor Rail แล้ว';
+    $('lookout').setAttribute('opacity', S.look);
+    if (S.talk) { $('talk').setAttribute('opacity', 1); $('talkT').textContent = S.talk; } else $('talk').setAttribute('opacity', 0);
+    if (S.big) { $('big').setAttribute('opacity', 1); $('bigT').textContent = S.big; const fs = S.big.length > 14 ? 17 : 24; $('bigT').setAttribute('font-size', fs); const w = Math.min(340, S.big.length * fs * .62 + 32); $('bigB').setAttribute('width', w); $('bigB').setAttribute('x', 180 - w / 2); } else $('big').setAttribute('opacity', 0);
+  }
+  // บทเรียน: who R = ขบวนรถช่วยเหลือ, F = ขบวนรถขัดข้อง, B = ทั้ง 2 ขบวน, N = ข้อควรจำ
+  const WHO = { R: 'ขบวนช่วยเหลือ', F: 'ขบวนขัดข้อง', B: 'ทั้ง 2 ขบวน', N: 'จำไว้' };
+  const CH = [
+    { title: 'ต่อพ่วงขบวนรถ (Coupling)', label: 'หน้าปก', start: s => { Object.assign(s, S0()); }, steps: [
+      ['N', 'บทนี้มี 2 ส่วน คือ <b>Coupling</b> การต่อพ่วง และ <b>Uncoupling</b> การปลดพ่วง', s => { s.big = 'COUPLING'; }],
+      ['R', 'ขบวนสีชมพูด้านซ้าย คือ <b>ขบวนรถช่วยเหลือ</b>', s => ({ rx: POS.target, dur: 2200 })],
+      ['F', 'ขบวนสีเทาด้านขวา คือ <b>ขบวนรถขัดข้อง</b>', s => { s.tagsF = ['รอช่วยเหลือ']; }],
+      ['N', 'Pushing และ Pulling ต้องใช้ <b>MAN-F Mode</b> เท่านั้น', s => { s.big = 'MAN-F เท่านั้น'; }],
+    ]},
+    { title: 'ขบวนรถขัดข้อง เตรียมรถ', label: 'ตอนที่ 1 จาก 6', start: s => { Object.assign(s, S0(), { rx: POS.target }); }, steps: [
+      ['F', 'แจ้ง TA ว่าจะต่อพ่วงที่ <b>Car A หรือ Car B</b>', s => { s.cabF = 1; s.talk = 'ต่อที่ Car A'; }],
+      ['F', 'ทำ <b>Secure train</b> และเปิด <b>Nose cone</b>', s => { s.talk = null; s.tagsF = ['Secure']; return { noseF: 1, dur: 900 }; }],
+      ['F', 'ตรวจสอบหัวต่อพ่วงผ่าน <b>กล้อง CCTV</b>', s => { s.camF = 1; }],
+      ['F', 'ตรวจสอบว่าอยู่ใน <b>ATO Mode ทั้ง 2 Car</b>', s => { s.tagsF = ['Secure', 'ATO 2 Car']; }],
+      ['F', '<b>Off VATC ทั้ง 2 Car</b>', s => { s.tagsF = ['Secure', 'ATO 2 Car', 'VATC OFF']; }],
+      ['F', 'สื่อสารกับขบวนรถช่วยเหลือ <b>จนกระทั่งต่อพ่วงเสร็จ</b>', s => { s.talk = 'คุยกันตลอด'; }],
+    ]},
+    { title: 'ขบวนรถช่วยเหลือ เข้าใกล้', label: 'ตอนที่ 2 จาก 6', start: s => { Object.assign(s, S0(), { rx: POS.target, noseF: 1, camF: 1, cabF: 1, tagsF: ['Secure', 'ATO 2 Car', 'VATC OFF'] }); }, steps: [
+      ['R', 'วิ่งด้วย <b>MCS Mode จนหมด Target</b>', s => { s.mode = 'MCS'; return { rx: POS.target + 6, dur: 900 }; }],
+      ['R', 'เปลี่ยนเป็น <b>MAN-F Mode</b> จอดห่างขบวนรถขัดข้อง <b>3 เมตร</b>', s => { s.mode = 'MAN-F'; s.dist = '3 เมตร'; return { rx: POS.m3, dur: 1800 }; }],
+      ['R', 'ทำ <b>Secure train</b> และเปิด <b>Nose cone</b>', s => { s.tagsR = ['Secure']; return { noseR: 1, dur: 900 }; }],
+      ['R', 'ตรวจสอบหัวต่อพ่วงผ่าน <b>กล้อง CCTV</b>', s => { s.camR = 1; }],
+      ['R', '<b>Off VATC ทั้ง 2 Car</b>', s => { s.tagsR = ['Secure', 'VATC OFF']; }],
+    ]},
+    { title: 'เข้าต่อพ่วง', label: 'ตอนที่ 3 จาก 6', start: s => { Object.assign(s, S0(), { rx: POS.m3, mode: 'MAN-F', noseR: 1, noseF: 1, camR: 1, camF: 1, cabF: 1, dist: '3 เมตร', tagsF: ['Secure', 'ATO 2 Car', 'VATC OFF'], tagsR: ['Secure', 'VATC OFF'] }); }, steps: [
+      ['R', '<b>MAN-F Mode</b> จอดห่างขบวนรถขัดข้อง <b>0.50 เมตร</b>', s => { s.dist = '0.50 เมตร'; return { rx: POS.m05, dur: 1800 }; }],
+      ['B', 'ประเมินหัวต่อพ่วงผ่าน <b>กล้อง CCTV ทั้ง 2 ขบวน</b>', s => { s.camR = 1; s.camF = 1; }],
+      ['R', '<b>MAN-F Mode</b> เข้าต่อพ่วง', s => { s.dist = null; return { rx: POS.coupled, dur: 1200, clank: 1 }; }],
+      ['B', 'ตรวจสอบหน้าจอ TMS <b>Face switch coupled "Active"</b>', s => { s.camR = 0; s.camF = 0; s.tms = ['Face switch coupled', '"Active"']; }],
+    ]},
+    { title: 'หลังต่อพ่วงเสร็จ', label: 'ตอนที่ 4 จาก 6', start: s => { Object.assign(s, S0(), { rx: POS.coupled, mode: 'MAN-F', noseR: 1, noseF: 1, cabF: 1, tagsF: ['Secure', 'ATO 2 Car', 'VATC OFF'], tagsR: ['Secure', 'VATC OFF'], tms: ['Face switch coupled', '"Active"'] }); }, steps: [
+      ['R', 'กดปุ่ม <b>Midpoint isolate</b>', s => { s.tms = null; s.tagsR = ['Secure', 'VATC OFF', 'Midpoint isolate']; }],
+      ['R', '<b>MAN-R</b> ทดสอบการต่อพ่วง', s => { s.mode = 'MAN-R'; return { rx: POS.coupled - 10, fx: -10, dur: 1500, back: 1 }; }],
+      ['R', '<b>On VATC</b> Car ที่ไม่ได้ต่อพ่วง', s => { s.tagsR = ['Midpoint isolate', 'VATC ON 1 Car']; }],
+      ['F', '<b>Release Brake All Car</b>', s => { s.tagsF = ['ATO 2 Car', 'VATC OFF', 'Release Brake']; }],
+      ['F', 'ตรวจสอบหน้าจอ TMS Brake <b>"Hand Pump Selected Inactive"</b>', s => { s.tms = ['Brake: Hand Pump Selected', '"Inactive"']; }],
+    ]},
+    { title: 'ข้อควรจำ', label: 'ตอนที่ 5 จาก 6', start: s => { Object.assign(s, S0(), { rx: POS.coupled, mode: 'MAN-F', noseR: 1, noseF: 1, tagsF: ['ATO 2 Car', 'VATC OFF'], tagsR: ['VATC ON 1 Car'] }); }, steps: [
+      ['N', 'ให้ <b>Remove Train Icon</b> เฉพาะขบวนรถขัดข้องเท่านั้น', s => { s.big = 'Remove Train Icon'; }],
+      ['N', 'ขบวนรถขัดข้องต้อง <b>Off VATC 2 Car</b> และอยู่ใน <b>ATO ทั้ง 2 Car</b> ตลอดเวลา', s => { s.big = null; s.tagsF = ['ATO 2 Car', 'VATC OFF']; }],
+      ['N', 'ถ้าขบวนช่วยเหลือต้องเปลี่ยนหัวขับเคลื่อนหลัง Pushing หรือ Pulling ต้องคง <b>MAN-F ไว้ 1 Car</b> เสมอ', s => { s.mode = 'MAN-F 1 Car'; }],
+      ['N', 'เพื่อป้องกันขบวนรถ <b>Loss Communication</b> ขณะเปลี่ยนหัวขับ', s => { s.big = 'กัน Loss Communication'; }],
+    ]},
+    { title: 'ปลดพ่วง (Uncoupling)', label: 'ตอนที่ 6 จาก 6', start: s => { Object.assign(s, S0(), { rx: POS.coupled, mode: 'MAN-F', noseR: 1, noseF: 1, tagsF: ['ATO 2 Car', 'VATC OFF'], tagsR: ['VATC ON 1 Car'] }); }, steps: [
+      ['F', 'ทำการ <b>Apply Brake</b> มาที่ตำแหน่ง <b>"2"</b>', s => { s.tagsF = ['Apply Brake 2']; }],
+      ['F', 'ตรวจสอบหน้าจอ TMS Brake <b>"Hand Pump Selected Active"</b>', s => { s.tms = ['Brake: Hand Pump Selected', '"Active"']; }],
+      ['F', 'ทำ <b>Secure Train</b>', s => { s.tms = null; s.tagsF = ['Apply Brake 2', 'Secure']; }],
+      ['B', 'TA ทั้ง 2 ขบวน สื่อสารกันว่า <b>พร้อม Uncoupling</b>', s => { s.talk = 'พร้อมปลดพ่วง'; }],
+      ['B', '<b>ตัดไฟ Conductor Rail</b>', s => { s.talk = null; s.rail = 0; }],
+      ['R', 'TA สื่อสารกับ <b>Look Out Man</b> ทำการ Uncoupling', s => { s.look = 1; }],
+      ['B', 'ตรวจสอบหน้าจอ TMS <b>Face switch coupled "Inactive"</b>', s => { s.tms = ['Face switch coupled', '"Inactive"']; }],
+      ['R', '<b>จ่ายไฟ Conductor Rail</b>', s => { s.tms = null; s.look = 0; s.rail = 1; }],
+      ['R', '<b>MAN-R</b> ถอยหลังห่างจากขบวนรถขัดข้อง <b>5 เมตร</b>', s => { s.mode = 'MAN-R'; s.dist = '5 เมตร'; return { rx: POS.m5, dur: 2000, back: 1 }; }],
+    ]},
+    { title: 'ถ้าอยู่ใน Workshop ต้องปิด Nose Cone', label: 'ท้ายบท', start: s => { Object.assign(s, S0(), { rx: POS.m5, mode: 'MAN-R', noseR: 1, noseF: 1, tagsF: ['Apply Brake 2', 'Secure'] }); }, steps: [
+      ['R', '<b>ตัดไฟ Conductor Rail</b>', s => { s.rail = 0; }],
+      ['R', '<b>Look Out Man</b> ปิด Nose Cone', s => { s.look = 1; return { noseR: 0, dur: 1000 }; }],
+      ['R', '<b>จ่ายไฟ Conductor Rail</b>', s => { s.look = 0; s.rail = 1; }],
+      ['R', 'นำขบวนรถออกจาก Workshop <b>ตามขั้นตอน</b>', s => { s.big = 'จบบทเรียน'; }],
+    ]},
+  ];
+
+  const lbl = $('lbl'), stepsEl = $('steps'), playBtn = $('play');
+  $('dots').innerHTML = CH.map(() => '<i></i>').join(''); const D = [...$('dots').children];
+  let cur = 0, playing = true, runId = 0, ended = false;
+  const sleep = (ms, id) => new Promise(res => { let el = 0, last = performance.now(); const tick = now => { if (id !== runId) return res(false); const dt = Math.max(0, now - last); last = Math.max(last, now); if (playing) el += dt; if (el >= ms) return res(true); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  const anim = (ms, fn, id) => new Promise(res => { let el = 0, last = performance.now(); const tick = now => { if (id !== runId) return res(false); const dt = Math.max(0, now - last); last = Math.max(last, now); if (playing) el += dt; const t = Math.max(0, Math.min(1, el / ms)); fn(t); if (t >= 1) return res(true); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  function list(ch){
+    stepsEl.innerHTML = ch.steps.map(([w, t], i) => `<li class="st" data-i="${i}"><span class="ck"></span><span class="tx"><span class="who ${w}">${WHO[w]}</span>${t}</span></li>`).join('');
+    $('title').textContent = ch.title; lbl.textContent = ch.label;
+  }
+  function mark(i){ [...stepsEl.children].forEach((li, k) => { li.classList.toggle('done', k < i); li.classList.toggle('now', k === i); }); const n = stepsEl.children[i]; if (n) n.scrollIntoView({block:'nearest', behavior: reduce ? 'auto' : 'smooth'}); $('cnt').textContent = i < CH[cur].steps.length ? `ข้อ ${i + 1} จาก ${CH[cur].steps.length}` : 'ครบแล้ว'; }
+  function applyAll(ch){ S = S0(); ch.start(S); ch.steps.forEach(([, , f]) => { const m = f(S); if (m) Object.assign(S, Object.fromEntries(Object.entries(m).filter(([k]) => ['rx','fx','noseR','noseF'].includes(k)))); }); draw(); }
+  async function runStep(f, id){
+    const m = f(S); draw();
+    if (m && !reduce) {
+      const from = { rx: S.rx, fx: S.fx, noseR: S.noseR, noseF: S.noseF };
+      const keys = ['rx', 'fx', 'noseR', 'noseF'].filter(k => k in m);
+      if (keys.some(k => k === 'rx' || k === 'fx')) SFX.hum(true);
+      const ok = await anim(m.dur || 1000, t => { const e = ease(t); keys.forEach(k => S[k] = from[k] + (m[k] - from[k]) * e); draw(); }, id);
+      SFX.hum(false);
+      if (!ok) return false;
+      if (m.clank) SFX.clank();
+      if (m.back) { /* ทดสอบแล้วกลับที่เดิม */ if (m.fx) { const f0 = { rx: S.rx, fx: S.fx }; if (!await anim(900, t => { S.rx = f0.rx + (POS.coupled - f0.rx) * ease(t); S.fx = f0.fx * (1 - ease(t)); draw(); }, id)) return false; } }
+    } else if (m) { ['rx','fx','noseR','noseF'].forEach(k => { if (k in m) S[k] = m[k]; }); if (m.fx) { S.rx = POS.coupled; S.fx = 0; } draw(); }
+    return true;
+  }
+  async function go(n){
+    n = Math.max(0, Math.min(CH.length - 1, n));
+    const id = ++runId; ended = false; cur = n; const ch = CH[cur];
+    D.forEach((d, i) => d.classList.toggle('on', i === cur)); $('prev').disabled = cur === 0; $('next').disabled = cur === CH.length - 1;
+    list(ch); S = S0(); ch.start(S); draw(); mark(0);
+    if (reduce) { applyAll(ch); mark(ch.steps.length); return; }
+    if (!await sleep(500, id)) return;
+    for (let i = 0; i < ch.steps.length; i++) {
+      mark(i); SFX.tick();
+      if (!await runStep(ch.steps[i][2], id)) return;
+      if (!await sleep(1900, id)) return;
+    }
+    mark(ch.steps.length);
+    if (cur < CH.length - 1) { if (await sleep(1500, id)) go(cur + 1); }
+    else { ended = true; setPlay(false); }
+  }
+  function setPlay(v){ playing = v; SFX.pause(!v); playBtn.textContent = v ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', v ? 'หยุดชั่วคราว' : 'เล่น'); }
+  document.addEventListener('pointerdown', () => SFX.unlock(), true);
+  $('snd').onclick = e => { e.stopPropagation(); SFX.toggle(); };
+  playBtn.onclick = () => { if (ended) { setPlay(true); go(0); return; } setPlay(!playing); };
+  $('next').onclick = () => { setPlay(true); go(cur + 1); };
+  $('prev').onclick = () => { setPlay(true); go(cur - 1); };
+  $('again').onclick = () => { setPlay(true); go(cur); };
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' ') { e.preventDefault(); playBtn.click(); } });
+  const start = () => { SFX.unlock(); go(0); };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+})();
+</script>
+
+</body>
+</html>

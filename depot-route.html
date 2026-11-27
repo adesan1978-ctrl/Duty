@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>นำทางใน Depot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap">
+<style>
+/* ผังราง Depot เลือกต้นทางกับปลายทาง แล้วแสดงไฟนำทางกับ Track switch ที่ต้องผ่าน */
+:root{
+  --bg:#F3EEF2; --card:#FFFFFF; --ink:#22202B; --ink2:#6A6577; --line:#E6E1EA;
+  --pink:#D12C7A; --pinkS:#FCE4EF; --navy:#2B2D6B; --navyS:#E7E8F6;
+  --track:#AEB6CE; --yellow:#FFC93A; --amberS:#FFF4D6; --amber:#8A5A00; --green:#23875A;
+  --head:'Kanit','Prompt',system-ui,sans-serif; --body:'Sarabun',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding:12px max(12px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+h1{font:700 19px/1.3 var(--head);margin:0}
+.sub{margin:2px 0 0;color:var(--ink2);font-size:13.5px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 6px 18px rgba(50,30,60,.08);border:1px solid var(--line)}
+.pick{padding:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.pick label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--ink2);min-width:0}
+.pick label i{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.a{background:var(--navy)}.dot.b{background:var(--pink)}
+select{width:100%;font:600 15px/1.2 var(--body);color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 10px;min-height:46px;appearance:auto}
+select:focus-visible,button:focus-visible{outline:3px solid #F6A9CC;outline-offset:2px}
+.swap{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--navy);display:grid;place-items:center;cursor:pointer}
+.swap svg{width:22px;height:22px}
+.mapc{overflow:hidden}
+.maph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px}
+.maph b{font:600 14.5px/1.3 var(--head)}
+.maph button{font:600 13px/1 var(--body);border:1.5px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:8px 12px;cursor:pointer}
+.scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;background:#FBF9FC;border-top:1px solid var(--line)}
+.scroll svg{display:block;width:900px;height:auto;touch-action:pan-x pan-y}
+.scroll.fit svg{width:100%}
+@media (min-width:800px){.scroll svg{width:100%}}
+.hintrow{padding:6px 12px 10px;font-size:12.5px;color:var(--ink2)}
+/* svg */
+.tk{fill:none;stroke:var(--track);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.tk.off{stroke:#D9DCE8;stroke-dasharray:3 9}
+.buf{stroke:var(--track);stroke-width:5;stroke-linecap:round}
+.rt{fill:none;stroke:var(--pink);stroke-width:11;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.rl{fill:none;stroke:#FFF3B8;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 26;animation:run 1.6s linear infinite}
+svg.done .rl{animation:none}
+@keyframes run{to{stroke-dashoffset:-28}}
+.swd{fill:#fff;stroke:var(--navy);stroke-width:3.5}
+.swd.on{fill:var(--yellow);stroke:#1B1A22;stroke-width:4}
+.swl{font:700 19px var(--head);fill:var(--navy)}
+.leg{font:700 17px var(--head);fill:#6F6C86;stroke:#FBF9FC;stroke-width:6;paint-order:stroke;stroke-linejoin:round}
+.leg.on{fill:#1B1A22;stroke:var(--yellow);stroke-width:9;font-size:20px}
+.pos rect{fill:#1B1A22}.pos text{font:700 17px var(--head);fill:var(--yellow)}
+.zone{font:600 15px var(--head);fill:#8C89A0}
+.plat{fill:#F7C1DD;stroke:#E79BC4;stroke-width:1}
+.chip{cursor:pointer}
+.chip rect{fill:#fff;stroke:#C9CCDE;stroke-width:2}
+.chip text{font:700 18px var(--head);fill:var(--navy)}
+.chip.a rect{fill:var(--navy);stroke:var(--navy)}.chip.a text{fill:#fff}
+.chip.b rect{fill:var(--pink);stroke:var(--pink)}.chip.b text{fill:#fff}
+.chip:focus-visible rect{stroke:#F6A9CC;stroke-width:5}
+.train .halo{fill:#C6FF00;opacity:.35;animation:glow 1.2s ease-in-out infinite alternate}
+.train .body{fill:#C6FF00;stroke:#1B1A22;stroke-width:3}
+.train .win{fill:#1B1A22;opacity:.8}
+.train .lamp{fill:#fff;stroke:#1B1A22;stroke-width:2}
+@keyframes glow{to{opacity:.12}}
+.rev circle{fill:#fff;stroke:#1B1A22;stroke-width:3.5}
+.rev path{fill:none;stroke:#1B1A22;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+/* steps */
+.res{padding:12px 14px 14px}
+.res h2{font:700 17px/1.3 var(--head);margin:0 0 2px}
+.res .sum{color:var(--ink2);font-size:13.5px;margin:0 0 10px}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+ol.steps li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff}
+ol.steps li .n{width:28px;height:28px;border-radius:50%;background:var(--navyS);color:var(--navy);font:700 14px/28px var(--head);text-align:center}
+ol.steps li.sw{border-color:#F3D98A;background:var(--amberS)}
+ol.steps li.sw .n{background:var(--yellow);color:#1B1A22}
+ol.steps li.rv{border-color:#D5D2E0;background:#F4F3F8}
+ol.steps li.end .n{background:var(--pink);color:#fff}
+ol.steps b{font-family:var(--head);font-weight:600}
+ol.steps small{display:block;color:var(--ink2);font-size:12.5px}
+.empty{color:var(--ink2);font-size:14px;margin:0}
+.warn{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:12px 14px;background:var(--amberS);border:1px solid #F3D98A;border-radius:16px;color:#5B3C00;font-size:13.5px}
+.warn svg{width:22px;height:22px;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btns button{font:700 14px/1 var(--body);border-radius:999px;padding:11px 16px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--navy)}
+.btns button.p{background:var(--pink);border-color:var(--pink);color:#fff}
+.embed body{background:transparent;padding:2px 1px 4px;overflow:hidden}
+.embed .intro{display:none}
+@media (prefers-reduced-motion: reduce){.rl,.train .halo{animation:none}}
+
+/* ===== ธีมพาสเทลให้เข้ากับแอป ===== */
+:root{--p:#F06CA2;--pd:#D94C86;--pdd:#C93C78;--ps:#FFE3EE;--pss:#F7C6D9;
+  --bg:#FFF9F3;--card:#FFFFFF;--ink:#3B2F3A;--ink2:#8B7E89;--line:#F1E4EA;--pink:var(--p);--pinkS:var(--ps);--navy:#5B4E8C;--navyS:#EFEAFD;
+  --track:#CFC6DC;--yellow:#FFD877;--amberS:#FFF4D4;--amber:#8A6200;--mapbg:#FFFDFB;
+  --head:'Mali','IBM Plex Sans Thai',system-ui,sans-serif;--body:'IBM Plex Sans Thai',system-ui,sans-serif}
+:root[data-theme="dark"]{--bg:#221B2C;--card:#2E2539;--ink:#F3EAF4;--ink2:#B4A6BA;--line:#3A3047;--navy:#CFC3F5;--navyS:#3D3260;--track:#5A4E6C;--amberS:#3E3420;--amber:#FFE29A;--mapbg:#2A2234;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#221B2C;--card:#2E2539;--ink:#F3EAF4;--ink2:#B4A6BA;--line:#3A3047;--navy:#CFC3F5;--navyS:#3D3260;--track:#5A4E6C;--amberS:#3E3420;--amber:#FFE29A;--mapbg:#2A2234;color-scheme:dark}}
+.card{border:0;border-radius:22px;box-shadow:0 2px 0 var(--line),0 10px 22px rgba(214,120,160,.10)}
+select,.swap,.maph button,.btns button{background:var(--card);color:var(--ink);border-color:var(--line)}
+.swap{color:var(--pd)}.maph button{color:var(--pd);font-family:var(--head)}
+.scroll{background:var(--mapbg)}
+.swd{fill:var(--card);stroke:var(--navy)}.swl{fill:var(--navy)}
+.leg{stroke:var(--mapbg)}.zone{fill:var(--ink2)}
+.chip rect{fill:var(--card);stroke:var(--line)}.chip text{fill:var(--ink)}
+.plat{fill:var(--ps);stroke:var(--pss)}
+.train .halo{fill:var(--p);opacity:.3}.train .body{fill:var(--p);stroke:#fff;stroke-width:3}.train .win{fill:#FFF9F3;opacity:1}.train .lamp{fill:#FFE98A;stroke:#fff}
+ol.steps li{background:var(--card);border-color:var(--line);border-radius:16px;cursor:pointer}
+ol.steps li.sw{background:var(--amberS);border-color:transparent}
+ol.steps li.rv{background:var(--navyS);border-color:transparent}
+ol.steps li.cur{box-shadow:0 0 0 2.5px var(--p)}
+ol.steps li.sw .n{color:#3B2F3A}
+.warn{border:0;border-radius:20px;color:var(--amber)}
+.btns button{font-family:var(--head)}.btns button.p{background:var(--p);border-color:var(--p);box-shadow:0 3px 0 var(--pdd)}
+.res h2,.maph b{font-family:var(--head)}
+.stepper{display:flex;align-items:center;gap:8px;padding:10px;position:sticky;top:6px;z-index:5}
+.stepper .stx{flex:1;min-width:0;display:flex;flex-direction:column}
+.stepper small{font-size:11.5px;color:var(--ink2)}
+.stepper b{font:700 16px/1.3 var(--head)}
+.stepper span{font-size:12px;color:var(--ink2)}
+.stepper button{flex:none;min-width:44px;height:44px;border-radius:14px;border:0;background:var(--ps);color:var(--pd);font:700 22px/1 var(--head);cursor:pointer}
+.stepper button.nx{background:var(--p);color:#fff;box-shadow:0 3px 0 var(--pdd);padding:0 14px;font-size:17px}
+.stepper button.nx:not(:disabled){font-size:20px}
+.stepper button.all{font-size:12px;padding:0 10px;background:var(--bg);color:var(--ink2)}
+.stepper button:disabled{opacity:.35}
+.stepper.k-sw{background:var(--amberS)}.stepper.k-rv{background:var(--navyS)}
+:root[data-theme="dark"] .stepper button{background:#43263A;color:#FFD9E8}
+.focus .f1{fill:none;stroke:var(--p);stroke-width:5}
+.focus .f2{fill:none;stroke:var(--p);stroke-width:4;opacity:.6;animation:fpulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fpulse{to{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion: reduce){.focus .f2{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>นำทางใน Depot</h1>
+    <p class="sub">เลือกต้นทางกับปลายทาง แล้วดูไฟนำทางว่าต้องผ่าน Track switch ตัวไหน ตำแหน่งไหน</p>
+  </div>
+
+  <div class="card pick">
+    <label><i><span class="dot a"></span>ต้นทาง</i><select id="from" aria-label="ต้นทาง"></select></label>
+    <button class="swap" id="swap" type="button" aria-label="สลับต้นทางกับปลายทาง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></button>
+    <label><i><span class="dot b"></span>ปลายทาง</i><select id="to" aria-label="ปลายทาง"></select></label>
+  </div>
+
+  <div class="card mapc">
+    <div class="maph"><b>ผังราง Depot</b><button type="button" id="fit" aria-pressed="true">ขยายผัง</button></div>
+    <div class="scroll fit" id="scroll">
+      <svg id="map" viewBox="-78 0 1262 760" role="img" aria-label="ผังราง Depot สายสีชมพู"></svg>
+    </div>
+    <div class="hintrow">แตะชื่อรางในผังเพื่อเลือกก็ได้ แตะครั้งแรกเป็นต้นทาง ครั้งที่สองเป็นปลายทาง</div>
+  </div>
+
+  <div class="stepper card" id="stepper" hidden></div>
+  <div class="card res" id="res" aria-live="polite"></div>
+
+  <div class="warn" role="note">
+    <svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>
+    <span>ใช้ทบทวนเส้นทางเท่านั้น ก่อนเคลื่อนขบวนรถจริงต้องได้รับอนุมัติจาก CCR และประเมินตำแหน่ง Track switch หน้างานร่วมกับ CCR ทุกครั้ง ถ้าหน้างานไม่ตรงกับที่แจ้ง ให้หยุดและแจ้ง CCR ทันที</span>
+  </div>
+</div>
+
+<script>
+/* ---------- ข้อมูลผังราง (อ่านจากผัง Track switch ของ Depot) ---------- */
+const SY = {S1:445,S2:472,S3:499,S4:526,S5:553,S6:580,S7:607,S8:634,S9:661,S10:688};
+const N = {            // จุดในผัง [x, y]
+  TEB:[160,78], TWB:[95,78], TEST:[585,95],
+  sw101:[95,235], STUB:[68,262], sw102:[160,290], sw103:[160,360], sw104:[95,415],
+  HP:[249,458], sw106:[322,403], sw109:[443,288],
+  M1:[805,209], M2:[805,236], M3:[805,262], M4:[805,288], M5:[638,345], M6:[638,372], M7:[495,403],
+  ST:[148,638], sw105:[185,668], sw107:[410,526], sw108:[410,688], sw110:[1065,526], SH:[1115,445],
+  S1:[850,SY.S1], S3:[850,SY.S3], S5:[850,SY.S5], S7:[850,SY.S7],
+  S2:[870,SY.S2], S4:[870,SY.S4], S6:[870,SY.S6], S8:[870,SY.S8], S9:[870,SY.S9], S10:[870,SY.S10]
+};
+// ราง: [id, จุด a, จุด b, จุดดัดระหว่างทาง]
+const E = [
+  ['eb_top','TEB','sw102',[]],
+  ['e102_103','sw102','sw103',[]],
+  ['test','sw102','TEST',[[195,255],[195,122],[222,95]]],
+  ['x103_104','sw103','sw104',[]],
+  ['wb_top','TWB','sw101',[]],
+  ['wb_mid','sw101','sw104',[]],
+  ['x101_102','sw101','sw102',[]],
+  ['stub101','sw101','STUB',[]],
+  ['e103_hp','sw103','HP',[[160,465],[172,495],[198,503]]],
+  ['hp_106','HP','sw106',[]],
+  ['m7','sw106','M7',[]],
+  ['m6','sw106','M6',[[400,372]]],
+  ['m5','sw106','M5',[[410,345]]],
+  ['e106_109','sw106','sw109',[]],
+  ['m4','sw109','M4',[]],
+  ['m3','sw109','M3',[[530,262]]],
+  ['m2','sw109','M2',[[530,236]]],
+  ['m1','sw109','M1',[[530,209]]],
+  ['wb_st','sw104','ST',[[95,598]]],
+  ['st_105','ST','sw105',[]],
+  ['e105_108','sw105','sw108',[[250,688]]],
+  ['s6','sw105','S6',[[255,672],[400,SY.S6]]],
+  ['s5w','sw105','S5',[[250,650],[395,SY.S5]]],
+  ['e105_107','sw105','sw107',[]],
+  ['s4','sw107','S4',[]],
+  ['s3w','sw107','S3',[[520,SY.S3]]],
+  ['s2','sw107','S2',[[520,SY.S2]]],
+  ['s1w','sw107','S1',[[520,SY.S1]]],
+  ['s10','sw108','S10',[]],
+  ['s9','sw108','S9',[[520,SY.S9]]],
+  ['s8','sw108','S8',[[520,SY.S8]]],
+  ['s7w','sw108','S7',[[520,SY.S7]]],
+  ['s1e','S1','sw110',[[945,SY.S1]]],
+  ['s3e','S3','sw110',[[945,SY.S3]]],
+  ['s5e','S5','sw110',[[945,SY.S5]]],
+  ['s7e','S7','sw110',[[945,SY.S7]]],
+  ['sh','sw110','SH',[[1100,526]]]
+];
+// Track switch: ราง stem คือด้านรวมราง ส่วน legs คือปลายแต่ละตำแหน่ง
+const SW = {
+  sw101:{name:'SW101', stem:'wb_top', legs:{1:'stub101', 2:'wb_mid', 3:'x101_102'}, lab:[-76,-8], D:60},
+  sw102:{name:'SW102', stem:'e102_103', legs:{1:'test', 2:'eb_top', 3:'x101_102'}, lab:[14,24], D:42},
+  sw103:{name:'SW103', stem:'e102_103', legs:{1:'x103_104', 2:'e103_hp'}, lab:[13,8], D:45},
+  sw104:{name:'SW104', stem:'wb_st', legs:{1:'x103_104', 2:'wb_mid'}, lab:[-76,26], D:45},
+  sw106:{name:'SW106', stem:'hp_106', legs:{1:'m7', 2:'m6', 3:'m5', 4:'e106_109'}, lab:[-74,-10], D:110},
+  sw109:{name:'SW109', stem:'e106_109', legs:{1:'m4', 2:'m3', 3:'m2', 4:'m1'}, lab:[-78,-8], D:110},
+  sw105:{name:'SW105', stem:'st_105', legs:{1:'e105_108', 2:'s6', 3:'s5w', 4:'e105_107'}, lab:[-8,36], D:95},
+  sw107:{name:'SW107', stem:'e105_107', legs:{1:'s4', 2:'s3w', 3:'s2', 4:'s1w'}, lab:[-72,-12], D:130},
+  sw108:{name:'SW108', stem:'e105_108', legs:{1:'s10', 2:'s9', 3:'s8', 4:'s7w'}, lab:[-72,-12], D:130},
+  sw110:{name:'SW110', stem:'sh', legs:{1:'s1e', 2:'s3e', 3:'s5e', 4:'s7e'}, lab:[-26,38], D:105}
+};
+// จุดที่เลือกเป็นต้นทางปลายทางได้ และกลับทิศได้
+const P = {
+  M1:{t:'M1',g:'Main Workshop'}, M2:{t:'M2',g:'Main Workshop'}, M3:{t:'M3',g:'Main Workshop'}, M4:{t:'M4',g:'Main Workshop'},
+  M5:{t:'M5',g:'Main Workshop'}, M6:{t:'M6',g:'Main Workshop'}, M7:{t:'M7',g:'Main Workshop'},
+  S1:{t:'S1',g:'Stabling Yard'}, S2:{t:'S2',g:'Stabling Yard'}, S3:{t:'S3',g:'Stabling Yard'}, S4:{t:'S4',g:'Stabling Yard'}, S5:{t:'S5',g:'Stabling Yard'},
+  S6:{t:'S6',g:'Stabling Yard'}, S7:{t:'S7',g:'Stabling Yard'}, S8:{t:'S8',g:'Stabling Yard'}, S9:{t:'S9',g:'Stabling Yard'}, S10:{t:'S10',g:'Stabling Yard'},
+  HP:{t:'Handover Point',g:'จุดอื่น'}, ST:{t:'Stabling Turnback',g:'จุดอื่น'}, SH:{t:'Shunting Track',g:'จุดอื่น'},
+  TEB:{t:'Turnback EB',g:'ขาเข้า ขาออก Mainline'}, TWB:{t:'Turnback WB',g:'ขาเข้า ขาออก Mainline'}, TEST:{t:'Test Track',g:'จุดอื่น'}
+};
+const ORDER = ['TEB','TWB','HP','ST','SH','TEST','M1','M2','M3','M4','M5','M6','M7','S1','S2','S3','S4','S5','S6','S7','S8','S9','S10'];
+
+/* ---------- เตรียมกราฟ ---------- */
+const EDGE = {}, ADJ = {};
+E.forEach(([id,a,b,mid]) => {
+  const pts = [N[a], ...mid, N[b]];
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  EDGE[id] = {id,a,b,pts,len};
+  (ADJ[a] = ADJ[a] || []).push(id); (ADJ[b] = ADJ[b] || []).push(id);
+});
+const other = (e, n) => EDGE[e].a === n ? EDGE[e].b : EDGE[e].a;
+const legOf = (sw, e) => { const L = SW[sw].legs; for (const k in L) if (L[k] === e) return +k; return 0; };
+const REV = 420;   // โทษของการกลับทิศ ให้เลือกทางที่กลับทิศน้อยก่อน
+
+function findRoute(src, dst){
+  if (src === dst) return null;
+  const key = (n, e) => n + '|' + (e || '');
+  const dist = {}, prev = {}, Q = [[0, src, null]];
+  dist[key(src,null)] = 0;
+  let best = null;
+  while (Q.length) {
+    Q.sort((x, y) => x[0] - y[0]);
+    const [d, n, ein] = Q.shift();
+    if (d > (dist[key(n,ein)] ?? Infinity)) continue;
+    if (n === dst) { best = key(n, ein); break; }
+    for (const eo of ADJ[n]) {
+      let cost = EDGE[eo].len;
+      if (eo === ein) { if (!P[n]) continue; cost += REV; }
+      else if (SW[n] && ein && ein !== SW[n].stem && eo !== SW[n].stem) continue;
+      const m = other(eo, n), k = key(m, eo), nd = d + cost;
+      if (nd < (dist[k] ?? Infinity)) { dist[k] = nd; prev[k] = [key(n, ein), n, ein, eo]; Q.push([nd, m, eo]); }
+    }
+  }
+  if (!best) return null;
+  const hops = []; let k = best;
+  while (prev[k]) { const [pk, n, ein, eo] = prev[k]; hops.unshift({n, ein, eo}); k = pk; }
+  return hops;   // แต่ละ hop: ออกจากจุด n ด้วยราง eo (เข้ามาด้วย ein)
+}
+
+function describe(src, dst, hops){
+  const steps = [], pts = [], swOn = {}, legOn = {}, revAt = [];
+  steps.push({k:'go', h:'ออกจาก ' + P[src].t, n:src});
+  hops.forEach((h, i) => {
+    const e = EDGE[h.eo], seg = e.a === h.n ? e.pts : [...e.pts].reverse();
+    seg.forEach((p, j) => { if (j || !pts.length) pts.push(p); });
+    if (i === 0) {
+      if (SW[h.n]) {}
+    } else if (h.ein === h.eo) {
+      steps.push({k:'rv', h:'หยุดและกลับทิศที่ ' + P[h.n].t, s:'ยืนยันจุดกลับทิศกับ CCR ก่อนเคลื่อนต่อ', n:h.n}); revAt.push(h.n);
+    } else if (SW[h.n]) {
+      const leg = legOf(h.n, h.ein) || legOf(h.n, h.eo);
+      steps.push({k:'sw', h:SW[h.n].name + ' ตำแหน่ง ' + leg, n:h.n});
+      swOn[h.n] = leg; legOn[h.n + ':' + leg] = 1;
+    } else if (P[h.n]) {
+      steps.push({k:'go', h:'ผ่าน ' + P[h.n].t, n:h.n});
+    }
+  });
+  steps.push({k:'end', h:'ถึง ' + P[dst].t, s:'จอดตามตำแหน่งที่ CCR กำหนด', n:dst});
+  return {steps, pts, swOn, legOn, revAt};
+}
+
+/* ---------- วาดผัง ---------- */
+const svg = document.getElementById('map'), NS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, txt) => { const x = document.createElementNS(NS, tag); for (const k in at) x.setAttribute(k, at[k]); if (txt != null) x.textContent = txt; return x; };
+const dOf = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
+const gBase = el('g', {}), gRoute = el('g', {}), gTop = el('g', {}), gChip = el('g', {}), gTrain = el('g', {});
+svg.append(gBase, gRoute, gTop, gChip, gTrain);
+
+function drawBase(){
+  E.forEach(([id]) => gBase.append(el('path', {class:'tk', d:dOf(EDGE[id].pts)})));
+  // ปลายตัน
+  ['M1','M2','M3','M4','M5','M6','M7','S2','S4','S6','S8','S9','S10','TEST'].forEach(n => gBase.append(el('path', {class:'buf', d:`M${N[n][0]} ${N[n][1]-9} v18`})));
+  gBase.append(el('path', {class:'buf', d:'M1106 445 h18'}));
+  gBase.append(el('path', {class:'buf', d:'M61 256 l13 13'}));
+  // ช่องจอด P1 ถึง P6
+  Object.keys(SY).forEach(s => { for (let i = 0; i < 6; i++) gBase.append(el('rect', {class:'plat', x:560 + i*51, y:SY[s]-15, width:47, height:9, rx:2})); });
+  [['Platform 1',300,118],['Platform 2',505,118],['Train Wash Plant',712,420],['Main Workshop',810,366],['Stabling Yard',712,728]].forEach(([t,x,y]) => gBase.append(el('text', {class:'zone', x, y, 'text-anchor':'middle'}, t)));
+  // ป้าย Track switch และเลขตำแหน่ง
+  for (const id in SW) {
+    const s = SW[id], [x, y] = N[id];
+    gTop.append(el('circle', {class:'swd', id:'d_' + id, cx:x, cy:y, r:9}));
+    gTop.append(el('text', {class:'swl', x:x + s.lab[0], y:y + s.lab[1]}, s.name));
+    for (const k in s.legs) {
+      const e = EDGE[s.legs[k]], seg = e.a === id ? e.pts : [...e.pts].reverse();
+      let rest = Math.min(s.D, e.len * .5), px = seg[0][0], py = seg[0][1];
+      for (let i = 1; i < seg.length; i++) { const L = Math.hypot(seg[i][0]-seg[i-1][0], seg[i][1]-seg[i-1][1]);
+        if (rest <= L) { px = seg[i-1][0] + (seg[i][0]-seg[i-1][0]) * rest / L; py = seg[i-1][1] + (seg[i][1]-seg[i-1][1]) * rest / L; break; } rest -= L; }
+      gTop.append(el('text', {class:'leg', id:'l_' + id + '_' + k, x:px, y:py + 6, 'text-anchor':'middle'}, k));
+    }
+  }
+  // ป้ายเลือกจุด
+  const CH = {TEB:[150,34,'Turnback EB','start'], TWB:[140,34,'Turnback WB','end'], TEST:[600,80,'Test Track','start'], HP:[272,456,'Handover Point','start'],
+              ST:[122,650,'Stabling Turnback','end'], SH:[1180,398,'Shunting Track','end']};
+  ORDER.forEach(id => {
+    const [x, y] = N[id]; let cx, cy, label = P[id].t, w;
+    if (CH[id]) { [cx, cy] = CH[id]; w = label.length * 10.4 + 22; if (CH[id][3] === 'end') cx -= w; else if (CH[id][3] === 'middle') cx -= w / 2; }
+    else if (id[0] === 'M') { w = 50; cx = x + 12; cy = y - 15; }
+    else { w = id === 'S10' ? 58 : 50; cx = 882; cy = y - 15; }
+    const g = el('g', {class:'chip', id:'c_' + id, tabindex:0, role:'button', 'aria-label':'เลือก ' + label});
+    g.append(el('rect', {x:cx, y:cy, width:w, height:30, rx:15}));
+    g.append(el('text', {x:cx + w / 2, y:cy + 21.5, 'text-anchor':'middle'}, label));
+    g.addEventListener('click', () => tap(id));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(id); } });
+    gChip.append(g);
+  });
+}
+
+
+/* ---------- โหมดทีละขั้น และซูมตามเส้นทาง ---------- */
+const VB0 = [-78, 0, 1262, 760]; let CUR = null, vbNow = VB0.slice(), vbRaf = 0;
+function setVB(t){
+  cancelAnimationFrame(vbRaf); const a = vbNow.slice(), t0 = performance.now(), red = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick = now => { const f = red ? 1 : Math.min((now - t0) / 450, 1), e = 1 - Math.pow(1 - f, 3);
+    vbNow = a.map((v, k) => v + (t[k] - v) * e); svg.setAttribute('viewBox', vbNow.map(v => v.toFixed(1)).join(' ')); if (f < 1) vbRaf = requestAnimationFrame(tick); };
+  vbRaf = requestAnimationFrame(tick);
+}
+function boxAround(x0, y0, x1, y1, pad){
+  let w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2; const r = VB0[2] / VB0[3];
+  if (w / h < r) w = h * r; else h = w / r;
+  w = Math.min(w, VB0[2]); h = w / r;
+  let x = (x0 + x1) / 2 - w / 2, y = (y0 + y1) / 2 - h / 2;
+  x = Math.max(VB0[0], Math.min(x, VB0[0] + VB0[2] - w)); y = Math.max(VB0[1], Math.min(y, VB0[1] + VB0[3] - h));
+  return [x, y, w, h];
+}
+function zoomRoute(){
+  if (!CUR) return; scroll.classList.add('fit'); const b = document.getElementById('fit'); if (b) { b.setAttribute('aria-pressed', 'true'); }
+  const xs = CUR.R.pts.map(p => p[0]), ys = CUR.R.pts.map(p => p[1]);
+  setVB(boxAround(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 70));
+}
+function focusStep(i){
+  if (!CUR) return; const S = CUR.R.steps; CUR.i = Math.max(-1, Math.min(i, S.length - 1));
+  svg.querySelectorAll('.focus').forEach(x => x.remove());
+  res.querySelectorAll('li.cur').forEach(x => x.classList.remove('cur'));
+  if (CUR.i < 0) { zoomRoute(); stepUI(); return; }
+  const s = S[CUR.i], p = N[s.n];
+  if (p) { setVB(boxAround(p[0], p[1], p[0], p[1], 150));
+    const g = el('g', {class:'focus', transform:`translate(${p[0]},${p[1]})`}); g.append(el('circle', {r:26, class:'f1'}), el('circle', {r:26, class:'f2'})); gTop.append(g); }
+  const li = res.querySelector(`li[data-i="${CUR.i}"]`); if (li) li.classList.add('cur');
+  stepUI();
+}
+function stepUI(){
+  const box = document.getElementById('stepper'); if (!box) return;
+  if (!CUR) { box.hidden = true; return; }
+  box.hidden = false; const S = CUR.R.steps, i = CUR.i, s = i >= 0 ? S[i] : null;
+  box.className = 'stepper card' + (s ? ' k-' + s.k : '');
+  box.innerHTML = `<button type="button" id="sp" aria-label="ขั้นก่อนหน้า" ${i <= 0 ? 'disabled' : ''}>‹</button>
+    <div class="stx"><small>${s ? 'ขั้นที่ ' + (i + 1) + ' จาก ' + S.length : 'ทวนทีละขั้น ' + S.length + ' ขั้น'}</small><b>${s ? s.h : 'กดเริ่ม แล้วผังจะซูมไปทีละจุด'}</b>${s && s.s ? '<span>' + s.s + '</span>' : ''}</div>
+    ${i >= 0 ? '<button type="button" id="sall" class="all">ทั้งเส้นทาง</button>' : ''}
+    <button type="button" id="sn" class="nx" aria-label="ขั้นถัดไป" ${i >= S.length - 1 ? 'disabled' : ''}>${i < 0 ? 'เริ่ม' : '›'}</button>`;
+  document.getElementById('sp').onclick = () => focusStep(CUR.i - 1);
+  document.getElementById('sn').onclick = () => focusStep(CUR.i + 1);
+  const a = document.getElementById('sall'); if (a) a.onclick = () => focusStep(-1);
+}
+/* ธีมตามแอปหลัก */
+try { const pr = parent !== window && parent.document.documentElement; if (pr) { const sync = () => { const t = pr.getAttribute('data-theme'), a = pr.getAttribute('data-accent'); t ? document.documentElement.setAttribute('data-theme', t) : document.documentElement.removeAttribute('data-theme'); const cs = parent.getComputedStyle(pr); ['--p','--pd','--pdd','--ps','--pss'].forEach(k => document.documentElement.style.setProperty(k, cs.getPropertyValue(k))); }; sync(); new parent.MutationObserver(sync).observe(pr, {attributes:true}); } } catch(e){}
+
+/* ---------- สถานะและการแสดงผล ---------- */
+const selF = document.getElementById('from'), selT = document.getElementById('to'), res = document.getElementById('res'), scroll = document.getElementById('scroll');
+let from = '', to = '', raf = 0;
+function fillSel(sel, ph){
+  sel.innerHTML = `<option value="">${ph}</option>`;
+  const groups = {};
+  ORDER.forEach(id => (groups[P[id].g] = groups[P[id].g] || []).push(id));
+  ['ขาเข้า ขาออก Mainline','Main Workshop','Stabling Yard','จุดอื่น'].forEach(g => { const og = document.createElement('optgroup'); og.label = g;
+    groups[g].forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = P[id].t; og.append(o); }); sel.append(og); });
+}
+function tap(id){
+  if (!from || (from && to)) { from = id; to = ''; }
+  else if (id !== from) to = id;
+  update();
+}
+function update(){
+  selF.value = from; selT.value = to;
+  ORDER.forEach(id => { const c = document.getElementById('c_' + id); c.classList.toggle('a', id === from); c.classList.toggle('b', id === to); });
+  gRoute.innerHTML = ''; gTrain.innerHTML = ''; cancelAnimationFrame(raf);
+  svg.querySelectorAll('.swd.on,.leg.on').forEach(x => x.classList.remove('on'));
+  svg.querySelectorAll('.pos,.rev').forEach(x => x.remove());
+  if (!from || !to) { CUR = null; stepUI(); setVB(VB0);
+    res.innerHTML = `<h2>เส้นทาง</h2><p class="empty">${from ? 'เลือกปลายทางต่อได้เลย' : 'เลือกต้นทางกับปลายทางก่อน ระบบจะแสดงไฟนำทางและ Track switch ที่ต้องผ่าน'}</p>`;
+    return;
+  }
+  const hops = findRoute(from, to);
+  if (!hops) { res.innerHTML = '<h2>เส้นทาง</h2><p class="empty">ไม่พบเส้นทางระหว่างสองจุดนี้ในผัง ให้สอบถาม CCR</p>'; return; }
+  const R = describe(from, to, hops), d = dOf(R.pts);
+  const base = el('path', {class:'rt', d}), lights = el('path', {class:'rl', d});
+  gRoute.append(base, lights);
+  for (const id in R.swOn) {
+    document.getElementById('d_' + id).classList.add('on');
+    const lg = document.getElementById('l_' + id + '_' + R.swOn[id]); if (lg) lg.classList.add('on');
+  }
+  R.revAt.forEach(n => { const [x, y] = N[n], g = el('g', {class:'rev', transform:`translate(${x + 27},${y + 8})`});
+    g.append(el('circle', {r:13}), el('path', {d:'M-6 -3h10a4 4 0 0 1 0 8h-9M-3 -7l-4 4 4 4'})); gTop.append(g); });
+  const nSw = R.steps.filter(s => s.k === 'sw').length, nRv = R.revAt.length;
+  res.innerHTML = `<h2>${P[from].t} ไป ${P[to].t}</h2>
+    <p class="sum">ผ่าน Track switch ${nSw} ครั้ง${nRv ? ' และต้องกลับทิศ ' + nRv + ' ครั้ง' : ' ไม่ต้องกลับทิศ'}</p>
+    <ol class="steps">${R.steps.map((s, i) => `<li class="${s.k}" data-i="${i}" tabindex="0" role="button"><span class="n">${i + 1}</span><span><b>${s.h}</b>${s.s ? `<small>${s.s}</small>` : ''}</span></li>`).join('')}</ol>
+    <div class="btns"><button type="button" class="p" id="replay">ดูรถวิ่งอีกครั้ง</button><button type="button" id="clear">เลือกใหม่</button></div>`;
+  CUR = {R, i:-1}; stepUI(); zoomRoute(); res.querySelectorAll('li[data-i]').forEach(li => { li.onclick = () => { focusStep(+li.dataset.i); try { document.querySelector('.mapc').scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){} }; li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusStep(+li.dataset.i); } }; });
+  document.getElementById('replay').onclick = () => { focusStep(-1); run(base); };
+  document.getElementById('clear').onclick = () => { from = ''; to = ''; update(); };
+  run(base);
+}
+function run(path){
+  cancelAnimationFrame(raf); gTrain.innerHTML = ''; svg.classList.remove('done');
+  const L = path.getTotalLength(), g = el('g', {class:'train'});
+  // เตรียมจุดบนเส้นไว้ล่วงหน้า ไม่ต้องคำนวณตอนวิ่งทุกเฟรม
+  const step = 3, P = []; for (let s = 0; s <= L + step; s += step) { const q = path.getPointAtLength(Math.min(L, s)); P.push([q.x, q.y]); }
+  g.append(el('rect', {class:'halo', x:-34, y:-17, width:68, height:34, rx:17}),
+           el('rect', {class:'body', x:-27, y:-11, width:54, height:22, rx:10}),
+           el('rect', {class:'win', x:-17, y:-5, width:10, height:7, rx:2}), el('rect', {class:'win', x:-3, y:-5, width:10, height:7, rx:2}),
+           el('circle', {class:'lamp', cx:21, cy:0, r:4}));
+  gTrain.append(g);
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const place = s => { const i = Math.min(P.length - 2, Math.max(0, Math.floor(s / step))), p = P[i], q = P[i + 1];
+    const a = (q[0] === p[0] && q[1] === p[1]) ? (g._a || 0) : Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; g._a = a;
+    g.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) rotate(${a.toFixed(1)}) scale(1.3)`); };
+  if (still) { place(L); svg.classList.add('done'); return; }
+  const dur = Math.min(26000, Math.max(7000, L * 11)); let t0 = 0;   // ช้าลง ดูทันว่าผ่าน Track switch ตัวไหน
+  const ease = u => u < .08 ? (u / .08) * (u / .08) * .04 : u > .92 ? 1 - Math.pow((1 - u) / .08, 2) * .04 : .04 + (u - .08) / .84 * .92;
+  const tick = now => { if (!t0) t0 = now; const u = Math.min(1, (now - t0) / dur);
+    place(L * ease(u)); if (u < 1) raf = requestAnimationFrame(tick); else svg.classList.add('done'); };
+  raf = requestAnimationFrame(tick);
+}
+
+if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
+drawBase();
+fillSel(selF, 'เลือกต้นทาง'); fillSel(selT, 'เลือกปลายทาง');
+selF.onchange = () => { from = selF.value; if (to === from) to = ''; update(); };
+selT.onchange = () => { to = selT.value; if (to === from) { to = ''; } update(); };
+document.getElementById('swap').onclick = () => { [from, to] = [to, from]; update(); };
+document.getElementById('fit').onclick = e => { const on = scroll.classList.toggle('fit'); e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'ขยายผัง' : 'ดูทั้งผัง'; if (!on) { const t = gTrain.querySelector('.train'); if (t) { const k = svg.getBoundingClientRect().width / 1262, m = /translate\(([\d.]+)/.exec(t.getAttribute('transform')); if (m) scroll.scrollLeft = (+m[1] + 78) * k - scroll.clientWidth / 2; } } };
+{ const q = new URLSearchParams(location.search), f0 = (q.get('from') || '').toUpperCase(), t0 = (q.get('to') || '').toUpperCase();
+  if (P[f0]) from = f0; if (P[t0] && t0 !== from) to = t0; }
+update();
+window.__route = {findRoute, describe, P, ORDER, SW};
+</script>
+</body>
+</html>

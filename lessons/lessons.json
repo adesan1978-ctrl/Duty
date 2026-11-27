@@ -1,0 +1,92 @@
+[
+ {
+  "id": "door-isolation",
+  "file": "lessons/door-isolation.html",
+  "title": "ขั้นตอน Door Isolation",
+  "desc": "6 ขั้นตอนเมื่อได้รับแจ้งจาก CCR ให้ทำ Door Isolate พร้อมคำพูดตอนทำ Finger Rule",
+  "words": [
+   "ปิด",
+   "ล็อค",
+   "ดึง",
+   "ติด"
+  ],
+  "pages": 8,
+  "mins": 2,
+  "src": "Brief 40/69 และ 41/69",
+  "thumb": [
+   "DOOR",
+   "ISOLATION"
+  ]
+ },
+ {
+  "id": "coupling",
+  "file": "lessons/coupling.html",
+  "title": "ต่อพ่วงและปลดพ่วงขบวนรถ",
+  "desc": "ภาพเคลื่อนไหวรถ 2 ขบวนมาต่อพ่วงกัน ทีละขั้นตาม Coupling และ Uncoupling Check List",
+  "words": [
+   "MAN-F",
+   "0.50 เมตร",
+   "Midpoint isolate",
+   "5 เมตร"
+  ],
+  "pages": 8,
+  "mins": 3,
+  "src": "Coupling Check List V.3",
+  "thumb": [
+   "COUPLING",
+   "CHECK LIST"
+  ]
+ },
+ {
+  "id": "fire-extinguisher",
+  "file": "lessons/fire-extinguisher.html",
+  "title": "Reset Alarm ถังดับเพลิง",
+  "desc": "ถังดับเพลิงอยู่ตรงไหน และวิธี Reset Alarm เมื่อมีคนเปิดถังดับเพลิงในขบวนรถ",
+  "words": [
+   "ปิดถัง",
+   "Reset",
+   "Acknowledge"
+  ],
+  "pages": 8,
+  "mins": 2,
+  "src": "เอกสารสอน Train Service Failure",
+  "thumb": [
+   "FIRE",
+   "EXTINGUISHER"
+  ]
+ },
+ {
+  "id": "door-bypass",
+  "file": "lessons/door-bypass.html",
+  "title": "ประตูขัดข้อง ใช้ Door Bypass",
+  "desc": "เมื่อ Reset EED หรือทำ Door Isolate ไม่ได้ ให้ขบวนรถเคลื่อนที่ออกได้",
+  "words": [
+   "MAN-F",
+   "Door Bypass"
+  ],
+  "pages": 6,
+  "mins": 1,
+  "src": "เอกสารสอน Train Service Failure",
+  "thumb": [
+   "DOOR",
+   "BYPASS"
+  ]
+ },
+ {
+  "id": "motor-rpm",
+  "file": "lessons/motor-rpm.html",
+  "title": "ความเร็วรอบมอเตอร์บนจอ TMS",
+  "desc": "ดู Motor Speed (rpm) ว่ารถเคลื่อนที่หรือไม่",
+  "words": [
+   "Propulsion",
+   "0 rpm"
+  ],
+  "pages": 4,
+  "mins": 1,
+  "src": "เอกสารสอน Train Service Failure",
+  "thumb": [
+   "RPM",
+   "MOTOR"
+  ]
+ }
+]

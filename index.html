@@ -2114,7 +2114,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
     const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'), bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const data = JSON.parse(new TextDecoder().decode(bytes)); let n = 0;
-    Object.keys(data).forEach(k => { if (!/^(duty|libRead)/.test(k)) return; const cur = localStorage.getItem(k); if (cur == null || cur === '' || cur === '{}' || cur === '[]') { localStorage.setItem(k, data[k]); n++; } });
+    Object.keys(data).forEach(k => { if (!/^(duty|libRead|libHint|lessonSound|nySnow|talkLang|festHide|festOff)/.test(k)) return; const cur = localStorage.getItem(k); if (cur == null || cur === '' || cur === '{}' || cur === '[]') { localStorage.setItem(k, data[k]); n++; } });
     localStorage.setItem('dutyMigrated', String(Date.now()));
     window.__migN = n;
   } catch (e) {}

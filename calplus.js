@@ -585,6 +585,21 @@ function cpAsk(q){
   if (/ทั้งปี|ทุกเดือน|รายปี/.test(s)) return {t:'ดูทุกเดือนที่มีตารางในหน้าเดียวได้เลย แตะเดือนไหนก็เปิดเดือนนั้น', go:{t:'cp', k:'year', label:'เปิดปฏิทินทั้งปี'}};
   if (/ที่บ้าน|ครอบครัว|แม่|พ่อ|แฟน/.test(s) && /ตาราง|ส่ง|บอก|ทำงาน|ว่าง/.test(s)) return {t:'ทำรูปตารางเดือนนี้ บอกว่าทำงานวันไหน วันไหนว่าง ส่งให้ที่บ้านได้เลย', mood:'love', go:{t:'cp', k:'home', label:'เปิดบอกที่บ้าน'}};
   if (/วันเกิด/.test(s)) return {t: bday() ? 'จำวันเกิดของเราไว้แล้ว ถึงวันนั้นปฏิทินจะฉลองให้' : 'บอกวันเกิดไว้ ถึงวันนั้นปฏิทินจะมีเค้กกับพลุให้', mood:'love', go:{t:'cp', k:'bday', label:'ตั้งวันเกิด'}};
+  if (/cab\s*time|\bcab\b|\bct\b|แค็?บ\s*ไท|แคป\s*ไท|แคบ\s*ไท|ชั่วโมง(การ)?ปฏิบัติงาน|ชั่วโมงบนรถ|ชม\.?\s*บนรถ|เบี้ยภาระ/i.test(s)) {
+    try { if (typeof loadTT === 'function') loadTT(); } catch(e){}
+    const go = {t:'cab', label:'เปิดความรู้ Cab time'};
+    const m = /(\d{2,3})\s*(%|เปอร์|เปอ)/.exec(s);
+    if (m) { const below = /ไม่ถึง|ต่ำกว่า|น้อยกว่า|ไม่ครบ/.test(s), h = +m[1] - (below ? 1 : 0), p = cabPct(h);
+      if (below) return {t: p ? `ชั่วโมงปฏิบัติงานต่ำกว่า ${m[1]}% แต่ยังไม่ต่ำกว่า 80% ได้เบี้ยภาระงานลดลงตามเกณฑ์` : `ชั่วโมงปฏิบัติงานต่ำกว่า ${+m[1] <= 80 ? 80 : m[1]}% ของเป้าหมาย ${+m[1] <= 80 ? 'จะงดพิจารณาปัจจัยอื่น และไม่ได้รับเบี้ยภาระงานในเดือนนั้น' : 'เบี้ยจะลดลงตามเกณฑ์'}`, sub:'เกณฑ์คือ 100% ขึ้นไปได้เต็ม 90 ถึง 99% ได้ 90% 85 ถึง 89% ได้ 75% 80 ถึง 84% ได้ 50% ต่ำกว่า 80% ไม่ได้ คิดจาก Duty Roster ณ วันที่ 1 ของเดือน', mood:'wow', go};
+      return {t: p ? `ชั่วโมงปฏิบัติงาน ${h}% ของเป้าหมาย ได้เบี้ยภาระงาน ${p}% ของเบี้ยหลังหักเงื่อนไขที่ 1` : `ชั่วโมงปฏิบัติงาน ${h}% ต่ำกว่า 80% ของเป้าหมาย เดือนนั้นจะไม่ได้รับเบี้ยภาระงาน`, sub:'เกณฑ์คือ 100% ขึ้นไปได้เต็ม 90 ถึง 99% ได้ 90% 85 ถึง 89% ได้ 75% 80 ถึง 84% ได้ 50% ต่ำกว่า 80% ไม่ได้ คิดจาก Duty Roster ณ วันที่ 1 ของเดือน', mood: p >= 90 ? 'happy' : p ? 'wink' : 'wow', go}; }
+    if (/รอบ|กี่นาที|กี่ชั่วโมง|นานแค่ไหน/.test(s)) {
+      let rd = null; try { rd = cabRoundMin(); } catch(e){}
+      if (rd) return {t:`รับรถที่ PK16 WB วิ่ง 1 รอบวนกลับมาถึง PK16 WB ใช้เวลาประมาณ ${Math.floor(rd.mode / 60)} ชม. ${rd.mode % 60} นาที`, sub:`จาก Time table เจอตั้งแต่ ${rd.min} ถึง ${rd.max} นาที แล้วแต่ช่วงเวลา`, go};
+      return {t:'เวลา 1 รอบดูจาก Time table ได้ในหน้าความรู้ Cab time กดเปิดดูได้เลย', go};
+    }
+    if (/80|ไม่ถึง|ต่ำกว่า|ไม่ได้เบี้ย/.test(s)) return {t:'ถ้าชั่วโมงปฏิบัติงานต่ำกว่า 80% ของเป้าหมาย จะงดพิจารณาปัจจัยอื่น และไม่ได้รับเบี้ยภาระงานในเดือนนั้น', mood:'wow', go};
+    return {t:'Cab time คือชั่วโมงปฏิบัติงานในการควบคุมรถไฟฟ้า หรือเวลาที่เราอยู่บนรถตามตารางรับรถ อยู่ครบตามแผน เบี้ยภาระงานก็ได้เต็ม', sub:'ได้ 100% ขึ้นไปได้เบี้ยเต็ม 90 ถึง 99% ได้ 90% 85 ถึง 89% ได้ 75% 80 ถึง 84% ได้ 50% ต่ำกว่า 80% ไม่ได้รับเบี้ย ลองพิมพ์ถาม เช่น "cab time 92% ได้เบี้ยเท่าไหร่"', go};
+  }
   if (/ดวง|โชค|เขย่า/.test(s)) return {t:'เขย่ามือถือในหน้าปฏิทิน หรือกดปุ่มนี้ ดูดวงประจำกะของวันนี้ได้เลย', mood:'wink', go:{t:'cp', k:'luck', label:'ดูดวงประจำกะ'}};
   return null;
 }
@@ -594,9 +609,9 @@ if (typeof window.askAnswer === 'function') {
 }
 if (typeof window.askGo === 'function') {
   const ag0 = window.askGo;
-  window.askGo = function(g){ if (g && g.t === 'cp') { cpOpen(g.k, g.a); return; } return ag0(g); };
+  window.askGo = function(g){ if (g && g.t === 'cp') { cpOpen(g.k, g.a); return; } if (g && g.t === 'cab') { layer.innerHTML = ''; try { openCab(); } catch(e){} return; } return ag0(g); };
 }
-try { if (Array.isArray(window.ASK_CHIPS) || typeof ASK_CHIPS !== 'undefined') ['ลาวันไหนได้หยุดยาว', 'พรุ่งนี้แลกกะกับใครได้', 'มีนัดชนกะไหม'].forEach((c, k) => { if (!ASK_CHIPS.includes(c)) ASK_CHIPS.splice(2 + k * 2, 0, c); }); } catch(e){}
+try { if (Array.isArray(window.ASK_CHIPS) || typeof ASK_CHIPS !== 'undefined') ['ลาวันไหนได้หยุดยาว', 'พรุ่งนี้แลกกะกับใครได้', 'มีนัดชนกะไหม', 'Cab time 92% ได้เบี้ยเท่าไหร่'].forEach((c, k) => { if (!ASK_CHIPS.includes(c)) ASK_CHIPS.splice(2 + k * 2, 0, c); }); } catch(e){}
 
 window.cpReset = cpReset;
 window.CP = {longPlans, commonDays, swapList, checkPerson, apptState, timeline, friends, appts};

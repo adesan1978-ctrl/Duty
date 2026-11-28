@@ -5107,7 +5107,7 @@ setInterval(soonState, 30000);
 
 /* ---------- Admin ดู Duty ของน้อง TA (ดูอย่างเดียว) ---------- */
 function fnv(str){ let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
-const ADMINS = {'451287':{n:'Phichitchai', h:1909205899}, '491836':{n:'Adesan', h:2913153385}};
+const ADMINS = {'451287':{n:'Phichitchai', h:1909205899}};   // มด (491836) ขอเอาโหมด Admin ออก ใช้แอปแบบน้องแทน (28 พ.ย. 69)
 function adminNow(){ try { const a = sessionStorage.getItem('dutyAdmin'); return a && ADMINS[a] ? a : ''; } catch(e) { return ''; } }
 function adminExit(){ try { sessionStorage.removeItem('dutyAdmin'); sessionStorage.removeItem('dutyAdminView'); } catch(e){} st.id = null; const s0 = load('dutyId'); if (s0 && ALL[s0]) { st.id = s0; start(); } else renderLogin(); }
 function renderAdminPin(aid, msg){

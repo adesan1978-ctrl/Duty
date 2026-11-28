@@ -2591,7 +2591,7 @@ function heroHTML(p, d){
     const special = ['trn','ccr','tst'].includes(i.kind);
     body = `<div class="main"><div><div class="code">${esc(code)}</div>${special?`<div class="title" style="margin-top:8px">${esc(i.name)}</div>`:''}</div>${emb}</div>${heroArt(i.kind, t === d)}
     <div class="ticket"><div class="facts">
-      <div class="fact"><small>เข้างาน</small><b>${esc(i.time ? i.time + ' น.' : 'ตามที่ TAS แจ้ง')}</b>${i.end ? `<small class="e">เลิก ${esc(i.end)} น.</small>` : ''}</div>
+      <div class="fact"><small>เข้างาน</small><b>${esc(i.time ? i.time + ' น.' : (i.tas ? 'ตามกะ' : 'ตามที่ TAS แจ้ง'))}</b>${i.end ? `<small class="e">เลิก ${esc(i.end)} น.</small>` : ''}</div>
       <div class="fact"><small>${special ? 'สถานที่' : 'เข้างานที่'}</small><b>${esc(i.loc || '-')}</b>${i.sub ? `<small class="e">${esc(i.sub)}</small>` : ''}</div>
       ${special ? `<div class="fact"><small>ตรงกับ</small><b>วัน${DNF[wd(d)]}</b></div>` : `<div class="fact"><small>กะ</small><b>${esc(i.name.replace('กะ',''))}</b>${i.daytype ? `<small class="e">${esc(i.daytype)}</small>` : ''}</div>`}
     </div>

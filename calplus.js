@@ -186,6 +186,7 @@ function swapList(dt){
   const out = [];
   M.people.forEach(q => {
     if (q[0] === st.id) return;
+    if (!!q.tas !== !!me.tas) return;   // TAS แลกกับ TAS, TA แลกกับ TA
     const theirs = q[2][d - 1], ti = withM(M, () => info(theirs, d));
     if (!theirs || theirs === mine) return;
     if (!['M','A','N','off','hol'].includes(ti.kind) || !['M','A','N','off','hol'].includes(mi.kind)) return;

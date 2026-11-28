@@ -28,6 +28,7 @@ function getJ(k, def){ try { const v = JSON.parse(localStorage.getItem(k) || 'nu
 function setJ(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} }
 const SH_COL = {M:'#F59E3B', A:'#3F7FE8', N:'#5B4BB0', off:'#5CC48B', hol:'#5CC48B', al:'#3BB3C3', trn:'#8C7AE6', ccr:'#8C7AE6', tst:'#8C7AE6', unk:'#D6CFDD'};
 const SH_SOFT = {M:'#FFF1D9', A:'#E1ECFE', N:'#E8E3FA', off:'#DDF5E8', hol:'#DDF5E8', al:'#D9F2F5', trn:'#ECE8FC', ccr:'#ECE8FC', tst:'#ECE8FC', unk:'#F1EEF4'};
+const SH_TXT = {M:'#8A4F00', A:'#1D4FA8', N:'#43358F', off:'#1D6B45', hol:'#1D6B45', al:'#0F6570', trn:'#4E3DA6', ccr:'#4E3DA6', tst:'#4E3DA6', unk:'#5E5260'};
 const SH_WORD = {M:'เช้า', A:'บ่าย', N:'ดึก', off:'หยุด', hol:'หยุด', al:'ลา', trn:'อบรม', ccr:'CCR', tst:'Test', unk:'-'};
 
 /* เส้นเวลาของคนหนึ่งคน ต่อกันทุกเดือนที่มีในแอป */
@@ -213,8 +214,8 @@ function openSwap(pre){
     const L = swapList(sel), okN = L.filter(x => !x.bad.length).length;
     const show = L.filter(x => (flt === 'ok' ? !x.bad.length : true) && (!qv || x.q[1].includes(qv) || x.q[0].startsWith(qv)));
     body.innerHTML = `
-      <div class="cp-days" id="cpdays">${days.map((e, n) => { const x = e.dt, i = e.i, nm = x.getDate() === 1 || n === 0; return `<button type="button" data-k="${dk(x)}" class="${sameDay(x, sel) ? 'on' : ''}" style="--c:${SH_COL[i.kind] || '#ccc'};--s:${SH_SOFT[i.kind] || '#eee'}"><small>${nm ? TH_S[x.getMonth()] : DNS[x.getDay()]}</small><b>${x.getDate()}</b><i>${SH_WORD[i.kind] || ''}</i></button>`; }).join('')}</div>
-      <section class="card cp-mine" style="--c:${SH_COL[mi.kind]};--s:${SH_SOFT[mi.kind]}">
+      <div class="cp-days" id="cpdays">${days.map((e, n) => { const x = e.dt, i = e.i, nm = x.getDate() === 1 || n === 0; return `<button type="button" data-k="${dk(x)}" class="${sameDay(x, sel) ? 'on' : ''}" style="--c:${SH_COL[i.kind] || '#ccc'};--s:${SH_SOFT[i.kind] || '#eee'};--t:${SH_TXT[i.kind] || '#5E5260'}"><small>${nm ? TH_S[x.getMonth()] : DNS[x.getDay()]}</small><b>${x.getDate()}</b><i>${SH_WORD[i.kind] || ''}</i></button>`; }).join('')}</div>
+      <section class="card cp-mine" style="--c:${SH_COL[mi.kind]};--s:${SH_SOFT[mi.kind]};--t:${SH_TXT[mi.kind]}">
         <div><small>${esc(thDW(sel))} เราอยู่</small><b>${esc(short(mine))}</b><span>${esc(mi.name)}${mi.time ? ' ' + esc(mi.time) + ' น.' : ''}${mi.loc ? ' ' + esc(mi.loc) : ''}</span></div>
         ${mascot(late ? 'tired' : 'wink', 58)}
       </section>
@@ -224,7 +225,7 @@ function openSwap(pre){
       <div class="cp-swl">${show.slice(0, 60).map(x => `<div class="cp-sw${x.bad.length ? ' no' : ''}">
           <span class="av sm">${esc(initial(x.q[1]))}</span>
           <div class="cp-swn"><b>${esc(x.q[1])}</b><small>${x.bad.length ? esc(x.bad.join(' / ')) : x.two ? 'แลกวันทำงานกับวันหยุด นับคนละ 2 วัน ต้องแลกคืนในเดือนนี้' : 'ไม่ติดกติกาพักและวันทำงานติดกัน'}</small></div>
-          <span class="cp-cd" style="--c:${SH_COL[x.ti.kind]};--s:${SH_SOFT[x.ti.kind]}">${esc(short(x.theirs))}<i>${SH_WORD[x.ti.kind]}</i></span>
+          <span class="cp-cd" style="--c:${SH_COL[x.ti.kind]};--s:${SH_SOFT[x.ti.kind]};--t:${SH_TXT[x.ti.kind]}">${esc(short(x.theirs))}<i>${SH_WORD[x.ti.kind]}</i></span>
           <span class="cp-ok">${x.bad.length ? I('x') : I('check')}</span></div>`).join('') || '<div class="empty">ไม่เจอคนที่แลกได้ในวันนี้ ลองกดดูทั้งหมด</div>'}</div>
       <p class="cp-note">เช็คแค่ระยะพักระหว่างกะ 10 ชม. ทำงานติดกันไม่เกิน 8 วัน และหยุดติดกันไม่เกิน 5 วัน จากตารางในแอป ยังไม่รวม OT และการแลกที่ทำไปแล้ว ยื่นขออนุมัติในระบบแลกกะ Online ตามเดิม แลกเกิน 3 วันในเดือนจะถูกหักเบี้ยภาระงาน</p>`;
     body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sel = fromDk(b.dataset.k); draw(); });
@@ -315,7 +316,7 @@ function famCells(p){
 function openHome(p){
   const C = famCells(p), busy = C.filter(c => c.busy).length;
   let cells = ''; for (let k = 0; k < wd(1); k++) cells += '<span></span>';
-  C.forEach(c => { cells += `<span class="cp-fc ${c.busy ? 'b' : 'f'}" style="--c:${SH_COL[c.i.kind]};--s:${SH_SOFT[c.i.kind]}"><b>${c.d}</b><i>${c.busy ? esc(timeTxt(c.i)) : 'ว่าง'}</i></span>`; });
+  C.forEach(c => { cells += `<span class="cp-fc ${c.busy ? 'b' : 'f'}" style="--c:${SH_COL[c.i.kind]};--s:${SH_SOFT[c.i.kind]};--t:${SH_TXT[c.i.kind]}"><b>${c.d}</b><i>${c.busy ? esc(timeTxt(c.i)) : 'ว่าง'}</i></span>`; });
   const body = page('บอกที่บ้าน', 'ส่งตารางให้ครอบครัวดูง่ายๆ', `
     <section class="card cp-fam" id="cpfam">
       <div class="cp-fh"><div><small>${esc(MONTH.thFull)} 25${esc(MONTH.be)}</small><b>${esc(first2(p[1]))} ทำงานวันไหนบ้าง</b><span>ทำงาน ${busy} วัน ว่าง ${C.length - busy} วัน</span></div>${mascot('happy', 70, 'heart')}</div>
@@ -327,7 +328,7 @@ function openHome(p){
   body.querySelector('#cpfs').onclick = () => saveHome(p);
 }
 function timeTxt(i){
-  if (['M','A','N'].includes(i.kind) && i.time) return i.time.replace(/\.00$/, '') + (i.end ? '-' + i.end.replace(/\.00$/, '') : '');
+  if (['M','A','N'].includes(i.kind) && i.time) return i.end ? i.time.replace(/\.00$/, '') + '-' + i.end.replace(/\.00$/, '') : i.time;
   return SH_WORD[i.kind] || '';
 }
 async function saveHome(p){
@@ -349,8 +350,8 @@ async function saveHome(p){
   C.forEach((c, n) => {
     const pos = wd(1) + n, X = gx + (pos % 7) * (cw + 10), Y = top + 55 + Math.floor(pos / 7) * (ch + 10);
     rr(X, Y, cw, ch, 26, c.busy ? SH_SOFT[c.i.kind] : '#E4F6EC');
-    x.fillStyle = c.busy ? SH_COL[c.i.kind] : '#2E9E64'; x.font = F(700, 42); x.fillText(String(c.d), X + cw / 2, Y + 55);
-    x.font = F(600, 24); x.fillStyle = c.busy ? '#4A3D48' : '#2E9E64'; x.fillText(c.busy ? timeTxt(c.i) : 'ว่าง', X + cw / 2, Y + 95);
+    x.fillStyle = c.busy ? SH_TXT[c.i.kind] : '#1D6B45'; x.font = F(700, 42); x.fillText(String(c.d), X + cw / 2, Y + 55);
+    x.font = F(600, 24); x.fillStyle = c.busy ? '#3B2F3A' : '#1D6B45'; x.fillText(c.busy ? timeTxt(c.i) : 'ว่าง', X + cw / 2, Y + 95);
   });
   x.textAlign = 'left';
   let lx = 100; const ly = H - 150;
@@ -858,6 +859,18 @@ const css = `
 .cp-alsh svg{width:30px;height:30px;flex:0 0 auto}.cp-alsh b{display:block;font:700 14.5px var(--head);color:#1F7350}.cp-alsh small{font-size:12px;color:#4A6A58}
 .cp-alm{position:relative}.cp-alb2{position:absolute;right:-26px;bottom:2px;animation:cpRoll 2s ease-in-out infinite}
 .cp-apn b svg{vertical-align:-4px}
+/* ตัวหนังสือบนพื้นสีอ่อน ให้เข้มพอทั้งโหมดสว่างและโหมดมืด */
+.cp-tile{color:#3B2F3A}.cp-tile small{color:#5E5260}
+.cp-dc{color:#5E5260}.cp-dc.rs{color:#1D6B45}.cp-dc.lv{color:#9C2F5E}
+.cp-pal{color:#3B2F3A}
+.cp-mc{color:#6C5F6A}.cp-mc.on{color:#9C2F5E}.cp-mc.half{color:#8E3F62}
+.cp-days button{color:var(--t)}.cp-days button small{color:#5E5260}.cp-days button.on{background:#fff}
+.cp-mine{color:#3B2F3A}.cp-mine small{color:#5E5260}.cp-mine b{color:var(--t)}
+.cp-cd{color:var(--t)}
+.cp-ap.clash{background:linear-gradient(90deg,rgba(229,72,77,.14),transparent 60%),var(--card)}
+.cp-fam{color:#3B2F3A;background:linear-gradient(180deg,#FFEAF3,#FFFDFE 140px)}.cp-fam .cp-fh span,.cp-fam .cp-leg,.cp-fam .cp-mh span{color:#5E5260}
+.cp-fc.b{color:var(--t)}.cp-fc.f{color:#1D6B45}
+.cp-yr .cp-ym small,.cp-ys small{color:var(--sub)}
 @media (prefers-reduced-motion: reduce){.cp-albag,.cp-alsun,.cp-alb2{animation:none}}
 @media (prefers-reduced-motion: reduce){.cp-sky *,.cp-cd .trk .run.cp-train svg,.cell .cp-cake,.cp-shk,.cp-bdc{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.cp-tile,.cp-sw,.cell .cp-hrt,.cp-dc.lv,.cp-dot,.cell .cp-pin.x,.cp-mc i,.cp-yg i.now{animation:none}}

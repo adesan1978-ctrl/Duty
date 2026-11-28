@@ -383,6 +383,7 @@ window.cpCell = function(d){
   try {
     if (friends().length) { const C = cpCell.cache && cpCell.cache.key === MONTH.key + friends().join() ? cpCell.cache : (cpCell.cache = {key:MONTH.key + friends().join(), C:commonDays(MONTH)}); if (C.C.all.has(d)) h += '<span class="cp-hrt">' + heart(14) + '</span>'; }
     if (isBday(new Date(MONTH.y, MONTH.m, d))) h += '<span class="cp-cake">' + CAKE + '</span>';
+    else { const me = MONTH.byId[st.id]; if (me && me.alInfo && me.alInfo[d]) h += '<span class="cp-cake cp-palm">' + PALM + '</span>'; }
     const A = apptOnDay(d); if (A.length) { const clash = A.some(a => apptState(a).st === 'clash'); h += `<span class="cp-pin${clash ? ' x' : ''}"></span>`; }
   } catch(e) {}
   return h;
@@ -405,7 +406,7 @@ window.cpTiles = function(p){
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${ICO[k === 'pal' ? 'pal' : k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${ICO[k === 'pal' ? 'pal' : k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -417,10 +418,11 @@ window.cpBind = function(p){
   });
   document.querySelectorAll('[data-cpx]').forEach(b => b.onclick = async () => {
     if (b.dataset.cpx === 'bday') { openBday(); return; }
+    if (b.dataset.cpx === 'al') { openAL(); return; }
     const ok = await startShake(); showLuck();
     if (ok && !b.dataset.told) { b.dataset.told = '1'; setTimeout(() => toast('ต่อไปเขย่ามือถือในหน้าปฏิทินได้เลย'), 600); }
   });
-  bdayParty();
+  bdayParty(); alParty();
 };
 
 /* ---------- 7. ท้องฟ้าตามกะ บนหัวปฏิทิน ---------- */
@@ -545,11 +547,66 @@ function cpExtras(){
   if (b) { const [m, d] = b.split('-').map(Number); bt = isBday(d0()) ? 'วันนี้วันเกิดเรา' : 'วันเกิด ' + d + ' ' + TH_S[m - 1]; }
   return `<div class="cp-extra fade"><button type="button" class="cp-pill" data-cpx="bday">${CAKE}<span>${esc(bt)}</span></button><button type="button" class="cp-pill" data-cpx="luck"><span class="cp-shk">${mascot('wink', 26, undefined, true)}</span><span>เขย่าดูดวงประจำกะ</span></button></div>`;
 }
+/* ---------- 11. ลาพักร้อนที่อนุมัติแล้ว ---------- */
+const PALM = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 22V11" stroke="#B9803F" stroke-width="2.4" stroke-linecap="round"/><path d="M12 11C9 6 5 7 3 9c3-1 6 0 9 2zM12 11c3-5 7-4 9-2-3-1-6 0-9 2zM12 11c-1-5 1-8 4-9-2 2-3 5-4 9z" fill="#4FBF85"/><circle cx="13.5" cy="12" r="1.6" fill="#B9803F"/><path d="M5 22h14" stroke="#F3C77A" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const BAG = '<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect x="10" y="14" width="28" height="26" rx="7" fill="#FF9CC2"/><rect x="10" y="14" width="28" height="9" rx="4" fill="#FFB6CF"/><path d="M19 14v-4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4" stroke="#B0296F" stroke-width="3" fill="none"/><rect x="16" y="26" width="16" height="3" rx="1.5" fill="#fff" opacity=".7"/><circle cx="16" cy="42" r="3" fill="#7A6C78"/><circle cx="32" cy="42" r="3" fill="#7A6C78"/><circle cx="31" cy="19" r="3" fill="#FFD877"/></svg>';
+function myAL(){
+  const t = d0(), out = [];
+  sorted().forEach(M => { const p = M.byId[st.id]; if (!p || !p.alInfo) return; Object.keys(p.alInfo).forEach(d => { const dt = new Date(M.y, M.m, +d); out.push({dt, M, d:+d, a:p.alInfo[d], from:(p.alFrom || {})[d] || p.alInfo[d].duty}); }); });
+  return out.sort((x, y) => x.dt - y.dt).filter(x => x.dt >= t);
+}
+function apprTxt(s){ const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(String(s || '')); return m ? +m[1] + ' ' + TH_S[+m[2] - 1] + ' ' + ((+m[3] + 543) % 100) : String(s || ''); }
+function alCard(){
+  const L = myAL(); if (!L.length) return '';
+  const t = d0(), n = Math.round((L[0].dt - t) / DAY);
+  if (n > 60) return '';
+  const days = L.filter(x => (x.dt - L[0].dt) / DAY < 14).slice(0, 4).map(x => thDW(x.dt)).join(', ');
+  return `<button type="button" class="cp-al fade" data-cpx="al"><span class="cp-albag">${BAG}</span><span class="cp-alt"><small>ลาพักร้อนอนุมัติแล้ว</small><b>${n === 0 ? 'วันนี้พักร้อน เที่ยวให้สนุกนะ' : n === 1 ? 'พรุ่งนี้ได้พักร้อนแล้ว' : 'อีก ' + n + ' วัน ได้พักร้อนแล้ว'}</b><span>${esc(days)}</span></span><span class="cp-alsun"></span></button>`;
+}
+function openAL(){
+  const L = myAL();
+  const body = page('ลาพักร้อนของฉัน', 'ที่ TAS อนุมัติผ่าน K2 แล้ว', `
+    <div class="cp-hero">${mascot('love', 74, 'heart')}<div><b>${L.length ? 'มีวันพักร้อน ' + L.length + ' วัน' : 'ยังไม่มีวันพักร้อนที่จะถึง'}</b><span>${L.length ? 'วางแผนเที่ยวได้เลย พักให้เต็มที่แล้วกลับมาสดใสนะ' : 'ลาพักร้อนต้องลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน'}</span></div></div>
+    <div class="cp-apl">${L.map(x => `<div class="cp-ap free"><div class="cp-apd"><small>${DNS[x.dt.getDay()]}</small><b>${x.dt.getDate()}</b><small>${TH_S[x.dt.getMonth()]}</small></div>
+      <div class="cp-apn"><b>ลาพักร้อน AL ${PALM}</b><small>แทน Duty ${esc(x.from)}${x.a.tas ? ' อนุมัติโดย TAS ' + esc(x.a.tas) : ''}${x.a.appr ? ' เมื่อ ' + esc(apprTxt(x.a.appr)) : ''}</small></div></div>`).join('')}</div>
+    <p class="cp-note">ข้อมูลจากรายการลาที่ TAS อนุมัติผ่าน K2 แล้ว ถ้าวันลาไม่ตรงกับในระบบ ให้ยึดตามระบบและแจ้ง TAS</p>`);
+  return body;
+}
+function alParty(){
+  if (!st.id) return;
+  const L = myAL(); if (!L.length) return;
+  const seen = new Set(getJ('dutyAlSeen', [])), fresh = L.filter(x => !seen.has(dk(x.dt)));
+  if (!fresh.length) return;
+  setJ('dutyAlSeen', [...seen, ...fresh.map(x => dk(x.dt))].slice(-80));
+  setTimeout(() => {
+    if (document.querySelector('.cp-bd') || document.querySelector('.fpage')) return;
+    try { confettiBurst(); } catch(e){}
+    const a = fresh[0].a;
+    pop(`<div class="cp-bdc cp-alpop"><span class="cp-lk">ข่าวดีจ้า</span><div class="cp-alm">${mascot('love', 112, 'party')}<span class="cp-alb2">${BAG}</span></div><b>ลาพักร้อนอนุมัติแล้ว</b><span>${fresh.slice(0, 4).map(x => esc(thDW(x.dt))).join(', ')}${fresh.length > 4 ? ' และอีก ' + (fresh.length - 4) + ' วัน' : ''}</span><small>${a.tas ? 'อนุมัติโดย TAS ' + esc(a.tas) : ''}${a.appr ? ' เมื่อ ' + esc(apprTxt(a.appr)) : ''}</small><button type="button" class="primary">เย้ ไปเที่ยวกัน</button></div>`, 'ลาพักร้อนอนุมัติแล้ว');
+    try { sfx('win'); } catch(e){}
+  }, 1600);
+}
+if (typeof window.openSheet === 'function') {
+  const os0 = window.openSheet;
+  window.openSheet = function(p, d){
+    os0(p, d);
+    try {
+      const a = p && p.alInfo && p.alInfo[d]; if (!a) return;
+      const hero = layer.querySelector('.sheet .sec-h'); if (!hero) return;
+      hero.insertAdjacentHTML('afterend', `<div class="cp-alsh">${PALM}<div><b>ลาพักร้อน อนุมัติแล้ว</b><small>แทน Duty ${esc((p.alFrom || {})[d] || a.duty)}${a.tas ? ' โดย TAS ' + esc(a.tas) : ''}${a.appr ? ' เมื่อ ' + esc(apprTxt(a.appr)) : ''}</small></div></div>`);
+    } catch(e){}
+  };
+}
+if (typeof window.start === 'function') {
+  const st0 = window.start;
+  window.start = function(){ st0.apply(this, arguments); alParty(); };
+}
+
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */
 function cpOpen(k, arg){
   layer.innerHTML = ''; st.tab = 'cal'; render(); window.scrollTo({top:0});
   const p = MONTH && MONTH.byId[st.id];
-  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck();
+  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL();
 }
 function askDate(s){
   try { const r = askDay(s); if (r && r.dt) return r.dt; if (r instanceof Date) return r; } catch(e){}
@@ -563,6 +620,10 @@ function cpAsk(q){
     if (!L.length) return {t:'ตอนนี้ยังไม่เจอช่วงที่ลาแล้วได้หยุดยาวคุ้มๆ เลย ลองถามใหม่ตอนตารางเดือนหน้าออกนะ', mood:'wow', go:{t:'cp', k:'long', label:'เปิดหยุดยาว'}};
     const p = L[0], lv = p.tl.slice(p.a, p.a + p.k).map(x => askThDay(x.dt)).join(' และ ');
     return {t:`ลา ${lv} แค่ ${p.k} วัน ได้หยุดติดกัน ${p.len} วันเลย ตั้งแต่ ${askThDay(p.tl[p.s].dt)} ถึง ${askThDay(p.tl[p.e].dt)}`, sub:'ลาพักร้อนต้องลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน' + (L.length > 1 ? ' มีอีก ' + (L.length - 1) + ' ช่วงให้เลือก' : ''), mood:'love', go:{t:'cp', k:'long', label:'ดูทุกช่วงหยุดยาว'}};
+  }
+  if (/พักร้อน|\bal\b|ได้ลา|ลาอนุมัติ|อนุมัติลา|ลาผ่าน/i.test(s) && !/ยังไง|อย่างไร|ต้อง|กี่วัน.*ล่วงหน้า|ลงลา/.test(s)) {
+    const L = myAL();
+    return {t: L.length ? `มีลาพักร้อนที่อนุมัติแล้ว ${L.length} วัน วันแรกคือ ${askThDay(L[0].dt)}` : 'ตอนนี้ยังไม่มีลาพักร้อนที่อนุมัติแล้วในแอปนะ', sub: L.length ? L.slice(1, 4).map(x => askThDay(x.dt)).join(' ') + (L[0].a.tas ? ' อนุมัติโดย TAS ' + L[0].a.tas : '') : 'ลาพักร้อนลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน', mood: L.length ? 'love' : 'wink', go:{t:'cp', k:'al', label:'ดูลาพักร้อนของฉัน'}};
   }
   if (/หยุดตรง|หยุดพร้อม|ว่างตรง|ว่างพร้อม|นัดเพื่อน|หยุดเหมือน/.test(s)) {
     const fr = friends();
@@ -787,6 +848,17 @@ const css = `
 .cp-bdc .primary{width:100%;height:50px;margin-top:8px;font-size:16px}
 .cp-bdc .cp-lk{background:#FFE8F1;color:#B8336A;font:700 12.5px var(--head);border-radius:999px;padding:3px 12px}
 @keyframes cpPop{from{transform:scale(.6) rotate(-6deg);opacity:0}}
+.cell .cp-palm{top:-11px}
+.cp-al{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:22px;padding:12px 14px;background:linear-gradient(120deg,#DFF5FF,#FFE8F1 70%,#FFF3D6);box-shadow:var(--shadow);font:inherit;color:#3B2F3A;text-align:left}
+.cp-albag{flex:0 0 auto;animation:cpRoll 2.4s ease-in-out infinite}
+@keyframes cpRoll{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(3px) rotate(4deg)}75%{transform:translateX(-3px) rotate(-4deg)}}
+.cp-alt{flex:1;min-width:0}.cp-alt small{display:block;font:700 11.5px var(--head);color:#2E9E64}.cp-alt b{display:block;font:700 17px var(--head);line-height:1.3}.cp-alt span{display:block;font-size:12px;color:#6C5F6A}
+.cp-alsun{position:absolute;right:-14px;top:-14px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#FFE98F,#FFD255 55%,rgba(255,210,85,0) 70%);animation:cpFloat 4s ease-in-out infinite}
+.cp-alsh{display:flex;align-items:center;gap:10px;background:#E4F6EC;border-radius:18px;padding:10px 12px;margin:2px 0 10px}
+.cp-alsh svg{width:30px;height:30px;flex:0 0 auto}.cp-alsh b{display:block;font:700 14.5px var(--head);color:#1F7350}.cp-alsh small{font-size:12px;color:#4A6A58}
+.cp-alm{position:relative}.cp-alb2{position:absolute;right:-26px;bottom:2px;animation:cpRoll 2s ease-in-out infinite}
+.cp-apn b svg{vertical-align:-4px}
+@media (prefers-reduced-motion: reduce){.cp-albag,.cp-alsun,.cp-alb2{animation:none}}
 @media (prefers-reduced-motion: reduce){.cp-sky *,.cp-cd .trk .run.cp-train svg,.cell .cp-cake,.cp-shk,.cp-bdc{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.cp-tile,.cp-sw,.cell .cp-hrt,.cp-dc.lv,.cp-dot,.cell .cp-pin.x,.cp-mc i,.cp-yg i.now{animation:none}}
 `;

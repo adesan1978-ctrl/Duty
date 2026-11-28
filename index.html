@@ -5680,6 +5680,19 @@ async function mergeTAS(bust){
       const p = [String(q[0]), String(q[1]) + ' (TAS)', codes]; p.tas = true; M.people.push(p); M.byId[p[0]] = p; });
   })));
 }
+/* ลาพักร้อนที่ TAS อนุมัติผ่าน K2 แล้ว (al.json บอมแปลงจากไฟล์ AL ของมด) เปลี่ยน Duty วันนั้นเป็น AL และจำ Duty เดิมไว้ */
+let AL_LIST = [];
+async function mergeAL(bust){
+  try { const r = await fetch('al.json' + bust); if (!r.ok) return; AL_LIST = await r.json(); } catch(e) { AL_LIST = []; return; }
+  if (!Array.isArray(AL_LIST)) { AL_LIST = []; return; }
+  AL_LIST.forEach(a => {
+    const [y, m, d] = String(a.date).split('-').map(Number); const M = MONTHS.find(x => x.y === y && x.m === m - 1); if (!M) return;
+    const p = M.byId[String(a.id)]; if (!p || !p[2] || d < 1 || d > p[2].length) return;
+    const cur = String(p[2][d - 1] || '');
+    if (!/^AL/i.test(cur)) { (p.alFrom = p.alFrom || {})[d] = cur; p[2][d - 1] = 'AL'; }
+    (p.alInfo = p.alInfo || {})[d] = a;
+  });
+}
 function mkMonth(y, m, people, updated){
   const days = people.length ? people[0][2].length : new Date(y, m + 1, 0).getDate();
   const M = {key:monthKey(y, m), y, m, days, th:TH_S[m], thFull:TH_F[m], be:(y + 543) % 100, people, byId:{}, updated};
@@ -5778,6 +5791,7 @@ async function boot(){
     try { const lr = await fetch('loop.json' + bust); if (lr.ok) LOOP = await lr.json(); } catch (e) { LOOP = null; }
     MONTHS = await loadMonths(bust);
     await mergeTAS(bust);
+    await mergeAL(bust);
     if (LOOP) { MONTHS = MONTHS.concat(loopMonths(MONTHS)).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m)); }
     if (!MONTHS.length) throw new Error('ไม่พบไฟล์ตาราง Duty ในเว็บ');
     ALL = {}; MONTHS.forEach(M => M.people.forEach(p => { if (!ALL[p[0]]) ALL[p[0]] = p; })); ALLP = Object.values(ALL);

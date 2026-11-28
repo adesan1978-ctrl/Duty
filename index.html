@@ -2093,6 +2093,9 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .migpaste{display:block;margin:10px auto 0;background:none;border:1.5px dashed #D6467F;color:#B8336A;border-radius:14px;padding:10px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .migbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;background:#fff;color:#3B2F3A;border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(80,20,60,.28);font-size:14px;line-height:1.55}
 .migbar p{margin:0 0 10px}.migbar div{display:flex;gap:8px}.migbar button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:700}.migbar .mc{background:#D6467F;color:#fff}.migbar .mx{flex:.4;background:#F3E8EE;color:#6A5464}
+.tasgrp{background:linear-gradient(135deg,#EAF3FF,#F3EEFF 70%);box-shadow:inset 0 0 0 1.5px #B7C8F5,var(--shadow)}
+.tasgrp .grp-h b{color:#3F4BA8}
+[data-theme=dark] .tasgrp{background:linear-gradient(135deg,#23283F,#2A2440 70%)}
 </style>
 </head>
 <body>
@@ -2307,10 +2310,12 @@ const isRest = i => ['off','hol','al'].includes(i.kind);
 const tag = i => 't' + i.kind;
 function short(code){ return code === 'X' ? 'หยุด' : (code || '-'); }
 function groupKey(i){
+  if (i.tas) return 'TAS|' + i.kind + '|' + i.loc;
   if (['M','A','N'].includes(i.kind)) return i.kind + '|' + i.loc + '|' + (i.sub||'') + '|' + i.time;
   return i.kind + '|' + i.name;
 }
 function groupTitle(i){
+  if (i.tas) return {t:'TAS ' + i.loc, s:i.name + ' หัวหน้างาน TAS'};
   if (['M','A','N'].includes(i.kind)) return {t:i.loc + (i.sub ? ' ' + i.sub : ''), s:i.name + (i.time ? ' ' + i.time + (i.end ? ' ถึง ' + i.end : '') + ' น.' : '')};
   if (i.kind === 'off') return {t:'หยุด X', s:'วันหยุดปกติ'};
   if (i.kind === 'hol') return {t:'หยุดประจำปี', s:'วันหยุดที่ได้รับแบ่ง'};
@@ -2767,7 +2772,7 @@ function viewTeam(p){
       const gt = groupTitle(g.i), mine = groupKey(g.i) === myKey;
       const list = g.list.map(x => `<div class="mate${x===p?' me':''}"><span class="av sm">${esc(initial(x[1]))}</span><span class="nm">${esc(x[1])}${x===p?' (ฉัน)':''}</span><span class="cd">${esc(x[2][d-1])}</span></div>`).join('');
       const head = `<div class="grp-h"><span class="ic3 sm">${emblem(g.i.kind, 40)}</span><div><b>${esc(gt.t)}</b><div class="muted small">${esc(gt.s)}</div></div><span>${mine?'<b class="chip ttrn">กลุ่มของฉัน</b>':''}${g.list.length} คน<span class="chev">${I('right')}</span></span></div>`;
-      return `<details class="card grp"${mine?' open style="box-shadow:0 0 0 2px var(--accent),var(--shadow)"':''}><summary>${head}</summary><div class="mates" style="margin-top:8px">${list}</div></details>`;
+      return `<details class="card grp${g.i.tas ? ' tasgrp' : ''}"${mine?' open style="box-shadow:0 0 0 2px var(--accent),var(--shadow)"':''}><summary>${head}</summary><div class="mates" style="margin-top:8px">${list}</div></details>`;
     }).join('');
   }
   return `

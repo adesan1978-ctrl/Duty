@@ -5686,6 +5686,20 @@ async function mergeTAS(bust){
   })));
 }
 /* ลาพักร้อนที่ TAS อนุมัติผ่าน K2 แล้ว (al.json บอมแปลงจากไฟล์ AL ของมด) เปลี่ยน Duty วันนั้นเป็น AL และจำ Duty เดิมไว้ */
+/* คนที่มีตารางตายตัว เช่น มด (Senior TAS) เข้า O100 วันธรรมดา หยุดเสาร์ อาทิตย์ และวันนักขัตฤกษ์ */
+const FIXED = [{id:'491836', name:'อดิสันต์ รักษาพราหมณ์', work:'O100'}];
+function mergeFixed(){
+  MONTHS.forEach(M => {
+    const hol = new Set((M.tasHol || []).map(Number));
+    const lh = LOOP && LOOP.hol && LOOP.hol[String(M.y)]; if (Array.isArray(lh)) lh.forEach(k => { const [mm, dd] = k.split('-').map(Number); if (mm === M.m + 1) hol.add(dd); });
+    for (let d = 1; d <= M.days; d++) if (HOLNAME[(M.m + 1) + '-' + d]) hol.add(d);
+    FIXED.forEach(f => {
+      if (M.byId[f.id]) return;
+      const codes = []; for (let d = 1; d <= M.days; d++) { const w = new Date(M.y, M.m, d).getDay(); codes.push(w === 0 || w === 6 || hol.has(d) ? 'X' : f.work); }
+      const p = [f.id, f.name + ' (TAS)', codes]; p.tas = true; M.people.push(p); M.byId[f.id] = p;
+    });
+  });
+}
 let AL_LIST = [];
 async function mergeAL(bust){
   try { const r = await fetch('al.json' + bust); if (!r.ok) return; AL_LIST = await r.json(); } catch(e) { AL_LIST = []; return; }
@@ -5798,6 +5812,7 @@ async function boot(){
     await mergeTAS(bust);
     await mergeAL(bust);
     if (LOOP) { MONTHS = MONTHS.concat(loopMonths(MONTHS)).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m)); }
+    mergeFixed();
     if (!MONTHS.length) throw new Error('ไม่พบไฟล์ตาราง Duty ในเว็บ');
     ALL = {}; MONTHS.forEach(M => M.people.forEach(p => { if (!ALL[p[0]]) ALL[p[0]] = p; })); ALLP = Object.values(ALL);
     useMonth(defaultMonth());

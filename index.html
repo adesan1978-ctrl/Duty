@@ -2710,7 +2710,7 @@ function viewCal(p){
   for (let d = 1; d <= MONTH.days; d++) {
     const i = inf[d-1], c = p[2][d-1];
     const dc = dayColOf(d), nt = noteOf(d), md = moodOf(d), bg = cellBg(d);
-    cells += `<button type="button" class="cell ${tag(i)}${d===t?' today':''}${t&&d<t?' past':''}${dc ? (dayMode() === 'ring' && !bg ? ' dcol' : ' dfill') : ''}${bg ? ' dpat' : ''}${nt ? ' hasnote' : ''}"${dc ? ` style="--dc:${dc};--dcf:${fgFor(dc)}${bg ? ';background:' + bg.replace(/"/g, '&quot;') : ''}"` : ''} data-sheet="${d}" aria-label="${esc(dLabel(d) + ' ' + i.name + ' ' + short(c))}${stkOf(d) ? ' มีสติกเกอร์' + STK[stkOf(d)][0] : ''}${nt ? ' มีโน้ต ' + esc(nt) : ''}">${stkOf(d) ? '<span class="stk">' + stkSvg(stkOf(d), 22) + '</span>' : ''}${(MONTH.m === 11 || MONTH.m === 0) ? nyDayIcon(MONTH.m, d) : ''}${nt ? '<span class="nmini" style="--i:' + d + '">' + noteSvg(noteColOf(d), 18) + '</span>' : ''}${d === t ? PEEK : ''}${holName(d) ? '<span class="hname">' + holName(d) + '</span>' : ''}<span class="d">${d}</span><span class="c">${esc(short(c))}</span>${md ? '<span class="mf" style="--i:' + (d * 7 % 11) + '">' + face(md, 18) + '</span>' : ''}</button>`;
+    cells += `<button type="button" class="cell ${tag(i)}${d===t?' today':''}${t&&d<t?' past':''}${dc ? (dayMode() === 'ring' && !bg ? ' dcol' : ' dfill') : ''}${bg ? ' dpat' : ''}${nt ? ' hasnote' : ''}"${dc ? ` style="--dc:${dc};--dcf:${fgFor(dc)}${bg ? ';background:' + bg.replace(/"/g, '&quot;') : ''}"` : ''} data-sheet="${d}" aria-label="${esc(dLabel(d) + ' ' + i.name + ' ' + short(c))}${stkOf(d) ? ' มีสติกเกอร์' + STK[stkOf(d)][0] : ''}${nt ? ' มีโน้ต ' + esc(nt) : ''}">${stkOf(d) ? '<span class="stk">' + stkSvg(stkOf(d), 22) + '</span>' : ''}${(MONTH.m === 11 || MONTH.m === 0) ? nyDayIcon(MONTH.m, d) : ''}${nt ? '<span class="nmini" style="--i:' + d + '">' + noteSvg(noteColOf(d), 18) + '</span>' : ''}${d === t ? PEEK : ''}${holName(d) ? '<span class="hname">' + holName(d) + '</span>' : ''}${window.cpCell ? cpCell(d) : ''}<span class="d">${d}</span><span class="c">${esc(short(c))}</span>${md ? '<span class="mf" style="--i:' + (d * 7 % 11) + '">' + face(md, 18) + '</span>' : ''}</button>`;
   }
   const s = monthStats(p);
   return `
@@ -2720,6 +2720,7 @@ function viewCal(p){
     <div class="cal-h">${DN.map(x=>`<span>${x}</span>`).join('')}</div>
     <div class="cal">${cells}</div>
   </section>
+  ${window.cpTiles ? cpTiles(p) : ''}
   ${calDonut(p)}
   ${moodSumHTML()}
   <div class="calbar fade"><button type="button" class="calbtn" id="openPal">${I('contrast')}ปรับสีปฏิทิน</button><button type="button" class="calbtn" data-open-rem>${I('bell')}ตั้งเตือนกะ</button><span class="muted small">แตะค้างที่วัน เพื่อระบายสีวันนั้น</span></div>
@@ -5476,7 +5477,7 @@ function bindMore(){
   if (th) th.onclick = () => { const b = document.querySelector('[aria-label*="โหมด"], #theme, #themeBtn'); if (b) b.click(); };
 }
 
-function bind(p){ if (p && st.tab === 'today') { bindLine(p); bindFunNew(); } app.querySelectorAll('[data-open-t3]').forEach(b => b.onclick = openTrain3d); app.querySelectorAll('[data-open-cab]').forEach(b => b.onclick = () => { loadTT(); openCab(); }); { const sc = app.querySelector('[data-open-story]'); if (sc) sc.onclick = openStory; } hcdStart(); bindMore(); bindExtras(p); { const a = document.getElementById('abk'); if (a) a.onclick = () => { try { sessionStorage.removeItem('dutyAdminView'); } catch(e){} renderAdminPick(); }; const x = document.getElementById('aex'); if (x) x.onclick = adminExit; } if (!adminNow()) { festConfetti(); checkUnlocks(p); petTick(); festFx(); rideTick(); if (rideGet() && !rideT) rideT = setInterval(rideTick, 5000); setTimeout(() => restFireworks(), 900); { const pc = app.querySelector('[data-open-pet]'); if (pc) pc.onclick = () => openPet(); } bindCalB(); vapeInvite(); remInvite(); bindNy(); bindToys(); } soonState(); const aw = document.getElementById('avw'); if (aw) aw.onclick = openWard;
+function bind(p){ if (st.tab === 'cal' && window.cpBind) cpBind(p); if (p && st.tab === 'today') { bindLine(p); bindFunNew(); } app.querySelectorAll('[data-open-t3]').forEach(b => b.onclick = openTrain3d); app.querySelectorAll('[data-open-cab]').forEach(b => b.onclick = () => { loadTT(); openCab(); }); { const sc = app.querySelector('[data-open-story]'); if (sc) sc.onclick = openStory; } hcdStart(); bindMore(); bindExtras(p); { const a = document.getElementById('abk'); if (a) a.onclick = () => { try { sessionStorage.removeItem('dutyAdminView'); } catch(e){} renderAdminPick(); }; const x = document.getElementById('aex'); if (x) x.onclick = adminExit; } if (!adminNow()) { festConfetti(); checkUnlocks(p); petTick(); festFx(); rideTick(); if (rideGet() && !rideT) rideT = setInterval(rideTick, 5000); setTimeout(() => restFireworks(), 900); { const pc = app.querySelector('[data-open-pet]'); if (pc) pc.onclick = () => openPet(); } bindCalB(); vapeInvite(); remInvite(); bindNy(); bindToys(); } soonState(); const aw = document.getElementById('avw'); if (aw) aw.onclick = openWard;
   bindMonths(); bindRoute(); bindRules(); loadRules();
   app.querySelectorAll('[data-rules]').forEach(b => b.onclick = () => openRules(b.dataset.rules));
   if (!p) { document.getElementById('out').onclick = () => { if (adminNow()) { adminExit(); return; } store('dutyId', null); st.id = null; renderLogin(); }; document.getElementById('theme').onclick = openLook; app.querySelectorAll('[data-news]').forEach(b => b.onclick = () => setTab('news')); app.querySelectorAll('[data-poster]').forEach(b => b.onclick = () => openPoster(+b.dataset.poster)); app.querySelectorAll('[data-lesson]').forEach(b => b.onclick = () => openLesson(+b.dataset.lesson)); app.querySelectorAll('[data-book]').forEach(b => b.onclick = () => { const [si, k] = b.dataset.book.split(':').map(Number); b.classList.add('pull'); setTimeout(() => { b.classList.remove('pull'); openBook(si, k); }, 240); }); return; }
@@ -6744,5 +6745,6 @@ function migCopyBanner(){
 window.addEventListener('load', () => { let done = false; try { done = sessionStorage.getItem('migDone') === '1'; sessionStorage.removeItem('migDone'); } catch(e){} if (done) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุดและของสะสมอยู่ครบนะ'); } catch(e){} }, 1500); setTimeout(migCopyBanner, 1200); });
 window.addEventListener('load', () => { if (window.__migN != null) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุด โน้ต และสีปฏิทินอยู่ครบนะ'); } catch(e){} }, 2500); });
 </script>
+<script src="calplus.js"></script>
 </body>
 </html>

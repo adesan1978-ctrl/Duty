@@ -170,7 +170,7 @@ ol.steps li.sw .n{color:#3B2F3A}
 /* ---------- ข้อมูลผังราง (อ่านจากผัง Track switch ของ Depot) ---------- */
 const SY = {S1:445,S2:472,S3:499,S4:526,S5:553,S6:580,S7:607,S8:634,S9:661,S10:688};
 const N = {            // จุดในผัง [x, y]
-  TEB:[160,78], TWB:[95,78], TEST:[585,95],
+  TEB:[160,78], TWB:[95,78], TEST:[585,95], PF1:[300,95], PF2:[505,95],
   sw101:[95,235], STUB:[68,262], sw102:[160,290], sw103:[160,360], sw104:[95,415],
   HP:[249,458], sw106:[322,403], sw109:[443,288],
   M1:[805,209], M2:[805,236], M3:[805,262], M4:[805,288], M5:[638,345], M6:[638,372], M7:[495,403],
@@ -182,7 +182,9 @@ const N = {            // จุดในผัง [x, y]
 const E = [
   ['eb_top','TEB','sw102',[]],
   ['e102_103','sw102','sw103',[]],
-  ['test','sw102','TEST',[[195,255],[195,122],[222,95]]],
+  ['test','sw102','PF1',[[195,255],[195,122],[222,95]]],
+  ['pf12','PF1','PF2',[]],
+  ['pf2t','PF2','TEST',[]],
   ['x103_104','sw103','sw104',[]],
   ['wb_top','TWB','sw101',[]],
   ['wb_mid','sw101','sw104',[]],
@@ -238,9 +240,10 @@ const P = {
   S1:{t:'S1',g:'Stabling Yard'}, S2:{t:'S2',g:'Stabling Yard'}, S3:{t:'S3',g:'Stabling Yard'}, S4:{t:'S4',g:'Stabling Yard'}, S5:{t:'S5',g:'Stabling Yard'},
   S6:{t:'S6',g:'Stabling Yard'}, S7:{t:'S7',g:'Stabling Yard'}, S8:{t:'S8',g:'Stabling Yard'}, S9:{t:'S9',g:'Stabling Yard'}, S10:{t:'S10',g:'Stabling Yard'},
   HP:{t:'Handover Point',g:'จุดอื่น'}, ST:{t:'Stabling Turnback',g:'จุดอื่น'}, SH:{t:'Shunting Track',g:'จุดอื่น'},
-  TEB:{t:'Turnback EB',g:'ขาเข้า ขาออก Mainline'}, TWB:{t:'Turnback WB',g:'ขาเข้า ขาออก Mainline'}, TEST:{t:'Test Track',g:'จุดอื่น'}
+  TEB:{t:'Turnback EB',g:'ขาเข้า ขาออก Mainline'}, TWB:{t:'Turnback WB',g:'ขาเข้า ขาออก Mainline'}, TEST:{t:'Test Track',g:'จุดอื่น'},
+  PF1:{t:'Platform 1',g:'จุดอื่น'}, PF2:{t:'Platform 2',g:'จุดอื่น'}
 };
-const ORDER = ['TEB','TWB','HP','ST','SH','TEST','M1','M2','M3','M4','M5','M6','M7','S1','S2','S3','S4','S5','S6','S7','S8','S9','S10'];
+const ORDER = ['TEB','TWB','HP','ST','SH','TEST','PF1','PF2','M1','M2','M3','M4','M5','M6','M7','S1','S2','S3','S4','S5','S6','S7','S8','S9','S10'];
 
 /* ---------- เตรียมกราฟ ---------- */
 const EDGE = {}, ADJ = {};
@@ -267,7 +270,8 @@ function findRoute(src, dst){
     if (n === dst) { best = key(n, ein); break; }
     for (const eo of ADJ[n]) {
       let cost = EDGE[eo].len;
-      if (eo === ein) { if (!P[n]) continue; cost += REV; }
+      // Transfer EB/WB เป็นทางขึ้นวิ่งให้บริการ ไม่ใช้กลับทิศตอน Shunt ใน Depot ให้ไปกลับทิศที่ Platform 1 แทน
+      if (eo === ein) { if (!P[n] || n === 'TEB' || n === 'TWB') continue; cost += REV; }
       else if (SW[n] && ein && ein !== SW[n].stem && eo !== SW[n].stem) continue;
       const m = other(eo, n), k = key(m, eo), nd = d + cost;
       if (nd < (dist[k] ?? Infinity)) { dist[k] = nd; prev[k] = [key(n, ein), n, ein, eo]; Q.push([nd, m, eo]); }
@@ -316,7 +320,7 @@ function drawBase(){
   gBase.append(el('path', {class:'buf', d:'M61 256 l13 13'}));
   // ช่องจอด P1 ถึง P6
   Object.keys(SY).forEach(s => { for (let i = 0; i < 6; i++) gBase.append(el('rect', {class:'plat', x:560 + i*51, y:SY[s]-15, width:47, height:9, rx:2})); });
-  [['Platform 1',300,118],['Platform 2',505,118],['Train Wash Plant',712,420],['Main Workshop',810,366],['Stabling Yard',712,728]].forEach(([t,x,y]) => gBase.append(el('text', {class:'zone', x, y, 'text-anchor':'middle'}, t)));
+  [['Train Wash Plant',712,420],['Main Workshop',810,366],['Stabling Yard',712,728]].forEach(([t,x,y]) => gBase.append(el('text', {class:'zone', x, y, 'text-anchor':'middle'}, t)));
   // ป้าย Track switch และเลขตำแหน่ง
   for (const id in SW) {
     const s = SW[id], [x, y] = N[id];
@@ -331,7 +335,7 @@ function drawBase(){
     }
   }
   // ป้ายเลือกจุด
-  const CH = {TEB:[150,34,'Turnback EB','start'], TWB:[140,34,'Turnback WB','end'], TEST:[600,80,'Test Track','start'], HP:[272,456,'Handover Point','start'],
+  const CH = {TEB:[150,34,'Turnback EB','start'], TWB:[140,34,'Turnback WB','end'], TEST:[600,80,'Test Track','start'], PF1:[300,106,'Platform 1','middle'], PF2:[505,106,'Platform 2','middle'], HP:[272,456,'Handover Point','start'],
               ST:[122,650,'Stabling Turnback','end'], SH:[1180,398,'Shunting Track','end']};
   ORDER.forEach(id => {
     const [x, y] = N[id]; let cx, cy, label = P[id].t, w;

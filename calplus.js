@@ -10,7 +10,7 @@ try {
   if (q === '1') localStorage.setItem('dutyBeta', '1');
   if (q === '0') localStorage.removeItem('dutyBeta');
 } catch(e) {}
-const CP_ALL = false;   // เปลี่ยนเป็น true เมื่อเปิดให้ทุกคน
+const CP_ALL = true;   // เปิดให้ทุกคนแล้ว (28 พ.ย. 69)
 function cpOn(){ if (CP_ALL) return true; try { return localStorage.getItem('dutyBeta') === '1'; } catch(e) { return false; } }
 
 /* ---------- เครื่องมือกลาง ---------- */

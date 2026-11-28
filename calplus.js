@@ -381,6 +381,7 @@ window.cpCell = function(d){
   let h = '';
   try {
     if (friends().length) { const C = cpCell.cache && cpCell.cache.key === MONTH.key + friends().join() ? cpCell.cache : (cpCell.cache = {key:MONTH.key + friends().join(), C:commonDays(MONTH)}); if (C.C.all.has(d)) h += '<span class="cp-hrt">' + heart(14) + '</span>'; }
+    if (isBday(new Date(MONTH.y, MONTH.m, d))) h += '<span class="cp-cake">' + CAKE + '</span>';
     const A = apptOnDay(d); if (A.length) { const clash = A.some(a => apptState(a).st === 'clash'); h += `<span class="cp-pin${clash ? ' x' : ''}"></span>`; }
   } catch(e) {}
   return h;
@@ -403,7 +404,7 @@ window.cpTiles = function(p){
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${ICO[k === 'pal' ? 'pal' : k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>`;
+  return `<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${ICO[k === 'pal' ? 'pal' : k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -413,7 +414,136 @@ window.cpBind = function(p){
     const k = b.dataset.cp;
     if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p);
   });
+  document.querySelectorAll('[data-cpx]').forEach(b => b.onclick = async () => {
+    if (b.dataset.cpx === 'bday') { openBday(); return; }
+    const ok = await startShake(); showLuck();
+    if (ok && !b.dataset.told) { b.dataset.told = '1'; setTimeout(() => toast('ต่อไปเขย่ามือถือในหน้าปฏิทินได้เลย'), 600); }
+  });
+  bdayParty();
 };
+
+/* ---------- 7. ท้องฟ้าตามกะ บนหัวปฏิทิน ---------- */
+function todayKind(){
+  if (!MONTH || !todayInMonth()) return '';
+  const q = MONTH.byId[st.id]; if (!q) return '';
+  const i = cache(q)[todayInMonth() - 1]; if (!i) return '';
+  return ['M','A','N'].includes(i.kind) ? i.kind : rest(i) ? 'R' : '';
+}
+const SKY = {
+  M:'<i class="sun"></i><i class="ray"></i><b class="cl a"></b><b class="cl b"></b>',
+  A:'<i class="sun"></i><b class="cl a"></b><b class="bird a"></b><b class="bird b"></b>',
+  N:'<i class="moon"></i>' + [12,26,38,52,63,74,86,47,33].map((x, k) => `<i class="st" style="left:${x}%;top:${[18,40,14,30,10,44,22,58,62][k]}%;--d:${k * .37}s"></i>`).join(''),
+  R:'<b class="cl a"></b><b class="cl b"></b><b class="cl c"></b><b class="bird a"></b><b class="bird b"></b><b class="bird c"></b>'
+};
+window.CP_SKY = () => SKY;
+const SKY_TXT = {M:'เช้านี้ฟ้าใส สู้ๆ นะ', A:'บ่ายนี้ฟ้าสีส้มสวยเลย', N:'คืนนี้ดาวเต็มฟ้า ดูแลตัวเองด้วย', R:'วันหยุด เมฆลอยสบายๆ'};
+if (typeof window.monthHead === 'function') {
+  const mh0 = window.monthHead;
+  window.monthHead = function(p){
+    const h = mh0(p); if (!cpOn()) return h;
+    const k = todayKind(); if (!k) return h;
+    return h.replace(/^(<div class="mhd[^"]*)"/, `$1 cp-skyon cp-k${k}"`).replace('<span class="mst">', `<span class="cp-sky" aria-hidden="true">${SKY[k]}</span><span class="cp-skyt">${SKY_TXT[k]}</span><span class="mst">`);
+  };
+}
+
+/* ---------- 8. นับวันถึงวันหยุด เป็นรถไฟฟ้าวิ่งเข้าสถานี ---------- */
+const TRAIN = '<svg viewBox="0 0 64 30" width="56" height="27" aria-hidden="true"><rect x="2" y="4" width="58" height="19" rx="9" fill="#F06CA2"/><rect x="2" y="4" width="58" height="6" rx="3" fill="#FF9CC2"/><rect x="40" y="9" width="16" height="8" rx="3" fill="#BFE3FA"/><rect x="10" y="10" width="7" height="7" rx="2" fill="#fff"/><rect x="21" y="10" width="7" height="7" rx="2" fill="#fff"/><rect x="31" y="10" width="6" height="7" rx="2" fill="#fff"/><circle cx="56" cy="19" r="2" fill="#FFD877"/><rect x="12" y="23" width="12" height="5" rx="2.5" fill="#7A6C78"/><rect x="38" y="23" width="12" height="5" rx="2.5" fill="#7A6C78"/><path d="M48 13q2 2 4 0" stroke="#3B2F3A" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+const STATION = '<span class="flag cp-stn"><svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><path d="M6 33V14M34 33V14" stroke="#9A8FA0" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="2" width="36" height="14" rx="6" fill="#2E9E64"/><text x="20" y="12.5" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" font-family="Mali,sans-serif">วันหยุด</text></svg></span>';
+if (typeof window.countdownHTML === 'function') {
+  const cd0 = window.countdownHTML;
+  window.countdownHTML = function(){
+    const h = cd0(); if (!cpOn() || !h) return h;
+    const out = h.replace(/<span class="run" style="left:(\d+)%">[\s\S]*?<\/svg><\/span>/, (m, x) => `<span class="run cp-train" style="left:${x}%">${TRAIN}</span>`)
+               .replace(/<span class="flag">[\s\S]*?<\/svg><\/span>/, STATION)
+               .replace('<section class="cd fade">', '<section class="cd fade cp-cd">');
+    const left = /อีก <em>(\d+) วัน<\/em>/.exec(h);
+    if (left && +left[1] <= 1) setTimeout(beepOnce, 900);
+    return out;
+  };
+}
+function beepOnce(){
+  const k = 'dutyBeep-' + dk(d0()); try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch(e){}
+  const tr = document.querySelector('.cp-train'); if (tr) { tr.classList.remove('honk'); void tr.offsetWidth; tr.classList.add('honk'); }
+  try { if (!sndOn()) return; const ac = sndCtx(); if (!ac) return; const t = ac.currentTime + .05; tone(ac, t, 880, 0, .16, 'square', .07); tone(ac, t + .22, 880, 0, .22, 'square', .07); } catch(e){}
+}
+
+/* ---------- 9. วันเกิดของฉัน ---------- */
+function bday(){ try { return localStorage.getItem('dutyBday') || ''; } catch(e) { return ''; } }
+function isBday(dt){ const b = bday(); return !!b && b === String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+const CAKE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="3" fill="#FFD1E1"/><path d="M4 14q2 2 4 0t4 0 4 0 4 0" stroke="#F06CA2" stroke-width="1.8" fill="none"/><rect x="11" y="6" width="2" height="5" rx="1" fill="#8CC8F2"/><path d="M12 2.5q2 2 0 3.5q-2-1.5 0-3.5z" fill="#FFB13B"/></svg>';
+function openBday(){
+  const b = bday(), [bm, bd] = b ? b.split('-').map(Number) : [0, 0];
+  const body = page('วันเกิดของฉัน', 'ถึงวันแล้วปฏิทินจะฉลองให้', `
+    <div class="cp-hero">${mascot('love', 74, 'party')}<div><b>${b ? 'วันเกิดของเราคือ ' + bd + ' ' + TH_F[bm - 1] : 'บอกน้องชมพูหน่อย เกิดวันไหน'}</b><span>ถึงวันนั้นช่องในปฏิทินจะมีเค้ก แล้วมีพลุเล็กๆ ตอนเปิดแอป</span></div></div>
+    <section class="card sec cp-form">
+      <label><span>วันที่</span><select id="bdd">${Array.from({length:31}, (_, k) => `<option value="${k + 1}"${k + 1 === bd ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></label>
+      <label><span>เดือน</span><select id="bdm">${TH_F.map((m, k) => `<option value="${k + 1}"${k + 1 === bm ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+      <button type="button" class="primary full" id="bdgo">${I('gift')}บันทึกวันเกิด</button>
+      ${b ? '<button type="button" class="link full" id="bdrm">ลบวันเกิดออก</button>' : ''}
+    </section>
+    <p class="cp-note">เก็บแค่วันกับเดือนไว้ในมือถือเครื่องนี้ ไม่ถามปีเกิด และไม่มีใครเห็น</p>`);
+  body.querySelector('#bdgo').onclick = () => {
+    const d = +body.querySelector('#bdd').value, m = +body.querySelector('#bdm').value;
+    if (d > new Date(2024, m, 0).getDate()) { toast('เดือนนี้ไม่มีวันที่ ' + d + ' นะ'); return; }
+    try { localStorage.setItem('dutyBday', String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')); } catch(e){}
+    toast('จำวันเกิดไว้แล้ว'); try { confettiBurst(); } catch(e){} openBday();
+  };
+  const rm = body.querySelector('#bdrm'); if (rm) rm.onclick = () => { try { localStorage.removeItem('dutyBday'); } catch(e){} openBday(); };
+}
+function bdayParty(){
+  if (!cpOn() || !isBday(d0())) return;
+  const k = 'dutyBdayShown-' + dk(d0()); try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e){}
+  setTimeout(() => {
+    try { confettiBurst(); } catch(e){}
+    pop(`<div class="cp-bdc">${mascot('love', 120, 'party')}<b>สุขสันต์วันเกิดนะ</b><span>ขอให้ปีนี้สุขภาพแข็งแรง ทำงานสนุก ได้หยุดยาวบ่อยๆ</span><button type="button" class="primary">ขอบคุณน้องชมพู</button></div>`, 'สุขสันต์วันเกิด');
+  }, 1400);
+}
+function pop(html, label){
+  const old = document.querySelector('.cp-bd'); if (old) old.remove();
+  const box = document.createElement('div'); box.className = 'cp-bd'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', label);
+  box.innerHTML = html;
+  box.onclick = e => { if (e.target === box || e.target.tagName === 'BUTTON') box.remove(); };
+  document.body.appendChild(box);
+}
+
+/* ---------- 10. เขย่ามือถือ ดูดวงประจำกะ ---------- */
+const LUCK = {
+  M:['เช้านี้ผู้โดยสารยิ้มให้เยอะ รับพลังบวกไปเต็มๆ','กาแฟแก้วแรกของวันจะอร่อยเป็นพิเศษ','วันนี้จะได้ยินคำว่าขอบคุณบ่อยกว่าปกติ','เช้านี้รถตรงเวลา ใจก็สบาย','มีคนแอบชมว่าเราแต่งกายเรียบร้อย'],
+  A:['บ่ายนี้มีขนมรออยู่ที่ไหนสักแห่ง','แสงตอนเย็นวันนี้สวย อย่าลืมเงยหน้ามองฟ้า','บ่ายนี้จะได้ช่วยใครสักคน แล้วเขาจะจำเราไปอีกนาน','เพื่อนร่วมกะจะชวนคุยเรื่องตลก หัวเราะทั้งกะ','วันนี้เดินครบหมื่นก้าวแน่นอน'],
+  N:['คืนนี้ดาวเยอะ ใจเย็นสบาย','กะดึกนี้มีของอร่อยรออยู่หลังเลิกงาน','เลิกงานแล้วจะได้นอนหลับลึก ฝันดีแน่นอน','เพื่อนกะดึกจะคอยดูแลกันดีมาก','เลิกงานเช้านี้ฟ้าจะสวยเป็นพิเศษ'],
+  R:['วันหยุดนี้นอนตื่นสายได้เต็มที่','วันนี้เหมาะกับการกินของอร่อยแบบไม่ต้องคิด','จะได้คุยกับคนที่คิดถึงนานๆ','ออกไปเดินเล่นจะเจอของน่ารัก','วันนี้พักให้เต็มที่ พรุ่งนี้กลับมาสดใส'],
+  '':['วันนี้ดวงดี ยิ้มเยอะๆ นะ','มีเรื่องดีๆ รออยู่ใกล้ๆ','วันนี้เหมาะกับการเริ่มอะไรใหม่ๆ']
+};
+const LUCKY = ['สีชมพู','สีฟ้า','สีเหลือง','สีเขียวมิ้นต์','สีม่วงลาเวนเดอร์','สีส้มพีช'];
+function showLuck(){
+  const k = todayKind(), L = LUCK[k] || LUCK[''], h = gHash(st.id + '|luck|' + dk(d0()));
+  pop(`<div class="cp-bdc cp-luck"><span class="cp-lk">ดวงประจำ${k === 'R' ? 'วันหยุด' : k ? SHIFT[k] : 'วัน'}</span>${mascot('wink', 110, 'party')}<b>${esc(L[h % L.length])}</b><span>สีนำโชควันนี้ ${LUCKY[(h >>> 3) % LUCKY.length]} เลขนำโชค ${(h >>> 6) % 90 + 10}</span><small>ดูเล่นๆ ให้ยิ้มได้นะ วันนี้เขย่ากี่ทีก็ได้คำเดิม พรุ่งนี้มาดูใหม่</small><button type="button" class="primary">รับดวงดีไปเลย</button></div>`, 'ดวงประจำกะ');
+  try { sfx('win'); } catch(e){}
+  try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch(e){}
+}
+let shakeOn = false, lastShake = 0;
+function onMotion(e){
+  if (!cpOn() || st.tab !== 'cal' || document.querySelector('.cp-bd') || document.querySelector('.fpage')) return;
+  const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
+  const f = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0), now = Date.now();
+  if (f > 38 && now - lastShake > 2500) { lastShake = now; showLuck(); }
+}
+async function startShake(){
+  if (shakeOn) return true;
+  if (!window.DeviceMotionEvent) return false;
+  try { if (typeof DeviceMotionEvent.requestPermission === 'function') { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; } } catch(e) { return false; }
+  window.addEventListener('devicemotion', onMotion); shakeOn = true;
+  return true;
+}
+// Android ไม่ต้องขออนุญาต ฟังการเขย่าได้เลย ส่วน iPhone ต้องกดปุ่มครั้งแรกก่อน
+try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission !== 'function') { window.addEventListener('devicemotion', onMotion); shakeOn = true; } } catch(e){}
+
+function cpExtras(){
+  if (!cpOn()) return '';
+  const b = bday(); let bt = 'ตั้งวันเกิดของฉัน';
+  if (b) { const [m, d] = b.split('-').map(Number); bt = isBday(d0()) ? 'วันนี้วันเกิดเรา' : 'วันเกิด ' + d + ' ' + TH_S[m - 1]; }
+  return `<div class="cp-extra fade"><button type="button" class="cp-pill" data-cpx="bday">${CAKE}<span>${esc(bt)}</span></button><button type="button" class="cp-pill" data-cpx="luck"><span class="cp-shk">${mascot('wink', 26, undefined, true)}</span><span>เขย่าดูดวงประจำกะ</span></button></div>`;
+}
 window.cpReset = cpReset;
 window.CP = {longPlans, commonDays, swapList, checkPerson, apptState, timeline, friends, appts};
 
@@ -537,6 +667,57 @@ const css = `
 .cp-fc b{font:700 14px var(--head)}.cp-fc i{font-style:normal;font-size:9px;font-weight:700}
 .cp-fc.b{background:var(--s);color:var(--c)}.cp-fc.b i{color:#4A3D48}
 .cp-fc.f{background:#E4F6EC;color:#2E9E64}
+.mhd .cp-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.mhd.cp-skyon>div{position:relative;z-index:1}
+.mhd.cp-skyon .mdood{z-index:1}
+.mhd.cp-skyon{padding-bottom:30px}
+.mhd .cp-skyt{position:absolute;left:16px;bottom:8px;z-index:1;font:700 11px var(--head);background:rgba(255,255,255,.28);border-radius:999px;padding:2px 10px;color:#fff}
+.mhd.cp-kM{background:linear-gradient(160deg,#FFC98F,#FF8FB2 75%)}
+.mhd.cp-kA{background:linear-gradient(170deg,#FF9A62,#E96BA0 60%,#9F6BD8)}
+.mhd.cp-kN{background:linear-gradient(170deg,#2A2D6B,#4B3C8F 60%,#7A4FA8)}
+.mhd.cp-kR{background:linear-gradient(170deg,#7FC8EC,#8FD8C0 75%)}
+.cp-sky .sun{position:absolute;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#FFF6B8,#FFD255 60%,rgba(255,210,85,0) 72%);left:64%;top:10%;animation:cpRise 5s ease-out both}
+.cp-kA .cp-sky .sun{left:64%;background:radial-gradient(circle,#FFE29A,#FF8A4C 60%,rgba(255,138,76,0) 72%);animation:cpSet 9s ease-in-out infinite alternate}
+.cp-sky .ray{position:absolute;left:calc(64% - 30px);top:calc(10% - 30px);width:106px;height:106px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.32) 0 8deg,transparent 8deg 24deg);animation:cpSpin 18s linear infinite;opacity:.8}
+@keyframes cpRise{from{transform:translateY(60px);opacity:.3}}
+@keyframes cpSet{from{top:12%}to{top:46%}}
+@keyframes cpSpin{to{transform:rotate(360deg)}}
+@keyframes cpFadeIn{from{opacity:0}}
+.cp-sky .moon{position:absolute;left:66%;top:10%;width:34px;height:34px;border-radius:50%;box-shadow:-9px 4px 0 0 #FFF3B5;transform:rotate(-15deg);animation:cpFloat 5s ease-in-out infinite}
+.cp-sky .st{position:absolute;width:6px;height:6px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:cpTw 2.6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes cpTw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}
+@keyframes cpFloat{50%{transform:translateY(-4px) rotate(-15deg)}}
+.cp-sky .cl{position:absolute;height:14px;border-radius:999px;background:rgba(255,255,255,.8);animation:cpDrift linear infinite}
+.cp-sky .cl::before{content:"";position:absolute;width:55%;height:20px;left:18%;top:-9px;border-radius:999px;background:inherit}
+.cp-sky .cl.a{width:58px;top:26%;animation-duration:26s;animation-delay:-6s}.cp-sky .cl.b{width:42px;top:56%;animation-duration:34s;animation-delay:-20s}.cp-sky .cl.c{width:50px;top:74%;animation-duration:30s;animation-delay:-12s}
+@keyframes cpDrift{from{left:-80px}to{left:110%}}
+.cp-sky .bird{position:absolute;width:12px;height:6px;border-top:2px solid rgba(70,50,90,.55);border-radius:50% 50% 0 0;animation:cpFly 16s linear infinite}
+.cp-sky .bird::after{content:"";position:absolute;left:9px;top:-2px;width:12px;height:6px;border-top:2px solid rgba(70,50,90,.55);border-radius:50% 50% 0 0}
+.cp-sky .bird.a{top:30%;animation-delay:-3s}.cp-sky .bird.b{top:44%;animation-delay:-9s}.cp-sky .bird.c{top:20%;animation-delay:-13s}
+@keyframes cpFly{from{left:-30px}to{left:105%}}
+.cp-cd .trk .run.cp-train{top:-4px}
+.cp-cd .trk .run.cp-train svg{display:block;animation:cpRun .9s ease-in-out infinite}
+.cp-cd .trk .run.cp-train.honk svg{animation:cpHonk .45s ease-in-out 4}
+@keyframes cpRun{50%{transform:translateY(-1.5px)}}
+@keyframes cpHonk{25%{transform:translateX(-2px) rotate(-3deg)}75%{transform:translateX(2px) rotate(3deg)}}
+.cp-cd .trk .cp-stn{top:-4px;right:-6px}
+.cell .cp-cake{position:absolute;left:50%;top:-12px;transform:translateX(-50%);pointer-events:none;animation:cpBob 2s ease-in-out infinite;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2));z-index:3}
+.cp-extra{display:flex;gap:8px;flex-wrap:wrap}
+.cp-pill{flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:999px;padding:9px 12px;background:var(--card);box-shadow:var(--shadow);font:700 13px var(--head);color:var(--ink)}
+.cp-pill svg{flex:0 0 auto}
+.cp-shk{display:inline-flex;animation:cpShk 2.8s ease-in-out infinite}
+@keyframes cpShk{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-14deg)}80%{transform:rotate(12deg)}85%{transform:rotate(-10deg)}90%{transform:rotate(6deg)}}
+.cp-form select{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;font-size:15px;color:var(--ink);width:100%}
+.cp-form .link{background:none;border:0;color:var(--sub);font:600 13px var(--head);padding:4px}
+.cp-bd{position:fixed;inset:0;z-index:70;background:rgba(40,20,40,.38);display:grid;place-items:center;padding:24px;animation:cpFadeIn .25s}
+.cp-bdc{width:100%;max-width:340px;background:var(--card);border-radius:30px;padding:22px 20px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;box-shadow:0 20px 50px rgba(60,20,60,.3);animation:cpPop .45s cubic-bezier(.3,1.5,.5,1)}
+.cp-bdc b{font:700 20px var(--head);line-height:1.4}
+.cp-bdc span{font-size:14px;color:var(--sub);line-height:1.55}
+.cp-bdc small{font-size:11.5px;color:var(--sub)}
+.cp-bdc .primary{width:100%;height:50px;margin-top:8px;font-size:16px}
+.cp-bdc .cp-lk{background:#FFE8F1;color:#B8336A;font:700 12.5px var(--head);border-radius:999px;padding:3px 12px}
+@keyframes cpPop{from{transform:scale(.6) rotate(-6deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.cp-sky *,.cp-cd .trk .run.cp-train svg,.cell .cp-cake,.cp-shk,.cp-bdc{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.cp-tile,.cp-sw,.cell .cp-hrt,.cp-dc.lv,.cp-dot,.cell .cp-pin.x,.cp-mc i,.cp-yg i.now{animation:none}}
 `;
 const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

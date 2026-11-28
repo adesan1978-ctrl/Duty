@@ -5303,7 +5303,7 @@ function askBrief(s){
   const tops = (b.pages && b.pages.length ? b.pages.map(p => p.t) : b.topics);
   return {t:`Brief ${b.no}${b.dates ? ' (' + b.dates + ')' : ''} มี ${tops.length} เรื่อง${briefPending(b) ? ' และเรายังไม่ได้รับทราบฉบับนี้นะ' : ''}`, mood:briefPending(b) ? 'alert' : 'happy', sub:tops.map((t, j) => (j + 1) + '. ' + t).join('\n'), go:{t:'brief', k, label:'เปิดอ่าน Brief ' + b.no}};
 }
-const ASK_PT = [['TEB',/(?:turn\s*back|เทิร์นแบ็?ค|transfer)\s*eb|\bteb\b|ขาเข้า\s*eb/i],['TWB',/(?:turn\s*back|เทิร์นแบ็?ค|transfer)\s*wb|\btwb\b/i],['HP',/handover|แฮนด์โอเวอร์|\bhp\b/i],['ST',/(?:turn\s*back|เทิร์นแบ็?ค)(?!\s*[ew]b)|\bst\b/i],['SH',/shunting|ชันติ้ง|\bsh\b/i],['TEST',/test\s*track|ราง\s*test|เทสแทร็ค/i]];
+const ASK_PT = [['PF1',/platform\s*1|แพลตฟอร์ม\s*1|แพลทฟอร์ม\s*1|\bpf\s*1\b/i],['PF2',/platform\s*2|แพลตฟอร์ม\s*2|แพลทฟอร์ม\s*2|\bpf\s*2\b/i],['TEB',/(?:turn\s*back|เทิร์นแบ็?ค|transfer)\s*eb|\bteb\b|ขาเข้า\s*eb/i],['TWB',/(?:turn\s*back|เทิร์นแบ็?ค|transfer)\s*wb|\btwb\b/i],['HP',/handover|แฮนด์โอเวอร์|\bhp\b/i],['ST',/(?:turn\s*back|เทิร์นแบ็?ค)(?!\s*[ew]b)|\bst\b/i],['SH',/shunting|ชันติ้ง|\bsh\b/i],['TEST',/test\s*track|ราง\s*test|เทสแทร็ค/i]];
 function askPoints(s){
   const out = [], t = s.toUpperCase();
   const re = /\b([MS])\s?(10|[1-9])\b/g; let m;
@@ -5311,7 +5311,7 @@ function askPoints(s){
   while ((m = re.exec(t))) all.push({id:m[1] + m[2], at:m.index});
   ASK_PT.forEach(([id, rx]) => { const x = rx.exec(s); if (x) all.push({id, at:x.index}); });
   all.sort((a, b) => a.at - b.at).forEach(x => { if (!out.includes(x.id)) out.push(x.id); });
-  return out.filter(id => /^M[1-7]$|^S([1-9]|10)$|^(TEB|TWB|HP|ST|SH|TEST)$/.test(id));
+  return out.filter(id => /^M[1-7]$|^S([1-9]|10)$|^(TEB|TWB|HP|ST|SH|TEST|PF1|PF2)$/.test(id));
 }
 function askRoute(s){
   if (!/ไป|ทาง|เส้นทาง|ราง|depot|ดีโป้|จอด|นำทาง|track/i.test(s)) return null;
@@ -5320,7 +5320,7 @@ function askRoute(s){
   let from = '', to = '';
   if (P.length >= 2) { const iT = s.search(/ไป|ถึง/), iF = s.search(/จาก|อยู่/); from = P[0]; to = P[1]; if (iT >= 0 && iF > iT) { from = P[1]; to = P[0]; } }
   else to = P[0];
-  const nm = id => ({TEB:'Turnback EB', TWB:'Turnback WB', HP:'Handover Point', ST:'Stabling Turnback', SH:'Shunting Track', TEST:'Test Track'})[id] || id;
+  const nm = id => ({TEB:'Turnback EB', TWB:'Turnback WB', HP:'Handover Point', ST:'Stabling Turnback', SH:'Shunting Track', TEST:'Test Track', PF1:'Platform 1', PF2:'Platform 2'})[id] || id;
   return {t: from ? `ทางจาก ${nm(from)} ไป ${nm(to)} น้องชมพูตั้งไว้ให้แล้ว กดดูเส้นทางกับ Track switch ที่ต้องผ่านได้เลย` : `จะไป ${nm(to)} ใช่ไหม น้องชมพูตั้งปลายทางไว้ให้แล้ว เลือกต้นทางต่ออีกนิดเดียว`,
     go:{t:'route', q:'&from=' + from + '&to=' + to, label:'เปิดเส้นทาง'}};
 }

@@ -544,6 +544,60 @@ function cpExtras(){
   if (b) { const [m, d] = b.split('-').map(Number); bt = isBday(d0()) ? 'วันนี้วันเกิดเรา' : 'วันเกิด ' + d + ' ' + TH_S[m - 1]; }
   return `<div class="cp-extra fade"><button type="button" class="cp-pill" data-cpx="bday">${CAKE}<span>${esc(bt)}</span></button><button type="button" class="cp-pill" data-cpx="luck"><span class="cp-shk">${mascot('wink', 26, undefined, true)}</span><span>เขย่าดูดวงประจำกะ</span></button></div>`;
 }
+/* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */
+function cpOpen(k, arg){
+  layer.innerHTML = ''; st.tab = 'cal'; render(); window.scrollTo({top:0});
+  const p = MONTH && MONTH.byId[st.id];
+  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck();
+}
+function askDate(s){
+  try { const r = askDay(s); if (r && r.dt) return r.dt; if (r instanceof Date) return r; } catch(e){}
+  return null;
+}
+function cpAsk(q){
+  if (!cpOn() || !st.id) return null;
+  const s = q.trim();
+  if (/หยุดยาว|ลาวันไหน|ลา.*คุ้ม|ลา.*หยุด.*ติด|อยากหยุดยาว|ลาเพิ่ม/.test(s)) {
+    const L = longPlans();
+    if (!L.length) return {t:'ตอนนี้ยังไม่เจอช่วงที่ลาแล้วได้หยุดยาวคุ้มๆ เลย ลองถามใหม่ตอนตารางเดือนหน้าออกนะ', mood:'wow', go:{t:'cp', k:'long', label:'เปิดหยุดยาว'}};
+    const p = L[0], lv = p.tl.slice(p.a, p.a + p.k).map(x => askThDay(x.dt)).join(' และ ');
+    return {t:`ลา ${lv} แค่ ${p.k} วัน ได้หยุดติดกัน ${p.len} วันเลย ตั้งแต่ ${askThDay(p.tl[p.s].dt)} ถึง ${askThDay(p.tl[p.e].dt)}`, sub:'ลาพักร้อนต้องลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน' + (L.length > 1 ? ' มีอีก ' + (L.length - 1) + ' ช่วงให้เลือก' : ''), mood:'love', go:{t:'cp', k:'long', label:'ดูทุกช่วงหยุดยาว'}};
+  }
+  if (/หยุดตรง|หยุดพร้อม|ว่างตรง|ว่างพร้อม|นัดเพื่อน|หยุดเหมือน/.test(s)) {
+    const fr = friends();
+    if (!fr.length) return {t:'เลือกเพื่อนได้สูงสุด 3 คน แล้วน้องชมพูจะหาวันที่หยุดพร้อมกันให้', go:{t:'cp', k:'pal', label:'เลือกเพื่อน'}};
+    const t = d0(), nx = [];
+    sorted().filter(M => M.y * 12 + M.m >= t.getFullYear() * 12 + t.getMonth()).forEach(M => commonDays(M).all.forEach(d => { const x = new Date(M.y, M.m, d); if (x >= t) nx.push(x); }));
+    nx.sort((x, y) => x - y);
+    const who = fr.map(id => first2(nameOf(id))).join(' ');
+    return {t: nx.length ? `หยุดพร้อมกับ ${who} ได้อีก ${nx.length} วัน ใกล้สุดคือ ${askThDay(nx[0])}` : `ตารางที่มีตอนนี้ ยังไม่มีวันที่หยุดพร้อมกับ ${who} ครบทุกคน`, sub: nx.length > 1 ? 'ถัดไปคือ ' + nx.slice(1, 3).map(askThDay).join(' และ ') : '', mood:nx.length ? 'love' : 'wow', go:{t:'cp', k:'pal', label:'ดูวันหยุดตรงกัน'}};
+  }
+  if (/แลกกะ.*(ใคร|ได้ไหม|ได้มั้ย|กับ)|ใคร.*แลก|เช็ค.*แลก|แลก.*วันที่|แลก.*พรุ่งนี้|แลก.*มะรืน/.test(s)) {
+    const dt = askDate(s), k = dt ? dk(dt) : '';
+    if (dt) { const L = swapList(dt), ok = L.filter(x => !x.bad.length).length, late = (dt - d0()) / DAY < 3;
+      return {t:`${askThDay(dt)} มีคนที่แลกได้ไม่ติดกติกา ${ok} คน`, sub: late ? 'แต่วันนี้เหลือไม่ถึง 3 วันแล้ว แลกกะ Online ไม่ทัน ถ้าจำเป็นจริงให้คุยกับ TAS' : 'เช็คระยะพัก 10 ชม. ทำงานติดกันไม่เกิน 8 วัน และหยุดติดกันไม่เกิน 5 วันให้แล้ว', mood: late ? 'wow' : 'wink', go:{t:'cp', k:'swap', a:k, label:'ดูรายชื่อ'}}; }
+    return {t:'อยากแลกวันไหน เลือกวันแล้วน้องชมพูบอกเลยว่าแลกกับใครได้บ้าง', go:{t:'cp', k:'swap', label:'เปิดเช็คก่อนแลกกะ'}};
+  }
+  if (/นัด(ของฉัน|หมอ|ชน)|ชนกะ|มีนัด|ใส่นัด|เพิ่มนัด/.test(s)) {
+    const A = appts().filter(a => fromDk(a.date) >= d0()), cl = A.filter(a => apptState(a).st === 'clash');
+    return {t: A.length ? (cl.length ? `มีนัดชนกะ ${cl.length} นัด คือ ${cl.slice(0, 2).map(a => a.text + ' ' + askThDay(fromDk(a.date))).join(' กับ ')}` : `มีนัด ${A.length} นัด ไม่ชนกะเลย`) : 'ยังไม่มีนัด ใส่นัดไว้ แล้วน้องชมพูบอกให้ว่าชนกะไหม', mood: cl.length ? 'wow' : 'happy', go:{t:'cp', k:'appt', label:'เปิดนัดของฉัน'}};
+  }
+  if (/ทั้งปี|ทุกเดือน|รายปี/.test(s)) return {t:'ดูทุกเดือนที่มีตารางในหน้าเดียวได้เลย แตะเดือนไหนก็เปิดเดือนนั้น', go:{t:'cp', k:'year', label:'เปิดปฏิทินทั้งปี'}};
+  if (/ที่บ้าน|ครอบครัว|แม่|พ่อ|แฟน/.test(s) && /ตาราง|ส่ง|บอก|ทำงาน|ว่าง/.test(s)) return {t:'ทำรูปตารางเดือนนี้ บอกว่าทำงานวันไหน วันไหนว่าง ส่งให้ที่บ้านได้เลย', mood:'love', go:{t:'cp', k:'home', label:'เปิดบอกที่บ้าน'}};
+  if (/วันเกิด/.test(s)) return {t: bday() ? 'จำวันเกิดของเราไว้แล้ว ถึงวันนั้นปฏิทินจะฉลองให้' : 'บอกวันเกิดไว้ ถึงวันนั้นปฏิทินจะมีเค้กกับพลุให้', mood:'love', go:{t:'cp', k:'bday', label:'ตั้งวันเกิด'}};
+  if (/ดวง|โชค|เขย่า/.test(s)) return {t:'เขย่ามือถือในหน้าปฏิทิน หรือกดปุ่มนี้ ดูดวงประจำกะของวันนี้ได้เลย', mood:'wink', go:{t:'cp', k:'luck', label:'ดูดวงประจำกะ'}};
+  return null;
+}
+if (typeof window.askAnswer === 'function') {
+  const aa0 = window.askAnswer;
+  window.askAnswer = function(q){ let r = null; try { r = cpAsk(q); } catch(e) { r = null; } return r || aa0(q); };
+}
+if (typeof window.askGo === 'function') {
+  const ag0 = window.askGo;
+  window.askGo = function(g){ if (g && g.t === 'cp') { cpOpen(g.k, g.a); return; } return ag0(g); };
+}
+try { if (Array.isArray(window.ASK_CHIPS) || typeof ASK_CHIPS !== 'undefined') ['ลาวันไหนได้หยุดยาว', 'พรุ่งนี้แลกกะกับใครได้', 'มีนัดชนกะไหม'].forEach((c, k) => { if (!ASK_CHIPS.includes(c)) ASK_CHIPS.splice(2 + k * 2, 0, c); }); } catch(e){}
+
 window.cpReset = cpReset;
 window.CP = {longPlans, commonDays, swapList, checkPerson, apptState, timeline, friends, appts};
 

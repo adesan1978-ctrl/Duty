@@ -2280,17 +2280,17 @@ const BASE = {P:'PK16', H:'DEPOT', U:'PK30', M:'PK10'};
 const BAND = {M:['06.00','15.00'], A:['14.00','23.00'], N:['22.00','07.00']};
 const DAYTYPE = {'1':'วันธรรมดา','2':'วันธรรมดา','3':'วันธรรมดา','4':'วันเสาร์','5':'วันเสาร์','6':'วันเสาร์','7':'วันอาทิตย์/นักขัตฤกษ์','8':'วันอาทิตย์/นักขัตฤกษ์','9':'วันอาทิตย์/นักขัตฤกษ์'};
 const LOC_EXCEPT = {U210:'DEPOT'};
-/* รหัสกะของ TAS (ตามที่มดแจ้ง 28 พ.ย. 69) เลขหลักแรก 1 เช้า 2 บ่าย 3 ดึก เวลาใช้ตามกะ TA ยกเว้น O100 เข้า 08.00 ที่ OCC
+/* รหัสกะของ TAS (ตามที่มดแจ้ง 28 พ.ย. 69) เลขหลักแรก 1 เช้า 2 บ่าย 3 ดึก ไม่แสดงเวลาเข้างาน เพราะ TAS รู้กันอยู่แล้ว O100 เข้าที่ OCC
    P100 P200 L100 L200 L210 เข้า PK16, P300 เข้า DEPOT, D100 D200 วันธรรมดาเข้า PK30 เสาร์ อาทิตย์ นักขัตฤกษ์เข้า DEPOT */
 const TAS_CODES = new Set(['O100','P100','P200','P300','L100','L200','L210','D100','D200']);
 function tasRule(code, d){
   if (!TAS_CODES.has(code)) return null;
-  if (code === 'O100') return {kind:'M', name:'กะเช้า', time:'08.00', end:'17.00', loc:'OCC', sub:'', tas:true};
+  if (code === 'O100') return {kind:'M', name:'กะเช้า', time:'', loc:'OCC', sub:'', tas:true};
   const kind = {'1':'M','2':'A','3':'N'}[code[1]];
   let loc = 'PK16';
   if (code === 'P300') loc = 'DEPOT';
   if (code[0] === 'D') { const w = d ? wd(d) : 1, hol = d && ((MONTH && MONTH.tasHol && MONTH.tasHol.includes(d)) || (typeof holName === 'function' && holName(d))); loc = (w === 0 || w === 6 || hol) ? 'DEPOT' : 'PK30'; }
-  return {kind, name:SHIFT[kind], time:BAND[kind][0], end:BAND[kind][1], loc, sub:'', tas:true};
+  return {kind, name:SHIFT[kind], time:'', loc, sub:'', tas:true};
 }
 function shiftRule(code){
   if (/^Y0\d{2}$/.test(code)) return {kind:'M', name:'กะเช้า', time:'05.00', end:'14.00', loc:'DEPOT', sub:'', daytype:'วันธรรมดา'};

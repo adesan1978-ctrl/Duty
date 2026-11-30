@@ -174,8 +174,15 @@ function checkPerson(id, dt, newCode){
   const e = tl[k]; e.code = newCode; e.i = withM(e.M, () => info(newCode, e.d));
   const bad = [];
   const cur = span(e, e.i), pv = k > 0 ? span(tl[k - 1], tl[k - 1].i) : null, nx = k < tl.length - 1 ? span(tl[k + 1], tl[k + 1].i) : null;
-  if (cur && pv && (cur[0] - pv[1]) / 36e5 < 10) bad.push('พักจากกะวันก่อนไม่ถึง 10 ชม.');
-  if (cur && nx && (nx[0] - cur[1]) / 36e5 < 10) bad.push('พักก่อนกะวันถัดไปไม่ถึง 10 ชม.');
+  // ต่อกะไม่ได้ (ตามที่มดแจ้ง 30 พ.ย. 69): ดึกแล้ววันถัดไปเข้าเช้าหรือบ่ายไม่ได้ บ่ายแล้ววันถัดไปเข้าเช้าไม่ได้
+  const SEQ = {N:{M:1, A:1}, A:{M:1}}, TH = {M:'เช้า', A:'บ่าย', N:'ดึก'};
+  const seqBad = (a, b) => a && b && SEQ[a.kind] && SEQ[a.kind][b.kind];
+  const pi = k > 0 && !tl[k - 1].none ? tl[k - 1].i : null, ni = k < tl.length - 1 && !tl[k + 1].none ? tl[k + 1].i : null;
+  const sp = seqBad(pi, e.i), sn = seqBad(e.i, ni);
+  if (sp) bad.push('ต่อกะไม่ได้ เมื่อวานเข้ากะ' + TH[pi.kind] + ' วันนี้เข้า' + TH[e.i.kind] + 'ไม่ได้');
+  else if (cur && pv && (cur[0] - pv[1]) / 36e5 < 10) bad.push('พักจากกะวันก่อนไม่ถึง 10 ชม.');
+  if (sn) bad.push('ต่อกะไม่ได้ ถ้าวันนี้เข้ากะ' + TH[e.i.kind] + ' พรุ่งนี้มีกะ' + TH[ni.kind] + 'อยู่');
+  else if (cur && nx && (nx[0] - cur[1]) / 36e5 < 10) bad.push('พักก่อนกะวันถัดไปไม่ถึง 10 ชม.');
   if (work(e.i) && runAround(tl, k, x => !x.none && work(x.i)) > 8) bad.push('ทำงานติดกันเกิน 8 วัน');
   if (rest(e.i) && runAround(tl, k, x => !x.none && rest(x.i)) > 5) bad.push('หยุดติดกันเกิน 5 วัน');
   return bad;
@@ -227,7 +234,7 @@ function openSwap(pre){
           <div class="cp-swn"><b>${esc(x.q[1])}</b><small>${x.bad.length ? esc(x.bad.join(' / ')) : x.two ? 'แลกวันทำงานกับวันหยุด นับคนละ 2 วัน ต้องแลกคืนในเดือนนี้' : 'ไม่ติดกติกาพักและวันทำงานติดกัน'}</small></div>
           <span class="cp-cd" style="--c:${SH_COL[x.ti.kind]};--s:${SH_SOFT[x.ti.kind]};--t:${SH_TXT[x.ti.kind]}">${esc(short(x.theirs))}<i>${SH_WORD[x.ti.kind]}</i></span>
           <span class="cp-ok">${x.bad.length ? I('x') : I('check')}</span></div>`).join('') || '<div class="empty">ไม่เจอคนที่แลกได้ในวันนี้ ลองกดดูทั้งหมด</div>'}</div>
-      <p class="cp-note">เช็คแค่ระยะพักระหว่างกะ 10 ชม. ทำงานติดกันไม่เกิน 8 วัน และหยุดติดกันไม่เกิน 5 วัน จากตารางในแอป ยังไม่รวม OT และการแลกที่ทำไปแล้ว ยื่นขออนุมัติในระบบแลกกะ Online ตามเดิม แลกเกิน 3 วันในเดือนจะถูกหักเบี้ยภาระงาน</p>`;
+      <p class="cp-note">เช็คการต่อกะ (ดึกแล้วต่อเช้าหรือบ่ายไม่ได้ บ่ายแล้วต่อเช้าไม่ได้) ระยะพักระหว่างกะ 10 ชม. ทำงานติดกันไม่เกิน 8 วัน และหยุดติดกันไม่เกิน 5 วัน จากตารางในแอป ยังไม่รวม OT และการแลกที่ทำไปแล้ว ยื่นขออนุมัติในระบบแลกกะ Online ตามเดิม แลกเกิน 3 วันในเดือนจะถูกหักเบี้ยภาระงาน</p>`;
     body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sel = fromDk(b.dataset.k); draw(); });
     body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { flt = b.dataset.f; draw(); });
     const sq = body.querySelector('#cpsq'); sq.oninput = () => { qv = sq.value.trim(); const pos = sq.selectionStart; draw(); const n = body.querySelector('#cpsq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} };

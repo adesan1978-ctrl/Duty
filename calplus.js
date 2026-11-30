@@ -239,6 +239,10 @@ function swapList(dt){
    แลกที่มีวันหยุดเกี่ยวข้อง นับ 2 แต้ม ถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน
    น้องบันทึกเองหลังแลกจริง เก็บไว้ในเครื่อง dutySwapLog */
 const PT_FREE = 3;
+/* เดือนที่ยำกะแล้ว (มดส่งไฟล์หลังยำ) แลกกะนับแต้ม เดือนที่ยังไม่ยำ แลกกันได้ไม่นับแต้ม ดูจาก yam.json */
+let YAM = null;
+try { fetch('yam.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.final)) YAM = new Set(j.final); }).catch(() => {}); } catch(e){}
+function isFinal(M){ if (!M || M.prelim) return false; return YAM ? YAM.has(M.key) : true; }
 function swapLog(){ return getJ('dutySwapLog', []).filter(x => x && x.date); }
 function ptsMonth(y, m){ return swapLog().filter(x => { const d = fromDk(x.date); return d.getFullYear() === y && d.getMonth() === m; }).reduce((a, x) => a + (+x.pts || 0), 0); }
 function ptMeter(y, m, add){
@@ -250,8 +254,8 @@ function ptMeter(y, m, add){
 function openSwap(pre){
   const t = d0();
   let sel = pre || null, flt = 'ok', qv = '';
-  // วันให้เลือก: ตั้งแต่วันนี้ไปอีก 45 วัน ข้ามเดือนได้ เฉพาะเดือนที่มีตารางจริง
-  const days = timeline(st.id).filter(e => !e.none && !e.M.prelim && e.dt >= t && (e.dt - t) / DAY <= 45);
+  // วันให้เลือก: ตั้งแต่วันนี้ถึงสิ้นเดือนสุดท้ายที่มีไฟล์ ข้ามเดือนได้ ใช้เดือนที่มีไฟล์ตาราง (รวมตารางล่วงหน้าที่ยังไม่ยำ) ไม่ใช้เดือนที่แอปเดาจากวงหมุนกะ
+  const days = timeline(st.id).filter(e => !e.none && !e.M.auto && e.dt >= t);
   const at = dt => days.find(e => sameDay(e.dt, dt));
   if (!sel || !at(sel)) { const w = days.find(e => (e.dt - t) / DAY >= 3 && work(e.i)); sel = (w || days.find(e => (e.dt - t) / DAY >= 3) || days[0] || {}).dt || null; }
   const body = page('เช็คก่อนแลกกะ', 'ดูว่าแลกกับใครได้ ไม่ติดกติกา', '');
@@ -268,14 +272,14 @@ function openSwap(pre){
         ${mascot(late ? 'tired' : 'wink', 58)}
       </section>
       ${late ? '<div class="cp-late">วันนี้เหลือไม่ถึง 3 วันแล้ว แลกกะ Online ไม่ทัน ถ้าจำเป็นจริงให้คุยกับ TAS</div>' : ''}
-      <div class="cp-rule"><div class="cp-rdots"><i></i><i></i><i></i><i class="over"></i></div><div><b>อย่าลืมแต้มแลกกะนะ</b><span>แลกวันเดียวกัน เปลี่ยนจุดหรือเช้าไปบ่าย <em>1 แต้ม</em> แลกที่มีวันหยุด <em>2 แต้ม</em></span><span>ถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน</span></div></div>
+      ${isFinal(E0.M) ? `<div class="cp-rule"><div class="cp-rdots"><i></i><i></i><i></i><i class="over"></i></div><div><b>อย่าลืมแต้มแลกกะนะ</b><span>แลกวันเดียวกัน เปลี่ยนจุดหรือเช้าไปบ่าย <em>1 แต้ม</em> แลกที่มีวันหยุด <em>2 แต้ม</em></span><span>ถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน</span></div></div>` : `<div class="cp-rule pre"><div class="cp-rdots"><i></i><i></i><i></i><i></i></div><div><b>${esc(TH_F[E0.M.m])} ยังไม่ยำกะ แลกกันได้ไม่นับแต้ม</b><span>ตกลงแลกกันไว้แล้วแจ้ง TAS ก่อนยำกะ พอ TAS ยำกะเสร็จ Duty จะนิ่ง แลกหลังจากนั้นถึงจะเริ่มนับแต้ม</span><span>ยังต้องเช็คกติกาต่อกะ พักให้ครบ และไม่ทำงานติดกันเกิน 8 วันเหมือนเดิม</span></div></div>`}
       <div class="cp-tabs"><button type="button" data-f="ok" class="${flt === 'ok' ? 'on' : ''}">แลกได้ ${okN} คน</button><button type="button" data-f="all" class="${flt === 'all' ? 'on' : ''}">ดูทั้งหมด ${L.length} คน</button></div>
       <div class="cp-search">${I('search')}<input id="cpsq" type="search" placeholder="หาชื่อเพื่อน" value="${esc(qv)}" autocomplete="off"></div>
       <div class="cp-swl">${show.slice(0, 60).map(x => `<div class="cp-sw${x.bad.length ? ' no' : ''}">
           <span class="av sm">${esc(initial(x.q[1]))}</span>
-          <div class="cp-swn"><b>${esc(x.q[1])}</b><small>${x.bad.length ? esc(x.bad.join(' / ')) : esc(x.two ? (rest(mi) ? 'เราทำแทน แล้วเพื่อนทำคืนให้วัน' : 'เพื่อนทำแทน แล้วเราทำคืนในวันหยุดของเรา') + ' ' + x.pay.slice(0, 3).map(p => thDW(p.dt) + ' (' + short(rest(mi) ? p.a : p.b) + ')').join(', ') + (x.pay.length > 3 ? ' และอีก ' + (x.pay.length - 3) + ' วัน' : '') : 'ไม่ติดกติกา แลกวันเดียวกัน นับ 1 แต้ม')}</small></div>
+          <div class="cp-swn"><b>${esc(x.q[1])}</b><small>${x.bad.length ? esc(x.bad.join(' / ')) : esc(x.two ? (rest(mi) ? 'เราทำแทน แล้วเพื่อนทำคืนให้วัน' : 'เพื่อนทำแทน แล้วเราทำคืนในวันหยุดของเรา') + ' ' + x.pay.slice(0, 3).map(p => thDW(p.dt) + ' (' + short(rest(mi) ? p.a : p.b) + ')').join(', ') + (x.pay.length > 3 ? ' และอีก ' + (x.pay.length - 3) + ' วัน' : '') : (isFinal(E0.M) ? 'ไม่ติดกติกา แลกวันเดียวกัน นับ 1 แต้ม' : 'ไม่ติดกติกา แลกวันเดียวกัน'))}</small></div>
           <span class="cp-cd" style="--c:${SH_COL[x.ti.kind]};--s:${SH_SOFT[x.ti.kind]};--t:${SH_TXT[x.ti.kind]}">${esc(short(x.theirs))}${short(x.theirs) === SH_WORD[x.ti.kind] ? '' : '<i>' + SH_WORD[x.ti.kind] + '</i>'}</span>
-          ${x.bad.length ? `<span class="cp-ok">${I('x')}</span>` : `<span class="cp-save" title="แลกคู่นี้นับ ${x.two ? 2 : 1} แต้ม"><b>${x.two ? 2 : 1}</b><small>แต้ม</small></span>`}</div>`).join('') || '<div class="empty">ไม่เจอคนที่แลกได้ในวันนี้ ลองกดดูทั้งหมด</div>'}</div>
+          ${x.bad.length ? `<span class="cp-ok">${I('x')}</span>` : (isFinal(E0.M) ? `<span class="cp-save" title="แลกคู่นี้นับ ${x.two ? 2 : 1} แต้ม"><b>${x.two ? 2 : 1}</b><small>แต้ม</small></span>` : `<span class="cp-ok">${I('check')}</span>`)}</div>`).join('') || '<div class="empty">ไม่เจอคนที่แลกได้ในวันนี้ ลองกดดูทั้งหมด</div>'}</div>
       <p class="cp-note">เช็คการต่อกะ (ดึกแล้วต่อเช้าหรือบ่ายไม่ได้ บ่ายแล้วต่อเช้าไม่ได้) ระยะพักระหว่างกะ 10 ชม. ทำงานติดกันไม่เกิน 8 วัน และหยุดติดกันไม่เกิน 5 วัน จากตารางในแอป ยังไม่รวม OT และการแลกที่ทำไปแล้ว ยื่นขออนุมัติในระบบแลกกะ Online ตามเดิม แต้มแลกกะ แลกวันเดียวกันนับ 1 แต้ม แลกที่มีวันหยุดนับ 2 แต้ม ถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มถูกหักเบี้ยภาระงาน</p>`;
     body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sel = fromDk(b.dataset.k); draw(); });
     body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { flt = b.dataset.f; draw(); });
@@ -675,7 +679,7 @@ function cpAsk(q){
     const L = myAL();
     return {t: L.length ? `มีลาพักร้อนที่อนุมัติแล้ว ${L.length} วัน วันแรกคือ ${askThDay(L[0].dt)}` : 'ตอนนี้ยังไม่มีลาพักร้อนที่อนุมัติแล้วในแอปนะ', sub: L.length ? L.slice(1, 4).map(x => askThDay(x.dt)).join(' ') + (L[0].a.tas ? ' อนุมัติโดย TAS ' + L[0].a.tas : '') : 'ลาพักร้อนลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน', mood: L.length ? 'love' : 'wink', go:{t:'cp', k:'al', label:'ดูลาพักร้อนของฉัน'}};
   }
-  if (/แต้ม/.test(s) && /แลก|กะ|หัก|เหลือ|กี่|คิด/.test(s)) return {t:'แลกในวันเดียวกัน เปลี่ยนจุดหรือเช้าไปบ่าย นับ 1 แต้ม แลกที่มีวันหยุดเกี่ยวข้อง นับ 2 แต้ม', sub:'รวมถึง 3 แต้มในเดือนยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน หน้าเช็คก่อนแลกกะบอกให้ว่าแลกคู่ไหนกี่แต้ม', mood:'wink', go:{t:'cp', k:'swap', label:'เปิดเช็คก่อนแลกกะ'}};
+  if (/แต้ม/.test(s) && /แลก|กะ|หัก|เหลือ|กี่|คิด/.test(s)) return {t:'แลกในวันเดียวกัน เปลี่ยนจุดหรือเช้าไปบ่าย นับ 1 แต้ม แลกที่มีวันหยุดเกี่ยวข้อง นับ 2 แต้ม', sub:'นับเฉพาะเดือนที่ยำกะแล้ว เดือนที่ยังไม่ยำแลกกันได้ไม่นับแต้ม รวมถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน', mood:'wink', go:{t:'cp', k:'swap', label:'เปิดเช็คก่อนแลกกะ'}};
   if (/หยุดตรง|หยุดพร้อม|ว่างตรง|ว่างพร้อม|นัดเพื่อน|หยุดเหมือน/.test(s)) {
     const fr = friends();
     if (!fr.length) return {t:'เลือกเพื่อนได้สูงสุด 3 คน แล้วน้องชมพูจะหาวันที่หยุดพร้อมกันให้', go:{t:'cp', k:'pal', label:'เลือกเพื่อน'}};
@@ -915,6 +919,7 @@ const css = `
 .cp-pt.bad{background:#FDE7E7;color:#8A1F24}.cp-pt.bad small,.cp-pt.bad span{color:#8A2E33}
 .cp-rule{display:flex;align-items:center;gap:12px;background:#FFF4DA;color:#4A3200;border-radius:18px;padding:11px 14px;box-shadow:inset 0 0 0 1.5px #F4D28A}
 .cp-rule b{display:block;font:700 14.5px var(--head)}.cp-rule span{display:block;font-size:12.5px;line-height:1.5;color:#5A4210}.cp-rule em{font-style:normal;font-weight:700;color:#8A3B00}
+.cp-rule.pre{background:#E6F1FF;color:#1F3A66;box-shadow:inset 0 0 0 1.5px #A9C8F0}.cp-rule.pre span{color:#2C4A78}.cp-rule.pre .cp-rdots i{background:#7FA8E0;animation:cpBob 2s ease-in-out infinite}.cp-rule.pre .cp-rdots i:nth-child(2){animation-delay:.2s}.cp-rule.pre .cp-rdots i:nth-child(3){animation-delay:.4s}.cp-rule.pre .cp-rdots i:nth-child(4){animation-delay:.6s}
 .cp-rdots{display:grid;grid-template-columns:repeat(2,14px);gap:4px;flex:0 0 auto}
 .cp-rdots i{width:14px;height:14px;border-radius:50%;background:#3FA56B;animation:cpPop .5s both}.cp-rdots i:nth-child(2){animation-delay:.1s}.cp-rdots i:nth-child(3){animation-delay:.2s}
 .cp-rdots i.over{background:#D9454B;animation:cpPop .5s .3s both,cpPulse 1.6s 1s infinite}

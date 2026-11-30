@@ -169,23 +169,49 @@ function heart(sz){ return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}
 
 /* ---------- 3. เช็คก่อนแลกกะ ---------- */
 function runAround(tl, k, pred){ let a = k, b = k; while (a > 0 && pred(tl[a - 1])) a--; while (b < tl.length - 1 && pred(tl[b + 1])) b++; return b - a + 1; }
-function checkPerson(id, dt, newCode){
-  const tl = timeline(id).map(e => Object.assign({}, e)), k = idxOf(tl, dt); if (k < 0) return ['ไม่มีตารางวันนั้น'];
-  const e = tl[k]; e.code = newCode; e.i = withM(e.M, () => info(newCode, e.d));
-  const bad = [];
-  const cur = span(e, e.i), pv = k > 0 ? span(tl[k - 1], tl[k - 1].i) : null, nx = k < tl.length - 1 ? span(tl[k + 1], tl[k + 1].i) : null;
-  // ต่อกะไม่ได้ (ตามที่มดแจ้ง 30 พ.ย. 69): ดึกแล้ววันถัดไปเข้าเช้าหรือบ่ายไม่ได้ บ่ายแล้ววันถัดไปเข้าเช้าไม่ได้
+/* เช็คกติกาของคนหนึ่งคน เมื่อเปลี่ยน Duty หลายวันพร้อมกัน changes = [{dt, code}] */
+function checkMulti(id, changes){
+  const tl = timeline(id).map(e => Object.assign({}, e)), ks = [];
+  for (const c of changes) { const k = idxOf(tl, c.dt); if (k < 0) return ['ไม่มีตารางวันนั้น']; const e = tl[k]; e.code = c.code; e.i = withM(e.M, () => info(c.code, e.d)); ks.push(k); }
+  const bad = [], add = t => { if (!bad.includes(t)) bad.push(t); };
   const SEQ = {N:{M:1, A:1}, A:{M:1}}, TH = {M:'เช้า', A:'บ่าย', N:'ดึก'};
   const seqBad = (a, b) => a && b && SEQ[a.kind] && SEQ[a.kind][b.kind];
-  const pi = k > 0 && !tl[k - 1].none ? tl[k - 1].i : null, ni = k < tl.length - 1 && !tl[k + 1].none ? tl[k + 1].i : null;
-  const sp = seqBad(pi, e.i), sn = seqBad(e.i, ni);
-  if (sp) bad.push('ต่อกะไม่ได้ เมื่อวานเข้ากะ' + TH[pi.kind] + ' วันนี้เข้า' + TH[e.i.kind] + 'ไม่ได้');
-  else if (cur && pv && (cur[0] - pv[1]) / 36e5 < 10) bad.push('พักจากกะวันก่อนไม่ถึง 10 ชม.');
-  if (sn) bad.push('ต่อกะไม่ได้ ถ้าวันนี้เข้ากะ' + TH[e.i.kind] + ' พรุ่งนี้มีกะ' + TH[ni.kind] + 'อยู่');
-  else if (cur && nx && (nx[0] - cur[1]) / 36e5 < 10) bad.push('พักก่อนกะวันถัดไปไม่ถึง 10 ชม.');
-  if (work(e.i) && runAround(tl, k, x => !x.none && work(x.i)) > 8) bad.push('ทำงานติดกันเกิน 8 วัน');
-  if (rest(e.i) && runAround(tl, k, x => !x.none && rest(x.i)) > 5) bad.push('หยุดติดกันเกิน 5 วัน');
+  const multi = changes.length > 1;
+  ks.forEach(k => {
+    const e = tl[k], on = multi ? ' (' + thD(e.dt) + ')' : '';
+    const cur = span(e, e.i), pv = k > 0 ? span(tl[k - 1], tl[k - 1].i) : null, nx = k < tl.length - 1 ? span(tl[k + 1], tl[k + 1].i) : null;
+    // ต่อกะไม่ได้ (ตามที่มดแจ้ง 30 พ.ย. 69): ดึกแล้ววันถัดไปเข้าเช้าหรือบ่ายไม่ได้ บ่ายแล้ววันถัดไปเข้าเช้าไม่ได้
+    const pi = k > 0 && !tl[k - 1].none ? tl[k - 1].i : null, ni = k < tl.length - 1 && !tl[k + 1].none ? tl[k + 1].i : null;
+    if (seqBad(pi, e.i)) add('ต่อกะไม่ได้ วันก่อนเข้ากะ' + TH[pi.kind] + ' จะเข้า' + TH[e.i.kind] + 'ไม่ได้' + on);
+    else if (cur && pv && (cur[0] - pv[1]) / 36e5 < 10) add('พักจากกะวันก่อนไม่ถึง 10 ชม.' + on);
+    if (seqBad(e.i, ni)) add('ต่อกะไม่ได้ เข้ากะ' + TH[e.i.kind] + ' แล้ววันถัดไปมีกะ' + TH[ni.kind] + on);
+    else if (cur && nx && (nx[0] - cur[1]) / 36e5 < 10) add('พักก่อนกะวันถัดไปไม่ถึง 10 ชม.' + on);
+    if (work(e.i) && runAround(tl, k, x => !x.none && work(x.i)) > 8) add('ทำงานติดกันเกิน 8 วัน' + on);
+    if (rest(e.i) && runAround(tl, k, x => !x.none && rest(x.i)) > 5) add('หยุดติดกันเกิน 5 วัน' + on);
+  });
   return bad;
+}
+function checkPerson(id, dt, newCode){ return checkMulti(id, [{dt, code:newCode}]); }
+/* แลกวันหยุด: วันนี้เพื่อนทำแทนเรา แล้วเราเอาวันหยุดของเราไปทำแทนเพื่อนคืน (หรือกลับกัน) ต้องคืนในเดือนเดียวกัน
+   หาวันคืนที่ทั้งสองคนไม่ติดกติกาเมื่อเปลี่ยนทั้งสองวันพร้อมกัน */
+function paybackDays(M, me, q, d0d, mine, theirs){
+  const t = d0(), out = [], mi = withM(M, () => info(mine, d0d));
+  for (let d = 1; d <= M.days; d++) {
+    if (d === d0d) continue;
+    const dt = new Date(M.y, M.m, d); if ((dt - t) / DAY < 3) continue;
+    const a = me[2][d - 1], b = q[2][d - 1]; if (!a || !b) continue;
+    const ai = withM(M, () => info(a, d)), bi = withM(M, () => info(b, d));
+    // วันคืนต้องสลับบทกัน: วันนั้นคนที่หยุดวันนี้ต้องทำงาน คนที่ทำงานวันนี้ต้องหยุด
+    if (rest(mi)) { if (!(['M','A','N'].includes(ai.kind) && ['off','hol'].includes(bi.kind))) continue; }
+    else { if (!(['off','hol'].includes(ai.kind) && ['M','A','N'].includes(bi.kind))) continue; }
+    const D0 = new Date(M.y, M.m, d0d);
+    const bm = checkMulti(st.id, [{dt:D0, code:theirs}, {dt, code:b}]);
+    if (bm.length) continue;
+    const bq = checkMulti(q[0], [{dt:D0, code:mine}, {dt, code:a}]);
+    if (bq.length) continue;
+    out.push({dt, a, b, ai, bi});
+  }
+  return out;
 }
 function swapList(dt){
   const M = MONTHS.find(m => m.y === dt.getFullYear() && m.m === dt.getMonth()); if (!M) return [];
@@ -201,7 +227,10 @@ function swapList(dt){
     if (rest(mi) && rest(ti)) return;
     if (ti.kind === mi.kind && ti.loc === mi.loc && ti.time === mi.time) return;
     const bad = checkPerson(st.id, dt, theirs).map(x => 'เรา: ' + x).concat(checkPerson(q[0], dt, mine).map(x => first2(q[1]) + ': ' + x));
-    out.push({q, theirs, ti, bad, two:rest(mi) !== rest(ti)});
+    const two = rest(mi) !== rest(ti);
+    let pay = null;
+    if (two && !bad.length) { pay = paybackDays(M, me, q, d, mine, theirs); if (!pay.length) bad.push('ไม่มีวันแลกคืนในเดือนนี้ที่ไม่ติดกติกา'); }
+    out.push({q, theirs, ti, bad, two, pay});
   });
   out.sort((a, b) => a.bad.length - b.bad.length || shiftOrder(a.ti.kind) - shiftOrder(b.ti.kind) || a.q[1].localeCompare(b.q[1], 'th'));
   return out;
@@ -244,8 +273,8 @@ function openSwap(pre){
       <div class="cp-search">${I('search')}<input id="cpsq" type="search" placeholder="หาชื่อเพื่อน" value="${esc(qv)}" autocomplete="off"></div>
       <div class="cp-swl">${show.slice(0, 60).map(x => `<div class="cp-sw${x.bad.length ? ' no' : ''}">
           <span class="av sm">${esc(initial(x.q[1]))}</span>
-          <div class="cp-swn"><b>${esc(x.q[1])}</b><small>${x.bad.length ? esc(x.bad.join(' / ')) : x.two ? 'แลกวันทำงานกับวันหยุด นับ 2 แต้ม ต้องแลกคืนในเดือนนี้' : 'ไม่ติดกติกา แลกวันเดียวกัน นับ 1 แต้ม'}</small></div>
-          <span class="cp-cd" style="--c:${SH_COL[x.ti.kind]};--s:${SH_SOFT[x.ti.kind]};--t:${SH_TXT[x.ti.kind]}">${esc(short(x.theirs))}<i>${SH_WORD[x.ti.kind]}</i></span>
+          <div class="cp-swn"><b>${esc(x.q[1])}</b><small>${x.bad.length ? esc(x.bad.join(' / ')) : esc(x.two ? (rest(mi) ? 'เราทำแทน แล้วเพื่อนทำคืนให้วัน' : 'เพื่อนทำแทน แล้วเราทำคืนในวันหยุดของเรา') + ' ' + x.pay.slice(0, 3).map(p => thDW(p.dt) + ' (' + short(rest(mi) ? p.a : p.b) + ')').join(', ') + (x.pay.length > 3 ? ' และอีก ' + (x.pay.length - 3) + ' วัน' : '') : 'ไม่ติดกติกา แลกวันเดียวกัน นับ 1 แต้ม')}</small></div>
+          <span class="cp-cd" style="--c:${SH_COL[x.ti.kind]};--s:${SH_SOFT[x.ti.kind]};--t:${SH_TXT[x.ti.kind]}">${esc(short(x.theirs))}${short(x.theirs) === SH_WORD[x.ti.kind] ? '' : '<i>' + SH_WORD[x.ti.kind] + '</i>'}</span>
           ${x.bad.length ? `<span class="cp-ok">${I('x')}</span>` : `<span class="cp-save" title="แลกคู่นี้นับ ${x.two ? 2 : 1} แต้ม"><b>${x.two ? 2 : 1}</b><small>แต้ม</small></span>`}</div>`).join('') || '<div class="empty">ไม่เจอคนที่แลกได้ในวันนี้ ลองกดดูทั้งหมด</div>'}</div>
       <p class="cp-note">เช็คการต่อกะ (ดึกแล้วต่อเช้าหรือบ่ายไม่ได้ บ่ายแล้วต่อเช้าไม่ได้) ระยะพักระหว่างกะ 10 ชม. ทำงานติดกันไม่เกิน 8 วัน และหยุดติดกันไม่เกิน 5 วัน จากตารางในแอป ยังไม่รวม OT และการแลกที่ทำไปแล้ว ยื่นขออนุมัติในระบบแลกกะ Online ตามเดิม แต้มแลกกะ แลกวันเดียวกันนับ 1 แต้ม แลกที่มีวันหยุดนับ 2 แต้ม ถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มถูกหักเบี้ยภาระงาน</p>`;
     body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sel = fromDk(b.dataset.k); draw(); });

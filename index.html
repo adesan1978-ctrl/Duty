@@ -5718,6 +5718,31 @@ async function mergeAL(bust){
     (p.alInfo = p.alInfo || {})[d] = a;
   });
 }
+// OTX (OT ที่เปิด) กับโยกกำลังพล (ปรับ Duty) จากไฟล์ของ TAS มีข้อมูลถึงวันที่ OTX.upto
+let OTX = null;
+const otxNorm = s => String(s || '').replace(/\s*\(TAS\)$/, '').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').replace(/\s+/g, ' ').trim();
+async function mergeOTX(bust){
+  try { const r = await fetch('otx.json' + bust); if (!r.ok) return; OTX = await r.json(); } catch(e) { OTX = null; return; }
+  if (!OTX || typeof OTX !== 'object') { OTX = null; return; }
+  const at = s => { const [y, m, d] = String(s).split('-').map(Number); const M = MONTHS.find(x => x.y === y && x.m === m - 1); return M ? {M, d} : null; };
+  (OTX.mv || []).forEach(x => {
+    const a = at(x.date); if (!a) return; const p = a.M.byId[String(x.id)]; if (!p || !p[2] || a.d > p[2].length) return;
+    const cur = String(p[2][a.d - 1] || ''); x.pid = p[0];
+    (p.mvInfo = p.mvInfo || {})[a.d] = x;
+    if (/^AL/i.test(cur) || !x.to) return;
+    (p.mvFrom = p.mvFrom || {})[a.d] = cur; p[2][a.d - 1] = x.to;
+  });
+  const byN = new Map();
+  (OTX.ot || []).forEach(x => {
+    if (!x.name) return; const a = at(x.date); if (!a) return;
+    if (!byN.has(a.M.key)) { const m = new Map(); a.M.people.forEach(p => { if (!p.tas) m.set(otxNorm(p[1]), p); }); byN.set(a.M.key, m); }
+    const p = byN.get(a.M.key).get(otxNorm(x.name)); if (!p || !p[2] || a.d > p[2].length) return;
+    const cur = String(p[2][a.d - 1] || ''); x.pid = p[0];
+    (p.otInfo = p.otInfo || {})[a.d] = x;
+    if (/^AL/i.test(cur) || !x.duty) return;
+    (p.otFrom = p.otFrom || {})[a.d] = cur; p[2][a.d - 1] = x.duty;
+  });
+}
 function mkMonth(y, m, people, updated){
   const days = people.length ? people[0][2].length : new Date(y, m + 1, 0).getDate();
   const M = {key:monthKey(y, m), y, m, days, th:TH_S[m], thFull:TH_F[m], be:(y + 543) % 100, people, byId:{}, updated};
@@ -5816,7 +5841,7 @@ async function boot(){
     try { const lr = await fetch('loop.json' + bust); if (lr.ok) LOOP = await lr.json(); } catch (e) { LOOP = null; }
     MONTHS = await loadMonths(bust);
     await mergeTAS(bust);
-    await mergeAL(bust);
+    await mergeAL(bust); await mergeOTX(bust);
     if (LOOP) { MONTHS = MONTHS.concat(loopMonths(MONTHS)).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m)); }
     mergeFixed();
     if (!MONTHS.length) throw new Error('ไม่พบไฟล์ตาราง Duty ในเว็บ');

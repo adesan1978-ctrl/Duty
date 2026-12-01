@@ -438,6 +438,7 @@ window.cpCell = function(d){
     if (friends().length) { const C = cpCell.cache && cpCell.cache.key === MONTH.key + friends().join() ? cpCell.cache : (cpCell.cache = {key:MONTH.key + friends().join(), C:commonDays(MONTH)}); if (C.C.all.has(d)) h += '<span class="cp-hrt">' + heart(14) + '</span>'; }
     if (isBday(new Date(MONTH.y, MONTH.m, d))) h += '<span class="cp-cake">' + CAKE + '</span>';
     else { const me = MONTH.byId[st.id]; if (me && me.alInfo && me.alInfo[d]) h += '<span class="cp-cake cp-palm">' + PALM + '</span>'; }
+    { const me = MONTH.byId[st.id]; if (me && me.otInfo && me.otInfo[d]) h += '<span class="cp-otb">OT</span>'; else if (me && me.mvInfo && me.mvInfo[d]) h += '<span class="cp-otb mv">ปรับ</span>'; }
     const A = apptOnDay(d); if (A.length) { const clash = A.some(a => apptState(a).st === 'clash'); h += `<span class="cp-pin${clash ? ' x' : ''}"></span>`; }
   } catch(e) {}
   return h;
@@ -451,16 +452,18 @@ window.cpTiles = function(p){
     const A = appts().filter(a => fromDk(a.date) >= d0()), cl = A.filter(a => apptState(a).st === 'clash').length;
     sub.appt = A.length ? (cl ? 'ชนกะ ' + cl + ' นัด' : A.length + ' นัด ไม่ชนกะ') : 'ใส่นัด เช็คว่าชนกะ';
     sub.clash = cl;
+    if (otxOn()) { const mo = otxMine(), op = otxOpen().length; sub.otx = mo.ot.length ? 'ฉันมี OT ' + mo.ot.length + ' วัน' : op ? 'OT ว่าง ' + op + ' Duty' : 'ดู OT กับปรับ Duty'; }
   } catch(e) { sub = {}; }
   const T = [
     ['long', 'หยุดยาว', sub.long || '', '#E3F6EC'],
     ['pal', 'หยุดตรงกับเพื่อน', sub.pal || '', '#FFE8F1'],
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
+    ...(otxOn() ? [['otx', 'OT และโยกคน', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${ICO[k === 'pal' ? 'pal' : k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -468,7 +471,7 @@ window.cpBind = function(p){
   document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => {
     try { sfx && sfx('pop'); } catch(e){}
     const k = b.dataset.cp;
-    if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p);
+    if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p); else if (k === 'otx') openOTX();
   });
   document.querySelectorAll('[data-cpx]').forEach(b => b.onclick = async () => {
     if (b.dataset.cpx === 'bday') { openBday(); return; }
@@ -656,11 +659,76 @@ if (typeof window.start === 'function') {
   window.start = function(){ st0.apply(this, arguments); alParty(); };
 }
 
+
+/* ---------- 12. OT ที่เปิด (OTX) กับโยกกำลังพล ---------- */
+const OTI = '<svg viewBox="0 0 48 48"><circle cx="22" cy="25" r="14" fill="#fff" stroke="#F3B7CE" stroke-width="3"/><path d="M22 17v8l6 4" stroke="#B0296F" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="27" y="7" width="17" height="12" rx="5" fill="#FFD877"/><text x="35.5" y="16" font-size="8" font-weight="800" text-anchor="middle" fill="#6B4500">OT</text></svg>';
+const otxOn = () => !!(window.OTX || (typeof OTX !== 'undefined' && OTX));
+const otxData = () => (typeof OTX !== 'undefined' && OTX) || window.OTX || null;
+function otxMonthTxt(){ const X = otxData(); if (!X || !X.month) return ''; const [y, m] = X.month.split('-').map(Number); return TH_S[m - 1] + ' ' + ((y + 543) % 100); }
+function otxKind(code, dt){
+  const M = MONTHS.find(x => x.y === dt.getFullYear() && x.m === dt.getMonth()); if (!M) return 'unk';
+  try { return withM(M, () => info(code, dt.getDate())).kind || 'unk'; } catch(e) { return 'unk'; }
+}
+function otxMine(){
+  const X = otxData(); if (!X || !st.id) return {ot:[], mv:[]};
+  const t = d0(), f = x => fromDk(x.date) >= t;
+  return {ot:(X.ot || []).filter(x => x.pid === st.id && f(x)), mv:(X.mv || []).filter(x => x.pid === st.id && f(x))};
+}
+function otxOpen(){
+  const X = otxData(); if (!X) return [];
+  const t = d0(); return (X.ot || []).filter(x => !x.name && x.duty && fromDk(x.date) >= t);
+}
+function otxCanTake(x){
+  const dt = fromDk(x.date), M = MONTHS.find(m => m.y === dt.getFullYear() && m.m === dt.getMonth()), p = M && M.byId[st.id];
+  if (!p || p.tas) return null;
+  const cur = String(p[2][dt.getDate() - 1] || ''), i = withM(M, () => info(cur, dt.getDate()));
+  if (/^AL/i.test(cur)) return {ok:false, t:'วันนี้ลาพักร้อน'};
+  if (work(i)) return {ok:false, t:'วันนี้มีกะ ' + cur + ' อยู่แล้ว'};
+  const bad = checkPerson(st.id, dt, x.duty);
+  return bad.length ? {ok:false, t:bad[0]} : {ok:true, t:'วันนี้หยุด รับได้ไม่ติดกติกา'};
+}
+function otxRow(x, extra){
+  const dt = fromDk(x.date), k = otxKind(x.duty || x.to, dt);
+  return `<div class="cp-ap cp-otr" style="border-left-color:${SH_COL[k] || SH_COL.unk}"><div class="cp-apd"><small>${DNS[dt.getDay()]}</small><b>${dt.getDate()}</b><small>${TH_S[dt.getMonth()]}</small></div><div class="cp-apn">${extra}</div></div>`;
+}
+function openOTX(){
+  const X = otxData(), mine = otxMine(), open = otxOpen(), t = d0();
+  const upTxt = X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : '';
+  const mvAll = X ? (X.mv || []).filter(x => fromDk(x.date) >= t) : [];
+  const chip = k => `<span class="cp-otk" style="background:${SH_SOFT[k] || SH_SOFT.unk};color:${SH_TXT[k] || SH_TXT.unk}">${SH_WORD[k] || '-'}</span>`;
+  const myRows = [
+    ...mine.ot.map(x => ({dt:fromDk(x.date), h:otxRow(x, `<b>ทำ OT Duty ${esc(x.duty)} ${chip(otxKind(x.duty, fromDk(x.date)))}</b><small>${esc(x.why || '')}${x.tas ? ' เปิด OT โดย TAS ' + esc(x.tas) : ''}</small>`)})),
+    ...mine.mv.map(x => ({dt:fromDk(x.date), h:otxRow(x, `<b>ปรับ Duty ${esc(x.from || '-')} เป็น ${esc(x.to || '-')} ${chip(otxKind(x.to, fromDk(x.date)))}</b><small>${esc(x.why || '')}${x.tas ? ' แจ้งโดย TAS ' + esc(x.tas) : ''}</small>`)}))
+  ].sort((a, b) => a.dt - b.dt).map(r => r.h).join('');
+  const openRows = open.map(x => { const c = otxCanTake(x), k = otxKind(x.duty, fromDk(x.date));
+    return otxRow(x, `<b>Duty ${esc(x.duty)} ${chip(k)}</b><small>${esc(x.why || 'ยังไม่มีคนรับ')}</small>${c ? `<span class="cp-otc ${c.ok ? 'ok' : 'no'}">${esc(c.t)}</span>` : ''}`); }).join('');
+  const mvRows = mvAll.map(x => otxRow(x, `<b>${esc(otxNorm(x.name))}</b><small>${esc(x.from || '-')} เป็น ${esc(x.to || '-')} ${esc(x.why || '')}</small>`)).join('');
+  page('OT และโยกกำลังพล', upTxt || 'จากตารางของ TAS', `
+    <div class="cp-hero">${mascot(open.length ? 'wink' : 'happy', 74, open.length ? undefined : 'heart')}<div><b>${open.length ? 'มี OT ว่างอยู่ ' + open.length + ' Duty' : 'ตอนนี้ OT มีคนรับครบแล้ว'}</b><span>${open.length ? 'สนใจรับ OT แจ้ง TAS ได้เลย แอปเช็คให้แล้วว่าวันไหนเรารับได้ไม่ติดกติกา' : 'ถ้ามี OT เปิดเพิ่ม จะขึ้นในหน้านี้'}</span></div></div>
+    ${myRows ? `<h3 class="cp-oth">ของฉัน</h3><div class="cp-apl">${myRows}</div>` : ''}
+    <h3 class="cp-oth">OT ที่ยังไม่มีคนรับ</h3>${openRows ? `<div class="cp-apl">${openRows}</div>` : '<p class="cp-note">ยังไม่มี OT ว่างในช่วงนี้</p>'}
+    <h3 class="cp-oth">โยกกำลังพล ปรับ Duty</h3>${mvRows ? `<div class="cp-apl">${mvRows}</div>` : '<p class="cp-note">ยังไม่มีการปรับ Duty ในช่วงนี้</p>'}
+    <p class="cp-note">${upTxt ? upTxt + ' ส่วนวันที่เหลือรอ TAS อัปเดต ' : ''}วันที่ทำ OT หรือถูกปรับ Duty แอปเปลี่ยนในปฏิทินให้แล้ว ถ้าไม่ตรงกับในระบบให้ยึดตามระบบและแจ้ง TAS</p>`);
+}
+function otxNote(p, d){
+  const o = p && p.otInfo && p.otInfo[d], m = p && p.mvInfo && p.mvInfo[d];
+  if (o) return `<div class="cp-otsh">${OTI}<div><b>ทำ OT Duty ${esc(o.duty)}</b><small>เดิมเป็น ${esc((p.otFrom || {})[d] || 'วันหยุด')} ${esc(o.why || '')}${o.tas ? ' เปิด OT โดย TAS ' + esc(o.tas) : ''}</small></div></div>`;
+  if (m) return `<div class="cp-otsh mv">${ICO.swap}<div><b>ปรับ Duty ${esc(m.from || '-')} เป็น ${esc(m.to || '-')}</b><small>${esc(m.why || '')}${m.tas ? ' แจ้งโดย TAS ' + esc(m.tas) : ''}</small></div></div>`;
+  return '';
+}
+if (typeof window.openSheet === 'function') {
+  const os1 = window.openSheet;
+  window.openSheet = function(p, d){
+    os1(p, d);
+    try { const h = otxNote(p, d); if (!h) return; const hero = layer.querySelector('.sheet .sec-h'); if (hero) hero.insertAdjacentHTML('afterend', h); } catch(e){}
+  };
+}
+
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */
 function cpOpen(k, arg){
   layer.innerHTML = ''; st.tab = 'cal'; render(); window.scrollTo({top:0});
   const p = MONTH && MONTH.byId[st.id];
-  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL();
+  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL(); else if (k === 'otx') openOTX();
 }
 function askDate(s){
   try { const r = askDay(s); if (r && r.dt) return r.dt; if (r instanceof Date) return r; } catch(e){}
@@ -678,6 +746,11 @@ function cpAsk(q){
   if (/พักร้อน|\bal\b|ได้ลา|ลาอนุมัติ|อนุมัติลา|ลาผ่าน/i.test(s) && !/ยังไง|อย่างไร|ต้อง|กี่วัน.*ล่วงหน้า|ลงลา/.test(s)) {
     const L = myAL();
     return {t: L.length ? `มีลาพักร้อนที่อนุมัติแล้ว ${L.length} วัน วันแรกคือ ${askThDay(L[0].dt)}` : 'ตอนนี้ยังไม่มีลาพักร้อนที่อนุมัติแล้วในแอปนะ', sub: L.length ? L.slice(1, 4).map(x => askThDay(x.dt)).join(' ') + (L[0].a.tas ? ' อนุมัติโดย TAS ' + L[0].a.tas : '') : 'ลาพักร้อนลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน', mood: L.length ? 'love' : 'wink', go:{t:'cp', k:'al', label:'ดูลาพักร้อนของฉัน'}};
+  }
+  if ((/\bot\b|โอที|otx/i.test(s) || /โยก|ปรับ\s*duty|ปรับดิวตี้|ย้ายกะ/i.test(s)) && otxOn()) {
+    const mo = otxMine(), op = otxOpen(), X = otxData();
+    const t = mo.ot.length ? `เรามี OT ${mo.ot.length} วัน วันแรกคือ ${askThDay(fromDk(mo.ot[0].date))} Duty ${mo.ot[0].duty}` : mo.mv.length ? `เราถูกปรับ Duty ${askThDay(fromDk(mo.mv[0].date))} จาก ${mo.mv[0].from} เป็น ${mo.mv[0].to}` : op.length ? `ตอนนี้มี OT ที่ยังไม่มีคนรับ ${op.length} Duty` : 'ตอนนี้ไม่มี OT ว่าง และเราไม่มี OT ในช่วงนี้';
+    return {t, sub:(op.length && (mo.ot.length || mo.mv.length) ? 'OT ที่ยังว่างมี ' + op.length + ' Duty ' : '') + (X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : ''), mood: op.length ? 'wink' : 'happy', go:{t:'cp', k:'otx', label:'เปิด OT และโยกกำลังพล'}};
   }
   if (/แต้ม/.test(s) && /แลก|กะ|หัก|เหลือ|กี่|คิด/.test(s)) return {t:'แลกในวันเดียวกัน เปลี่ยนจุดหรือเช้าไปบ่าย นับ 1 แต้ม แลกที่มีวันหยุดเกี่ยวข้อง นับ 2 แต้ม', sub:'นับเฉพาะเดือนที่ยำกะแล้ว เดือนที่ยังไม่ยำแลกกันได้ไม่นับแต้ม รวมถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน', mood:'wink', go:{t:'cp', k:'swap', label:'เปิดเช็คก่อนแลกกะ'}};
   if (/หยุดตรง|หยุดพร้อม|ว่างตรง|ว่างพร้อม|นัดเพื่อน|หยุดเหมือน/.test(s)) {
@@ -909,6 +982,16 @@ const css = `
 @keyframes cpRoll{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(3px) rotate(4deg)}75%{transform:translateX(-3px) rotate(-4deg)}}
 .cp-alt{flex:1;min-width:0}.cp-alt small{display:block;font:700 11.5px var(--head);color:#2E9E64}.cp-alt b{display:block;font:700 17px var(--head);line-height:1.3}.cp-alt span{display:block;font-size:12px;color:#6C5F6A}
 .cp-alsun{position:absolute;right:-14px;top:-14px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#FFE98F,#FFD255 55%,rgba(255,210,85,0) 70%);animation:cpFloat 4s ease-in-out infinite}
+.cell .cp-otb{position:absolute;right:-5px;top:-7px;font:800 9px/1 var(--head);padding:3px 4px;border-radius:7px;background:#FFD877;color:#5A3A00;box-shadow:0 0 0 1.5px #fff;pointer-events:none;z-index:3}
+.cell .cp-otb.mv{background:#CFE6FB;color:#1D4FA8}
+.cp-otsh{display:flex;align-items:center;gap:10px;background:#FFF4DA;border-radius:18px;padding:10px 12px;margin:2px 0 10px}
+.cp-otsh.mv{background:#E1ECFE}
+.cp-otsh svg{width:32px;height:32px;flex:0 0 auto}.cp-otsh b{display:block;font:700 14.5px var(--head);color:#5A3A00}.cp-otsh small{font-size:12px;color:#5E4A2A}
+.cp-otsh.mv b{color:#1D4FA8}.cp-otsh.mv small{color:#2F4A72}
+.cp-oth{font:700 15px var(--head);color:var(--ink);margin:6px 4px 0}
+.cp-otk{display:inline-block;font:700 11px var(--head);padding:2px 8px;border-radius:999px;vertical-align:1px}
+.cp-otc{display:inline-block;margin-top:4px;font:700 11.5px var(--head);padding:3px 9px;border-radius:999px}
+.cp-otc.ok{background:#DDF5E8;color:#1D6B45}.cp-otc.no{background:#F1EEF4;color:#5E5260}
 .cp-alsh{display:flex;align-items:center;gap:10px;background:#E4F6EC;border-radius:18px;padding:10px 12px;margin:2px 0 10px}
 .cp-alsh svg{width:30px;height:30px;flex:0 0 auto}.cp-alsh b{display:block;font:700 14.5px var(--head);color:#1F7350}.cp-alsh small{font-size:12px;color:#4A6A58}
 .cp-alm{position:relative}.cp-alb2{position:absolute;right:-26px;bottom:2px;animation:cpRoll 2s ease-in-out infinite}

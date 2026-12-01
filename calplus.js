@@ -452,13 +452,13 @@ window.cpTiles = function(p){
     const A = appts().filter(a => fromDk(a.date) >= d0()), cl = A.filter(a => apptState(a).st === 'clash').length;
     sub.appt = A.length ? (cl ? 'ชนกะ ' + cl + ' นัด' : A.length + ' นัด ไม่ชนกะ') : 'ใส่นัด เช็คว่าชนกะ';
     sub.clash = cl;
-    if (otxOn()) { const mo = otxMine(), op = otxOpen().length; sub.otx = mo.ot.length ? 'ฉันมี OT ' + mo.ot.length + ' วัน' : op ? 'OT ว่าง ' + op + ' Duty' : 'ดู OT กับปรับ Duty'; }
+    if (otxOn()) { const mo = otxMine(), op = otxOpen().length; sub.otx = mo.ot.length ? 'ฉันมี OT ' + mo.ot.length + ' วัน' : op ? 'OT ว่าง ' + op + ' Duty' : 'ดู OT ที่ยังว่าง'; }
   } catch(e) { sub = {}; }
   const T = [
     ['long', 'หยุดยาว', sub.long || '', '#E3F6EC'],
     ['pal', 'หยุดตรงกับเพื่อน', sub.pal || '', '#FFE8F1'],
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
-    ...(otxOn() ? [['otx', 'OT และโยกคน', sub.otx || '', '#FFEFF6']] : []),
+    ...(otxOn() ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
@@ -694,11 +694,9 @@ function otxRow(x, extra){
 function openOTX(){
   const X = otxData(), mine = otxMine(), open = otxOpen(), t = d0();
   const upTxt = X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : '';
-  const mvAll = X ? (X.mv || []).filter(x => fromDk(x.date) >= t) : [];
   const chip = k => `<span class="cp-otk" style="background:${SH_SOFT[k] || SH_SOFT.unk};color:${SH_TXT[k] || SH_TXT.unk}">${SH_WORD[k] || '-'}</span>`;
   const myRows = [
     ...mine.ot.map(x => ({dt:fromDk(x.date), h:otxRow(x, `<b>ทำ OT Duty ${esc(x.duty)} ${chip(otxKind(x.duty, fromDk(x.date)))}</b><small>${esc(x.why || '')}${x.tas ? ' เปิด OT โดย TAS ' + esc(x.tas) : ''}</small>`)})),
-    ...mine.mv.map(x => ({dt:fromDk(x.date), h:otxRow(x, `<b>ปรับ Duty ${esc(x.from || '-')} เป็น ${esc(x.to || '-')} ${chip(otxKind(x.to, fromDk(x.date)))}</b><small>${esc(x.why || '')}${x.tas ? ' แจ้งโดย TAS ' + esc(x.tas) : ''}</small>`)}))
   ].sort((a, b) => a.dt - b.dt).map(r => r.h).join('');
   const byDay = []; open.forEach(x => { const g = byDay.find(y => y.date === x.date); if (g) g.list.push(x); else byDay.push({date:x.date, list:[x]}); });
   const openRows = byDay.map(g => { const dt = fromDk(g.date), cs = g.list.map(x => ({x, c:otxCanTake(x), k:otxKind(x.duty, dt)})), okN = cs.filter(z => z.c && z.c.ok).length;
@@ -708,13 +706,11 @@ function openOTX(){
     const chips = cs.map(z => `<span class="cp-otd${!busy && z.c && !z.c.ok ? ' no' : ''}" style="background:${SH_SOFT[z.k] || SH_SOFT.unk};color:${SH_TXT[z.k] || SH_TXT.unk}" title="${esc(z.x.why || '')}${!busy && z.c && !z.c.ok ? ' ' + esc(z.c.t) : ''}"><b>${esc(z.x.duty)}</b>${SH_WORD[z.k] || ''}${!busy && z.c ? (z.c.ok ? ' ✓' : '') : ''}</span>`).join('');
     const why = !busy && cs.some(z => z.c && !z.c.ok) ? `<small>${cs.filter(z => z.c && !z.c.ok).map(z => esc(z.x.duty) + ' ' + esc(z.c.t)).join(' ')}</small>` : '';
     return otxRow(g.list[0], `<b>${head}</b><div class="cp-otds">${chips}</div>${why}${st_}`); }).join('');
-  const mvRows = mvAll.map(x => otxRow(x, `<b>${esc(otxNorm(x.name))}</b><small>${esc(x.from || '-')} เป็น ${esc(x.to || '-')} ${esc(x.why || '')}</small>`)).join('');
-  page('OT และโยกกำลังพล', upTxt || 'จากตารางของ TAS', `
+  page('OT ว่าง', upTxt || 'จากตารางของ TAS', `
     <div class="cp-hero">${mascot(open.length ? 'wink' : 'happy', 74, open.length ? undefined : 'heart')}<div><b>${open.length ? 'มี OT ว่างอยู่ ' + open.length + ' Duty ใน ' + new Set(open.map(x => x.date)).size + ' วัน' : 'ตอนนี้ OT มีคนรับครบแล้ว'}</b><span>${open.length ? 'สนใจรับ OT แจ้ง TAS ได้เลย แอปเช็คให้แล้วว่าวันไหนเรารับได้ไม่ติดกติกา' : 'ถ้ามี OT เปิดเพิ่ม จะขึ้นในหน้านี้'}</span></div></div>
     ${myRows ? `<h3 class="cp-oth">ของฉัน</h3><div class="cp-apl">${myRows}</div>` : ''}
     <h3 class="cp-oth">OT ที่ยังไม่มีคนรับ</h3>${openRows ? `<div class="cp-apl">${openRows}</div>` : '<p class="cp-note">ยังไม่มี OT ว่างในช่วงนี้</p>'}
-    <h3 class="cp-oth">โยกกำลังพล ปรับ Duty</h3>${mvRows ? `<div class="cp-apl">${mvRows}</div>` : '<p class="cp-note">ยังไม่มีการปรับ Duty ในช่วงนี้</p>'}
-    <p class="cp-note">${upTxt ? upTxt + ' ส่วนวันที่เหลือรอ TAS อัปเดต ' : ''}วันที่ทำ OT หรือถูกปรับ Duty แอปเปลี่ยนในปฏิทินให้แล้ว ถ้าไม่ตรงกับในระบบให้ยึดตามระบบและแจ้ง TAS</p>`);
+    <p class="cp-note">${upTxt ? upTxt + ' ส่วนวันที่เหลือรอ TAS อัปเดต ' : ''}วันที่ทำ OT แอปเปลี่ยนในปฏิทินให้แล้ว ถ้าไม่ตรงกับในระบบให้ยึดตามระบบและแจ้ง TAS</p>`);
 }
 function otxNote(p, d){
   const o = p && p.otInfo && p.otInfo[d], m = p && p.mvInfo && p.mvInfo[d];
@@ -756,7 +752,7 @@ function cpAsk(q){
   if ((/\bot\b|โอที|otx/i.test(s) || /โยก|ปรับ\s*duty|ปรับดิวตี้|ย้ายกะ/i.test(s)) && otxOn()) {
     const mo = otxMine(), op = otxOpen(), X = otxData();
     const t = mo.ot.length ? `เรามี OT ${mo.ot.length} วัน วันแรกคือ ${askThDay(fromDk(mo.ot[0].date))} Duty ${mo.ot[0].duty}` : mo.mv.length ? `เราถูกปรับ Duty ${askThDay(fromDk(mo.mv[0].date))} จาก ${mo.mv[0].from} เป็น ${mo.mv[0].to}` : op.length ? `ตอนนี้มี OT ที่ยังไม่มีคนรับ ${op.length} Duty` : 'ตอนนี้ไม่มี OT ว่าง และเราไม่มี OT ในช่วงนี้';
-    return {t, sub:(op.length && (mo.ot.length || mo.mv.length) ? 'OT ที่ยังว่างมี ' + op.length + ' Duty ' : '') + (X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : ''), mood: op.length ? 'wink' : 'happy', go:{t:'cp', k:'otx', label:'เปิด OT และโยกกำลังพล'}};
+    return {t, sub:(op.length && (mo.ot.length || mo.mv.length) ? 'OT ที่ยังว่างมี ' + op.length + ' Duty ' : '') + (X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : ''), mood: op.length ? 'wink' : 'happy', go:{t:'cp', k:'otx', label:'เปิดหน้า OT ว่าง'}};
   }
   if (/แต้ม/.test(s) && /แลก|กะ|หัก|เหลือ|กี่|คิด/.test(s)) return {t:'แลกในวันเดียวกัน เปลี่ยนจุดหรือเช้าไปบ่าย นับ 1 แต้ม แลกที่มีวันหยุดเกี่ยวข้อง นับ 2 แต้ม', sub:'นับเฉพาะเดือนที่ยำกะแล้ว เดือนที่ยังไม่ยำแลกกันได้ไม่นับแต้ม รวมถึง 3 แต้มยังไม่หักเงิน ครบ 4 แต้มเมื่อไหร่ถูกหักเบี้ยภาระงาน', mood:'wink', go:{t:'cp', k:'swap', label:'เปิดเช็คก่อนแลกกะ'}};
   if (/หยุดตรง|หยุดพร้อม|ว่างตรง|ว่างพร้อม|นัดเพื่อน|หยุดเหมือน/.test(s)) {

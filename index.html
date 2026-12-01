@@ -1942,6 +1942,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .ttrow.first .ttln span{background:var(--accent-soft)}
 .ttm{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub)}
 .ttm em{font-style:normal;font-weight:700;color:var(--accent)}
+.ttside{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px}.ttside[hidden]{display:none}.ttside p{margin:0;font-size:13px;color:var(--ink);font-weight:600}.ttsrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.ttsrow>span{font-size:13px;color:var(--ink)}
 .ttempty{text-align:center;color:var(--sub);padding:18px 6px}
 .ttnote{font-size:12px;color:var(--sub);margin:6px 2px 0}
 
@@ -6405,6 +6406,26 @@ function ttLive(dt, m){
 function ttPrefs(){ try { return Object.assign({home:0, from:1, to:16}, JSON.parse(localStorage.getItem('dutyTrip') || '{}')); } catch(e) { return {home:0, from:1, to:16}; } }
 function ttSave(x){ try { localStorage.setItem('dutyTrip', JSON.stringify(x)); } catch(e){} }
 const ttSel = (id, v, blank) => `<select id="${id}" class="ttsel">${blank ? `<option value="0">${esc(blank)}</option>` : ''}${LN_ST.map((n, k) => `<option value="${k + 1}"${v === k + 1 ? ' selected' : ''}>PK${String(k + 1).padStart(2, '0')} ${esc(n)}</option>`).join('')}</select>`;
+// ขึ้นลงสถานีเดียวกัน: ฝั่งเดิม = ครบ 1 รอบ, ฝั่งตรงข้าม = ไปกลับหัวปลายสายด้านเดียว
+const TT_SIDE = {u:'w', d:'w'};
+function ttSame(s0, dt){
+  const lab = s => 'PK' + String(s).padStart(2, '0'), side = x => x === 'w' ? 'WB' : 'EB';
+  const u = TT_SIDE.u, dn = TT_SIDE.d;
+  if ((s0 === 1 && u === 'w') || (s0 === 30 && u === 'e')) return `<p class="ttempty">${lab(s0)} เป็นสถานีปลายสาย ไม่มีขบวนขึ้นฝั่ง ${side(u)} ลองเลือกอีกฝั่งนะ</p>`;
+  const m0 = dt.getHours() * 60 + dt.getMinutes(), key = ttDay(dt), runs = ttRuns(key), cand = [];
+  Object.entries(runs).forEach(([r, ts]) => ts.forEach((tr, k) => { if (!tr.s || tr.d !== u || !ttServes(tr, s0)) return; const x = ttAt(tr, s0); if (x && x.t >= m0) cand.push({r, k, t:x.t}); }));
+  cand.sort((a, b) => a.t - b.t);
+  const rows = []; for (const c of cand) { const R = ttRound(key, c.r, c.k, s0, dn); if (R && R.end != null) rows.push(Object.assign(c, {R})); if (rows.length >= 4) break; }
+  const what = u === dn ? 'ครบ 1 รอบ' : `ไปกลับหัวที่ ${u === 'w' ? 'PK01' : 'PK30'}`;
+  const head = `<div class="tthead"><b>${esc(TT_LBL[key])}</b><span>ขึ้น ${lab(s0)} ${side(u)} ลง ${lab(s0)} ${side(dn)} ${what}</span></div>`;
+  if (!rows.length) return head + '<p class="ttempty">หลังเวลานี้ไม่มีขบวนที่วนกลับมาถึงแล้ว ลองเปลี่ยนเวลาหรือเลือกพรุ่งนี้</p>';
+  return head + rows.map((x, k) => `<div class="ttrow${k ? '' : ' first'}">
+      <div class="ttt"><b>${hhmm(x.t)}</b><small>ขึ้น ${side(u)}</small></div>
+      <div class="ttln"><i></i><span>${Math.floor(x.R.dur / 60)} ชม. ${x.R.dur % 60} นาที</span></div>
+      <div class="ttt"><b>${hhmm(x.R.end)}</b><small>ลง ${side(dn)}</small></div>
+      <div class="ttm">${k ? '' : `<em>${x.t - m0 <= 0 ? 'ขบวนนี้เลย' : 'อีก ' + (x.t - m0) + ' นาที'}</em>`}<small>Run ${esc(x.r)}</small></div></div>`).join('')
+    + '<p class="ttnote">ตามแผน Time table ขบวนเดิมวิ่งไปจนสุดสาย กลับหัวแล้ววนกลับมา หน้างานจริง LC อาจสลับขบวนได้</p>';
+}
 function openTrip(){
   if (!TT) { loadTT(); toast('กำลังโหลดตารางเดินรถ ลองกดอีกครั้งนะ'); return; }
   const pr = ttPrefs(), now = new Date();
@@ -6414,6 +6435,9 @@ function openTrip(){
       <label>ลงที่${ttSel('ttB', pr.to)}</label>
       <div class="ttwhen"><label>เวลา<input type="time" id="ttT" value="${hhmm(now.getHours() * 60 + now.getMinutes())}"></label>
         <div class="ttday" role="group" aria-label="วัน"><button type="button" data-ttd="0" class="on">วันนี้</button><button type="button" data-ttd="1">พรุ่งนี้</button></div></div>
+      <div id="ttSide" class="ttside" hidden><p>สถานีเดียวกัน เลือกชานชาลา</p>
+        <div class="ttsrow"><span>ขึ้นฝั่ง</span><div class="ttday" role="group" aria-label="ขึ้นฝั่ง"><button type="button" data-tsu="w" class="on">WB</button><button type="button" data-tsu="e">EB</button></div></div>
+        <div class="ttsrow"><span>ลงฝั่ง</span><div class="ttday" role="group" aria-label="ลงฝั่ง"><button type="button" data-tsd="w" class="on">WB</button><button type="button" data-tsd="e">EB</button></div></div></div>
     </div><div id="ttRes" aria-live="polite"></div>
     <p class="ttnote">เวลาที่ PK01 PK10 PK16 และ PK30 ตรงตาม Time table ส่วนสถานีอื่นเป็นเวลาโดยประมาณ อาจคลาดได้ 1 ถึง 2 นาที</p>`);
   let dayOff = 0;
@@ -6422,7 +6446,8 @@ function openTrip(){
     const dt = new Date(); dt.setDate(dt.getDate() + dayOff); dt.setHours(+tv[0] || 0, +tv[1] || 0, 0, 0);
     ttSave(Object.assign(ttPrefs(), {from:a, to:b}));
     const box = document.getElementById('ttRes');
-    if (a === b) { box.innerHTML = '<p class="ttempty">เลือกสถานีต้นทางกับปลายทางให้ต่างกันนะ</p>'; return; }
+    const sd = document.getElementById('ttSide'); sd.hidden = a !== b;
+    if (a === b) { box.innerHTML = ttSame(a, dt); return; }
     const r = ttFind(a, b, dt, 4), dirTx = b > a ? 'ทิศ EB ไปมีนบุรี' : 'ทิศ WB ไปศูนย์ราชการนนทบุรี';
     box.innerHTML = `<div class="tthead"><b>${esc(TT_LBL[ttDay(dt)])}</b><span>${dirTx}</span></div>` + (r.length ? r.map((x, k) => `<div class="ttrow${k ? '' : ' first'}">
         <div class="ttt"><b>${hhmm(x.dep.t)}</b><small>${x.dep.ex ? 'ตามตาราง' : 'ประมาณ'}</small></div>
@@ -6433,6 +6458,7 @@ function openTrip(){
   };
   ['ttA', 'ttB', 'ttT'].forEach(id => document.getElementById(id).onchange = draw);
   document.getElementById('ttSw').onclick = () => { const A = document.getElementById('ttA'), B = document.getElementById('ttB'), v = A.value; A.value = B.value; B.value = v; try { sfx('tap'); } catch(e){} draw(); };
+  ['tsu', 'tsd'].forEach(k => layer.querySelectorAll(`[data-${k}]`).forEach(bt => bt.onclick = () => { TT_SIDE[k === 'tsu' ? 'u' : 'd'] = bt.dataset[k]; layer.querySelectorAll(`[data-${k}]`).forEach(x => x.classList.toggle('on', x === bt)); try { sfx('tap'); } catch(e){} draw(); }));
   layer.querySelectorAll('[data-ttd]').forEach(bt => bt.onclick = () => { dayOff = +bt.dataset.ttd; layer.querySelectorAll('[data-ttd]').forEach(x => x.classList.toggle('on', x === bt)); draw(); });
   draw();
 }
@@ -6478,9 +6504,10 @@ function lnTickTT(g){
 }
 
 /* ---------- รับรถ 1 รอบ: ขึ้นที่สถานีไหน วนกลับมาถึงที่เดิมกี่โมง ---------- */
-function ttRound(key, run, k0, s0){
+function ttRound(key, run, k0, s0, dBack){
   const ts = ttRuns(key)[run]; if (!ts) return null;
   const t0 = ts[k0], d0 = t0.d, st0 = ttAt(t0, s0); if (!st0) return null;
+  const dB = dBack || d0;
   const legs = [{s:s0, d:d0, t:st0.t, kind:'board'}];
   let prevEnd = null;
   for (let k = k0; k < ts.length; k++) {
@@ -6488,7 +6515,7 @@ function ttRound(key, run, k0, s0){
     if (k > k0) {
       if (prevEnd != null && tr.p[0][1] - prevEnd > 30) return {legs, end:null, why:'out'};
       const st = ttAt(tr, tr.from); legs.push({s:tr.from, d:tr.d, t:st ? st.t : tr.p[0][1], kind:'dep'});
-      if (tr.d === d0 && ttServes(tr, s0)) { const x = ttAt(tr, s0); legs.push({s:s0, d:tr.d, t:x.t, kind:'back'}); return {legs, end:x.t, dur:x.t - st0.t}; }
+      if (tr.d === dB && ttServes(tr, s0)) { const x = ttAt(tr, s0); legs.push({s:s0, d:tr.d, t:x.t, kind:'back'}); return {legs, end:x.t, dur:x.t - st0.t}; }
     }
     const en = ttAt(tr, tr.to) || {t:tr.p[tr.p.length - 1][1]}; legs.push({s:tr.to, d:tr.d, t:en.t, kind:'arr'}); prevEnd = en.t;
     if (/Depot/i.test(tr.n || '')) return {legs, end:null, why:'depot', note:tr.n};

@@ -700,11 +700,17 @@ function openOTX(){
     ...mine.ot.map(x => ({dt:fromDk(x.date), h:otxRow(x, `<b>ทำ OT Duty ${esc(x.duty)} ${chip(otxKind(x.duty, fromDk(x.date)))}</b><small>${esc(x.why || '')}${x.tas ? ' เปิด OT โดย TAS ' + esc(x.tas) : ''}</small>`)})),
     ...mine.mv.map(x => ({dt:fromDk(x.date), h:otxRow(x, `<b>ปรับ Duty ${esc(x.from || '-')} เป็น ${esc(x.to || '-')} ${chip(otxKind(x.to, fromDk(x.date)))}</b><small>${esc(x.why || '')}${x.tas ? ' แจ้งโดย TAS ' + esc(x.tas) : ''}</small>`)}))
   ].sort((a, b) => a.dt - b.dt).map(r => r.h).join('');
-  const openRows = open.map(x => { const c = otxCanTake(x), k = otxKind(x.duty, fromDk(x.date));
-    return otxRow(x, `<b>Duty ${esc(x.duty)} ${chip(k)}</b><small>${esc(x.why || 'ยังไม่มีคนรับ')}</small>${c ? `<span class="cp-otc ${c.ok ? 'ok' : 'no'}">${esc(c.t)}</span>` : ''}`); }).join('');
+  const byDay = []; open.forEach(x => { const g = byDay.find(y => y.date === x.date); if (g) g.list.push(x); else byDay.push({date:x.date, list:[x]}); });
+  const openRows = byDay.map(g => { const dt = fromDk(g.date), cs = g.list.map(x => ({x, c:otxCanTake(x), k:otxKind(x.duty, dt)})), okN = cs.filter(z => z.c && z.c.ok).length;
+    const busy = cs.find(z => z.c && !z.c.ok && /มีกะ|ลาพักร้อน/.test(z.c.t));
+    const head = g.list.length > 1 ? `ว่าง ${g.list.length} Duty เลือกรับได้ 1 Duty` : 'ว่าง 1 Duty';
+    const st_ = busy ? `<span class="cp-otc no">${esc(busy.c.t)}</span>` : okN ? `<span class="cp-otc ok">${g.list.length === 1 ? 'วันนี้เราหยุด รับได้ไม่ติดกติกา' : okN === g.list.length ? 'วันนี้เราหยุด รับได้ทุก Duty' : 'วันนี้เราหยุด รับได้ ' + okN + ' Duty ที่มีเครื่องหมายถูก'}</span>` : cs[0].c ? `<span class="cp-otc no">${esc(cs[0].c.t)}</span>` : '';
+    const chips = cs.map(z => `<span class="cp-otd${!busy && z.c && !z.c.ok ? ' no' : ''}" style="background:${SH_SOFT[z.k] || SH_SOFT.unk};color:${SH_TXT[z.k] || SH_TXT.unk}" title="${esc(z.x.why || '')}${!busy && z.c && !z.c.ok ? ' ' + esc(z.c.t) : ''}"><b>${esc(z.x.duty)}</b>${SH_WORD[z.k] || ''}${!busy && z.c ? (z.c.ok ? ' ✓' : '') : ''}</span>`).join('');
+    const why = !busy && cs.some(z => z.c && !z.c.ok) ? `<small>${cs.filter(z => z.c && !z.c.ok).map(z => esc(z.x.duty) + ' ' + esc(z.c.t)).join(' ')}</small>` : '';
+    return otxRow(g.list[0], `<b>${head}</b><div class="cp-otds">${chips}</div>${why}${st_}`); }).join('');
   const mvRows = mvAll.map(x => otxRow(x, `<b>${esc(otxNorm(x.name))}</b><small>${esc(x.from || '-')} เป็น ${esc(x.to || '-')} ${esc(x.why || '')}</small>`)).join('');
   page('OT และโยกกำลังพล', upTxt || 'จากตารางของ TAS', `
-    <div class="cp-hero">${mascot(open.length ? 'wink' : 'happy', 74, open.length ? undefined : 'heart')}<div><b>${open.length ? 'มี OT ว่างอยู่ ' + open.length + ' Duty' : 'ตอนนี้ OT มีคนรับครบแล้ว'}</b><span>${open.length ? 'สนใจรับ OT แจ้ง TAS ได้เลย แอปเช็คให้แล้วว่าวันไหนเรารับได้ไม่ติดกติกา' : 'ถ้ามี OT เปิดเพิ่ม จะขึ้นในหน้านี้'}</span></div></div>
+    <div class="cp-hero">${mascot(open.length ? 'wink' : 'happy', 74, open.length ? undefined : 'heart')}<div><b>${open.length ? 'มี OT ว่างอยู่ ' + open.length + ' Duty ใน ' + new Set(open.map(x => x.date)).size + ' วัน' : 'ตอนนี้ OT มีคนรับครบแล้ว'}</b><span>${open.length ? 'สนใจรับ OT แจ้ง TAS ได้เลย แอปเช็คให้แล้วว่าวันไหนเรารับได้ไม่ติดกติกา' : 'ถ้ามี OT เปิดเพิ่ม จะขึ้นในหน้านี้'}</span></div></div>
     ${myRows ? `<h3 class="cp-oth">ของฉัน</h3><div class="cp-apl">${myRows}</div>` : ''}
     <h3 class="cp-oth">OT ที่ยังไม่มีคนรับ</h3>${openRows ? `<div class="cp-apl">${openRows}</div>` : '<p class="cp-note">ยังไม่มี OT ว่างในช่วงนี้</p>'}
     <h3 class="cp-oth">โยกกำลังพล ปรับ Duty</h3>${mvRows ? `<div class="cp-apl">${mvRows}</div>` : '<p class="cp-note">ยังไม่มีการปรับ Duty ในช่วงนี้</p>'}
@@ -990,6 +996,7 @@ const css = `
 .cp-otsh.mv b{color:#1D4FA8}.cp-otsh.mv small{color:#2F4A72}
 .cp-oth{font:700 15px var(--head);color:var(--ink);margin:6px 4px 0}
 .cp-otk{display:inline-block;font:700 11px var(--head);padding:2px 8px;border-radius:999px;vertical-align:1px}
+.cp-otds{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px}.cp-otd{display:inline-flex;align-items:center;gap:5px;font:600 12px var(--head);padding:4px 10px;border-radius:12px}.cp-otd b{font-size:13.5px}.cp-otd.no{opacity:.55}
 .cp-otc{display:inline-block;margin-top:4px;font:700 11.5px var(--head);padding:3px 9px;border-radius:999px}
 .cp-otc.ok{background:#DDF5E8;color:#1D6B45}.cp-otc.no{background:#F1EEF4;color:#5E5260}
 .cp-alsh{display:flex;align-items:center;gap:10px;background:#E4F6EC;border-radius:18px;padding:10px 12px;margin:2px 0 10px}

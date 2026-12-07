@@ -367,6 +367,39 @@ const SAYS = {
   'ทั่วไป':['สวัสดีจ้า','ตาใครเนี่ย','รอแป๊บนะ','อีกตาเดียว','ขอบคุณที่เล่นด้วย','บายจ้า'],
 };
 const BOT_SAY = {out:['บาย...','ไม่น้าาา','จำไว้นะ'], fixed:['รอดหวุดหวิด','ใจหายหมด','ฮึ่ย เกือบไป'], atk:['ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ'], steal:['เฮ้ย คืนมา!','ไม่นะ ไพ่ฉัน'], win:['เก่งมาก!','ขอคารวะ'], lose:['จั่วเบาๆ นะ','หน้าซีดเลย 555']};
+/* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
+const HELP = {
+  pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
+      'ทุกคนได้ไพ่ 7 ใบ กลางโต๊ะเปิดไว้ 1 ใบ',
+      'ตาของเรา ลงไพ่ 1 ใบที่สีเดียวกัน หรือเลข/สัญลักษณ์เดียวกับใบกลางโต๊ะ ไพ่ที่ลงได้จะยกขึ้นมาให้เห็น',
+      'ถ้าไม่มีไพ่ลงได้ แตะกองไพ่เพื่อจั่ว 1 ใบ จั่วได้ใบที่ลงได้จะลงเลยหรือกดผ่านก็ได้',
+      'เหลือไพ่ใบเดียว แอปตะโกน "ชมพู!" ให้ทุกคนรู้',
+      'คนแรกที่ไพ่หมดมือชนะ'],
+    cards:[[{c:0, v:7}, 'ไพ่เลข', 'ลงทับสีเดียวกันหรือเลขเดียวกัน'], [{c:1, v:'S'}, 'ข้าม', 'คนถัดไปโดนข้าม 1 ตา'], [{c:2, v:'T'}, 'Turnback', 'กลับทางเล่น เล่น 2 คนจะเหมือนข้าม'], [{c:3, v:'D2'}, '+2', 'คนถัดไปจั่ว 2 ใบ และโดนข้าม'], [{c:-1, v:'W'}, 'เปลี่ยนสี', 'ลงได้ทุกเมื่อ แล้วเลือกสีต่อไป'], [{c:-1, v:'W4'}, '+4', 'เลือกสี และคนถัดไปจั่ว 4 ใบ โดนข้าม']],
+    tip:'เก็บการ์ดเปลี่ยนสีกับ +4 ไว้ใช้ตอนท้าย ตอนไม่มีสีที่ลงได้'},
+  bm:{t:'วิธีเล่นขบวนป่วน', goal:'เป็นคนสุดท้ายที่ไม่ตกรอบ', steps:[
+      'ในกองไพ่ซ่อนการ์ด "ขบวนป่วน" ไว้ น้อยกว่าคนเล่น 1 ใบ ทุกคนได้ไพ่ 7 ใบ มีการ์ดแก้เหตุคนละ 1 ใบ',
+      'ตาของเรา จะใช้การ์ดช่วยกี่ใบก็ได้ แตะการ์ดแล้วกดปุ่ม "ใช้การ์ด"',
+      'จบตาด้วยการกด "จั่วไพ่ จบตา" 1 ใบ',
+      'จั่วได้ขบวนป่วน ถ้ามีการ์ดแก้เหตุ แอปใช้ให้เอง แล้วเราได้ซ่อนขบวนป่วนกลับเข้ากองตรงไหนก็ได้ ถ้าไม่มี ตกรอบ',
+      'ดูตัวเลข "โอกาสเจอขบวนป่วน" ใต้กองไพ่ ขึ้นสีแดงเมื่อไหร่ ระวังให้ดี'],
+    cards:[[{k:'boom'}, 'ขบวนป่วน', 'จั่วโดนต้องแก้เหตุ ไม่งั้นตกรอบ'], [{k:'fix'}, 'แก้เหตุ', 'ชีวิตสำรอง ใช้อัตโนมัติตอนจั่วโดน'], [{k:'see'}, 'ดู CCTV', 'แอบดูไพ่ 3 ใบบนกอง'], [{k:'skip'}, 'พักเบรก', 'จบตาไม่ต้องจั่ว'], [{k:'atk'}, 'ส่งต่อ', 'จบตาไม่ต้องจั่ว คนถัดไปเล่น 2 ตา'], [{k:'shuf'}, 'สับราง', 'สับกองไพ่ใหม่'], [{k:'fav'}, 'ยืมไพ่', 'สุ่มเอาไพ่เพื่อน 1 ใบ'], [{k:'chr', c:0}, 'การ์ดตัวละคร', 'จับคู่ 2 ใบตัวเดียวกัน ขโมยไพ่เพื่อน 1 ใบ']],
+    tip:'รู้จาก CCTV ว่าใบบนคือขบวนป่วน ให้ใช้พักเบรก ส่งต่อ หรือสับราง หนีไป'},
+};
+function openHelp(k){
+  const H = HELP[k]; if (!H || !gRoot) return;
+  const art = c => k === 'pc' ? svgCard(c) : svgBm(c);
+  const b = document.createElement('div'); b.className = 'gm-end hp-wrap';
+  b.innerHTML = `<div class="gm-endc hp-c"><b>${H.t}</b><p class="hp-goal">เป้าหมาย: ${H.goal}</p>
+    <ol class="hp-steps">${H.steps.map(t => `<li>${gEsc(t)}</li>`).join('')}</ol>
+    <h4>การ์ดในเกม</h4><div class="hp-cards">${H.cards.map(([c, n, d]) => `<div class="hp-card">${art(c)}<span><b>${gEsc(n)}</b><small>${gEsc(d)}</small></span></div>`).join('')}</div>
+    <p class="hp-tip"><b>เทคนิค</b> ${gEsc(H.tip)}</p>
+    <p class="hp-tip"><b>แซวเพื่อน</b> กดปุ่ม "แซว" ระหว่างเล่น เลือกประโยคชมหรือแซว ขึ้นบนหัวเราให้ทุกคนเห็น</p>
+    <button type="button" class="gm-btn main" data-x>เข้าใจแล้ว</button></div>`;
+  gRoot.appendChild(b); gSfx('tap');
+  b.onclick = e => { if (e.target === b) b.remove(); };
+  b.querySelector('[data-x]').onclick = () => b.remove();
+}
 /* ---------- หน้าจอเกม ---------- */
 const gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gSfx = n => { try { sfx(n); } catch(e){} };
@@ -402,10 +435,11 @@ function menu(k){
   const multi = k === 'pc' || k === 'bm';
   const lv = multi ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bots = multi ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${[1,2,3,4].map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
-  body.innerHTML = `<div class="gm-hero">${g.icon()}</div>
+  body.innerHTML = `<div class="gm-hero">${g.icon()}</div>${HELP[k] ? '<button type="button" class="gm-help" data-help>วิธีเล่น</button>' : ''}
     <section class="gm-mode"><h3>เล่นกับบอท</h3>${lv}${bots}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
     ${!multi ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
     <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${multi ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
+  const hb = body.querySelector('[data-help]'); if (hb) hb.onclick = () => openHelp(k);
   let level = 1, nb = 3;
   body.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; body.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
   body.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { nb = +b.dataset.nb; body.querySelectorAll('[data-nb]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
@@ -546,8 +580,8 @@ function cardsView(){
   deck.classList.toggle('ok', myTurn && !st_.drew);
   deck.onclick = () => { if (!myTurn || st_.drew) return; const ns = PC.drawOne(S.st, me); if (ns) { gSfx('tap'); commit(ns); } };
   const acts = body.querySelector('#pcActs');
-  acts.innerHTML = (myTurn && st_.drew ? '<button type="button" class="gm-btn sm" data-pass>ไม่ลง ผ่าน</button>' : '') + '<button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>';
-  acts.querySelector('[data-say]').onclick = sayMenu;
+  acts.innerHTML = (myTurn && st_.drew ? '<button type="button" class="gm-btn sm" data-pass>ไม่ลง ผ่าน</button>' : '') + '<button type="button" class="bm-say" data-hp>วิธีเล่น</button><button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>';
+  acts.querySelector('[data-say]').onclick = sayMenu; acts.querySelector('[data-hp]').onclick = () => openHelp('pc');
   const ps = acts.querySelector('[data-pass]'); if (ps) ps.onclick = () => { const ns = PC.pass(S.st, me); if (ns) commit(ns); };
   const who = st_.turn, nm = S.names[who] || 'ผู้เล่น';
   body.querySelector('#pcMsg').textContent = st_.winner != null ? '' : myTurn ? (st_.drew ? 'จั่วได้ใบที่ลงได้ จะลงเลยหรือผ่านก็ได้' : hand.some(c => PC.canPlay(st_, c)) ? 'ตาของคุณ เลือกไพ่ที่ยกขึ้นมา' : 'ไม่มีไพ่ลงได้ แตะกองไพ่เพื่อจั่ว') : `ตาของ ${nm}`;
@@ -616,8 +650,8 @@ function bmView(){
     else if (selC.length === 1) btn += `<p class="bm-tip">เลือก ${BM_CHAR[selC[0].c].n} อีก 1 ใบ เพื่อจับคู่</p>`;
     btn += `<button type="button" class="gm-btn bm-draw" data-draw>จั่วไพ่ จบตา${s.left > 1 ? ` (เหลือ ${s.left} ตา)` : ''}</button>`;
   }
-  btn += `<button type="button" class="bm-say" data-say aria-label="ส่งคำชมหรือคำแซว"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>`;
-  acts.innerHTML = btn;
+  btn += `<div class="bm-row"><button type="button" class="bm-say" data-hp>วิธีเล่น</button><button type="button" class="bm-say" data-say aria-label="ส่งคำชมหรือคำแซว"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button></div>`;
+  acts.innerHTML = btn; acts.querySelector('[data-hp]').onclick = () => openHelp('bm');
   const use = acts.querySelector('[data-use]'); if (use) use.onclick = () => {
     const ids = S.bmSel.slice(), c0 = selC[0], needT = ids.length === 2 || c0.k === 'fav';
     const go = t => { const ns = BM.play(S.st, me, ids, t); S.bmSel = []; if (ns) commit(ns); else gToast('ใช้การ์ดนี้ไม่ได้'); };
@@ -958,6 +992,15 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .say-bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#E0699B;border-bottom:0}
 @keyframes sayIn{0%{opacity:0;transform:translate(-50%,-80%) scale(.6)}12%{opacity:1;transform:translate(-50%,-105%) scale(1.05)}20%{transform:translate(-50%,-100%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-115%)}}
 
+.gm-help{display:block;margin:0 auto 4px;padding:9px 20px;border-radius:99px;border:1.5px solid #E0699B;background:#fff;color:#B0296F;font:700 15px var(--head,inherit);cursor:pointer;box-shadow:0 3px 0 #F3C7D9}
+.bm-row{display:flex;justify-content:flex-end;gap:8px}
+.hp-c{max-height:86vh;overflow-y:auto;text-align:left}.hp-c>b{text-align:center}
+.hp-goal{text-align:center;margin:2px 0 10px;font:700 14.5px var(--head,inherit);color:#B0296F}
+.hp-steps{margin:0;padding-left:22px;display:grid;gap:7px}.hp-steps li{font-size:14px;line-height:1.55;color:#3B2340}
+.hp-c h4{margin:14px 0 8px;font:700 14px var(--head,inherit);color:#7A1F48}
+.hp-cards{display:grid;gap:8px}.hp-card{display:flex;align-items:center;gap:10px;background:#FFF7FA;border-radius:14px;padding:6px 10px}
+.hp-card .gc-svg{width:44px!important;max-width:44px!important;flex:0 0 auto}.hp-card b{display:block;margin:0!important;font:700 14px var(--head,inherit)!important;color:#3B2340!important;text-align:left}.hp-card small{font-size:12.5px;color:#5E4A5A}
+.hp-tip{font-size:13.5px;line-height:1.55;color:#3B2340;background:#FFF4DA;border-radius:12px;padding:8px 10px;margin:10px 0 0}.hp-tip b{display:inline!important;font-size:13.5px!important;color:#7A5200!important;margin:0 4px 0 0!important}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

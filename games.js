@@ -367,6 +367,134 @@ const SAYS = {
   'ทั่วไป':['สวัสดีจ้า','ตาใครเนี่ย','รอแป๊บนะ','อีกตาเดียว','ขอบคุณที่เล่นด้วย','บายจ้า'],
 };
 const BOT_SAY = {out:['บาย...','ไม่น้าาา','จำไว้นะ'], fixed:['รอดหวุดหวิด','ใจหายหมด','ฮึ่ย เกือบไป'], atk:['ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ'], steal:['เฮ้ย คืนมา!','ไม่นะ ไพ่ฉัน'], win:['เก่งมาก!','ขอคารวะ'], lose:['จั่วเบาๆ นะ','หน้าซีดเลย 555']};
+/* ---------- ไพ่แบบใหม่ น่ารัก มีตัวละครขยับได้ ---------- */
+let CUID = 0;
+/* รถไฟน้อย จุดกลางที่ x,y กว้างราว 56*s  o = {eyes, mouth, acc, cls} */
+function chibi(x, y, s, body, deep, o){
+  o = o || {};
+  const E = o.eyes || 'open', M = o.mouth || 'smile';
+  const eye = (cx) => E === 'closed' ? `<path d="M${cx - 3.5} 0 q3.5 3 7 0" stroke="#3B2340" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : E === 'dizzy' ? `<g class="cm-spin2" style="transform-origin:${cx}px 0px"><path d="M${cx} 0 m-3 0 a3 3 0 1 1 3 3 a1.6 1.6 0 1 1 -1.6 -1.6" stroke="#3B2340" stroke-width="1.6" fill="none"/></g>`
+    : E === 'happy' ? `<path d="M${cx - 3.5} 1.5 q3.5 -4 7 0" stroke="#3B2340" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    : E === 'big' ? `<g class="cm-blink"><ellipse cx="${cx}" cy="0" rx="4.2" ry="5" fill="#3B2340"/><circle cx="${cx + 1.4}" cy="-1.8" r="1.6" fill="#fff"/><circle cx="${cx - 1.2}" cy="1.8" r=".8" fill="#fff"/></g>`
+    : `<g class="cm-blink"><ellipse cx="${cx}" cy="0" rx="3" ry="3.6" fill="#3B2340"/><circle cx="${cx + 1}" cy="-1.3" r="1.1" fill="#fff"/></g>`;
+  const wink = E === 'wink';
+  const mouth = M === 'open' ? `<ellipse cx="0" cy="9" rx="4" ry="3.4" fill="#7A2340"/><ellipse cx="0" cy="10.4" rx="2.4" ry="1.4" fill="#FF8FA8"/>`
+    : M === 'o' ? `<ellipse cx="0" cy="9" rx="2.4" ry="2.8" fill="#7A2340"/>`
+    : M === 'wave' ? `<path d="M-5 9 q2.5 -2.5 5 0 q2.5 2.5 5 0" stroke="#3B2340" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+    : M === 'grin' ? `<path d="M-6 7 q6 7 12 0z" fill="#7A2340"/><path d="M-4 7.6 h8" stroke="#fff" stroke-width="1.4"/>`
+    : `<path d="M-4.5 7.5 q4.5 5 9 0" stroke="#3B2340" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'cm-bob'}">
+    <ellipse cx="0" cy="31" rx="24" ry="4" fill="#00000020"/>
+    <rect x="-27" y="-22" width="54" height="50" rx="19" fill="${body}" stroke="${deep}" stroke-width="2.6"/>
+    <path d="M-20 -16 q8 -5 18 -4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+    <rect x="-20" y="-13" width="40" height="30" rx="11" fill="#fff"/>
+    <rect x="-20" y="-13" width="40" height="30" rx="11" fill="#CDEBFF" opacity=".55"/>
+    <g transform="translate(0 0)">${wink ? `<path d="M-11.5 0 q3.5 -3.5 7 0" stroke="#3B2340" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : eye(-8)}${eye(8)}
+      <ellipse cx="-13" cy="6" rx="3.4" ry="2.2" fill="#FF8FB1" opacity=".75"/><ellipse cx="13" cy="6" rx="3.4" ry="2.2" fill="#FF8FB1" opacity=".75"/>${mouth}</g>
+    <circle cx="-15" cy="22" r="3.6" fill="#FFF3B8" stroke="${deep}" stroke-width="1.4"/><circle cx="15" cy="22" r="3.6" fill="#FFF3B8" stroke="${deep}" stroke-width="1.4"/>
+    ${o.acc || ''}
+  </g></g>`;
+}
+function cardFrame(id, top, bot, inner, extra){
+  return `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
+    <rect x="1" y="1" width="98" height="144" rx="12" fill="#fff"/>
+    <rect x="5" y="5" width="90" height="136" rx="9" fill="url(#${id}g)"/>
+    <g opacity=".22">${[[16,18,5],[84,24,3.5],[20,120,4],[82,112,6],[50,10,2.5],[90,70,2.5],[10,72,3]].map(([x, y, r], i) => `<circle class="cm-spark" style="animation-delay:-${i * .5}s" cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('')}</g>
+    ${inner}
+    <path d="M9 12 q0 -4 4 -4 h30" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>
+    ${extra || ''}`;
+}
+const spark = (x, y, r, c, d) => `<path class="cm-spark" style="animation-delay:-${d || 0}s" d="M${x} ${y - r} l${r * .3} ${r * .7} ${r * .7} ${r * .3} -${r * .7} ${r * .3} -${r * .3} ${r * .7} -${r * .3} -${r * .7} -${r * .7} -${r * .3} ${r * .7} -${r * .3}z" fill="${c || '#FFF3B0'}"/>`;
+/* ---------- ไพ่ชมพู ---------- */
+function svgCard(card){
+  if (!card) return svgCardBack();
+  const id = 'pc' + (++CUID), wild = card.v === 'W' || card.v === 'W4';
+  const C = wild ? {bg:'#4A3B78', dk:'#2E2350', lt:'#7A68B8'} : CARD_COL[card.c];
+  const top = wild ? '#6C5AA8' : C.lt, bot = wild ? '#3B2E5A' : C.bg;
+  const corner = card.v === 'S' ? '⊘' : card.v === 'T' ? '⇄' : card.v === 'D2' ? '+2' : card.v === 'W' ? '★' : card.v === 'W4' ? '+4' : card.v;
+  let mid;
+  if (wild) mid = `<g class="cm-spin" style="transform-origin:50px 64px">${[0,1,2,3].map(i => `<path d="M50 64 L${50 + Math.cos(i * Math.PI / 2 - Math.PI / 2) * 34} ${64 + Math.sin(i * Math.PI / 2 - Math.PI / 2) * 34} A34 34 0 0 1 ${50 + Math.cos((i + 1) * Math.PI / 2 - Math.PI / 2) * 34} ${64 + Math.sin((i + 1) * Math.PI / 2 - Math.PI / 2) * 34}z" fill="${CARD_COL[i].bg}"/>`).join('')}</g>
+      ${chibi(50, 66, .62, '#fff', '#7A68B8', {eyes:card.v === 'W4' ? 'big' : 'happy', mouth:card.v === 'W4' ? 'grin' : 'open'})}
+      ${spark(20, 30, 7, '#FFE36E', 0)}${spark(80, 34, 5, '#FFB8D4', .6)}${spark(78, 100, 6, '#9FE0FF', 1.2)}
+      ${card.v === 'W4' ? `<text x="50" y="118" text-anchor="middle" font-size="22" font-weight="900" fill="#FFE36E" stroke="#2E2350" stroke-width="4" paint-order="stroke">+4</text>` : `<text x="50" y="118" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" stroke="#2E2350" stroke-width="3" paint-order="stroke">เปลี่ยนสี</text>`}`;
+  else if (card.v === 'S') mid = `${chibi(50, 70, .72, '#fff', C.dk, {eyes:'closed', mouth:'wave', acc:`<g transform="translate(18 -30)"><circle r="11" fill="#fff" stroke="${C.dk}" stroke-width="2.4"/><path d="M-6 -6 L6 6" stroke="${C.dk}" stroke-width="3" stroke-linecap="round"/><circle r="7.5" fill="none" stroke="${C.dk}" stroke-width="2.6"/></g>`})}
+      <text x="50" y="120" text-anchor="middle" font-size="12" font-weight="800" fill="${C.dk}" stroke="#fff" stroke-width="3" paint-order="stroke">ข้ามตา</text>`;
+  else if (card.v === 'T') mid = `<g class="cm-spin" style="transform-origin:50px 64px"><path d="M26 64 a24 24 0 0 1 46 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M74 64 a24 24 0 0 1 -46 8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M66 50 l7 6 l2 -9 M34 78 l-7 -6 l-2 9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+      ${chibi(50, 66, .55, '#fff', C.dk, {eyes:'wink', mouth:'open'})}
+      <text x="50" y="120" text-anchor="middle" font-size="12" font-weight="800" fill="${C.dk}" stroke="#fff" stroke-width="3" paint-order="stroke">Turnback</text>`;
+  else if (card.v === 'D2') mid = `<g class="cm-wig" style="transform-origin:34px 62px"><rect x="22" y="40" width="26" height="36" rx="6" fill="#fff" stroke="${C.dk}" stroke-width="2.4" transform="rotate(-14 35 58)"/></g><g class="cm-wig2" style="transform-origin:66px 62px"><rect x="52" y="40" width="26" height="36" rx="6" fill="#fff" stroke="${C.dk}" stroke-width="2.4" transform="rotate(14 65 58)"/></g>
+      ${chibi(50, 76, .58, '#fff', C.dk, {eyes:'big', mouth:'o'})}
+      <text x="50" y="122" text-anchor="middle" font-size="22" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="4" paint-order="stroke">+2</text>`;
+  else mid = `<text x="50" y="74" text-anchor="middle" font-size="52" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="5" paint-order="stroke" font-family="system-ui,sans-serif" class="cm-pulse" style="transform-origin:50px 56px">${card.v}</text>${card.v === 6 || card.v === 9 ? `<path d="M38 80 h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : ''}
+      ${chibi(50, 104, .44, '#fff', C.dk, {eyes:['open','happy','wink','big'][card.v % 4], mouth:['smile','open','grin','smile'][card.v % 4]})}`;
+  return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, top, bot, mid, `
+    <text x="14" y="23" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.4" paint-order="stroke" font-family="system-ui,sans-serif">${corner}</text>
+    <text x="86" y="131" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.4" paint-order="stroke" font-family="system-ui,sans-serif" transform="rotate(180 86 126)">${corner}</text>`)}</svg>`;
+}
+function svgCardBack(){
+  const id = 'pb' + (++CUID);
+  return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, '#F9A8C9', '#D9558E', `
+    <g opacity=".2">${Array.from({length:6}, (_, i) => `<path d="M5 ${22 + i * 22} q22 -9 45 0 t45 0" stroke="#fff" stroke-width="3" fill="none"/>`).join('')}</g>
+    <ellipse cx="50" cy="70" rx="34" ry="42" fill="#fff" opacity=".95"/>
+    ${chibi(50, 62, .62, '#F9A8C9', '#C94C84', {eyes:'happy', mouth:'open'})}
+    <text x="50" y="106" text-anchor="middle" font-size="14" font-weight="900" fill="#C94C84">ไพ่ชมพู</text>
+    ${spark(22, 24, 6, '#fff', 0)}${spark(80, 122, 5, '#fff', .8)}`)}</svg>`;
+}
+/* ---------- ขบวนป่วน ---------- */
+const BM_STYLE = {
+  boom:{top:'#5A3A6E', bot:'#2A1832', body:'#F9A8C9', deep:'#9A3B66', txt:'#FFE36E'},
+  fix:{top:'#C8F2DA', bot:'#6CCB98', body:'#fff', deep:'#2E9663', txt:'#14532F'},
+  atk:{top:'#FFD3DE', bot:'#FF8FA8', body:'#fff', deep:'#C93F62', txt:'#7A1F38'},
+  skip:{top:'#D8ECFF', bot:'#8EC5F2', body:'#fff', deep:'#3E82C9', txt:'#1B4A7A'},
+  see:{top:'#EAE0FF', bot:'#B9A2F0', body:'#fff', deep:'#7556C9', txt:'#3D2880'},
+  shuf:{top:'#FFF1C2', bot:'#FFD15C', body:'#fff', deep:'#C79310', txt:'#5A3A00'},
+  fav:{top:'#FFE0EC', bot:'#F7A1C4', body:'#fff', deep:'#C94C84', txt:'#7A1F48'},
+};
+function bmArt(k, S){
+  const d = S.deep;
+  if (k === 'boom') return `<g class="cm-shk">${chibi(50, 72, .72, S.body, d, {eyes:'dizzy', mouth:'o', cls:'', acc:`<path d="M-30 -30 l8 6 M30 -30 l-8 6" stroke="#FFE36E" stroke-width="3" stroke-linecap="round"/>`})}</g>
+    <g>${[[34,34,8,0],[48,26,10,.4],[64,32,8,.8]].map(([x, y, r, dl]) => `<circle class="cm-smoke" style="animation-delay:-${dl}s" cx="${x}" cy="${y}" r="${r}" fill="#B8AFC4"/>`).join('')}</g>
+    ${spark(18, 62, 8, '#FFE36E', 0)}${spark(84, 58, 7, '#FF9F5A', .3)}${spark(80, 96, 5, '#FFE36E', .7)}`;
+  if (k === 'fix') return `${chibi(50, 70, .7, S.body, d, {eyes:'happy', mouth:'grin', acc:`<path d="M-20 -22 q20 -16 40 0 z" fill="#FFD25E" stroke="#C8901C" stroke-width="1.6"/><rect x="-22" y="-24" width="44" height="5" rx="2.5" fill="#FFB938"/><g class="cm-wig" style="transform-origin:28px 10px"><path d="M24 14 l12 -12 a6 6 0 1 1 4 4 l-12 12 a2.6 2.6 0 0 1 -4 -4z" fill="#2E9663" stroke="#fff" stroke-width="1"/></g>`})}${spark(20, 30, 7, '#fff', 0)}${spark(82, 36, 5, '#fff', .6)}`;
+  if (k === 'see') return `${chibi(50, 72, .7, S.body, d, {eyes:'big', mouth:'o', cls:'cm-look', acc:`<g transform="translate(-30 -26)"><rect x="0" y="0" width="22" height="14" rx="4" fill="${d}"/><circle cx="9" cy="7" r="4.6" fill="#fff"/><circle cx="9" cy="7" r="2.4" fill="#3B2340"/><path d="M22 3 l6 -3 v14 l-6 -3z" fill="${d}"/><circle cx="18" cy="3" r="1.4" fill="#FF4F6D" class="cm-spark"/></g>`})}`;
+  if (k === 'skip') return `${chibi(50, 74, .7, S.body, d, {eyes:'closed', mouth:'wave', cls:'cm-breath', acc:`<g transform="translate(22 6)"><path d="M0 0 h12 v8 a6 6 0 0 1 -12 0z" fill="#fff" stroke="${d}" stroke-width="1.6"/><path d="M12 2 h3 a2.6 2.6 0 0 1 0 5.2 h-3" stroke="${d}" stroke-width="1.6" fill="none"/></g>`})}
+    ${[0,1,2].map(i => `<text class="cm-zz" style="animation-delay:-${i * .8}s" x="${66 + i * 6}" y="${40 - i * 8}" font-size="${10 + i * 3}" font-weight="900" fill="${d}">z</text>`).join('')}`;
+  if (k === 'atk') return `${chibi(44, 72, .66, S.body, d, {eyes:'wink', mouth:'grin', acc:`<g class="cm-push"><path d="M30 0 h18 m-7 -8 l8 8 l-8 8" stroke="${d}" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`})}
+    <text x="78" y="102" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" stroke="${d}" stroke-width="3.4" paint-order="stroke" class="cm-pulse" style="transform-origin:78px 96px">x2</text>`;
+  if (k === 'shuf') return `<g class="cm-spin" style="transform-origin:50px 70px"><path d="M22 70 a28 28 0 0 1 50 -16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="3 6"/><path d="M78 70 a28 28 0 0 1 -50 16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="3 6"/></g>
+    ${chibi(50, 72, .6, S.body, d, {eyes:'dizzy', mouth:'open', cls:'cm-wig'})}`;
+  if (k === 'fav') return `${chibi(50, 72, .7, S.body, d, {eyes:'big', mouth:'smile', acc:`<path d="M-34 14 q-6 -6 0 -10 q4 -2 6 2 M34 14 q6 -6 0 -10 q-4 -2 -6 2" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/>`})}
+    <path class="cm-beat" style="transform-origin:76px 36px" d="M76 44 c-9 -6 -10 -14 -4 -16 c2 -1 4 0 4 2 c0 -2 2 -3 4 -2 c6 2 5 10 -4 16z" fill="#FF6FA0"/>`;
+  return '';
+}
+function svgBm(card){
+  if (!card) { const id = 'bb' + (++CUID);
+    return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, '#4A2E5E', '#24152E', `
+      <g opacity=".5">${Array.from({length:8}, (_, i) => `<path d="M${-10 + i * 16} 146 l30 -146" stroke="#FFE36E" stroke-width="5" opacity=".18"/>`).join('')}</g>
+      <circle cx="50" cy="66" r="32" fill="#FFE36E"/>
+      ${chibi(50, 64, .55, '#F9A8C9', '#9A3B66', {eyes:'big', mouth:'o'})}
+      <text x="78" y="44" font-size="20" font-weight="900" fill="#fff" class="cm-pulse" style="transform-origin:82px 38px">?</text>
+      <text x="50" y="116" text-anchor="middle" font-size="14" font-weight="900" fill="#FFE36E">ขบวนป่วน</text>`)}</svg>`; }
+  const id = 'bm' + (++CUID);
+  if (card.k === 'chr') { const C = BM_CHAR[card.c];
+    const acc = [`<path d="M-8 -26 q-8 -8 -2 -10 q5 0 10 8 q5 -8 10 -8 q6 2 -2 10 q-8 2 -16 0z" fill="#FF6FA0" stroke="#fff" stroke-width="1.2"/>`,
+      `<path d="M-22 -18 q22 -18 44 0 z" fill="#3E82C9"/><path d="M18 -18 h14 a3 3 0 0 1 0 5 h-14z" fill="#3E82C9"/>`,
+      `<g class="cm-spark">${'<path d="M14 -30 l3 6 6 1 -4.6 4 1.2 6.4 -5.6 -3.2 -5.6 3.2 1.2 -6.4 -4.6 -4 6 -1z" fill="#FFB938" stroke="#fff" stroke-width="1"/>'}</g>`,
+      `<g class="cm-wig" style="transform-origin:0 -22px"><path d="M0 -22 v-8" stroke="#3BA36B" stroke-width="2.4"/><path d="M0 -28 q-10 -6 -12 -2 q4 6 12 2 M0 -30 q8 -8 12 -4 q-4 6 -12 4" fill="#5CC98A"/></g>`,
+      `<path d="M-14 -20 l14 -24 l14 24z" fill="#8466D6" stroke="#fff" stroke-width="1.2"/><circle cx="0" cy="-44" r="3" fill="#FFE36E"/>${spark(8, -32, 3, '#FFE36E', 0)}`][card.c];
+    return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, '#ffffff', C.c, `
+      ${chibi(50, 70, .78, C.c, C.d, {eyes:['open','happy','wink','big','closed'][card.c], mouth:['smile','open','grin','o','wave'][card.c], acc})}
+      <rect x="18" y="108" width="64" height="16" rx="8" fill="#fff"/><text x="50" y="120" text-anchor="middle" font-size="11.5" font-weight="900" fill="${C.d}">${C.n}</text>
+      <text x="50" y="135" text-anchor="middle" font-size="7.6" font-weight="700" fill="#3B2340">จับคู่ 2 ใบ ขโมยไพ่</text>`)}</svg>`; }
+  const K = BM_KIND[card.k], S = BM_STYLE[card.k];
+  return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, S.top, S.bot, `
+    ${card.k === 'boom' ? `<g class="cm-flash">${Array.from({length:12}, (_, i) => `<path d="M50 72 L${(50 + Math.cos(i * Math.PI / 6) * 90).toFixed(1)} ${(72 + Math.sin(i * Math.PI / 6) * 90).toFixed(1)}" stroke="#FFE36E" stroke-width="6" opacity=".16"/>`).join('')}</g>` : ''}
+    <rect x="14" y="10" width="72" height="20" rx="10" fill="${card.k === 'boom' ? '#FFE36E' : '#fff'}"/>
+    <text x="50" y="24.5" text-anchor="middle" font-size="12.5" font-weight="900" fill="${card.k === 'boom' ? '#3B2340' : S.deep}">${K.t}</text>
+    ${bmArt(card.k, S)}
+    <foreignObject x="9" y="110" width="82" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="font:700 8.2px/1.25 system-ui,sans-serif;color:${card.k === 'boom' ? '#3B2340' : S.txt};text-align:center;background:${card.k === 'boom' ? '#FFE36E' : '#ffffffd9'};border-radius:8px;padding:3px 4px">${K.s}</div></foreignObject>`)}</svg>`;
+}
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -1001,6 +1129,37 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .hp-cards{display:grid;gap:8px}.hp-card{display:flex;align-items:center;gap:10px;background:#FFF7FA;border-radius:14px;padding:6px 10px}
 .hp-card .gc-svg{width:44px!important;max-width:44px!important;flex:0 0 auto}.hp-card b{display:block;margin:0!important;font:700 14px var(--head,inherit)!important;color:#3B2340!important;text-align:left}.hp-card small{font-size:12.5px;color:#5E4A5A}
 .hp-tip{font-size:13.5px;line-height:1.55;color:#3B2340;background:#FFF4DA;border-radius:12px;padding:8px 10px;margin:10px 0 0}.hp-tip b{display:inline!important;font-size:13.5px!important;color:#7A5200!important;margin:0 4px 0 0!important}
+.gc-svg .cm-bob{animation:cmBob 2.6s ease-in-out infinite}
+.gc-svg .cm-blink{transform-box:fill-box;transform-origin:center;animation:cmBlink 4.2s infinite}
+.gc-svg .cm-spin{transform-box:view-box;animation:cmSpin 9s linear infinite}
+.gc-svg .cm-spin2{transform-box:fill-box;transform-origin:center;animation:cmSpin 1.4s linear infinite}
+.gc-svg .cm-wig{transform-box:view-box;animation:cmWig 1.6s ease-in-out infinite}
+.gc-svg .cm-wig2{transform-box:view-box;animation:cmWig 1.6s ease-in-out infinite reverse}
+.gc-svg .cm-spark{animation:cmSpark 2.2s ease-in-out infinite}
+.gc-svg .cm-smoke{transform-box:fill-box;transform-origin:center;animation:cmSmoke 2.4s ease-out infinite}
+.gc-svg .cm-shk{animation:cmShk .5s ease-in-out infinite}
+.gc-svg .cm-zz{animation:cmZz 2.4s ease-out infinite}
+.gc-svg .cm-breath{transform-box:fill-box;transform-origin:50% 100%;animation:cmBreath 3s ease-in-out infinite}
+.gc-svg .cm-push{animation:cmPush 1s ease-in-out infinite}
+.gc-svg .cm-pulse{transform-box:view-box;animation:cmPulse 1.6s ease-in-out infinite}
+.gc-svg .cm-beat{transform-box:view-box;animation:gmBeat 1.2s ease-in-out infinite}
+.gc-svg .cm-look{animation:cmLook 3s ease-in-out infinite}
+.gc-svg .cm-flash{animation:cmFlash 1.2s ease-in-out infinite}
+@keyframes cmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes cmBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes cmSpin{to{transform:rotate(360deg)}}
+@keyframes cmWig{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes cmSpark{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes cmSmoke{0%{transform:translateY(6px) scale(.6);opacity:.9}100%{transform:translateY(-10px) scale(1.4);opacity:0}}
+@keyframes cmShk{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.6px) rotate(-1deg)}75%{transform:translateX(1.6px) rotate(1deg)}}
+@keyframes cmZz{0%{transform:translate(0,4px);opacity:0}30%{opacity:1}100%{transform:translate(6px,-12px);opacity:0}}
+@keyframes cmBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes cmPush{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+@keyframes cmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes gmBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}}
+@keyframes cmLook{0%,40%,100%{transform:translateX(0)}50%,80%{transform:translateX(3px)}}
+@keyframes cmFlash{0%,100%{opacity:.6}50%{opacity:1}}
+.pc-oc .gc-svg *,.bm-stack .gc-svg *,.pc-deck .gc-svg *,.gw-seat .gc-svg *{animation:none!important}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

@@ -229,18 +229,20 @@ const PC = {
     let skip = 1;
     if (card.v === 'T') { if (st.n === 2) skip = 2; else st.dir = -st.dir; }
     if (card.v === 'S') skip = 2;
-    if (card.v === 'D2' || card.v === 'W4') { const nx = PC.nextOf(st, 1); PC.draw(st, nx, card.v === 'D2' ? 2 : 4); skip = 2; }
-    st.turn = PC.nextOf(st, skip); st.last = {who, card:placed};
+    const vic = PC.nextOf(st, 1);
+    if (card.v === 'D2' || card.v === 'W4') { PC.draw(st, vic, card.v === 'D2' ? 2 : 4); skip = 2; }
+    st.turn = PC.nextOf(st, skip); st.last = {who, card:placed}; st.ev = {k:'play', who, card:placed, vic:card.v === 'S' || card.v === 'D2' || card.v === 'W4' ? vic : null, seq:st.seq};
     return st;
   },
   drawOne(st0, who){
     const st = JSON.parse(JSON.stringify(st0)); if (st.winner != null || st.turn !== who || st.drew) return null;
     PC.draw(st, who, 1); st.drew = true; st.seq++; st.shout = null;
     const got = st.hands[who][st.hands[who].length - 1];
-    if (!got || !PC.canPlay(st, got)) { st.drew = false; st.turn = PC.nextOf(st, 1); }
+    if (!got || !PC.canPlay(st, got)) { st.drew = false; st.turn = PC.nextOf(st, 1); st.ev = {k:'draw', who, seq:st.seq}; }
+    else st.ev = {k:'drawok', who, seq:st.seq};
     return st;
   },
-  pass(st0, who){ const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== who || !st.drew) return null; st.drew = false; st.turn = PC.nextOf(st, 1); st.seq++; return st; },
+  pass(st0, who){ const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== who || !st.drew) return null; st.drew = false; st.turn = PC.nextOf(st, 1); st.seq++; st.ev = {k:'pass', who, seq:st.seq}; return st; },
   bot(st, who){
     const h = st.hands[who], ok = h.filter(c => PC.canPlay(st, c));
     if (!ok.length) return st.drew ? {a:'pass'} : {a:'draw'};
@@ -417,17 +419,19 @@ function svgCard(card){
   if (wild) mid = `<g class="cm-spin" style="transform-origin:50px 64px">${[0,1,2,3].map(i => `<path d="M50 64 L${50 + Math.cos(i * Math.PI / 2 - Math.PI / 2) * 34} ${64 + Math.sin(i * Math.PI / 2 - Math.PI / 2) * 34} A34 34 0 0 1 ${50 + Math.cos((i + 1) * Math.PI / 2 - Math.PI / 2) * 34} ${64 + Math.sin((i + 1) * Math.PI / 2 - Math.PI / 2) * 34}z" fill="${CARD_COL[i].bg}"/>`).join('')}</g>
       ${chibi(50, 66, .62, '#fff', '#7A68B8', {eyes:card.v === 'W4' ? 'big' : 'happy', mouth:card.v === 'W4' ? 'grin' : 'open'})}
       ${spark(20, 30, 7, '#FFE36E', 0)}${spark(80, 34, 5, '#FFB8D4', .6)}${spark(78, 100, 6, '#9FE0FF', 1.2)}
-      ${card.v === 'W4' ? `<text x="50" y="118" text-anchor="middle" font-size="22" font-weight="900" fill="#FFE36E" stroke="#2E2350" stroke-width="4" paint-order="stroke">+4</text>` : `<text x="50" y="118" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" stroke="#2E2350" stroke-width="3" paint-order="stroke">เปลี่ยนสี</text>`}`;
+      ${card.v === 'W4' ? `` : ``}`;
   else if (card.v === 'S') mid = `${chibi(50, 70, .72, '#fff', C.dk, {eyes:'closed', mouth:'wave', acc:`<g transform="translate(18 -30)"><circle r="11" fill="#fff" stroke="${C.dk}" stroke-width="2.4"/><path d="M-6 -6 L6 6" stroke="${C.dk}" stroke-width="3" stroke-linecap="round"/><circle r="7.5" fill="none" stroke="${C.dk}" stroke-width="2.6"/></g>`})}
-      <text x="50" y="120" text-anchor="middle" font-size="12" font-weight="800" fill="${C.dk}" stroke="#fff" stroke-width="3" paint-order="stroke">ข้ามตา</text>`;
+      `;
   else if (card.v === 'T') mid = `<g class="cm-spin" style="transform-origin:50px 64px"><path d="M26 64 a24 24 0 0 1 46 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M74 64 a24 24 0 0 1 -46 8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M66 50 l7 6 l2 -9 M34 78 l-7 -6 l-2 9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
       ${chibi(50, 66, .55, '#fff', C.dk, {eyes:'wink', mouth:'open'})}
-      <text x="50" y="120" text-anchor="middle" font-size="12" font-weight="800" fill="${C.dk}" stroke="#fff" stroke-width="3" paint-order="stroke">Turnback</text>`;
+      `;
   else if (card.v === 'D2') mid = `<g class="cm-wig" style="transform-origin:34px 62px"><rect x="22" y="40" width="26" height="36" rx="6" fill="#fff" stroke="${C.dk}" stroke-width="2.4" transform="rotate(-14 35 58)"/></g><g class="cm-wig2" style="transform-origin:66px 62px"><rect x="52" y="40" width="26" height="36" rx="6" fill="#fff" stroke="${C.dk}" stroke-width="2.4" transform="rotate(14 65 58)"/></g>
       ${chibi(50, 76, .58, '#fff', C.dk, {eyes:'big', mouth:'o'})}
-      <text x="50" y="122" text-anchor="middle" font-size="22" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="4" paint-order="stroke">+2</text>`;
+      `;
   else mid = `<text x="50" y="74" text-anchor="middle" font-size="52" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="5" paint-order="stroke" font-family="system-ui,sans-serif" class="cm-pulse" style="transform-origin:50px 56px">${card.v}</text>${card.v === 6 || card.v === 9 ? `<path d="M38 80 h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : ''}
       ${chibi(50, 104, .44, '#fff', C.dk, {eyes:['open','happy','wink','big'][card.v % 4], mouth:['smile','open','grin','smile'][card.v % 4]})}`;
+  const FXT = {S:'ข้ามตาคนถัดไป', T:'กลับทิศการเล่น', D2:'คนถัดไปจั่ว 2 ใบ + ข้ามตา', W:'ลงได้ทุกเมื่อ เลือกสีใหม่', W4:'เลือกสีใหม่ คนถัดไปจั่ว 4 ใบ + ข้ามตา'}[card.v];
+  if (FXT) mid += `<foreignObject x="8" y="104" width="84" height="34"><div xmlns="http://www.w3.org/1999/xhtml" style="font:800 9px/1.22 system-ui,sans-serif;color:#3B2340;text-align:center;background:#ffffffe6;border-radius:8px;padding:3px 4px;height:28px;display:flex;align-items:center;justify-content:center">${FXT}</div></foreignObject>`;
   return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, top, bot, mid, `
     <text x="14" y="23" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.4" paint-order="stroke" font-family="system-ui,sans-serif">${corner}</text>
     <text x="86" y="131" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.4" paint-order="stroke" font-family="system-ui,sans-serif" transform="rotate(180 86 126)">${corner}</text>`)}</svg>`;
@@ -686,7 +690,7 @@ function endPop(){
 function cardsView(){
   const st_ = S.st, me = S.me, body0 = gRoot && gRoot.querySelector('.pc-table');
   const body = body0 ? gRoot.querySelector('.gm-body') : gShell('ไพ่ชมพู', S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.st.winner == null && !confirm('ออกจากเกมนี้ใช่ไหม')) return; hub(); });
-  if (!body0) body.innerHTML = `<div class="pc-table"><div class="pc-opps" id="pcOpp"></div><div class="pc-mid"><button type="button" class="pc-deck" id="pcDeck" aria-label="จั่วไพ่">${svgCardBack()}<span id="pcDeckN"></span></button><div class="pc-pile" id="pcPile"></div><div class="pc-dir" id="pcDir"></div></div><p class="pc-msg" id="pcMsg"></p><div class="pc-hand" id="pcHand" data-seat="${S.me}"></div><div class="pc-acts" id="pcActs"></div></div>`;
+  if (!body0) body.innerHTML = `<div class="pc-table"><div class="pc-opps" id="pcOpp"></div><div class="pc-mid"><button type="button" class="pc-deck" id="pcDeck" aria-label="จั่วไพ่">${svgCardBack()}<span id="pcDeckN"></span></button><div class="pc-pile" id="pcPile"></div><div class="pc-dir" id="pcDir"></div></div><div class="pc-log" id="pcLog"></div><p class="pc-msg" id="pcMsg"></p><div class="pc-info" id="pcInfo"></div><div class="pc-hand" id="pcHand" data-seat="${S.me}"></div><div class="pc-acts" id="pcActs"></div></div>`;
   // คู่แข่ง
   const order = []; for (let k = 1; k < st_.n; k++) order.push((me + k) % st_.n);
   body.querySelector('#pcOpp').innerHTML = order.map(i => `<div class="pc-op${st_.turn === i && st_.winner == null ? ' turn' : ''}" data-seat="${i}"><span class="pc-oc">${svgCardBack()}<b>${st_.hands[i].length}</b></span><small>${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))}</small>${st_.hands[i].length === 1 ? '<em>ชมพู!</em>' : ''}</div>`).join('');
@@ -703,15 +707,37 @@ function cardsView(){
   const myTurn = st_.turn === me && st_.winner == null && (S.mode !== 'bot' || me === 0);
   const hand = st_.hands[me] || [], hd = body.querySelector('#pcHand');
   const had = S.handIds || new Set(); let ni = 0;
-  hd.innerHTML = hand.map((c, i) => { const ok = myTurn && PC.canPlay(st_, c), nw = !had.has(c.id); return `<button type="button" class="pc-c${ok ? ' ok' : ''}${nw ? ' new' : ''}" data-cid="${c.id}" style="--i:${nw ? ni++ : 0};--n:${hand.length}" aria-label="${c.c >= 0 ? 'สี' + CARD_COL[c.c].n + ' ' : ''}${cardLabel(c.v)}">${svgCard(c)}</button>`; }).join('');
+  if (S.pcSel != null && !hand.some(c => c.id === S.pcSel)) S.pcSel = null;
+  hd.innerHTML = hand.map((c, i) => { const ok = myTurn && PC.canPlay(st_, c), nw = !had.has(c.id); return `<button type="button" class="pc-c${ok ? ' ok' : ''}${nw ? ' new' : ''}${S.pcSel === c.id ? ' sel' : ''}" data-cid="${c.id}" style="--i:${nw ? ni++ : 0};--n:${hand.length}" aria-label="${c.c >= 0 ? 'สี' + CARD_COL[c.c].n + ' ' : ''}${cardLabel(c.v)}">${svgCard(c)}</button>`; }).join('');
   S.handIds = new Set(hand.map(c => c.id));
-  hd.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => {
-    if (!myTurn) { gToast('ยังไม่ถึงตาเรา'); return; }
-    const c = hand.find(x => x.id === +b.dataset.cid);
-    if (!PC.canPlay(st_, c)) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 400); gToast('ต้องลงสีหรือเลขเดียวกันนะ'); return; }
+  const doPlay = c => { S.pcSel = null;
     if (c.c === -1) pickColor(col => { const ns = PC.play(S.st, me, c.id, col); if (ns) { gSfx('pop'); commit(ns); } });
-    else { const ns = PC.play(st_, me, c.id); if (ns) { gSfx('pop'); commit(ns); } }
+    else { const ns = PC.play(st_, me, c.id); if (ns) { gSfx('pop'); commit(ns); } } };
+  /* แตะครั้งแรก = ดูว่าไพ่ใบนี้คืออะไร แตะซ้ำหรือกดปุ่ม = ลงไพ่ */
+  const info = body.querySelector('#pcInfo');
+  const showInfo = c => {
+    if (!c) { info.innerHTML = myTurn && !st_.drew ? '<p class="pc-ih">แตะไพ่ในมือเพื่อดูว่าใบนั้นทำอะไรได้ ใบที่ยกขึ้นคือใบที่ลงได้</p>' : ''; return; }
+    const ok = myTurn && PC.canPlay(st_, c), why = !myTurn ? 'ยังไม่ถึงตาเรา รอก่อนนะ' : ok ? '' : pcWhyNot(st_, c);
+    info.innerHTML = `<div class="pc-ic"><span class="pc-im">${svgCard(c)}</span><div><b>${gEsc(pcName(c))}</b><small>${gEsc(pcEffect(c))}</small>${why ? `<em class="no">${gEsc(why)}</em>` : ''}</div>${ok ? '<button type="button" class="gm-btn main sm" data-playsel>ลงใบนี้</button>' : ''}</div>`;
+    const pb = info.querySelector('[data-playsel]'); if (pb) pb.onclick = () => doPlay(c);
+  };
+  showInfo(hand.find(c => c.id === S.pcSel));
+  hd.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => {
+    const c = hand.find(x => x.id === +b.dataset.cid); if (!c) return;
+    if (S.pcSel === c.id && myTurn && PC.canPlay(st_, c)) { doPlay(c); return; }
+    S.pcSel = c.id; gSfx('tap'); hd.querySelectorAll('[data-cid]').forEach(x => x.classList.toggle('sel', x === b)); showInfo(c);
+    if (myTurn && !PC.canPlay(st_, c)) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 400); }
   });
+  pile.onclick = () => { const t = st_.pile[st_.pile.length - 1]; info.innerHTML = `<div class="pc-ic"><span class="pc-im">${svgCard(t)}</span><div><b>ใบกลางโต๊ะ: ${gEsc(pcName(t))}</b><small>ตอนนี้ต้องลงสี${CARD_COL[st_.color] ? CARD_COL[st_.color].n : ''} หรือไพ่${typeof t.v === 'number' ? 'เลข ' + t.v : gEsc(cardLabel(t.v))}เหมือนกัน หรือใบเปลี่ยนสี</small></div></div>`; S.pcSel = null; hd.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); };
+  /* เล่าว่าเพิ่งเกิดอะไรขึ้น */
+  const lg = body.querySelector('#pcLog'), E = st_.ev;
+  if (E && lg.dataset.seq !== String(E.seq)) { lg.dataset.seq = E.seq; const nm = i => i === me ? 'คุณ' : (S.names[i] || 'ผู้เล่น ' + (i + 1));
+    const t = E.k === 'draw' ? `${nm(E.who)} จั่วไพ่ 1 ใบ ลงไม่ได้ เลยผ่าน` : E.k === 'drawok' ? `${nm(E.who)} จั่วไพ่ 1 ใบ` : E.k === 'pass' ? `${nm(E.who)} ไม่ลง ผ่านตา`
+      : `${nm(E.who)} ลง ${pcName(E.card)}` + (E.card.v === 'D2' ? ` ${nm(E.vic)} ต้องจั่ว 2 ใบ และโดนข้ามตา` : E.card.v === 'W4' ? ` เปลี่ยนเป็นสี${CARD_COL[E.card.c].n} ${nm(E.vic)} ต้องจั่ว 4 ใบ และโดนข้ามตา` : E.card.v === 'W' ? ` เปลี่ยนเป็นสี${CARD_COL[E.card.c].n}` : E.card.v === 'S' ? ` ${nm(E.vic)} โดนข้ามตา` : E.card.v === 'T' ? (st_.n === 2 ? ` ได้เล่นต่ออีกตา` : ' ทิศการเล่นกลับด้าน') : '');
+    S.pcLog = (S.pcLog || []).concat({t, hot:E.k === 'play' && typeof E.card.v !== 'number', me:E.vic === me && E.k === 'play' && E.card.v !== 'T'}).slice(-3);
+    lg.innerHTML = S.pcLog.map((x, i, a) => `<span class="${x.hot ? 'hot' : ''}${x.me ? ' me' : ''}${i === a.length - 1 ? ' new' : ''}">${gEsc(x.t)}</span>`).join('');
+    if ((E.vic === me) && (E.card.v === 'D2' || E.card.v === 'W4' || E.card.v === 'S')) gVib([40, 30, 40]); }
+  if (!S.pcTip) { S.pcTip = 1; let seen = false; try { seen = localStorage.getItem('dutyPcTip') === '1'; } catch(e){} if (!seen) pcCoach(); }
   const deck = body.querySelector('#pcDeck');
   deck.classList.toggle('ok', myTurn && !st_.drew);
   deck.onclick = () => { if (!myTurn || st_.drew) return; const ns = PC.drawOne(S.st, me); if (ns) { gSfx('tap'); commit(ns); } };
@@ -723,6 +749,14 @@ function cardsView(){
   body.querySelector('#pcMsg').textContent = st_.winner != null ? '' : myTurn ? (st_.drew ? 'จั่วได้ใบที่ลงได้ จะลงเลยหรือผ่านก็ได้' : hand.some(c => PC.canPlay(st_, c)) ? 'ตาของคุณ เลือกไพ่ที่ยกขึ้นมา' : 'ไม่มีไพ่ลงได้ แตะกองไพ่เพื่อจั่ว') : `ตาของ ${nm}`;
   if (st_.shout != null && S.shoutSeq !== st_.seq) { S.shoutSeq = st_.seq; shout(S.names[st_.shout] || ''); }
   if (st_.winner != null) endPop(); else scheduleBot();
+}
+function pcName(c){ const col = c.c >= 0 && CARD_COL[c.c] ? 'สี' + CARD_COL[c.c].n : ''; return c.v === 'W' ? 'ไพ่เปลี่ยนสี' + (c.c >= 0 ? ' (' + col + ')' : '') : c.v === 'W4' ? 'ไพ่ +4 เปลี่ยนสี' + (c.c >= 0 ? ' (' + col + ')' : '') : typeof c.v === 'number' ? 'เลข ' + c.v + ' ' + col : 'ไพ่' + (c.v === 'T' ? ' ' : '') + cardLabel(c.v) + ' ' + col; }
+function pcEffect(c){ return c.v === 'S' ? 'คนถัดไปโดนข้าม ไม่ได้เล่นตานี้' : c.v === 'T' ? 'กลับทิศการเล่น ถ้าเล่น 2 คน เราได้เล่นต่ออีกตา' : c.v === 'D2' ? 'คนถัดไปต้องจั่ว 2 ใบ และโดนข้ามตา' : c.v === 'W' ? 'ลงได้ทุกเมื่อ แล้วเลือกสีใหม่ได้ตามใจ' : c.v === 'W4' ? 'ลงได้ทุกเมื่อ เลือกสีใหม่ และคนถัดไปต้องจั่ว 4 ใบ โดนข้ามตา' : 'ไพ่ธรรมดา ลงทับได้ถ้าสีเดียวกัน หรือเลขเดียวกับใบกลาง'; }
+function pcWhyNot(st, c){ const t = st.pile[st.pile.length - 1]; return `ลงไม่ได้ ไพ่ที่ลงได้ต้องเป็นสี${CARD_COL[st.color] ? CARD_COL[st.color].n : ''} หรือ${typeof t.v === 'number' ? 'เลข ' + t.v : 'ไพ่' + cardLabel(t.v)} เหมือนใบกลาง`; }
+function pcCoach(){
+  const b = document.createElement('div'); b.className = 'gm-end pc-coach';
+  b.innerHTML = `<div class="gm-endc"><b>เล่นเป็นใน 30 วินาที</b><ol><li><span>1</span><p>ลงไพ่ที่ <u>สีเดียวกัน</u> หรือ <u>เลขเดียวกัน</u> กับใบกลางโต๊ะ ใบที่ลงได้จะยกขึ้นมาให้เห็น</p></li><li><span>2</span><p>แตะไพ่ 1 ครั้งเพื่อดูว่าใบนั้นทำอะไรได้ แตะซ้ำหรือกด "ลงใบนี้" เพื่อลง</p></li><li><span>3</span><p>ไพ่พิเศษมีคำอธิบายเขียนไว้บนการ์ด เช่น ข้ามตา จั่ว 2 เปลี่ยนสี</p></li><li><span>4</span><p>ไม่มีใบไหนลงได้ แตะกองไพ่คว่ำเพื่อจั่ว ไพ่หมดมือก่อนชนะ</p></li></ol><button type="button" class="gm-btn main" data-ok>เข้าใจแล้ว เริ่มเลย</button></div>`;
+  gRoot.appendChild(b); b.querySelector('[data-ok]').onclick = () => { try { localStorage.setItem('dutyPcTip', '1'); } catch(e){} b.remove(); };
 }
 function shout(nm){
   const b = document.createElement('div'); b.className = 'pc-shout'; b.innerHTML = `<b>ชมพู!</b><small>${gEsc(nm)} เหลือใบเดียว</small>`;
@@ -1175,6 +1209,15 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .gh-rpgart{position:relative;flex:none;width:70px;height:70px}.gh-rpgart i{position:absolute;width:34px;height:44px;border-radius:9px;border:2px solid #fff;box-shadow:0 3px 8px #0003}
 .gh-rpgart i:nth-child(1){left:2px;top:14px;background:linear-gradient(#EAF4FF,#7AB8F5);transform:rotate(-14deg)}.gh-rpgart i:nth-child(2){left:34px;top:14px;background:linear-gradient(#F3ECFF,#B48BF0);transform:rotate(14deg)}.gh-rpgart i:nth-child(3){left:17px;top:4px;background:linear-gradient(#FFF6D6,#FFC94A);animation:gmFloat 2.4s ease-in-out infinite}
 @keyframes gmPulse{50%{opacity:.6}}@keyframes gmFloat{50%{transform:translateY(-4px)}}
+.pc-log{min-height:30px;display:flex;flex-direction:column;align-items:center;gap:3px;margin:6px 0 0}.pc-log span{display:inline-block;background:#ffffffb3;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600;color:#9B8096}.pc-log span.new{background:#fff;padding:5px 12px;font-size:13px;font-weight:800;color:#7A1F48;box-shadow:0 2px 6px #C94C841f;animation:gmPopIn .35s cubic-bezier(.2,1.4,.4,1) both}.pc-log span.hot.new{background:linear-gradient(90deg,#FFE3EF,#FFF1C2);color:#B23F78}.pc-log span.me{color:#D2335C}.pc-log span.me.new{background:#FFE0E8;color:#C21F4A}
+@keyframes gmPopIn{from{transform:scale(.6);opacity:0}}
+.pc-info{min-height:54px;margin:4px 0 6px}.pc-ih{margin:0;text-align:center;font-size:12.5px;color:#7B6475}
+.pc-ic{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;box-shadow:0 3px 10px #C94C841f;animation:gmPopIn .25s both}.pc-im{width:40px;flex:none}.pc-im svg{width:100%;display:block}
+.pc-ic>div{flex:1;min-width:0}.pc-ic b{display:block;font-size:14.5px;color:#7A1F48}.pc-ic small{display:block;font-size:12.5px;color:#5B4A58;line-height:1.35}.pc-ic em{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:2px}.pc-ic em.no{color:#D2335C}
+.pc-ic .gm-btn{flex:none;white-space:nowrap}
+.pc-c.sel{transform:translateY(-26px) scale(1.06)!important;z-index:5;filter:drop-shadow(0 6px 10px #E5508C66)}
+.pc-pile{cursor:pointer}
+.pc-coach ol{list-style:none;padding:0;margin:8px 0 12px;text-align:left;display:flex;flex-direction:column;gap:8px}.pc-coach li{display:flex;gap:8px;font-size:14px;line-height:1.45}.pc-coach li p{margin:0;flex:1}.pc-coach li span{flex:none;width:24px;height:24px;border-radius:50%;background:#E5508C;color:#fff;font-weight:900;display:grid;place-items:center;font-size:13px}.pc-coach u{text-decoration:none;background:#FFE3EF;padding:0 4px;border-radius:5px;font-weight:800;color:#B23F78}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

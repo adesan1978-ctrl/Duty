@@ -459,12 +459,13 @@ window.cpTiles = function(p){
     ['pal', 'หยุดตรงกับเพื่อน', sub.pal || '', '#FFE8F1'],
     ...(d0().getDay() === 5 ? [['time', 'เช็คเวลาเข้างาน', 'วันศุกร์ เช็คขาดลามาสาย', '#E6F6EE']] : []),
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
+    ['fx', 'ดูดวง ไพ่ยิปซี', 'เปิดไพ่ประจำวัน', '#EFE7FF'],
     ...(otxOn() ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -472,7 +473,7 @@ window.cpBind = function(p){
   document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => {
     try { sfx && sfx('pop'); } catch(e){}
     const k = b.dataset.cp;
-    if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk();
+    if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk(); else if (k === 'fx') openFx();
   });
   document.querySelectorAll('[data-cpx]').forEach(b => b.onclick = async () => {
     if (b.dataset.cpx === 'bday') { openBday(); return; }
@@ -774,11 +775,23 @@ if (typeof window.start === 'function') {
   window.start = function(){ st1.apply(this, arguments); timeFriday(); };
 }
 
+
+/* ---------- 14. หอดูดวง ไพ่ยิปซี (โหลด fortune.js ตอนเปิด) ---------- */
+const FXI = '<svg viewBox="0 0 48 48"><rect x="9" y="8" width="20" height="32" rx="4" fill="#3B1E55" stroke="#E9C77B" stroke-width="2" transform="rotate(-10 19 24)"/><rect x="19" y="8" width="20" height="32" rx="4" fill="#2A1F4E" stroke="#E9C77B" stroke-width="2" transform="rotate(8 29 24)"/><path d="M30 16l1.6 4.4 4.4 1.6-4.4 1.6L30 28l-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#F7E3AE" transform="rotate(8 29 24)"/></svg>';
+let fxLoading = null;
+function openFx(tab){
+  if (window.openFortune) { window.openFortune(tab); return; }
+  if (!fxLoading) fxLoading = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fortune.js?v=' + (window.APPV || Date.now() % 1e6); s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  try { toast('กำลังเปิดหอดูดวง...'); } catch(e){}
+  fxLoading.then(() => window.openFortune && window.openFortune(tab)).catch(() => { fxLoading = null; try { toast('เปิดไม่ได้ ลองเช็คอินเทอร์เน็ตแล้วลองใหม่'); } catch(e){} });
+}
+window.openFx = openFx;
+
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */
 function cpOpen(k, arg){
   layer.innerHTML = ''; st.tab = 'cal'; render(); window.scrollTo({top:0});
   const p = MONTH && MONTH.byId[st.id];
-  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL(); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk();
+  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL(); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk(); else if (k === 'fx') openFx();
 }
 function askDate(s){
   try { const r = askDay(s); if (r && r.dt) return r.dt; if (r instanceof Date) return r; } catch(e){}
@@ -796,6 +809,10 @@ function cpAsk(q){
   if (/พักร้อน|\bal\b|ได้ลา|ลาอนุมัติ|อนุมัติลา|ลาผ่าน/i.test(s) && !/ยังไง|อย่างไร|ต้อง|กี่วัน.*ล่วงหน้า|ลงลา/.test(s)) {
     const L = myAL();
     return {t: L.length ? `มีลาพักร้อนที่อนุมัติแล้ว ${L.length} วัน วันแรกคือ ${askThDay(L[0].dt)}` : 'ตอนนี้ยังไม่มีลาพักร้อนที่อนุมัติแล้วในแอปนะ', sub: L.length ? L.slice(1, 4).map(x => askThDay(x.dt)).join(' ') + (L[0].a.tas ? ' อนุมัติโดย TAS ' + L[0].a.tas : '') : 'ลาพักร้อนลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน', mood: L.length ? 'love' : 'wink', go:{t:'cp', k:'al', label:'ดูลาพักร้อนของฉัน'}};
+  }
+  if (/ไพ่|ทาโรต์|ทาโร่|ยิปซี|ดูดวง|ดวงวันนี้|สีเสื้อ|สีมงคล|ทักษา|ราศี|เลขมงคล/i.test(s)) {
+    const tab = /สีเสื้อ|สีมงคล|ดวงวันนี้|เลขมงคล/.test(s) ? 'today' : /ทักษา|ราศี|พื้นดวง/.test(s) ? 'base' : 'tarot';
+    return {t: tab === 'tarot' ? 'อยากรู้อะไร ไปเปิดไพ่ยิปซีกันเลย มีไพ่ประจำวัน กับเปิด 3 ใบ' : tab === 'today' ? 'สีเสื้อมงคล เลขมงคล และดวงวันนี้ อยู่ในหอดูดวงนะ' : 'ทักษา ราศี และเลขชีวิตของเรา อยู่ในหน้าพื้นดวง', sub:'ทายเพื่อความสนุกและเป็นกำลังใจ', mood:'wink', go:{t:'cp', k:'fx', label:'เปิดหอดูดวง'}};
   }
   if (/แตะบัตร|ลงเวลา|ขาดลามาสาย|ขาด ลา มาสาย|มาสาย|เช็คเวลา|ตรวจเวลา|time\s*attend/i.test(s)) {
     const D = tcDays(), ok = new Set(getJ('dutyTimeOK', [])), left = D.filter(e => !ok.has(dk(e.dt))).length;

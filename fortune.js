@@ -843,6 +843,113 @@ function openFortune(tab){
   const body = fxRoot.querySelector('#fxBody');
   if (fxTab === 'tarot') tarotHome(body); else if (!fxBirth()) birthForm(body, fxTab); else if (fxTab === 'today') todayView(body); else if (fxTab === 'couple') coupleView(body); else baseView(body);
 }
+/* ---------- รอบ 3: วันดีประจำเดือนผูกกับกะ, เบอร์มงคล, ชื่อมงคลตามทักษา ---------- */
+/* กะของวันใดก็ได้ จากตาราง Duty ของเรา */
+function fxShiftOf(dt){
+  try {
+    const M = MONTHS.find(m => m.y === dt.getFullYear() && m.m === dt.getMonth()); if (!M) return null;
+    const p = M.byId[st.id]; if (!p || !p[2]) return null;
+    const code = p[2][dt.getDate() - 1], prev = MONTH; let i;
+    try { MONTH = M; i = info(code, dt.getDate()); } finally { MONTH = prev; }
+    const k = ['M','A','N'].includes(i.kind) ? i.kind : ['off','hol'].includes(i.kind) ? 'R' : i.kind === 'al' ? 'L' : 'W';
+    return {code:String(code || ''), k};
+  } catch(e) { return null; }
+}
+/* คะแนนดวงรายวัน ใช้สูตรเดียวกับหน้าดวงวันนี้ */
+function fxDayScore(b, t){
+  const {w} = fxBirthDay(b), td = t.getDay(), me = taksa(w), house = me.indexOf(td);
+  const base = FX_HOUSE_SCORE[house], r = fxRand(fxHash(fxId() + '|horo|' + fxDk(t) + '|' + b.d + b.m + b.y));
+  const sc = [0, 1, 2, 3].map(i => Math.max(1, Math.min(3, base[i] + (r() < .25 ? 1 : 0) - (r() < .15 ? 1 : 0))));
+  const stars = sc.map(v => v === 3 ? (r() < .5 ? 5 : 4) : v === 2 ? (r() < .5 ? 4 : 3) : (r() < .5 ? 3 : 2));
+  return {house, overall:Math.round(stars.reduce((a, c) => a + c, 0) / 4 * 20)};
+}
+const HOUSE_DO = ['นัดเพื่อน ทำกิจกรรมกับคนรอบตัว', 'ดูแลสุขภาพ ออกกำลังกาย ไปหาหมอ', 'เรื่องงาน สอบ ยื่นเรื่อง คุยกับหัวหน้า', 'ซื้อของ เรื่องเงิน เปิดบัญชี ออมเงิน', 'จัดบ้าน ย้ายของ เรื่องที่อยู่อาศัย', 'เคลียร์งานค้าง ทำงานหนักได้ผล', 'ขอความช่วยเหลือ ขอคำปรึกษาผู้ใหญ่', 'พักผ่อน ไม่ควรเริ่มเรื่องใหม่'];
+const SH_TXT = {M:'กะเช้า', A:'กะบ่าย', N:'กะดึก', R:'วันหยุด', L:'ลาพักร้อน', W:'ทำงาน'};
+let gdOff = 0;
+function goodDays(body){
+  const b = fxBirth(), t0 = fxToday(), base = new Date(t0.getFullYear(), t0.getMonth() + gdOff, 1), y = base.getFullYear(), m = base.getMonth(), n = new Date(y, m + 1, 0).getDate();
+  const days = Array.from({length:n}, (_, i) => { const dt = new Date(y, m, i + 1), s = fxDayScore(b, dt), sh = fxShiftOf(dt); return {dt, d:i + 1, ...s, sh}; });
+  const good = x => [2, 3, 6].includes(x.house) || x.overall >= 85;
+  const free = days.filter(x => x.sh && (x.sh.k === 'R' || x.sh.k === 'L') && good(x) && x.dt >= t0).slice(0, 6);
+  const best = days.filter(x => x.dt >= t0).sort((a, c) => c.overall - a.overall).slice(0, 3);
+  const lead = (new Date(y, m, 1).getDay());
+  body.innerHTML = `<section class="fx-gd"><div class="fx-mnav"><button type="button" data-mv="-1" ${gdOff <= 0 ? 'disabled' : ''} aria-label="เดือนก่อน">‹</button><b>${FX_TH_M[m]} ${y + 543}</b><button type="button" data-mv="1" ${gdOff >= 2 ? 'disabled' : ''} aria-label="เดือนถัดไป">›</button></div>
+    ${free.length ? `<article class="fx-m fx-sum on"><header><b>วันหยุดที่ดวงดี เหมาะออกไปทำเรื่องสำคัญ</b></header>${free.map(x => `<p class="fx-gl"><span>${FX_DAY[x.dt.getDay()]} ${x.d}</span>${HOUSE_DO[x.house]}</p>`).join('')}</article>` : ''}
+    <div class="fx-gcal"><div class="fx-gw">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(d => `<i>${d}</i>`).join('')}</div>
+      <div class="fx-gg">${'<span></span>'.repeat(lead)}${days.map(x => `<button type="button" class="fx-gday h${x.house}${good(x) ? ' good' : ''}${x.house === 7 ? ' bad' : ''}${fxDk(x.dt) === fxDk(t0) ? ' today' : ''}${x.dt < t0 ? ' past' : ''}" data-d="${x.d}"><b>${x.d}</b>${x.sh ? `<em class="s${x.sh.k}">${x.sh.k === 'R' ? 'หยุด' : x.sh.k === 'L' ? 'AL' : fxEsc(x.sh.code)}</em>` : ''}<i>${x.house === 3 ? '฿' : x.house === 2 ? '★' : x.house === 6 ? '✦' : x.house === 7 ? '·' : ''}</i></button>`).join('')}</div></div>
+    <div class="fx-glg"><span><i>฿</i>วันโชคเงิน (ศรี)</span><span><i>★</i>วันงานเด่น (เดช)</span><span><i>✦</i>ผู้ใหญ่หนุน (มนตรี)</span><span class="bad"><i>·</i>วันควรเลี่ยง (กาลกิณี)</span></div>
+    <div class="fx-gdet" id="fxGdet"><p class="fx-note">แตะวันในปฏิทินเพื่อดูว่าวันนั้นเหมาะทำอะไร</p></div>
+    ${best.length ? `<h3>3 วันที่ดวงดีที่สุดเดือนนี้</h3><div class="fx-best">${best.map(x => `<div><b>${x.d}</b><small>${FX_DAY[x.dt.getDay()]}</small><span>${x.overall}</span><em>${x.sh ? SH_TXT[x.sh.k] : ''}</em></div>`).join('')}</div>` : ''}
+    <p class="fx-note">วันดีคิดจากดาวประจำวันตกเรือนไหนในทักษาของคนเกิดวัน${FX_DAY[fxBirthDay(b).w]} รวมกับกะจากตาราง Duty ของเรา ทายเพื่อความสนุก</p></section>`;
+  body.querySelectorAll('[data-mv]').forEach(x => x.onclick = () => { gdOff = Math.max(0, Math.min(2, gdOff + +x.dataset.mv)); fxSfx('tap'); goodDays(body); });
+  body.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { const D = days[+x.dataset.d - 1]; fxSfx('tap'); body.querySelectorAll('.fx-gday.sel').forEach(e => e.classList.remove('sel')); x.classList.add('sel');
+    body.querySelector('#fxGdet').innerHTML = `<article class="fx-m on"><header><b>${fxEsc(fxThDate(D.dt))}</b>${stars5(Math.max(1, Math.round(D.overall / 20)))}</header>
+      <p>${D.sh ? `ตาราง: <b>${SH_TXT[D.sh.k]}${D.sh.k !== 'R' ? ' ' + fxEsc(D.sh.code) : ''}</b> · ` : ''}ดาว${FX_PLANET[D.dt.getDay()]}ตกเรือน<b>${TAKSA_H[D.house]}</b> (${TAKSA_HM[D.house]})</p>
+      <p class="fx-adv"><span>เหมาะกับ</span>${HOUSE_DO[D.house]}${D.sh && (D.sh.k === 'N') && D.house !== 7 ? ' ทำหลังตื่นนอนตอนบ่าย' : ''}</p>
+      <p class="fx-kw">ใส่สี${FX_COL[taksa(D.dt.getDay())[3]][0]}เสริมโชค เลี่ยงสี${FX_COL[taksa(D.dt.getDay())[7]][0]}</p></article>`; });
+}
+/* ---------- เบอร์มงคล ---------- */
+const PAIR_GOOD = {14:'เสน่ห์ คนเมตตา', 15:'ความรัก มีคนเอ็นดู', 19:'งานสำเร็จ มีชื่อเสียง', 23:'หัวไว คิดเร็ว', 24:'เจรจาเก่ง มีเสน่ห์', 26:'การเงินคล่อง', 28:'ทรัพย์สินเพิ่ม', 29:'สติปัญญาดี', 36:'ความรักหวาน', 39:'ผู้ใหญ่หนุน', 44:'มั่นคง', 45:'ปัญญา ความรู้', 46:'การเงินมั่นคง', 55:'ปัญญาดี', 56:'โชคลาภ', 59:'สำเร็จ มีหลักยึด', 66:'ความรักราบรื่น', 78:'มีอำนาจ บารมี', 89:'อำนาจและเงินทอง', 99:'สำเร็จสูง'};
+const PAIR_BAD = {0:'ว่างเปล่า ไม่มีพลัง', 7:'อุปสรรคเข้ามา', 13:'ใจร้อน วู่วาม', 18:'เสียเงินง่าย', 34:'ขัดแย้งกับคนรอบตัว', 37:'เหนื่อยแรง', 47:'วุ่นวายใจ', 48:'ไม่แน่นอน', 67:'เหนื่อยใจ', 68:'เสี่ยงดวง', 77:'ดื้อ หัวแข็ง'};
+const SUM_GOOD = [14, 15, 19, 23, 24, 36, 40, 41, 42, 44, 45, 46, 50, 51, 54, 55, 56, 59, 63, 64, 65];
+const pairKey = s => { const a = +s[0], b = +s[1]; return a <= b ? a * 10 + b : b * 10 + a; };
+function phoneRead(num){
+  const d = num.replace(/\D/g, ''); if (d.length !== 10) return null;
+  const sum = [...d].reduce((s, c) => s + +c, 0), pairs = [];
+  for (let i = 3; i < 9; i++) { const s = d.slice(i, i + 2), k = pairKey(s); pairs.push({s, g:PAIR_GOOD[k], b:PAIR_BAD[k]}); }
+  const g = pairs.filter(p => p.g).length, bd = pairs.filter(p => p.b).length, sg = SUM_GOOD.includes(sum);
+  return {d, sum, sg, pairs, score:Math.max(5, Math.min(99, 52 + g * 8 - bd * 9 + (sg ? 14 : 0)))};
+}
+/* ---------- ชื่อมงคลตามทักษา ---------- */
+const TH_GROUP = [[/[ะาำิีึืุูเแโใไัฤฦ]/, 0], [/[กขฃคฅฆง]/, 1], [/[จฉชซฌญ]/, 2], [/[ฎฏฐฑฒณ]/, 3], [/[ดตถทธน]/, 6], [/[บปผฝพฟภม]/, 4], [/[ยรลว]/, 7], [/[ศษสหฬอฮ]/, 5]];
+function nameRead(name, w){
+  const me = taksa(w), out = [];
+  for (const ch of name.replace(/[\s่้๊๋็์ํ]/g, '')) { const g = TH_GROUP.find(([re]) => re.test(ch)); if (g) out.push({ch, house:me.indexOf(g[1])}); }
+  return out;
+}
+function numberView(body){
+  const b = fxBirth(), w = fxBirthDay(b).w, kala = taksa(w)[7];
+  const kalaCh = {0:'สระทุกตัว', 1:'ก ข ค ฆ ง', 2:'จ ฉ ช ซ ฌ ญ', 3:'ฎ ฏ ฐ ฑ ฒ ณ', 6:'ด ต ถ ท ธ น', 4:'บ ป ผ ฝ พ ฟ ภ ม', 7:'ย ร ล ว', 5:'ศ ษ ส ห ฬ อ ฮ'}[kala];
+  body.innerHTML = `<section class="fx-num">
+    <article class="fx-m on"><header><b>เบอร์มือถือมงคลไหม</b></header>
+      <div class="fx-row2"><input class="fx-in" id="fxPh" inputmode="numeric" maxlength="12" placeholder="0812345678"><button type="button" class="fx-btn main" id="fxPgo2">ดูเลย</button></div><div id="fxPr"></div></article>
+    <article class="fx-m on"><header><b>ชื่อมงคลตามทักษา</b><small>คนเกิดวัน${FX_DAY[w]}</small></header>
+      <p class="fx-kw">อักษรกาลกิณีของคุณคือ ${kalaCh} ควรเลี่ยงในชื่อ</p>
+      <div class="fx-row2"><input class="fx-in" id="fxNm" maxlength="30" placeholder="พิมพ์ชื่อ หรือชื่อเล่นภาษาไทย"><button type="button" class="fx-btn main" id="fxNgo">ดูเลย</button></div><div id="fxNr"></div></article>
+    <p class="fx-note">เบอร์ดูจากผลรวมและคู่เลขตำแหน่งที่ 4 ถึง 10 ชื่อดูจากอักษรประจำวันตามตำราทักษา ทายเพื่อความสนุก ไม่ต้องรีบเปลี่ยนเบอร์หรือชื่อนะ</p></section>`;
+  const ph = body.querySelector('#fxPh'); ph.oninput = () => { ph.value = ph.value.replace(/\D/g, ''); };
+  body.querySelector('#fxPgo2').onclick = () => {
+    const R = phoneRead(ph.value), box = body.querySelector('#fxPr'); if (!R) { box.innerHTML = '<p class="fx-kw">ใส่เบอร์ 10 หลักนะ</p>'; return; } fxSfx('win');
+    box.innerHTML = `<div class="fx-meter"><div style="--p:${R.score}"><b>${R.score}</b><small>คะแนน</small></div><p>${R.score >= 75 ? 'เบอร์มงคลมาก ใช้ต่อได้เลย' : R.score >= 55 ? 'เบอร์ดีพอใช้ มีทั้งคู่เลขดีและกลางๆ' : 'เบอร์กลางๆ ค่อนไปทางต้องระวัง'}</p></div>
+      <p>ผลรวม <b>${R.sum}</b> ${R.sg ? 'เป็นผลรวมมงคล' : 'เป็นผลรวมกลางๆ'}</p>
+      <div class="fx-pairs">${R.pairs.map(p => `<span class="${p.g ? 'g' : p.b ? 'b' : ''}"><b>${p.s}</b><small>${p.g || p.b || 'กลางๆ'}</small></span>`).join('')}</div>`;
+  };
+  body.querySelector('#fxNgo').onclick = () => {
+    const nm = body.querySelector('#fxNm').value.trim(), L = nameRead(nm, w), box = body.querySelector('#fxNr'); if (!L.length) { box.innerHTML = '<p class="fx-kw">พิมพ์ชื่อภาษาไทยนะ</p>'; return; } fxSfx('win');
+    const bad = L.filter(x => x.house === 7), good = L.filter(x => [2, 3, 6].includes(x.house));
+    box.innerHTML = `<div class="fx-chars">${L.map(x => `<span class="h${x.house}"><b>${fxEsc(x.ch)}</b><small>${TAKSA_H[x.house]}</small></span>`).join('')}</div>
+      <p>${bad.length ? `มีอักษรกาลกิณี ${bad.length} ตัว (${bad.map(x => fxEsc(x.ch)).join(' ')}) ตามตำราถือว่าควรเลี่ยง แต่ถ้าใช้มานานแล้วไม่ต้องกังวลนะ` : 'ไม่มีอักษรกาลกิณีเลย ชื่อนี้ใช้ได้ดี'}</p>
+      ${good.length ? `<p class="fx-adv"><span>จุดเด่น</span>มีอักษรเรือน${[...new Set(good.map(x => TAKSA_H[x.house]))].join(' ')} ช่วยเสริม${good.some(x => x.house === 3) ? 'โชคลาภ ' : ''}${good.some(x => x.house === 2) ? 'การงาน ' : ''}${good.some(x => x.house === 6) ? 'ผู้ใหญ่อุปถัมภ์' : ''}</p>` : ''}`;
+  };
+}
+/* ---------- แท็บใหม่ ---------- */
+function openFortune(tab){
+  if (tab) fxTab = tab;
+  if (!fxRoot) {
+    fxRoot = document.createElement('div'); fxRoot.className = 'fx-root'; fxRoot.setAttribute('role', 'dialog'); fxRoot.setAttribute('aria-modal', 'true'); fxRoot.setAttribute('aria-label', 'ดูดวง');
+    document.body.appendChild(fxRoot); document.documentElement.classList.add('fx-lock');
+  }
+  fxRoot.innerHTML = `<div class="fx-sky" aria-hidden="true">${Array.from({length:46}, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:-${(i * .37) % 4}s;transform:scale(${.5 + (i % 5) * .2})"></i>`).join('')}</div>
+    <header class="fx-top"><button type="button" class="fx-x" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div><b>หอดูดวงสายสีชมพู</b><small>${fxEsc(fxThDate(fxToday()))}</small></div></header>
+    <nav class="fx-tabs sc" role="tablist">${[['tarot','ไพ่ยิปซี'],['couple','ดวงคู่'],['days','วันดี'],['num','เบอร์ ชื่อ'],['today','ดวงวันนี้'],['base','พื้นดวง']].map(([k, n]) => `<button type="button" role="tab" data-fxt="${k}" aria-selected="${fxTab === k}" class="${fxTab === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
+    <main class="fx-body" id="fxBody"></main>`;
+  fxRoot.querySelector('.fx-x').onclick = () => { fxSfx('tap'); fxClose(); };
+  fxRoot.querySelectorAll('[data-fxt]').forEach(b => b.onclick = () => { fxSfx('tap'); openFortune(b.dataset.fxt); });
+  const on = fxRoot.querySelector('.fx-tabs .on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
+  const body = fxRoot.querySelector('#fxBody');
+  if (fxTab === 'tarot') tarotHome(body); else if (!fxBirth()) birthForm(body, fxTab); else if (fxTab === 'today') todayView(body); else if (fxTab === 'couple') coupleView(body); else if (fxTab === 'days') goodDays(body); else if (fxTab === 'num') numberView(body); else baseView(body);
+}
 })();
 /* ---------- หน้าตา ---------- */
 (function(){
@@ -1083,4 +1190,28 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.fx-root *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.id = 'fxCss2'; s.textContent = css; document.head.appendChild(s);
+})();
+(function(){
+  if (document.getElementById('fxCss3')) return;
+  const css = `
+.fx-tabs.sc{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fx-tabs.sc::-webkit-scrollbar{display:none}.fx-tabs.sc button{flex:0 0 auto;padding-left:14px;padding-right:14px;white-space:nowrap}
+.fx-mnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}.fx-mnav b{font:800 18px var(--head,inherit);color:#F7E3AE}.fx-mnav button{width:40px;height:40px;border-radius:12px;border:1px solid #E9C77B66;background:#ffffff10;color:#F7E3AE;font-size:22px;cursor:pointer}.fx-mnav button[disabled]{opacity:.3}
+.fx-gl{display:flex;gap:10px;align-items:baseline}.fx-gl span{flex:none;font-weight:800;color:#FFD9EC;min-width:86px}
+.fx-gcal{background:#ffffff0a;border:1px solid #E9C77B33;border-radius:18px;padding:8px;margin:10px 0}
+.fx-gw,.fx-gg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.fx-gw i{font-style:normal;text-align:center;font-size:11.5px;color:#CFC4EA;padding:2px 0}
+.fx-gday{position:relative;aspect-ratio:1/1.15;border-radius:10px;border:1px solid #ffffff14;background:#ffffff08;color:#F4EEFF;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 1px 0;cursor:pointer}
+.fx-gday b{font-size:13.5px}.fx-gday em{font-style:normal;font-size:8.5px;font-weight:800;padding:0 3px;border-radius:5px;margin-top:2px;background:#ffffff18;color:#E8E0FF;max-width:100%;overflow:hidden;white-space:nowrap}
+.fx-gday em.sR{background:#7FE0A833;color:#9BF0BB}.fx-gday em.sL{background:#FFB8D433;color:#FFD9EC}.fx-gday em.sN{background:#5A4E9E66}
+.fx-gday i{position:absolute;bottom:2px;font-style:normal;font-size:12px;color:#F7E3AE}
+.fx-gday.good{background:linear-gradient(180deg,#E9C77B2a,#ffffff08);border-color:#E9C77B77}.fx-gday.bad{opacity:.55}.fx-gday.bad i{color:#FF8FA8}
+.fx-gday.today{box-shadow:0 0 0 2px #FF8FB8}.fx-gday.past{opacity:.4}.fx-gday.sel{box-shadow:0 0 0 2px #F7E3AE,0 0 14px #E9C77B88}
+.fx-glg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:#CFC4EA;margin-bottom:8px}.fx-glg i{font-style:normal;color:#F7E3AE;margin-right:3px}.fx-glg .bad i{color:#FF8FA8}
+.fx-best{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fx-best div{display:flex;flex-direction:column;align-items:center;background:#ffffff0d;border:1px solid #E9C77B44;border-radius:16px;padding:10px 4px}.fx-best b{font:900 26px var(--head,inherit);color:#F7E3AE}.fx-best small{color:#CFC4EA}.fx-best span{font-weight:800;color:#FFD9EC}.fx-best em{font-style:normal;font-size:11px;color:#9BF0BB}
+.fx-row2{display:flex;gap:8px;margin:6px 0}.fx-row2 .fx-in{margin:0;flex:1;min-width:0;width:auto}.fx-row2 .fx-btn{flex:none;width:auto!important;padding:10px 16px;margin:0!important}
+.fx-meter{display:flex;align-items:center;gap:12px;margin:8px 0}.fx-meter div{width:74px;height:74px;flex:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(#F7E3AE calc(var(--p) * 1%),#ffffff18 0);position:relative}.fx-meter div:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#1E1238}.fx-meter b,.fx-meter small{position:relative}.fx-meter b{font:900 22px var(--head,inherit);color:#F7E3AE;line-height:1}.fx-meter small{font-size:10px;color:#CFC4EA}.fx-meter p{margin:0;font-weight:700}
+.fx-pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.fx-pairs span{display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:6px 2px;background:#ffffff0d;border:1px solid #ffffff1a}.fx-pairs b{font:900 18px var(--head,inherit)}.fx-pairs small{font-size:10.5px;color:#CFC4EA;text-align:center}.fx-pairs .g{border-color:#7FE0A866;background:#7FE0A81a}.fx-pairs .g b{color:#9BF0BB}.fx-pairs .b{border-color:#FF8FA866;background:#FF8FA81a}.fx-pairs .b b{color:#FF9CB0}
+.fx-chars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fx-chars span{display:flex;flex-direction:column;align-items:center;min-width:44px;border-radius:12px;padding:5px 4px;background:#ffffff0d;border:1px solid #ffffff1a}.fx-chars b{font-size:20px}.fx-chars small{font-size:9.5px;color:#CFC4EA}
+.fx-chars .h2,.fx-chars .h3,.fx-chars .h6{border-color:#E9C77B88;background:#E9C77B1f}.fx-chars .h7{border-color:#FF8FA8aa;background:#FF8FA824}.fx-chars .h7 b{color:#FF9CB0}
+`;
+  const s = document.createElement('style'); s.id = 'fxCss3'; s.textContent = css; document.head.appendChild(s);
 })();

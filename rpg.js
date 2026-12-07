@@ -64,6 +64,43 @@ const LOOK = {
   apt:{type:'bot', k:{item:'case', ic:'#C8462E'}},
 };
 HEROES.forEach(h => Object.assign(h, LOOK[h.id]));
+
+/* สกิลพิเศษตามสาย ใช้แล้วรอ 3 ตา */
+const S2 = {
+  atk:{n:'ตีเบิ้ล', d:'ตีศัตรู 2 ครั้งติด', cd:3},
+  mag:{n:'ลูกบอลพลัง', d:'ตีแรงศัตรู 1 ตัว มีโอกาสติดไฟ', cd:3},
+  heal:{n:'พรแห่งราง', d:'ฮีลเพื่อนทุกตัว 14% และล้างอาการผิดปกติ', cd:3},
+  tank:{n:'ยืนบังให้', d:'ล่อศัตรูมาตีตัวเอง 1 ตา และได้เกราะ 22%', cd:3},
+};
+const S1 = {atk:{n:'ตีธรรมดา', d:'ตีศัตรู 1 ตัว'}, mag:{n:'ยิงดาว', d:'ตีเป้าหลัก และกระเด็นโดนตัวอื่นนิดหน่อย'}, heal:{n:'ตีพลางฮีล', d:'ตีเบาๆ และฮีลเพื่อนที่เจ็บสุด'}, tank:{n:'ชนแล้วตั้งการ์ด', d:'ตีศัตรู และได้เกราะเล็กน้อย'}};
+/* ความสามารถติดตัว ของใครของมัน */
+const PASSIVE = {
+  shin:{t:'teamSpd', v:.2, d:'ทั้งทีมเร็วขึ้น 20%'},
+  mag:{t:'gaugeStart', v:30, d:'เริ่มสู้ เกจท่าไม้ตายทั้งทีม +30'},
+  pink:{t:'healOnBasic', v:.1, d:'ตีธรรมดาแล้ว ฮีลเพื่อนที่เจ็บสุด 10%'},
+  paris:{t:'crit', v:.2, d:'โอกาสคริติคอล +20%'},
+  berlin:{t:'teamDef', v:.15, d:'ทั้งทีมป้องกัน +15%'},
+  seoul:{t:'teamAtk', v:.1, d:'ทั้งทีมโจมตี +10%'},
+  steam:{t:'burnChance', v:.3, d:'ตีธรรมดามีโอกาส 30% ทำให้ศัตรูติดไฟ'},
+  tube:{t:'thorns', v:.2, d:'โดนตีแล้วสะท้อนดาเมจกลับ 20%'},
+  swiss:{t:'startShield', v:.15, d:'เริ่มสู้ ทั้งทีมได้เกราะ 15%'},
+  gond:{t:'cdr', v:1, d:'สกิลพิเศษรอน้อยลง 1 ตา'},
+  lis:{t:'teamRegen', v:.04, d:'ถึงตาตัวเอง ฮีลทั้งทีม 4%'},
+  sf:{t:'killGauge', v:40, d:'ล้มศัตรูได้ เกจท่าไม้ตาย +40'},
+  nyc:{t:'selfAtk', v:.15, d:'โจมตีตัวเอง +15%'},
+  outb:{t:'lifesteal', v:.2, d:'ดูดเลือด 20% ของดาเมจที่ตี'},
+  sky:{t:'teamSpd', v:.1, d:'ทั้งทีมเร็วขึ้น 10%'},
+  bkk:{t:'enemySlow', v:.1, d:'ศัตรูทุกตัวช้าลง 10%'},
+  darj:{t:'gaugeRate', v:.25, d:'เกจท่าไม้ตายขึ้นเร็วขึ้น 25%'},
+  toy:{t:'gaugeStart', v:15, d:'เริ่มสู้ เกจท่าไม้ตายทั้งทีม +15'},
+  dmu:{t:'healPow', v:.3, d:'พลังฮีลแรงขึ้น 30%'},
+  mklong:{t:'dodge', v:.15, d:'หลบการโจมตีได้ 15%'},
+  mtn:{t:'regen', v:.05, d:'ถึงตาตัวเอง ฟื้นเลือดตัวเอง 5%'},
+  hood:{t:'selfDef', v:.25, d:'ป้องกันตัวเอง +25%'},
+  sib:{t:'selfHp', v:.2, d:'เลือดตัวเอง +20%'},
+  mrt:{t:'teamDef', v:.1, d:'ทั้งทีมป้องกัน +10%'},
+  apt:{t:'startShield', v:.1, d:'เริ่มสู้ ทั้งทีมได้เกราะ 10%'},
+};
 const HMAP = Object.fromEntries(HEROES.map(h => [h.id, h]));
 /* สถานะพื้นฐานตามสาย คูณตามดาวและเลเวล */
 const BASE = {atk:{hp:860, at:128, df:48, sp:106}, mag:{hp:780, at:112, df:44, sp:100}, heal:{hp:920, at:86, df:58, sp:98}, tank:{hp:1380, at:74, df:92, sp:90}};
@@ -427,34 +464,45 @@ function stageInfo(c, s){
 }
 function mkHero(id, i){
   const o = R.own[id], h = HMAP[id], s = stat(id, o.lv, o.cn, o.pr);
-  return {side:0, i, id, h, name:h.n, cls:h.cls, mhp:s.hp, hp:s.hp, at:s.at, df:s.df, sp:s.sp, g:0, sh:0, st:{}, av:1000 / s.sp, lv:o.lv};
+  const P = PASSIVE[id] || {}, u = {side:0, i, id, h, P, name:h.n, cls:h.cls, mhp:s.hp, hp:s.hp, at:s.at, df:s.df, sp:s.sp, g:0, sh:0, st:{}, cd:0, lv:o.lv};
+  if (P.t === 'selfAtk') u.at = Math.round(u.at * (1 + P.v)); if (P.t === 'selfDef') u.df = Math.round(u.df * (1 + P.v)); if (P.t === 'selfHp') { u.mhp = Math.round(u.mhp * (1 + P.v)); u.hp = u.mhp; }
+  return u;
 }
 function mkFoe(k, i, L){
-  const F = FOES[k], B = BASE[F.cls], m = (1 + .09 * (L - 1)) * (.8 + Math.min(.4, (L - 1) * .06));
-  const u = {side:1, i, foe:k, F, name:F.n, cls:F.cls, boss:!!F.boss, mhp:Math.round(B.hp * m * F.hp), at:Math.round(B.at * m * F.at), df:Math.round(B.df * m * F.df), sp:F.sp, g:0, sh:0, st:{}, lv:L};
-  u.hp = u.mhp; u.av = 1000 / u.sp; return u;
+  const F = FOES[k], B = BASE[F.cls], m = (1 + .095 * (L - 1)) * (.8 + Math.min(.48, (L - 1) * .06));
+  const u = {side:1, i, foe:k, F, P:{}, name:F.n, cls:F.cls, boss:!!F.boss, mhp:Math.round(B.hp * m * F.hp), at:Math.round(B.at * m * F.at), df:Math.round(B.df * m * F.df), sp:F.sp, g:0, sh:0, st:{}, cd:0, lv:L};
+  u.hp = u.mhp; return u;
 }
 function newBattle(info){
-  const U = R.team.filter(id => R.own[id]).map((id, i) => mkHero(id, i)).concat(info.foes.map((k, i) => mkFoe(k, i, info.L)));
-  return {info, U, t:0, q:[], over:0, ults:0, turn:0};
+  const H = R.team.filter(id => R.own[id]).map((id, i) => mkHero(id, i)), F = info.foes.map((k, i) => mkFoe(k, i, info.L));
+  const aura = t => H.filter(u => u.P.t === t).reduce((s, u) => s + u.P.v, 0);
+  H.forEach(u => { u.sp = Math.round(u.sp * (1 + aura('teamSpd'))); u.at = Math.round(u.at * (1 + aura('teamAtk'))); u.df = Math.round(u.df * (1 + aura('teamDef'))); u.g = Math.min(99, aura('gaugeStart')); const sh = aura('startShield'); if (sh) u.sh = Math.round(u.mhp * sh); });
+  const es = aura('enemySlow'); F.forEach(u => { u.sp = Math.round(u.sp * (1 - es)); });
+  const U = H.concat(F); U.forEach(u => u.av = 1000 / u.sp);
+  return {info, U, t:0, q:[], over:0, ults:0, turn:0, pend:null, tgt:null};
 }
 const alive = (B, side) => B.U.filter(u => u.side === side && u.hp > 0);
 function pickTarget(B, a, kind){
   const E = alive(B, 1 - a.side); if (!E.length) return null;
   const tz = E.find(u => u.st.taunt > 0); if (tz && kind !== 'any') return tz;
+  if (a.side === 0 && B.tgt && B.tgt.hp > 0) return B.tgt;
+  if (a.side === 0 && B.lock && B.lock.hp > 0) return B.lock;
   if (a.cls === 'atk' || kind === 'low') return E.reduce((m, u) => u.hp < m.hp ? u : m);
   return E[Math.floor(Math.random() * E.length)];
 }
 function hit(B, a, d, mult, ev, tag){
   if (!d || d.hp <= 0) return 0;
+  if (d.P.t === 'dodge' && tag !== 'burn' && Math.random() < d.P.v) { ev.push({k:'st', d, s:'หลบได้!'}); return 0; }
   let n = a.at * (a.st.up > 0 ? 1.3 : 1) * mult * 100 / (100 + d.df) * (.92 + Math.random() * .16);
-  const crit = Math.random() < (a.cls === 'atk' ? .22 : .1); if (crit) n *= 1.6; n = Math.max(1, Math.round(n));
+  const crit = Math.random() < (a.cls === 'atk' ? .22 : .1) + (a.P.t === 'crit' ? a.P.v : 0); if (crit) n *= 1.6; n = Math.max(1, Math.round(n));
   let s = 0; if (d.sh > 0) { s = Math.min(d.sh, n); d.sh -= s; }
-  d.hp = Math.max(0, d.hp - (n - s)); d.g = Math.min(100, d.g + 10);
-  ev.push({k:'hit', a, d, n, crit, tag}); if (d.hp <= 0) { d.st = {}; d.sh = 0; ev.push({k:'dead', d}); }
+  d.hp = Math.max(0, d.hp - (n - s)); d.g = Math.min(100, d.g + 10 * (d.P.t === 'gaugeRate' ? 1 + d.P.v : 1));
+  ev.push({k:'hit', a, d, n, crit, tag}); if (d.hp <= 0) { d.st = {}; d.sh = 0; ev.push({k:'dead', d}); if (a.P.t === 'killGauge') a.g = Math.min(100, a.g + a.P.v); }
+  if (a.P.t === 'lifesteal' && a !== d && a.hp > 0) heal(a, n * a.P.v, ev);
+  if (d.P.t === 'thorns' && a !== d && d.hp > 0 && a.hp > 0 && tag !== 'thorn') { const t = Math.max(1, Math.round(n * d.P.v)); a.hp = Math.max(0, a.hp - t); ev.push({k:'hit', a:d, d:a, n:t, tag:'thorn'}); if (a.hp <= 0) { a.st = {}; a.sh = 0; ev.push({k:'dead', d:a}); } }
   return n;
 }
-const heal = (u, n, ev) => { if (u.hp <= 0) return; n = Math.round(Math.min(n, u.mhp - u.hp)); u.hp += n; ev.push({k:'heal', d:u, n}); };
+const heal = (u, n, ev, by) => { if (u.hp <= 0) return; if (by && by.P.t === 'healPow') n *= 1 + by.P.v; n = Math.round(Math.min(n, u.mhp - u.hp)); u.hp += n; ev.push({k:'heal', d:u, n}); };
 const shield = (u, n, ev) => { if (u.hp <= 0) return; u.sh = Math.round(Math.min(u.mhp * .5, u.sh + n)); ev.push({k:'shield', d:u, n:Math.round(n)}); };
 function doUlt(B, a, ev){
   const u = a.side === 0 ? a.h.u : {n:{storm:'พายุโหมกระหน่ำ', rust:'สนิมกัดกร่อน', dark:'มืดมิดทั้งเมือง'}[a.foe] || 'อาละวาด', t:'aoe', v:1.4};
@@ -470,32 +518,62 @@ function doUlt(B, a, ev){
     case 'stun': { const d = pickTarget(B, a); hit(B, a, d, v * .8, ev, 'big'); if (d && d.hp > 0 && Math.random() < (d.boss ? .5 : 1)) { d.st.stun = 1; ev.push({k:'st', d, s:'มึน'}); } break; }
     case 'taunt': a.st.taunt = v; shield(a, a.mhp * .25, ev); ev.push({k:'st', d:a, s:'มาตีนี่!'}); break;
     case 'shieldAll': A.forEach(x => shield(x, a.mhp * v, ev)); break;
-    case 'healAll': A.forEach(x => heal(x, x.mhp * v, ev)); break;
-    case 'healLow': { const x = A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m); heal(x, x.mhp * v, ev); delete x.st.burn; delete x.st.slow; delete x.st.stun; break; }
-    case 'revive': B.U.filter(x => x.side === a.side && x.hp <= 0).forEach(x => { x.hp = Math.round(x.mhp * v); x.st = {}; ev.push({k:'revive', d:x}); }); A.forEach(x => heal(x, x.mhp * .25, ev)); break;
+    case 'healAll': A.forEach(x => heal(x, x.mhp * v, ev, a)); break;
+    case 'healLow': { const x = A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m); heal(x, x.mhp * v, ev, a); delete x.st.burn; delete x.st.slow; delete x.st.stun; break; }
+    case 'revive': B.U.filter(x => x.side === a.side && x.hp <= 0).forEach(x => { x.hp = Math.round(x.mhp * v); x.st = {}; ev.push({k:'revive', d:x}); }); A.forEach(x => heal(x, x.mhp * .25, ev, a)); break;
   }
 }
+function lowest(B, side){ const A = alive(B, side); return A.length ? A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m) : null; }
+function gainG(a, n){ a.g = Math.min(100, a.g + n * (a.P.t === 'gaugeRate' ? 1 + a.P.v : 1)); }
 function doNormal(B, a, ev){
-  const d = pickTarget(B, a); if (!d) return;
+  const d = pickTarget(B, a); if (!d) return; ev.push({k:'sk', a, n:a.side ? '' : S1[a.cls].n});
   if (a.cls === 'atk') hit(B, a, d, 1, ev);
   else if (a.cls === 'mag') { hit(B, a, d, .8, ev); alive(B, 1 - a.side).filter(x => x !== d).forEach(x => hit(B, a, x, .3, ev, 'splash')); }
-  else if (a.cls === 'heal') { hit(B, a, d, .6, ev); const A = alive(B, a.side); if (A.length) { const x = A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m); if (x.hp < x.mhp) heal(x, a.at * 1.25, ev); } }
+  else if (a.cls === 'heal') { hit(B, a, d, .6, ev); const x = lowest(B, a.side); if (x && x.hp < x.mhp) heal(x, a.at * 1.25, ev, a); }
   else { hit(B, a, d, .75, ev); shield(a, a.at * .8, ev); }
-  a.g = Math.min(100, a.g + 28);
+  if (a.P.t === 'healOnBasic') { const x = lowest(B, a.side); if (x && x.hp < x.mhp) heal(x, x.mhp * a.P.v, ev, a); }
+  if (a.P.t === 'burnChance' && d.hp > 0 && Math.random() < a.P.v) { d.st.burn = {t:2, d:Math.round(a.at * .3)}; ev.push({k:'st', d, s:'ติดไฟ!'}); }
+  gainG(a, 28);
 }
-/* หนึ่งจังหวะ: ถ้ามีท่าไม้ตายที่ผู้เล่นกดรอไว้ ปล่อยก่อน ไม่งั้นตัวที่ถึงคิวลงมือ */
+function doS2(B, a, ev){
+  ev.push({k:'sk', a, n:S2[a.cls].n, s2:1}); a.cd = S2[a.cls].cd - (a.P.t === 'cdr' ? a.P.v : 0) + 1;
+  if (a.cls === 'atk') { const d = pickTarget(B, a); hit(B, a, d, .8, ev, 's2'); if (d && d.hp > 0) hit(B, a, d, .8, ev, 's2'); }
+  else if (a.cls === 'mag') { const d = pickTarget(B, a); hit(B, a, d, 1.5, ev, 's2'); if (d && d.hp > 0 && Math.random() < .5) { d.st.burn = {t:2, d:Math.round(a.at * .35)}; ev.push({k:'st', d, s:'ติดไฟ!'}); } }
+  else if (a.cls === 'heal') alive(B, a.side).forEach(x => { heal(x, x.mhp * .14, ev, a); delete x.st.burn; delete x.st.slow; });
+  else { a.st.taunt = 2; shield(a, a.mhp * .22, ev); ev.push({k:'st', d:a, s:'มาตีนี่!'}); }
+  gainG(a, 22);
+}
+/* บอทเลือกสกิลให้ (โหมดอัตโนมัติ) */
+function aiPick(B, a){
+  if (a.g >= 100) return 'ult';
+  if (a.cd <= 0) { if (a.cls === 'heal') { const x = lowest(B, a.side); if (x && x.hp / x.mhp < .75) return 's2'; } else if (a.cls === 'tank') { if (alive(B, a.side).some(x => x !== a && x.hp / x.mhp < .7)) return 's2'; } else return 's2'; }
+  return 's1';
+}
+function runAction(B, a, ch, ev){
+  if (ch === 'ult') doUlt(B, a, ev); else if (ch === 's2') doS2(B, a, ev); else doNormal(B, a, ev);
+  ['taunt', 'slow', 'up'].forEach(k => { if (a.st[k] > 0 && --a.st[k] <= 0) delete a.st[k]; });
+  B.tgt = null;
+}
+/* หนึ่งจังหวะ: เลือกตัวที่ถึงคิว ถ้าเป็นทีมเราและเล่นเอง จะหยุดรอให้ผู้เล่นเลือก */
 function step(B, auto){
   const ev = [];
-  while (B.q.length) { const a = B.U[B.q.shift()]; if (a && a.hp > 0 && a.g >= 100 && !B.over) { doUlt(B, a, ev); return finish(B, ev); } }
+  if (B.pend) return ev;
   const L = B.U.filter(u => u.hp > 0); if (!L.length) return finish(B, ev);
   const a = L.reduce((m, u) => u.av < m.av ? u : m); B.t = a.av; a.av += 1000 / (a.sp * (a.st.slow > 0 ? .7 : 1)); B.turn++;
-  ev.push({k:'turn', a});
-  if (a.st.burn) { const n = Math.min(a.hp - 1 > 0 ? a.st.burn.d : a.hp, a.hp); a.hp -= n; ev.push({k:'hit', a, d:a, n, tag:'burn'}); if (--a.st.burn.t <= 0) delete a.st.burn; if (a.hp <= 0) { ev.push({k:'dead', d:a}); return finish(B, ev); } }
-  if (a.st.stun > 0) { a.st.stun--; ev.push({k:'st', d:a, s:'มึนอยู่'}); }
-  else if (a.g >= 100 && (a.side === 1 ? a.boss : auto)) doUlt(B, a, ev);
-  else doNormal(B, a, ev);
-  ['taunt', 'slow', 'up'].forEach(k => { if (a.st[k] > 0 && --a.st[k] <= 0) delete a.st[k]; });
+  ev.push({k:'turn', a}); if (a.cd > 0) a.cd--;
+  if (a.P.t === 'regen' && a.hp < a.mhp) heal(a, a.mhp * a.P.v, ev);
+  if (a.P.t === 'teamRegen') alive(B, a.side).forEach(x => { if (x.hp < x.mhp) heal(x, x.mhp * a.P.v, ev, a); });
+  if (a.st.burn) { const n = Math.min(a.st.burn.d, a.hp); a.hp -= n; ev.push({k:'hit', a, d:a, n, tag:'burn'}); if (--a.st.burn.t <= 0) delete a.st.burn; if (a.hp <= 0) { ev.push({k:'dead', d:a}); return finish(B, ev); } }
+  if (a.st.stun > 0) { a.st.stun--; ev.push({k:'st', d:a, s:'มึนอยู่'}); return finish(B, ev); }
+  if (a.side === 0 && !auto) { B.pend = a; ev.push({k:'wait', a}); return ev; }
+  if (a.side === 1) { if (a.g >= 100 && a.boss) doUlt(B, a, ev); else doNormal(B, a, ev); ['taunt', 'slow', 'up'].forEach(k => { if (a.st[k] > 0 && --a.st[k] <= 0) delete a.st[k]; }); }
+  else runAction(B, a, aiPick(B, a), ev);
   return finish(B, ev);
+}
+/* ผู้เล่นเลือกสกิลแล้ว */
+function act(B, ch, tgt){
+  const a = B.pend, ev = []; if (!a) return ev; B.pend = null; B.tgt = tgt || null;
+  runAction(B, a, ch, ev); return finish(B, ev);
 }
 function finish(B, ev){
   if (!alive(B, 1).length) B.over = 1; else if (!alive(B, 0).length) B.over = -1;
@@ -579,7 +657,11 @@ function rDetail(id){
     <p class="rg-quote">“${rEsc(h.q)}”</p>
     <div class="rg-xp"><span>Lv.${o.lv}/${cap}</span><i><b style="width:${o.lv >= cap ? 100 : Math.round(o.xp / xpNeed(o.lv) * 100)}%"></b></i></div>
     <div class="rg-stats"><span>เลือด<b>${s.hp}</b></span><span>โจมตี<b>${s.at}</b></span><span>ป้องกัน<b>${s.df}</b></span><span>ความเร็ว<b>${s.sp}</b></span></div>
-    <div class="rg-skill"><b style="color:${K.c}">ท่าไม้ตาย: ${rEsc(h.u.n)}</b><small>${ULT_TXT[h.u.t]}</small><small>ดาวขั้น ★${o.cn}/5 · ได้ตัวซ้ำจากตู้ จะแรงขึ้นขั้นละ 8%</small></div>
+    <div class="rg-skill"><b class="ps">ติดตัว: ${rEsc((PASSIVE[id] || {}).d || '-')}</b>
+      <span><i class="t1">สกิล 1</i><b>${rEsc(S1[h.cls].n)}</b><small>${rEsc(S1[h.cls].d)}</small></span>
+      <span><i class="t2">สกิล 2</i><b>${rEsc(S2[h.cls].n)}</b><small>${rEsc(S2[h.cls].d)} · ใช้แล้วรอ ${S2[h.cls].cd - ((PASSIVE[id] || {}).t === 'cdr' ? 1 : 0)} ตา</small></span>
+      <span><i class="t3">ท่าไม้ตาย</i><b style="color:${K.c}">${rEsc(h.u.n)}</b><small>${ULT_TXT[h.u.t]} · ใช้ได้เมื่อเกจเต็ม</small></span>
+      <small>ดาวขั้น ★${o.cn}/5 · ได้ตัวซ้ำจากตู้ จะแรงขึ้นขั้นละ 8%</small></div>
     ${promo}
     <div class="rg-row">${[0, 1, 2].map(i => `<button type="button" class="rg-btn${R.team[i] === id ? ' on' : ''}" data-put="${i}">ใส่ช่อง ${i + 1}</button>`).join('')}</div>
     <button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
@@ -633,33 +715,40 @@ function rHelp(){
   body.innerHTML = `<section class="rg-box help">
     <h3>1. สุ่มตัวละครจากตู้กาชา</h3><p>ใช้ตั๋ว 1 ใบหรือเพชร ${PULL_GEM} เม็ดต่อการสุ่ม 1 ครั้ง สุ่ม 10 ครั้งรับรองได้ 4 ดาวอย่างน้อย 1 ตัว ตัว 5 ดาวออกยากมาก แต่ถ้าสุ่มครบ ${RATE.hard} ครั้งยังไม่ได้ ครั้งถัดไปได้แน่นอน</p>
     <h3>2. จัดทีม 3 ตัว</h3><p>มี 4 สาย สายโจมตีตีแรง สายเวทตีโดนหลายตัว สายรักษาฟื้นเลือดเพื่อน สายเกราะยืนรับดาเมจแทน ทีมที่ดีควรมีครบหลายสาย</p>
-    <h3>3. ผจญภัย</h3><p>ทีมจะสู้เองอัตโนมัติ เมื่อเกจท่าไม้ตายของตัวไหนเต็ม การ์ดจะเรืองแสง แตะการ์ดนั้นเพื่อปล่อยท่าไม้ตายตอนไหนก็ได้ หรือเปิดปล่อยท่าอัตโนมัติก็ได้ ชนะแล้วตัวละครได้ค่าประสบการณ์ เลเวลขึ้นจะแรงขึ้น</p>
+    <h3>3. ผจญภัย</h3><p>โหมดเล่นเอง ถึงตาตัวไหนให้เลือกสกิล 1 สกิล 2 หรือท่าไม้ตาย แล้วแตะศัตรูที่จะตี สกิล 2 ใช้แล้วต้องรอ 3 ตา ท่าไม้ตายใช้ได้เมื่อเกจเต็ม แตะศัตรูค้างไว้ก่อนเพื่อล็อกเป้า ทีมจะรุมตัวนั้นก่อน ถ้าไม่อยากกดเอง เปลี่ยนเป็นโหมดอัตโนมัติได้ทุกเมื่อ</p><p>ทุกตัวมีความสามารถติดตัว เช่น ทั้งทีมเร็วขึ้น ฮีลเพื่อน สะท้อนดาเมจ ลองจับคู่ให้เข้ากัน ชนะแล้วตัวละครได้ค่าประสบการณ์ เลเวลขึ้นจะแรงขึ้น</p>
     <h3>เลื่อนดาว</h3><p>ตัว 3 ดาวและ 4 ดาวเลื่อนขึ้นจนถึง 5 ดาวได้ ต้องอัปเลเวลให้ตันก่อน แล้วใช้เศษดาว 3 ไป 4 ใช้ ${PROMO[3]} เม็ด 4 ไป 5 ใช้ ${PROMO[4]} เม็ด เศษดาวได้จากบอส หอคอย ภารกิจรายวันครบ และตัวซ้ำเกินขั้น 5</p>
     <h3>หอคอยท้าทาย</h3><p>ปีนขึ้นทีละชั้น ยิ่งสูงยิ่งยาก ไม่ใช้พลัง แต่แพ้ได้วันละ ${TW_TRY} ครั้ง ผ่านชั้นใหม่ได้เพชรกับเศษดาว ทุก 10 ชั้นได้ตั๋ว ชั้นสูงสุดของเราขึ้นตารางอันดับให้เพื่อนเห็น</p>
     <h3>4. ได้ตั๋วจากไหน</h3><p>เข้าเกมทุกวัน ทำภารกิจรายวัน ผ่านด่านบอส เช็กเวลาเข้างานวันศุกร์ และชนะเกมอื่นในห้องเกม ไม่ต้องใช้เงินจริงเลย</p>
     <h3>5. เซฟข้ามเครื่อง</h3><p>ตั้ง PIN 4 หลักผูกกับชื่อเรา ถ้าเปลี่ยนมือถือหรือล้างแคช ใส่ชื่อกับ PIN เดิมก็ได้ตัวละครคืน</p>
     <h3>อัปเดต</h3><p>ทุกเดือนมีบทใหม่และตัวละครใหม่ ทุก 3 เดือนมีตัว 5 ดาวใหม่</p></section>`;
 }
-/* ---------- ฉากต่อสู้ ---------- */
-let BB = null, bAuto = false, bSpeed = 1;
-try { bAuto = localStorage.getItem('dutyRpgAuto') === '1'; bSpeed = +(localStorage.getItem('dutyRpgSpd') || 1); } catch(e){}
+/* ---------- ฉากต่อสู้: เล่นเองหรืออัตโนมัติ + ล็อกเป้า ---------- */
+let BB = null, bMode = 'manual', bSpeed = 1, bSel = null;
+try { bMode = localStorage.getItem('dutyRpgMode') || 'manual'; bSpeed = +(localStorage.getItem('dutyRpgSpd') || 1); } catch(e){}
+const NEED_T = (a, ch) => ch === 's1' || (ch === 's2' && (a.cls === 'atk' || a.cls === 'mag')) || (ch === 'ult' && ['nuke', 'stun'].includes(a.h.u.t));
 function uHtml(u, k){
-  return `<button type="button" class="rg-u s${u.side}${u.boss ? ' boss' : ''}" data-u="${k}" ${u.side ? 'disabled' : ''}>
-    <div class="rg-ua">${u.side ? rFoeBust(u.foe) : rBust(u.h)}</div><div class="rg-st"></div>
-    <div class="rg-bars"><i class="hp"><b></b><s></s></i>${u.side ? '' : '<i class="ga"><b></b></i>'}</div><small>${rEsc(u.name)}<em>Lv.${u.lv}</em></small><span class="rg-rdy">แตะปล่อยท่า!</span></button>`;
+  return `<button type="button" class="rg-u s${u.side}${u.boss ? ' boss' : ''}" data-u="${k}">
+    <div class="rg-ua">${u.side ? rFoeBust(u.foe) : rBust(u.h)}</div><div class="rg-st"></div><span class="rg-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#E5486B" stroke-width="2.4"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="#E5486B" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+    <div class="rg-bars"><i class="hp"><b></b><s></s></i>${u.side ? '' : '<i class="ga"><b></b></i>'}</div><small>${rEsc(u.name)}<em>Lv.${u.lv}</em></small></button>`;
 }
 function rBattle(I){
-  const C = CHAPTERS[I.c];
-  const body = rShell('ด่าน ' + I.name, () => { if (BB && !BB.over && !confirm('ออกตอนนี้ถือว่าแพ้ และไม่ได้พลังคืน ออกไหม?')) return; const t = BB && BB.info.tower; BB = null; t ? rTower() : rMap(); }, 'battle');
-  BB = newBattle(I); BBU = BB.U; misDay();
+  const C = CHAPTERS[I.c]; bSel = null;
+  const body = rShell(I.tower ? I.name : 'ด่าน ' + I.name, () => { if (BB && !BB.over && !confirm('ออกตอนนี้ถือว่าแพ้ และไม่ได้พลังคืน ออกไหม?')) return; const t = BB && BB.info.tower; BB = null; t ? rTower() : rMap(); }, 'battle');
+  BB = newBattle(I); BBU = BB.U; BB.lock = null; misDay();
   body.innerHTML = `<section class="rg-field" style="--a:${C.bg[0]};--b:${C.bg[1]}"><div class="rg-row2 foes">${BB.U.map((u, k) => u.side ? uHtml(u, k) : '').join('')}</div>
-      <div class="rg-mid"><span class="rg-vs">VS</span></div><div class="rg-row2 mine">${BB.U.map((u, k) => u.side ? '' : uHtml(u, k)).join('')}</div><div class="rg-fx"></div></section>
-    <div class="rg-ctl"><button type="button" class="rg-btn${bAuto ? ' on' : ''}" data-auto>ปล่อยท่าอัตโนมัติ: ${bAuto ? 'เปิด' : 'ปิด'}</button><button type="button" class="rg-btn" data-spd>ความเร็ว x${bSpeed}</button></div>`;
-  body.querySelector('[data-auto]').onclick = e => { bAuto = !bAuto; try { localStorage.setItem('dutyRpgAuto', bAuto ? '1' : '0'); } catch(x){} e.currentTarget.textContent = 'ปล่อยท่าอัตโนมัติ: ' + (bAuto ? 'เปิด' : 'ปิด'); e.currentTarget.classList.toggle('on', bAuto); rSfx('tap'); };
+      <div class="rg-mid"><span class="rg-vs">VS</span><small class="rg-tip" id="rgTip">แตะศัตรูเพื่อล็อกเป้า</small></div><div class="rg-row2 mine">${BB.U.map((u, k) => u.side ? '' : uHtml(u, k)).join('')}</div><div class="rg-fx"></div></section>
+    <div class="rg-bar" id="rgBar"></div>
+    <div class="rg-ctl"><div class="rg-seg" role="group" aria-label="โหมดการเล่น"><button type="button" data-mode="manual" class="${bMode === 'manual' ? 'on' : ''}">เล่นเอง</button><button type="button" data-mode="auto" class="${bMode === 'auto' ? 'on' : ''}">อัตโนมัติ</button></div><button type="button" class="rg-btn" data-spd>ความเร็ว x${bSpeed}</button></div>`;
+  body.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { bMode = b.dataset.mode; try { localStorage.setItem('dutyRpgMode', bMode); } catch(x){} body.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); rSfx('tap');
+    if (bMode === 'auto' && BB && BB.pend) { const a = BB.pend; bSel = null; hideBar(); play(act(BB, aiPick(BB, a), BB.lock)); } });
   body.querySelector('[data-spd]').onclick = e => { bSpeed = bSpeed === 1 ? 2 : 1; try { localStorage.setItem('dutyRpgSpd', bSpeed); } catch(x){} e.currentTarget.textContent = 'ความเร็ว x' + bSpeed; rSfx('tap'); };
-  body.querySelectorAll('.rg-u.s0').forEach(el => el.onclick = () => { const u = BB.U[+el.dataset.u]; if (u.hp > 0 && u.g >= 100 && !BB.q.includes(+el.dataset.u)) { BB.q.push(+el.dataset.u); el.classList.add('fire'); rSfx('pop'); } });
-  bDraw(); rTimer = setTimeout(bLoop, 900);
+  body.querySelectorAll('.rg-u.s1').forEach(el => el.onclick = () => { if (!BB || BB.over) return; const u = BB.U[+el.dataset.u]; if (u.hp <= 0) return;
+    if (bSel && BB.pend) { const ch = bSel; bSel = null; hideBar(); rSfx('tap'); play(act(BB, ch, u)); return; }
+    BB.lock = BB.lock === u ? null : u; rSfx('pop'); bDraw(); tip(BB.lock ? `ล็อกเป้า ${u.name} แล้ว ทีมจะตีตัวนี้ก่อน` : 'ยกเลิกล็อกเป้าแล้ว'); });
+  body.querySelectorAll('.rg-u.s0').forEach(el => el.onclick = () => { const u = BB && BB.U[+el.dataset.u]; if (u) tip(`${u.name}: ${(PASSIVE[u.id] || {}).d || ''}`); });
+  bDraw(); rTimer = setTimeout(bLoop, 800);
 }
+function tip(t){ const e = RR && RR.querySelector('#rgTip'); if (e) { e.textContent = t; e.classList.remove('pulse'); void e.offsetWidth; e.classList.add('pulse'); } }
 let BBU = [];
 const uEl = u => RR && BBU.indexOf(u) >= 0 ? RR.querySelector(`.rg-u[data-u="${BBU.indexOf(u)}"]`) : null;
 function bDraw(){
@@ -668,10 +757,62 @@ function bDraw(){
     const el = RR.querySelector(`.rg-u[data-u="${k}"]`); if (!el) return;
     el.querySelector('.hp b').style.width = (u.hp / u.mhp * 100) + '%'; el.querySelector('.hp s').style.width = Math.min(100, u.sh / u.mhp * 100) + '%';
     const g = el.querySelector('.ga b'); if (g) g.style.width = u.g + '%';
-    el.classList.toggle('dead', u.hp <= 0); el.classList.toggle('ready', u.side === 0 && u.hp > 0 && u.g >= 100 && !bAuto);
-    if (u.hp <= 0 || u.g < 100) el.classList.remove('fire');
-    el.querySelector('.rg-st').innerHTML = [u.st.stun > 0 && '<i class="stun">มึน</i>', u.st.burn && '<i class="burn">ร้อน</i>', u.st.slow > 0 && '<i class="slow">ช้า</i>', u.st.taunt > 0 && '<i class="taunt">ล่อ</i>', u.sh > 0 && '<i class="sh">เกราะ</i>'].filter(Boolean).join('');
+    el.classList.toggle('dead', u.hp <= 0); el.classList.toggle('full', u.side === 0 && u.hp > 0 && u.g >= 100);
+    el.classList.toggle('locked', BB.lock === u && u.hp > 0); el.classList.toggle('turn', BB.pend === u);
+    el.classList.toggle('pick', !!bSel && u.side === 1 && u.hp > 0);
+    el.querySelector('.rg-st').innerHTML = [u.st.stun > 0 && '<i class="stun">มึน</i>', u.st.burn && '<i class="burn">ร้อน</i>', u.st.slow > 0 && '<i class="slow">ช้า</i>', u.st.taunt > 0 && '<i class="taunt">ล่อ</i>', u.sh > 0 && '<i class="sh">เกราะ</i>', u.side === 0 && u.cd > 0 && `<i class="cd">สกิล ${u.cd}</i>`].filter(Boolean).join('');
   });
+  if (BB.lock && BB.lock.hp <= 0) BB.lock = null;
+}
+function hideBar(){ const b = RR && RR.querySelector('#rgBar'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } }
+function showBar(a){
+  const b = RR && RR.querySelector('#rgBar'); if (!b) return; bSel = null;
+  const s1 = S1[a.cls], s2 = S2[a.cls], ready = a.g >= 100;
+  b.innerHTML = `<div class="rg-bwho"><span>${rBust(a.h)}</span><div><b>ตาของ ${rEsc(a.name)}</b><small>${rEsc((PASSIVE[a.id] || {}).d || '')}</small></div></div>
+    <div class="rg-sks"><button type="button" class="rg-sk c-${a.cls}" data-ch="s1"><b>${rEsc(s1.n)}</b><small>${rEsc(s1.d)}</small></button>
+    <button type="button" class="rg-sk s2" data-ch="s2" ${a.cd > 0 ? 'disabled' : ''}><b>${rEsc(s2.n)}</b><small>${a.cd > 0 ? `รออีก ${a.cd} ตา` : rEsc(s2.d)}</small></button>
+    <button type="button" class="rg-sk ult${ready ? ' rdy' : ''}" data-ch="ult" ${ready ? '' : 'disabled'}><b>${rEsc(a.h.u.n)}</b><small>${ready ? 'ท่าไม้ตายพร้อม!' : `เกจ ${Math.floor(a.g)}%`}</small></button></div>`;
+  b.classList.add('on');
+  b.querySelectorAll('[data-ch]').forEach(x => x.onclick = () => {
+    if (!BB || !BB.pend) return; const ch = x.dataset.ch, E = alive(BB, 1), tz = E.find(u => u.st.taunt > 0); rSfx('tap');
+    if (NEED_T(a, ch) && !tz && !(BB.lock && BB.lock.hp > 0) && E.length > 1) { bSel = ch; b.querySelectorAll('[data-ch]').forEach(y => y.classList.toggle('sel', y === x)); tip('แตะศัตรูที่จะตี'); bDraw(); return; }
+    hideBar(); play(act(BB, ch, tz || BB.lock));
+  });
+  tip(BB.lock ? `เป้าที่ล็อกไว้: ${BB.lock.name}` : 'เลือกสกิล แล้วแตะศัตรูที่จะตี');
+  bDraw();
+}
+function bLoop(){
+  if (!BB || !RR || !RR.classList.contains('battle')) return;
+  if (BB.pend) return;
+  play(step(BB, bMode === 'auto'));
+}
+/* เล่นภาพตามเหตุการณ์ แล้วไปจังหวะถัดไป */
+function play(ev){
+  if (!BB || !RR) return;
+  let wait = 760 / bSpeed, U = null, S = null, waitA = null;
+  ev.forEach(e => { if (e.k === 'ult') U = {a:e.a, ds:new Set()}; else if (e.k === 'sk' && e.s2) S = {a:e.a, ds:new Set()}; else if ((U || S) && e.d && e.k !== 'st') (U || S).ds.add(e.d); if (e.k === 'wait') waitA = e.a; });
+  const late = U ? 1250 : S ? 520 : 300;
+  ev.forEach(e => {
+    if (e.k === 'turn') { const el = uEl(e.a); if (el) { el.classList.remove('rg-act'); void el.offsetWidth; el.classList.add('rg-act'); } }
+    else if (e.k === 'ult') { cutIn(e.a, e.n); if (e.a.side === 0) misAdd('ult'); rSfx(e.a.side ? 'no' : 'hi'); }
+    else if (e.k === 'sk' && e.s2) { const p = fxPos(e.a); if (p) fxAdd('rg-skn', p.x, p.y - 46, `<b>${rEsc(e.n)}</b>`, 1000); rSfx('pop'); }
+    else if (e.k === 'hit') {
+      if (!U && !S && e.tag !== 'burn' && e.tag !== 'thorn') fxShot(e.a, e.d, e.tag);
+      fxT(() => { const el = uEl(e.d); if (el && e.tag !== 'burn') { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
+        if (e.tag === 'burn') { const q = fxPos(e.d); if (q) fxAdd('rg-flame', q.x, q.y + 18, FXI.flame, 800); }
+        fNum(e.d, (e.crit ? 'คริ! ' : '') + '-' + e.n, (e.crit ? 'crit ' : '') + (e.tag === 'burn' ? 'burn' : e.tag === 'thorn' ? 'st' : e.d.side ? 'out' : 'in')); if (e.crit && !U) fxShake(1); }, e.tag === 'burn' ? 0 : late);
+    }
+    else if (e.k === 'heal') fxT(() => fNum(e.d, '+' + e.n, 'heal'), late);
+    else if (e.k === 'shield') fxT(() => fNum(e.d, 'เกราะ +' + e.n, 'sh'), late);
+    else if (e.k === 'st') fxT(() => fNum(e.d, e.s, 'st'), late + 100);
+    else if (e.k === 'revive') fxT(() => fNum(e.d, 'ฟื้นแล้ว!', 'heal'), late + 100);
+  });
+  if (U) { fxT(() => fxUlt(U), 1000); wait += 1500 / bSpeed; }
+  if (S) { fxT(() => fxS2(S), 150); wait += 450 / bSpeed; }
+  fxT(bDraw, U ? 1300 : S ? 560 : 340);
+  if (BB.over) { rTimer = setTimeout(bEnd, wait + 500); return; }
+  if (waitA) { rTimer = setTimeout(() => showBar(waitA), ev.length > 2 ? wait : 250); return; }
+  rTimer = setTimeout(bLoop, wait);
 }
 function fNum(u, txt, cls){
   if (!BB && !RR) return; const el = uEl(u); if (!el) return; const f = document.createElement('span'); f.className = 'rg-num ' + cls; f.textContent = txt;
@@ -682,30 +823,6 @@ function cutIn(a, name){
   const c = document.createElement('div'); c.className = 'rg-cut s' + a.side + (a.side === 0 && a.h.r === 5 ? ' r5' : '');
   c.innerHTML = `<div class="rg-cutbg"></div><div class="rg-cutart">${a.side ? rFoeBust(a.foe) : rBust(a.h)}</div><div class="rg-cutt"><b>${rEsc(name)}</b>${a.side === 0 ? `<small>“${rEsc(a.h.q)}”</small>` : ''}</div>`;
   fx.appendChild(c); setTimeout(() => c.remove(), 1300 / bSpeed);
-}
-function bLoop(){
-  if (!BB || !RR || !RR.classList.contains('battle')) return;
-  const ev = step(BB, bAuto); let wait = 760 / bSpeed, U = null;
-  ev.forEach(e => { if (e.k === 'ult') U = {a:e.a, ds:new Set()}; else if (U && e.d && e.k !== 'st') U.ds.add(e.d); });
-  const late = U ? 1250 : 300;
-  ev.forEach(e => {
-    if (e.k === 'turn') { const el = uEl(e.a); if (el) { el.classList.remove('rg-act'); void el.offsetWidth; el.classList.add('rg-act'); } }
-    else if (e.k === 'ult') { cutIn(e.a, e.n); if (e.a.side === 0) misAdd('ult'); rSfx(e.a.side ? 'no' : 'hi'); }
-    else if (e.k === 'hit') {
-      if (!U && e.tag !== 'burn') fxShot(e.a, e.d, e.tag);
-      fxT(() => { const el = uEl(e.d); if (el && e.tag !== 'burn') { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
-        if (e.tag === 'burn') { const q = fxPos(e.d); if (q) fxAdd('rg-flame', q.x, q.y + 18, FXI.flame, 800); }
-        fNum(e.d, (e.crit ? 'คริ! ' : '') + '-' + e.n, (e.crit ? 'crit ' : '') + (e.tag === 'burn' ? 'burn' : e.d.side ? 'out' : 'in')); if (e.crit && !U) fxShake(1); }, e.tag === 'burn' ? 0 : late);
-    }
-    else if (e.k === 'heal') fxT(() => fNum(e.d, '+' + e.n, 'heal'), late);
-    else if (e.k === 'shield') fxT(() => fNum(e.d, 'เกราะ +' + e.n, 'sh'), late);
-    else if (e.k === 'st') fxT(() => fNum(e.d, e.s, 'st'), late + 100);
-    else if (e.k === 'revive') fxT(() => fNum(e.d, 'ฟื้นแล้ว!', 'heal'), late + 100);
-  });
-  if (U) { fxT(() => fxUlt(U), 1000); wait += 1500 / bSpeed; }
-  fxT(bDraw, U ? 1300 : 340);
-  if (BB.over) { rTimer = setTimeout(bEnd, wait + 500); return; }
-  rTimer = setTimeout(bLoop, wait);
 }
 function bEnd(){
   if (!BB) return; const I = BB.info, win = BB.over > 0;
@@ -773,12 +890,12 @@ function fxShot(a, d, tag){
   fxT(() => { fxBurst(q, {atk:'#FF8FA8', mag:'#C9A8FF', heal:'#7FE0A8', foe:'#9E8EC8'}[k] || '#FFD23F', tag === 'splash' ? 4 : 7); if (tag !== 'splash' && Math.random() < .35) fxWord(q.x, q.y, a.side ? ['โอ๊ย!', 'เจ็บ!'][Math.random() * 2 | 0] : ['ฉึบ!', 'ปัง!', 'โป๊ก!', 'ฟิ้ว!'][Math.random() * 4 | 0], a.side ? '#7A5CD6' : '#E5508C'); }, 280);
 }
 /* ท่าไม้ตาย แยกตามแบบ */
-function fxUlt(U){
-  const a = U.a, t = a.side ? 'boss' : a.h.u.t, ds = [...U.ds], P = ds.map(fxPos).filter(Boolean), me = fxPos(a);
+function fxUlt(U, tt, noTint){
+  const a = U.a, t = tt || (a.side ? 'boss' : a.h.u.t), ds = [...U.ds], P = ds.map(fxPos).filter(Boolean), me = fxPos(a);
   const F = RR && RR.querySelector('.rg-field'); if (!F) return;
   const fw = F.clientWidth;
   const TC = {nuke:'#FFB36B88', multi:'#FF8FB888', aoe:'#C9A8FF88', boss:'#2E264099', aoeStun:'#FFF36E88', stun:'#FFF36E88', aoeSlow:'#9FCFF288', burnAll:'#FF8A3D88', taunt:'#FF5C7A66', shieldAll:'#7FB4FF88', healAll:'#7FE0A888', healLow:'#7FE0A888', revive:'#FFE36E99'}[t];
-  if (TC) fxAdd('rg-tint', 0, 0, '', 900, {'--c':TC});
+  if (TC && !noTint) fxAdd('rg-tint', 0, 0, '', 900, {'--c':TC});
   if (t === 'nuke') {
     const q = P[0]; if (!q) return;
     fxAdd('rg-dash', -80, q.y, a.side ? '' : rBust(a.h), 700, {'--to':(fw + 160) + 'px'});
@@ -814,6 +931,15 @@ function fxUlt(U){
     P.forEach((q, i) => fxT(() => { fxAdd('rg-beam', q.x, q.y, '', 1300); for (let k = 0; k < 3; k++) fxAdd('rg-feather', q.x + (k - 1) * 22, q.y - 70, FXI.feather, 1300, {'--d':(k * .18) + 's'}); fxAdd('rg-up', q.x, q.y, FXI.heart, 1100); }, i * 120));
     if (me) fxWord(me.x, me.y, 'ลุกขึ้นมาเถอะ!', '#E5508C');
   }
+}
+
+/* สกิลพิเศษ เอฟเฟกต์เบากว่าท่าไม้ตาย */
+function fxS2(S){
+  const a = S.a, P = [...S.ds].map(fxPos).filter(Boolean);
+  if (a.cls === 'atk') fxUlt(S, 'multi', true);
+  else if (a.cls === 'mag') { const p = fxPos(a), q = P[0]; if (p && q) { fxAdd('rg-pj big k-mag', p.x, p.y, FXI.mag, 380, {'--dx':(q.x - p.x) + 'px', '--dy':(q.y - p.y) + 'px', '--r':'0deg'}); fxT(() => { fxBurst(q, '#C9A8FF', 12, true); fxWord(q.x, q.y, 'บูม!', '#8A5CD6'); fxShake(1); }, 340); } }
+  else if (a.cls === 'heal') fxUlt(S, 'healAll', true);
+  else fxUlt(S, 'taunt', true);
 }
 /* ---------- หอคอยท้าทาย + ตารางอันดับ ---------- */
 let twTab = 'climb';
@@ -1067,7 +1193,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-det{text-align:center}.rg-dcard{width:58%;margin:0 auto}.rg-quote{font-style:italic;color:#7B6475;margin:8px 0}
 .rg-xp{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;margin:6px 0}.rg-xp i{flex:1;height:8px;border-radius:9px;background:#F3E3EC;overflow:hidden}.rg-xp b{display:block;height:100%;background:linear-gradient(90deg,#7FB4FF,#B79CF2)}
 .rg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.rg-stats span{background:#fff;border-radius:12px;padding:6px 2px;font-size:11.5px;color:#7B6475;box-shadow:0 1px 4px #C94C8414}.rg-stats b{display:block;font-size:15px;color:#3B2340}
-.rg-skill{background:#fff;border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:3px;box-shadow:0 1px 4px #C94C8414}.rg-skill small{color:#7B6475;font-size:12.5px}
+.rg-skill{background:#fff;border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 4px #C94C8414}.rg-skill .ps{color:#2EA66B;font-size:13.5px}.rg-skill span{display:block;font-size:13px;line-height:1.35}.rg-skill span b{margin:0 4px}.rg-skill span small{display:block}.rg-skill i{font-style:normal;font-size:10.5px;font-weight:800;color:#fff;padding:1px 7px;border-radius:99px}.rg-skill .t1{background:#9AA4C2}.rg-skill .t2{background:#F2892E}.rg-skill .t3{background:#E5508C}.rg-skill small{color:#7B6475;font-size:12.5px}
 .rg-ss{text-align:center}.rg-ss h3{margin:0 0 8px;font:800 18px var(--head,inherit);color:#7A1F48}.rg-ss p{font-size:13.5px;margin:6px 0}.rg-ss .rg-btn{width:100%;margin-top:8px}
 .rg-ss b.ok{color:#2EA66B}.rg-ss b.bad{color:#E5486B}.rg-rw{color:#7B6475}
 .rg-foes{display:flex;gap:8px;justify-content:center}.rg-foes>div{width:30%;background:#fff;border-radius:14px;padding:4px;box-shadow:0 1px 4px #C94C8414}.rg-foes small{font-size:11.5px;font-weight:700}
@@ -1103,7 +1229,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-u.rg-act{animation:rgActUp .45s ease}.rg-u.s1.rg-act{animation:rgActDn .45s ease}
 .rg-u.hurt .rg-ua{animation:rgHurt .45s ease}
 .rg-rdy{display:none;position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;font-weight:900;color:#fff;background:#E5508C;padding:2px 8px;border-radius:99px;z-index:3;animation:rgBounce 1s infinite}
-.rg-u.ready{box-shadow:0 0 0 3px #FFD23F,0 0 18px #FFD23Fcc;animation:rgGlow 1s ease-in-out infinite}.rg-u.ready .rg-rdy{display:block}.rg-u.fire{box-shadow:0 0 0 3px #FF8FB8}
+
 .rg-num{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:900 18px var(--head,inherit);white-space:nowrap;pointer-events:none;z-index:5;animation:rgNum 1.1s ease-out both;text-shadow:0 2px 0 #fff,0 0 6px #fff}
 .rg-num.out{color:#E5486B}.rg-num.in{color:#B23F78}.rg-num.crit{font-size:22px;color:#F27A1A}.rg-num.heal{color:#2EA66B}.rg-num.sh{color:#3E82C9;font-size:14px}.rg-num.st{color:#7A1F48;font-size:13px}.rg-num.burn{color:#E5602E;font-size:14px}
 .rg-ctl{display:flex;gap:8px;justify-content:center;margin-top:10px}.rg-ctl .rg-btn{font-size:13px;min-height:40px}
@@ -1230,6 +1356,26 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-field.shk1{animation:rgShk1 .3s}.rg-field.shk2{animation:rgShk2 .5s}
 @keyframes rgShk1{25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}}
 @keyframes rgShk2{15%{transform:translate(-7px,3px) rotate(-.6deg)}30%{transform:translate(7px,-3px) rotate(.6deg)}45%{transform:translate(-5px,2px)}60%{transform:translate(5px,-2px)}80%{transform:translate(-2px,1px)}}
+
+.rg-tip{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#7A1F48;background:#ffffffcc;border-radius:99px;padding:3px 10px;width:max-content;max-width:94%;margin-left:auto;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rg-tip.pulse{animation:rgPop .35s both}
+.rg-lock{display:none;position:absolute;left:50%;top:38%;width:46px;height:46px;transform:translate(-50%,-50%);z-index:3;animation:cmSpin 3s linear infinite;pointer-events:none}.rg-lock svg{width:100%;height:100%;filter:drop-shadow(0 0 4px #fff)}
+.rg-u.locked .rg-lock{display:block}.rg-u.locked{box-shadow:0 0 0 3px #E5486B,0 4px 12px #E5486B44}
+.rg-u.pick{animation:rgPick .8s ease-in-out infinite;box-shadow:0 0 0 3px #FFD23F}
+@keyframes rgPick{50%{transform:translateY(-4px)}}
+.rg-u.turn{box-shadow:0 0 0 3px #7FB4FF,0 0 18px #7FB4FF;transform:translateY(-6px);transition:transform .2s}
+.rg-u.full .ga b{background:linear-gradient(90deg,#FFD23F,#FF5C9A,#B79CF2);background-size:200% 100%;animation:rgRainbow 1s linear infinite}
+.rg-st .cd{background:#8A5CD6}
+.rg-seg{display:inline-flex;background:#fff;border-radius:14px;padding:3px;box-shadow:0 2px 8px #C94C841f}.rg-seg button{border:0;background:none;border-radius:11px;padding:9px 14px;font-weight:800;color:#7B6475;min-height:38px}.rg-seg .on{background:#7A1F48;color:#fff}
+.rg-bar{display:none;margin-top:10px;background:#fff;border-radius:20px;padding:10px;box-shadow:0 6px 18px #7A1F4822;animation:rgUp .25s both}.rg-bar.on{display:block}
+.rg-bwho{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rg-bwho>span{width:52px;flex:none}.rg-bwho b{display:block;font-size:14px;color:#7A1F48}.rg-bwho small{font-size:11.5px;color:#2EA66B;font-weight:700}
+.rg-sks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rg-sk{border:0;border-radius:14px;padding:9px 6px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;color:#fff;background:linear-gradient(180deg,#9AA4C2,#6C7896);box-shadow:0 3px 0 #0002}
+.rg-sk b{font-size:13.5px;line-height:1.15}.rg-sk small{font-size:10.5px;line-height:1.25;opacity:.95}
+.rg-sk.c-atk{background:linear-gradient(180deg,#FF8FA8,#E5486B)}.rg-sk.c-mag{background:linear-gradient(180deg,#B79CF2,#8A5CD6)}.rg-sk.c-heal{background:linear-gradient(180deg,#7FE0A8,#2EA66B)}.rg-sk.c-tank{background:linear-gradient(180deg,#8EC5FF,#3E7CC9)}
+.rg-sk.s2{background:linear-gradient(180deg,#FFC46B,#F2892E)}.rg-sk.ult{background:linear-gradient(180deg,#C9C3D4,#A9A0BC)}.rg-sk.ult.rdy{background:linear-gradient(90deg,#FFD23F,#FF5C9A,#B79CF2,#7FB4FF);background-size:200% 100%;animation:rgRainbow 1.2s linear infinite;box-shadow:0 0 14px #FF8FB8}
+.rg-sk[disabled]{opacity:.55;filter:grayscale(.5)}.rg-sk.sel{outline:3px solid #FFD23F;outline-offset:2px;transform:translateY(-3px)}
+.rg-skn{z-index:6}.rg-skn b{display:block;white-space:nowrap;font:900 15px var(--head,inherit);color:#fff;background:linear-gradient(90deg,#FFC46B,#F2892E);padding:3px 10px;border-radius:99px;box-shadow:0 3px 8px #F2892E66;animation:rgWord 1s ease forwards}
+.rg-pj.big{width:56px;height:56px}
 /* ภาพเคลื่อนไหวของตัวละคร */
 .rg-card .rg-idle,.rg-bust .rg-idle{animation:rgBob 2.4s ease-in-out infinite}
 .rg-glow{animation:rgDash 1s linear infinite}.rg-hover{animation:rgBob 1.8s ease-in-out infinite}

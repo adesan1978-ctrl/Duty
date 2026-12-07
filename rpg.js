@@ -651,7 +651,7 @@ function uHtml(u, k){
 function rBattle(I){
   const C = CHAPTERS[I.c];
   const body = rShell('ด่าน ' + I.name, () => { if (BB && !BB.over && !confirm('ออกตอนนี้ถือว่าแพ้ และไม่ได้พลังคืน ออกไหม?')) return; const t = BB && BB.info.tower; BB = null; t ? rTower() : rMap(); }, 'battle');
-  BB = newBattle(I); misDay();
+  BB = newBattle(I); BBU = BB.U; misDay();
   body.innerHTML = `<section class="rg-field" style="--a:${C.bg[0]};--b:${C.bg[1]}"><div class="rg-row2 foes">${BB.U.map((u, k) => u.side ? uHtml(u, k) : '').join('')}</div>
       <div class="rg-mid"><span class="rg-vs">VS</span></div><div class="rg-row2 mine">${BB.U.map((u, k) => u.side ? '' : uHtml(u, k)).join('')}</div><div class="rg-fx"></div></section>
     <div class="rg-ctl"><button type="button" class="rg-btn${bAuto ? ' on' : ''}" data-auto>ปล่อยท่าอัตโนมัติ: ${bAuto ? 'เปิด' : 'ปิด'}</button><button type="button" class="rg-btn" data-spd>ความเร็ว x${bSpeed}</button></div>`;
@@ -660,7 +660,8 @@ function rBattle(I){
   body.querySelectorAll('.rg-u.s0').forEach(el => el.onclick = () => { const u = BB.U[+el.dataset.u]; if (u.hp > 0 && u.g >= 100 && !BB.q.includes(+el.dataset.u)) { BB.q.push(+el.dataset.u); el.classList.add('fire'); rSfx('pop'); } });
   bDraw(); rTimer = setTimeout(bLoop, 900);
 }
-const uEl = u => RR && RR.querySelector(`.rg-u[data-u="${BB.U.indexOf(u)}"]`);
+let BBU = [];
+const uEl = u => RR && BBU.indexOf(u) >= 0 ? RR.querySelector(`.rg-u[data-u="${BBU.indexOf(u)}"]`) : null;
 function bDraw(){
   if (!BB || !RR) return;
   BB.U.forEach((u, k) => {
@@ -673,7 +674,7 @@ function bDraw(){
   });
 }
 function fNum(u, txt, cls){
-  const el = uEl(u); if (!el) return; const f = document.createElement('span'); f.className = 'rg-num ' + cls; f.textContent = txt;
+  if (!BB && !RR) return; const el = uEl(u); if (!el) return; const f = document.createElement('span'); f.className = 'rg-num ' + cls; f.textContent = txt;
   f.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px'); el.appendChild(f); setTimeout(() => f.remove(), 1100);
 }
 function cutIn(a, name){
@@ -684,20 +685,26 @@ function cutIn(a, name){
 }
 function bLoop(){
   if (!BB || !RR || !RR.classList.contains('battle')) return;
-  const ev = step(BB, bAuto); let wait = 720 / bSpeed, hadUlt = false;
+  const ev = step(BB, bAuto); let wait = 760 / bSpeed, U = null;
+  ev.forEach(e => { if (e.k === 'ult') U = {a:e.a, ds:new Set()}; else if (U && e.d && e.k !== 'st') U.ds.add(e.d); });
+  const late = U ? 1250 : 300;
   ev.forEach(e => {
     if (e.k === 'turn') { const el = uEl(e.a); if (el) { el.classList.remove('rg-act'); void el.offsetWidth; el.classList.add('rg-act'); } }
-    else if (e.k === 'ult') { hadUlt = true; cutIn(e.a, e.n); if (e.a.side === 0) misAdd('ult'); rSfx(e.a.side ? 'no' : 'hi'); }
-    else if (e.k === 'hit') { const el = uEl(e.d); if (el && e.tag !== 'burn') { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
-      setTimeout(() => fNum(e.d, (e.crit ? 'คริ! ' : '') + '-' + e.n, (e.crit ? 'crit ' : '') + (e.tag === 'burn' ? 'burn' : e.d.side ? 'out' : 'in')), hadUlt ? 650 / bSpeed : 0); }
-    else if (e.k === 'heal') setTimeout(() => fNum(e.d, '+' + e.n, 'heal'), hadUlt ? 650 / bSpeed : 0);
-    else if (e.k === 'shield') setTimeout(() => fNum(e.d, 'เกราะ +' + e.n, 'sh'), hadUlt ? 650 / bSpeed : 0);
-    else if (e.k === 'st') setTimeout(() => fNum(e.d, e.s, 'st'), hadUlt ? 700 / bSpeed : 0);
-    else if (e.k === 'revive') setTimeout(() => fNum(e.d, 'ฟื้นแล้ว!', 'heal'), 700 / bSpeed);
+    else if (e.k === 'ult') { cutIn(e.a, e.n); if (e.a.side === 0) misAdd('ult'); rSfx(e.a.side ? 'no' : 'hi'); }
+    else if (e.k === 'hit') {
+      if (!U && e.tag !== 'burn') fxShot(e.a, e.d, e.tag);
+      fxT(() => { const el = uEl(e.d); if (el && e.tag !== 'burn') { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
+        if (e.tag === 'burn') { const q = fxPos(e.d); if (q) fxAdd('rg-flame', q.x, q.y + 18, FXI.flame, 800); }
+        fNum(e.d, (e.crit ? 'คริ! ' : '') + '-' + e.n, (e.crit ? 'crit ' : '') + (e.tag === 'burn' ? 'burn' : e.d.side ? 'out' : 'in')); if (e.crit && !U) fxShake(1); }, e.tag === 'burn' ? 0 : late);
+    }
+    else if (e.k === 'heal') fxT(() => fNum(e.d, '+' + e.n, 'heal'), late);
+    else if (e.k === 'shield') fxT(() => fNum(e.d, 'เกราะ +' + e.n, 'sh'), late);
+    else if (e.k === 'st') fxT(() => fNum(e.d, e.s, 'st'), late + 100);
+    else if (e.k === 'revive') fxT(() => fNum(e.d, 'ฟื้นแล้ว!', 'heal'), late + 100);
   });
-  if (hadUlt) wait += 950 / bSpeed;
-  setTimeout(bDraw, hadUlt ? 650 / bSpeed : 60);
-  if (BB.over) { rTimer = setTimeout(bEnd, wait + 400); return; }
+  if (U) { fxT(() => fxUlt(U), 1000); wait += 1500 / bSpeed; }
+  fxT(bDraw, U ? 1300 : 340);
+  if (BB.over) { rTimer = setTimeout(bEnd, wait + 500); return; }
   rTimer = setTimeout(bLoop, wait);
 }
 function bEnd(){
@@ -723,6 +730,91 @@ function bEnd(){
   p.querySelector('[data-m]').onclick = () => { p.remove(); rMap(); };
 }
 function teamXp(xp){ const ups = []; R.team.forEach(id => { if (R.own[id]) { const n = giveXp(id, xp); if (n) ups.push(HMAP[id].n + ' เลเวลอัป!'); } }); return ups; }
+/* ---------- เอฟเฟกต์ในฉากต่อสู้ ---------- */
+const FXI = {
+  atk:`<svg viewBox="0 0 40 40"><path d="M4 36 L30 10 l6 -6 -2 8 -6 6 L8 38z" fill="#fff" stroke="#E5486B" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
+  mag:`<svg viewBox="0 0 40 40"><path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#FFE36E" stroke="#8A5CD6" stroke-width="2"/></svg>`,
+  heal:`<svg viewBox="0 0 40 40"><path d="M20 36C6 26 4 16 10 11c4-3 8-1 10 3 2-4 6-6 10-3 6 5 4 15-10 25z" fill="#7FE0A8" stroke="#2EA66B" stroke-width="2"/></svg>`,
+  tank:`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#8EC5FF" stroke="#3E7CC9" stroke-width="2.6"/><path d="M13 18h14M13 23h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  foe:`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#7A5CD6" opacity=".85"/><circle cx="20" cy="20" r="6" fill="#2E2640"/></svg>`,
+  bolt:`<svg viewBox="0 0 40 80"><path d="M24 0 L6 44 H20 L12 80 L36 30 H22 L32 0z" fill="#FFF36E" stroke="#C78A10" stroke-width="2"/></svg>`,
+  flame:`<svg viewBox="0 0 40 56"><path d="M20 2 C28 16 38 22 34 38 C31 50 9 52 6 38 C3 26 14 22 12 10 C18 16 18 8 20 2z" fill="#FF8A3D"/><path d="M20 22 C25 30 30 34 27 42 C24 48 15 48 13 42 C11 36 18 32 20 22z" fill="#FFE36E"/></svg>`,
+  heart:`<svg viewBox="0 0 40 40"><path d="M20 36C6 26 4 16 10 11c4-3 8-1 10 3 2-4 6-6 10-3 6 5 4 15-10 25z" fill="#FF6FA0" stroke="#fff" stroke-width="2"/></svg>`,
+  plus:`<svg viewBox="0 0 40 40"><path d="M15 4h10v11h11v10H25v11H15V25H4V15h11z" fill="#5FD68E" stroke="#fff" stroke-width="2"/></svg>`,
+  star:`<svg viewBox="0 0 40 40"><path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#FFD23F" stroke="#fff" stroke-width="2"/></svg>`,
+  feather:`<svg viewBox="0 0 30 60"><path d="M15 2 C28 14 26 40 15 58 C4 40 2 14 15 2z" fill="#fff" stroke="#FFD9A8" stroke-width="1.6"/><path d="M15 6 V56" stroke="#FFD9A8" stroke-width="1.4"/></svg>`,
+  cloud:`<svg viewBox="0 0 80 44"><path d="M14 40 a12 12 0 0 1 2 -24 a16 16 0 0 1 30 -6 a14 14 0 0 1 22 14 a10 10 0 0 1 -2 16z" fill="#E4F4FF" stroke="#9FCFF2" stroke-width="2"/></svg>`,
+};
+const fxLayer = () => RR && RR.querySelector('.rg-fx');
+function fxPos(u){
+  const el = uEl(u), F = RR && RR.querySelector('.rg-field'); if (!el || !F) return null;
+  const a = el.querySelector('.rg-ua').getBoundingClientRect(), f = F.getBoundingClientRect();
+  return {x:a.left - f.left + a.width / 2, y:a.top - f.top + a.height / 2, w:a.width};
+}
+function fxAdd(cls, x, y, html, life, vars){
+  const L = fxLayer(); if (!L) return null; const d = document.createElement('div'); d.className = 'rg-f ' + cls;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; if (vars) Object.entries(vars).forEach(([k, v]) => d.style.setProperty(k, v));
+  d.innerHTML = html || ''; L.appendChild(d); setTimeout(() => d.remove(), (life || 900) / bSpeed); return d;
+}
+const fxT = (fn, ms) => setTimeout(fn, ms / bSpeed);
+function fxShake(n){ const F = RR && RR.querySelector('.rg-field'); if (!F) return; F.classList.remove('shk1', 'shk2'); void F.offsetWidth; F.classList.add('shk' + (n || 1)); }
+function fxWord(x, y, t, col){ fxAdd('rg-word', x, y - 30, `<b style="--c:${col || '#E5508C'}">${t}</b>`, 900); }
+function fxBurst(p, col, n, big){
+  if (!p) return; n = n || 8;
+  fxAdd('rg-ring' + (big ? ' big' : ''), p.x, p.y, '', 600, {'--c':col});
+  for (let i = 0; i < n; i++) fxAdd('rg-pt', p.x, p.y, '', 700, {'--a':(i * 360 / n + Math.random() * 20) + 'deg', '--d':(big ? 60 : 34) + Math.random() * 20 + 'px', '--c':col});
+}
+/* กระสุนตีธรรมดา */
+function fxShot(a, d, tag){
+  const p = fxPos(a), q = fxPos(d); if (!p || !q || a === d) return;
+  const k = a.side ? 'foe' : a.cls;
+  if (a.cls === 'tank' && !a.side) { fxT(() => { fxBurst(q, '#8EC5FF', 6); fxWord(q.x, q.y, 'ปัง!', '#3E7CC9'); }, 120); return; }
+  fxAdd('rg-pj k-' + k, p.x, p.y, FXI[k], 320, {'--dx':(q.x - p.x) + 'px', '--dy':(q.y - p.y) + 'px', '--r':(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 45) + 'deg'});
+  fxT(() => { fxBurst(q, {atk:'#FF8FA8', mag:'#C9A8FF', heal:'#7FE0A8', foe:'#9E8EC8'}[k] || '#FFD23F', tag === 'splash' ? 4 : 7); if (tag !== 'splash' && Math.random() < .35) fxWord(q.x, q.y, a.side ? ['โอ๊ย!', 'เจ็บ!'][Math.random() * 2 | 0] : ['ฉึบ!', 'ปัง!', 'โป๊ก!', 'ฟิ้ว!'][Math.random() * 4 | 0], a.side ? '#7A5CD6' : '#E5508C'); }, 280);
+}
+/* ท่าไม้ตาย แยกตามแบบ */
+function fxUlt(U){
+  const a = U.a, t = a.side ? 'boss' : a.h.u.t, ds = [...U.ds], P = ds.map(fxPos).filter(Boolean), me = fxPos(a);
+  const F = RR && RR.querySelector('.rg-field'); if (!F) return;
+  const fw = F.clientWidth;
+  const TC = {nuke:'#FFB36B88', multi:'#FF8FB888', aoe:'#C9A8FF88', boss:'#2E264099', aoeStun:'#FFF36E88', stun:'#FFF36E88', aoeSlow:'#9FCFF288', burnAll:'#FF8A3D88', taunt:'#FF5C7A66', shieldAll:'#7FB4FF88', healAll:'#7FE0A888', healLow:'#7FE0A888', revive:'#FFE36E99'}[t];
+  if (TC) fxAdd('rg-tint', 0, 0, '', 900, {'--c':TC});
+  if (t === 'nuke') {
+    const q = P[0]; if (!q) return;
+    fxAdd('rg-dash', -80, q.y, a.side ? '' : rBust(a.h), 700, {'--to':(fw + 160) + 'px'});
+    fxT(() => { fxShake(2); fxBurst(q, '#FFD23F', 16, true); fxBurst(q, '#FF8A3D', 10, true); fxWord(q.x, q.y, 'ตูม!!', '#F27A1A'); }, 330);
+  } else if (t === 'multi') {
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-slash', q.x, q.y, '', 400, {'--r':(i % 2 ? 35 : -35) + 'deg'}); fxBurst(q, '#FF8FA8', 5); }, i * 110));
+    if (P[0]) fxWord(P[0].x, P[0].y, 'ฉึบ ฉึบ ฉึบ!', '#E5486B'); fxShake(1);
+  } else if (t === 'aoe' || t === 'boss') {
+    const cy = P.length ? P.reduce((s, q) => s + q.y, 0) / P.length : 100;
+    fxAdd('rg-wave' + (a.side ? ' dark' : ''), fw / 2, cy, '', 800);
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-drop', q.x, q.y, a.side ? FXI.foe : FXI.star, 600); fxBurst(q, a.side ? '#7A5CD6' : '#FFD23F', 8); }, 120 + i * 90));
+    fxT(() => { fxShake(a.side ? 2 : 1); if (P[1]) fxWord(P[1].x, P[1].y, a.side ? 'ตูมมม!' : 'วู้ม!', a.side ? '#5A3E9E' : '#8A5CD6'); }, 200);
+  } else if (t === 'aoeStun' || t === 'stun') {
+    F.classList.add('rg-flashf'); fxT(() => F.classList.remove('rg-flashf'), 500);
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-bolt', q.x, q.y - 40, FXI.bolt, 500); fxBurst(q, '#FFF36E', 10, true); fxAdd('rg-dizzy', q.x, q.y - 34, [0, 1, 2].map(j => `<i style="--j:${j}">${FXI.star}</i>`).join(''), 1300); }, i * 140));
+    fxShake(2); if (P[0]) fxWord(P[0].x, P[0].y, t === 'stun' ? 'โป๊ก! มึน~' : 'เปรี้ยง!', '#C78A10');
+  } else if (t === 'aoeSlow') {
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-mist', q.x - 30, q.y, FXI.cloud, 1100); fxAdd('rg-mist r', q.x + 20, q.y + 10, FXI.cloud, 1100); }, i * 100));
+    if (P[1]) fxWord(P[1].x, P[1].y, 'ช้าลง~', '#3E82C9');
+  } else if (t === 'burnAll') {
+    P.forEach((q, i) => fxT(() => { for (let k = 0; k < 3; k++) fxAdd('rg-flame', q.x + (k - 1) * 18, q.y + 18, FXI.flame, 1000, {'--d':(k * .12) + 's'}); fxBurst(q, '#FF8A3D', 8); }, i * 100));
+    fxShake(1); if (P[1]) fxWord(P[1].x, P[1].y, 'ร้อนนน!', '#E5602E');
+  } else if (t === 'taunt') {
+    if (me) { fxAdd('rg-bub big', me.x, me.y, '', 1200); fxWord(me.x, me.y, 'มาตีนี่!', '#7A1F48');
+      alive(BB || {U:[]}, 1).forEach(u => { const q = fxPos(u); if (q) fxAdd('rg-arrow', q.x, q.y, '', 900, {'--dx':(me.x - q.x) + 'px', '--dy':(me.y - q.y) + 'px', '--r':(Math.atan2(me.y - q.y, me.x - q.x) * 180 / Math.PI) + 'deg'}); }); }
+  } else if (t === 'shieldAll') {
+    P.forEach((q, i) => fxT(() => fxAdd('rg-bub', q.x, q.y, '', 1200), i * 120)); if (me) fxWord(me.x, me.y, 'เกราะขึ้น!', '#3E7CC9');
+  } else if (t === 'healAll' || t === 'healLow') {
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-glow', q.x, q.y, '', 1100); for (let k = 0; k < (t === 'healLow' ? 6 : 4); k++) fxAdd('rg-up', q.x + (Math.random() * 50 - 25), q.y + 10, k % 2 ? FXI.heart : FXI.plus, 1100, {'--d':(k * .1) + 's'}); }, i * 110));
+    if (t === 'healLow' && P[0]) fxAdd('rg-bigheart', P[0].x, P[0].y, FXI.heart, 1000);
+    if (P[0]) fxWord(P[0].x, P[0].y, t === 'healLow' ? 'หายเจ็บแล้ว!' : 'ฟื้นฟู~', '#2EA66B');
+  } else if (t === 'revive') {
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-beam', q.x, q.y, '', 1300); for (let k = 0; k < 3; k++) fxAdd('rg-feather', q.x + (k - 1) * 22, q.y - 70, FXI.feather, 1300, {'--d':(k * .18) + 's'}); fxAdd('rg-up', q.x, q.y, FXI.heart, 1100); }, i * 120));
+    if (me) fxWord(me.x, me.y, 'ลุกขึ้นมาเถอะ!', '#E5508C');
+  }
+}
 /* ---------- หอคอยท้าทาย + ตารางอันดับ ---------- */
 let twTab = 'climb';
 function rTower(){
@@ -995,7 +1087,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-field{position:relative;border-radius:22px;padding:14px 8px 56px;background:radial-gradient(60px 22px at 18% 12%,#fff 60%,transparent 62%),radial-gradient(80px 26px at 78% 8%,#fff 60%,transparent 62%),linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffffffaa;overflow:hidden;min-height:470px}
 .rg-field:before{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(180deg,transparent 0 8px,#C9C3D4 8px 12px,transparent 12px 26px,#C9C3D4 26px 30px,transparent 30px),repeating-linear-gradient(90deg,#B5793F 0 8px,transparent 8px 26px);opacity:.8}
 .rg-field:after{content:"";position:absolute;left:-20%;right:-20%;bottom:40px;height:60px;background:radial-gradient(50% 100% at 50% 100%,#ffffff88,transparent);pointer-events:none}
-.rg-field .rg-mid{margin:16px 0}
+.rg-field .rg-mid{margin:30px 0}
 .rg-row2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .rg-mid{text-align:center;margin:6px 0}.rg-vs{font:900 20px var(--head,inherit);color:#fff;text-shadow:0 2px 0 #C94C84;letter-spacing:2px}
 .rg-u{position:relative;border:0;background:#ffffffb3;border-radius:16px;padding:4px 4px 6px;box-shadow:0 3px 10px #7A1F4818;display:flex;flex-direction:column;align-items:center;transition:opacity .4s,filter .4s}
@@ -1090,6 +1182,54 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-tower .rg-btn.big{width:100%}
 .rg-rank{display:flex;flex-direction:column;gap:5px}.rg-rk{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:#FBF6FA}.rg-rk span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:#EDE4F2;color:#7B6475}
 .rg-rk span.p1{background:#FFD23F;color:#7A4A00}.rg-rk span.p2{background:#D9DDE5;color:#4B5468}.rg-rk span.p3{background:#F2B98A;color:#6E3F1E}.rg-rk b{flex:1;font-size:14px}.rg-rk em{font-style:normal;font-weight:800;color:#5A3E9E;font-size:13px}.rg-rk.me{background:#FFE3EF;box-shadow:inset 0 0 0 2px #FF8FB8}
+
+.rg-f.rg-tint{left:0!important;top:0!important;transform:none;width:100%;height:100%;background:radial-gradient(circle at 50% 40%,transparent 20%,var(--c) 100%);animation:rgTint .9s ease-out forwards;z-index:1}
+@keyframes rgTint{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.rg-f{position:absolute;pointer-events:none;transform:translate(-50%,-50%);z-index:4}
+.rg-pj{width:38px;height:38px;animation:rgPj .32s cubic-bezier(.5,0,.9,.6) forwards}.rg-pj svg{width:100%;height:100%;transform:rotate(var(--r));filter:drop-shadow(0 0 6px #fff)}
+.rg-pj.k-mag svg{animation:cmSpin .4s linear infinite}
+@keyframes rgPj{from{transform:translate(-50%,-50%) scale(.6)}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1)}}
+.rg-ring{width:20px;height:20px;border-radius:50%;border:4px solid var(--c);animation:rgRing .55s ease-out forwards}.rg-ring.big{border-width:7px}
+@keyframes rgRing{to{transform:translate(-50%,-50%) scale(4.5);opacity:0}}.rg-ring.big{animation-name:rgRingB}@keyframes rgRingB{to{transform:translate(-50%,-50%) scale(8);opacity:0}}
+.rg-pt{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:rgPt .65s ease-out forwards}
+@keyframes rgPt{from{transform:translate(-50%,-50%) rotate(var(--a)) translateX(0) scale(1)}to{transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--d)) scale(.2);opacity:0}}
+.rg-word{z-index:6}.rg-word b{display:block;white-space:nowrap;font:900 26px var(--head,inherit);color:#fff;-webkit-text-stroke:5px var(--c);paint-order:stroke fill;animation:rgWord .9s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes rgWord{0%{transform:scale(.2) rotate(-12deg);opacity:0}25%{transform:scale(1.25) rotate(-6deg);opacity:1}70%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:translateY(-16px) scale(1) rotate(-6deg);opacity:0}}
+.rg-dash{width:150px;transform:translate(-50%,-50%) scaleX(1);animation:rgDashX .7s cubic-bezier(.6,0,.4,1) forwards;filter:drop-shadow(-30px 0 0 #ffffff88) drop-shadow(-30px 0 0 #ffffff55);z-index:5}
+@keyframes rgDashX{from{transform:translate(-50%,-50%)}to{transform:translate(calc(-50% + var(--to)),-50%)}}
+.rg-slash{width:120px;height:8px;border-radius:9px;background:linear-gradient(90deg,transparent,#fff,#FF8FB8,transparent);box-shadow:0 0 12px #FF8FB8;animation:rgSlash .4s ease-out forwards}
+@keyframes rgSlash{from{transform:translate(-50%,-50%) rotate(var(--r)) scaleX(0)}50%{transform:translate(-50%,-50%) rotate(var(--r)) scaleX(1.1)}to{transform:translate(-50%,-50%) rotate(var(--r)) scaleX(1);opacity:0}}
+.rg-wave{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,#ffffff00 40%,#FFE36Eaa 55%,#C9A8FF88 70%,transparent 72%);animation:rgWaveA .8s ease-out forwards}.rg-wave.dark{background:radial-gradient(circle,transparent 40%,#5A3E9Ecc 55%,#2E2640aa 70%,transparent 72%)}
+@keyframes rgWaveA{to{transform:translate(-50%,-50%) scale(9);opacity:0}}
+.rg-drop{width:46px;animation:rgDropF .6s cubic-bezier(.5,0,1,.5) forwards}.rg-drop svg{width:100%}
+@keyframes rgDropF{from{transform:translate(-50%,-260%) rotate(-90deg) scale(.6)}80%{transform:translate(-50%,-50%) rotate(0) scale(1.3);opacity:1}to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.rg-bolt{width:52px;height:104px;animation:rgBoltA .5s ease-out forwards;filter:drop-shadow(0 0 10px #FFF36E)}.rg-bolt svg{width:100%;height:100%}
+@keyframes rgBoltA{0%{transform:translate(-50%,-150%) scaleY(.2);opacity:0}25%{transform:translate(-50%,-50%) scaleY(1);opacity:1}60%{opacity:1}100%{opacity:0}}
+.rg-field.rg-flashf:after{background:#FFF8C4cc!important;animation:rgFlash .5s ease-out both;inset:0;height:auto;bottom:0;border-radius:22px}
+.rg-dizzy{width:60px;height:20px;animation:rgDz 1.3s linear forwards}.rg-dizzy i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;animation:rgOrbS .8s linear infinite;animation-delay:calc(var(--j) * -.27s)}.rg-dizzy svg{width:100%}
+@keyframes rgOrbS{from{transform:rotate(0) translateX(24px) rotate(0) scaleY(1)}to{transform:rotate(360deg) translateX(24px) rotate(-360deg)}}
+@keyframes rgDz{0%,85%{opacity:1}100%{opacity:0}}
+.rg-mist{width:110px;opacity:0;animation:rgMist 1.1s ease-in-out forwards}.rg-mist svg{width:100%}.rg-mist.r{animation-delay:.15s}
+@keyframes rgMist{0%{transform:translate(-80%,-50%);opacity:0}30%,70%{opacity:.95}100%{transform:translate(-20%,-50%);opacity:0}}
+.rg-flame{width:40px;height:56px;transform-origin:50% 100%;animation:rgFlame 1s var(--d,0s) ease-out both}.rg-flame svg{width:100%;height:100%}
+@keyframes rgFlame{0%{transform:translate(-50%,-100%) scale(.2);opacity:0}30%{transform:translate(-50%,-100%) scale(1.2,1.3);opacity:1}60%{transform:translate(-50%,-110%) scale(.9,1.1)}100%{transform:translate(-50%,-150%) scale(.4);opacity:0}}
+.rg-bub{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,#BFE6FF55 30%,#7FB4FF55 70%,#3E7CC9aa 100%);box-shadow:0 0 18px #7FB4FF;animation:rgBub 1.2s ease-out forwards}.rg-bub.big{width:120px;height:120px}
+@keyframes rgBub{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}40%{transform:translate(-50%,-50%) scale(.95)}80%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.rg-arrow{width:40px;height:6px;border-radius:6px;background:linear-gradient(90deg,#FF5C7A,transparent);animation:rgArw .9s ease-in forwards}
+@keyframes rgArw{from{transform:translate(-50%,-50%) rotate(var(--r))}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r));opacity:0}}
+.rg-glow{width:90px;height:110px;border-radius:40%;background:radial-gradient(ellipse,#9BF0BBaa,transparent 70%);animation:rgGlowA 1.1s ease-out forwards}
+@keyframes rgGlowA{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}30%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.2)}}
+.rg-up{width:30px;animation:rgUpA 1.1s var(--d,0s) ease-out both}.rg-up svg{width:100%}
+@keyframes rgUpA{0%{transform:translate(-50%,-30%) scale(.3);opacity:0}25%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}100%{transform:translate(-50%,-260%) scale(.8);opacity:0}}
+.rg-bigheart{width:80px;animation:rgBH 1s cubic-bezier(.2,1.6,.4,1) forwards;filter:drop-shadow(0 0 10px #FF8FB8)}.rg-bigheart svg{width:100%}
+@keyframes rgBH{0%{transform:translate(-50%,-50%) scale(0)}35%{transform:translate(-50%,-50%) scale(1.3)}50%{transform:translate(-50%,-50%) scale(1)}65%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+.rg-beam{width:70px;height:400px;transform-origin:50% 100%;background:linear-gradient(180deg,transparent,#FFF3B0cc 40%,#FFE36Eee);border-radius:40px 40px 0 0;filter:blur(2px);animation:rgBeam 1.3s ease-out forwards;margin-top:-170px}
+@keyframes rgBeam{0%{transform:translate(-50%,-50%) scaleX(0);opacity:0}25%{transform:translate(-50%,-50%) scaleX(1);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-50%) scaleX(.3);opacity:0}}
+.rg-feather{width:16px;animation:rgFeather 1.3s var(--d,0s) ease-in-out both}.rg-feather svg{width:100%}
+@keyframes rgFeather{0%{transform:translate(-50%,-50%) rotate(-30deg);opacity:0}20%{opacity:1}50%{transform:translate(-30%,10px) rotate(25deg)}100%{transform:translate(-70%,70px) rotate(-20deg);opacity:0}}
+.rg-field.shk1{animation:rgShk1 .3s}.rg-field.shk2{animation:rgShk2 .5s}
+@keyframes rgShk1{25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}}
+@keyframes rgShk2{15%{transform:translate(-7px,3px) rotate(-.6deg)}30%{transform:translate(7px,-3px) rotate(.6deg)}45%{transform:translate(-5px,2px)}60%{transform:translate(5px,-2px)}80%{transform:translate(-2px,1px)}}
 /* ภาพเคลื่อนไหวของตัวละคร */
 .rg-card .rg-idle,.rg-bust .rg-idle{animation:rgBob 2.4s ease-in-out infinite}
 .rg-glow{animation:rgDash 1s linear infinite}.rg-hover{animation:rgBob 1.8s ease-in-out infinite}

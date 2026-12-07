@@ -68,7 +68,10 @@ const HMAP = Object.fromEntries(HEROES.map(h => [h.id, h]));
 /* สถานะพื้นฐานตามสาย คูณตามดาวและเลเวล */
 const BASE = {atk:{hp:860, at:128, df:48, sp:106}, mag:{hp:780, at:112, df:44, sp:100}, heal:{hp:920, at:86, df:58, sp:98}, tank:{hp:1380, at:74, df:92, sp:90}};
 const RMUL = {3:1, 4:1.16, 5:1.36};
-const MAXLV = 30;
+const LVCAP = {3:30, 4:40, 5:50}, MAXLV = 50;
+/* เลื่อนดาว: ใช้เศษดาวตามนี้ และเลเวลต้องตันก่อน */
+const PROMO = {3:60, 4:200};
+const DUPE_SH = {3:5, 4:15, 5:40};
 /* ตู้กาชา ทุก 3 เดือนเพิ่มตู้พิเศษตรงนี้ เช่น {id:'lim2', t:'...', up:'ตัวใหม่', from:'2027-03-01', to:'2027-03-31'} */
 const BANNERS = [{id:'std', t:'ตู้รถไฟรอบโลก', sub:'ตู้ถาวร มีทุกตัว'}];
 const RATE = {5:.008, 4:.07, soft:70, hard:90, pity4:10};
@@ -192,18 +195,18 @@ function rTrain(h, scale){ const c = Object.assign({e:'open', m:'smile'}, h.c);
   return `<g class="rg-idle" ${scale ? `transform="${scale}"` : ''}>${SHAPES[h.shape](c)}${h.acc || ''}</g>`; }
 /* การ์ดตัวละครแนวตั้ง */
 function rCard(h, o){
-  o = o || {}; const R = RAR[h.r], id = 'rc' + (++RUID), K = CLS[h.cls];
-  const stars = Array.from({length:h.r}, (_, i) => `<path transform="translate(${50 - h.r * 6 + i * 12} 118)" d="M5 0 l1.5 3.2 3.5 .5 -2.5 2.4 .6 3.4 -3.1 -1.6 -3.1 1.6 .6 -3.4 -2.5 -2.4 3.5 -.5z" fill="#FFD23F" stroke="#C78A10" stroke-width=".8"/>`).join('');
-  return `<svg viewBox="0 0 100 146" class="rg-card r${h.r}${o.dim ? ' dim' : ''}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${R.bg[0]}"/><stop offset="1" stop-color="${R.bg[1]}"/></linearGradient>
-    ${h.r === 5 ? `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset=".5" stop-color="#FFB8D9"/><stop offset="1" stop-color="#A8E3FF"/></linearGradient>` : ''}</defs>
-    <rect x="1" y="1" width="98" height="144" rx="11" fill="${h.r === 5 ? `url(#${id}h)` : R.n}"/><clipPath id="${id}c"><rect x="4.5" y="4.5" width="91" height="137" rx="8.5"/></clipPath><rect x="4.5" y="4.5" width="91" height="137" rx="8.5" fill="url(#${id})"/><g clip-path="url(#${id}c)">
-    ${h.r === 5 ? `<g class="rg-rays" style="transform-origin:50px 60px">${Array.from({length:10}, (_, i) => `<path d="M50 60 L${(50 + Math.cos(i * Math.PI / 5) * 70).toFixed(1)} ${(60 + Math.sin(i * Math.PI / 5) * 70).toFixed(1)}" stroke="#fff" stroke-width="7" opacity=".35"/>`).join('')}</g>` : ''}
+  o = o || {}; const rr = o.er || h.r, R = RAR[rr], id = 'rc' + (++RUID), K = CLS[h.cls];
+  const stars = Array.from({length:rr}, (_, i) => `<path transform="translate(${50 - rr * 6 + i * 12} 118)" d="M5 0 l1.5 3.2 3.5 .5 -2.5 2.4 .6 3.4 -3.1 -1.6 -3.1 1.6 .6 -3.4 -2.5 -2.4 3.5 -.5z" fill="#FFD23F" stroke="#C78A10" stroke-width=".8"/>`).join('');
+  return `<svg viewBox="0 0 100 146" class="rg-card r${rr}${o.dim ? ' dim' : ''}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${R.bg[0]}"/><stop offset="1" stop-color="${R.bg[1]}"/></linearGradient>
+    ${rr === 5 ? `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset=".5" stop-color="#FFB8D9"/><stop offset="1" stop-color="#A8E3FF"/></linearGradient>` : ''}</defs>
+    <rect x="1" y="1" width="98" height="144" rx="11" fill="${rr === 5 ? `url(#${id}h)` : R.n}"/><clipPath id="${id}c"><rect x="4.5" y="4.5" width="91" height="137" rx="8.5"/></clipPath><rect x="4.5" y="4.5" width="91" height="137" rx="8.5" fill="url(#${id})"/><g clip-path="url(#${id}c)">
+    ${rr === 5 ? `<g class="rg-rays" style="transform-origin:50px 60px">${Array.from({length:10}, (_, i) => `<path d="M50 60 L${(50 + Math.cos(i * Math.PI / 5) * 70).toFixed(1)} ${(60 + Math.sin(i * Math.PI / 5) * 70).toFixed(1)}" stroke="#fff" stroke-width="7" opacity=".35"/>`).join('')}</g>` : ''}
     <g opacity=".45">${[[16, 30, 3], [84, 22, 2.4], [88, 86, 3], [12, 90, 2.4]].map(([x, y, r], i) => `<circle class="cm-spark" style="animation-delay:-${i * .6}s" cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('')}</g>
     <g transform="translate(2 12) scale(.8)">${rChar(h)}</g>
     </g><g transform="translate(8 9)"><circle cx="8" cy="8" r="8.5" fill="${K.c}" stroke="#fff" stroke-width="1.4"/>${K.i}</g>
     <g transform="translate(74 10)"><rect x="-1" y="-1" width="20" height="14" rx="2.4" fill="#fff"/>${FLAG[h.from]}</g>
     <rect x="9" y="96" width="82" height="18" rx="9" fill="#fff" opacity=".92"/><text x="50" y="109" text-anchor="middle" font-size="${h.n.length > 11 ? 9.6 : 11}" font-weight="900" fill="${R.d}" font-family="system-ui,sans-serif">${h.n}</text>
-    ${h.r === 5 ? `<rect clip-path="url(#${id}c)" class="rg-shine" x="-60" y="0" width="40" height="146" fill="#fff" opacity=".35" transform="skewX(-20)"/>` : ''}${stars}${o.lv ? `<rect x="30" y="131" width="40" height="11" rx="5.5" fill="${R.d}"/><text x="50" y="139.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="#fff">Lv.${o.lv}${o.cn ? ' ★' + o.cn : ''}</text>` : ''}</svg>`;
+    ${rr === 5 ? `<rect clip-path="url(#${id}c)" class="rg-shine" x="-60" y="0" width="40" height="146" fill="#fff" opacity=".35" transform="skewX(-20)"/>` : ''}${stars}${o.lv ? `<rect x="30" y="131" width="40" height="11" rx="5.5" fill="${R.d}"/><text x="50" y="139.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="#fff">Lv.${o.lv}${o.cn ? ' ★' + o.cn : ''}</text>` : ''}</svg>`;
 }
 /* หน้าตัวละครวงกลมเล็ก สำหรับฉากต่อสู้ */
 function rBust(h, flip){ return `<svg viewBox="0 0 120 110" class="rg-bust${flip ? ' flip' : ''}"><g class="rg-idle">${rChar(h)}</g></svg>`; }
@@ -331,11 +334,12 @@ const rSfx = k => { try { sfx(k); } catch(e){} };
 const rToast = t => { try { toast(t); } catch(e){} };
 const rEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 function newSave(){
-  return {v:1, gem:0, tik:10, own:{sky:{lv:1, xp:0, cn:0}, dmu:{lv:1, xp:0, cn:0}, hood:{lv:1, xp:0, cn:0}}, team:['hood', 'sky', 'dmu'],
+  return {v:1, sh:0, tw:0, twd:{d:'', n:0}, gem:0, tik:10, own:{sky:{lv:1, xp:0, cn:0}, dmu:{lv:1, xp:0, cn:0}, hood:{lv:1, xp:0, cn:0}}, team:['hood', 'sky', 'dmu'],
     p5:0, p4:0, pulls:0, clear:{}, en:E_MAX, eTs:Date.now(), last:'', streak:0, mis:{d:'', c:{}, got:{}}, wins:{d:'', n:0}, fri:'', seen:{}, cloud:null, ts:Date.now()};
 }
 let R = null;
-function rLoad(){ try { R = JSON.parse(localStorage.getItem(SKEY)); } catch(e) { R = null; } if (!R || R.v !== 1) R = newSave(); return R; }
+function rLoad(){ try { R = JSON.parse(localStorage.getItem(SKEY)); } catch(e) { R = null; } if (!R || R.v !== 1) R = newSave(); fixSave(); return R; }
+function fixSave(){ if (R.sh == null) R.sh = 0; if (R.tw == null) R.tw = 0; if (!R.twd) R.twd = {d:'', n:0}; }
 function rSave(){ R.ts = Date.now(); try { localStorage.setItem(SKEY, JSON.stringify(R)); } catch(e){} cloudPushSoon(); }
 /* พลังเล่นด่าน ฟื้น 1 แต้มทุก 6 นาที */
 function energy(){
@@ -345,16 +349,18 @@ function energy(){
 }
 function energyNext(){ if (energy() >= E_MAX) return ''; const ms = E_MIN * 60000 - (Date.now() - R.eTs); const m = Math.ceil(ms / 60000); return m + ' นาที'; }
 /* สถานะตัวละคร */
-function stat(id, lv, cn){
-  const h = HMAP[id], B = BASE[h.cls], m = RMUL[h.r] * (1 + .055 * (lv - 1)) * (1 + .08 * (cn || 0));
-  return {hp:Math.round(B.hp * m), at:Math.round(B.at * m), df:Math.round(B.df * m), sp:B.sp + (h.r - 3) * 3 + (cn || 0)};
+const erOf = id => { const o = R.own[id]; return Math.min(5, HMAP[id].r + ((o && o.pr) || 0)); };
+const capOf = id => LVCAP[erOf(id)];
+function stat(id, lv, cn, pr){
+  const h = HMAP[id], B = BASE[h.cls], r = Math.min(5, h.r + (pr || 0)), m = RMUL[r] * (1 + .055 * (lv - 1)) * (1 + .08 * (cn || 0));
+  return {hp:Math.round(B.hp * m), at:Math.round(B.at * m), df:Math.round(B.df * m), sp:B.sp + (r - 3) * 3 + (cn || 0)};
 }
-const power = (id) => { const o = R.own[id]; if (!o) return 0; const s = stat(id, o.lv, o.cn); return Math.round(s.hp * .2 + s.at * 3 + s.df * 2 + s.sp); };
+const power = (id) => { const o = R.own[id]; if (!o) return 0; const s = stat(id, o.lv, o.cn, o.pr); return Math.round(s.hp * .2 + s.at * 3 + s.df * 2 + s.sp); };
 const xpNeed = lv => 60 + lv * 30;
 function giveXp(id, x){
   const o = R.own[id]; if (!o) return 0; let up = 0; o.xp += x;
-  while (o.lv < MAXLV && o.xp >= xpNeed(o.lv)) { o.xp -= xpNeed(o.lv); o.lv++; up++; }
-  if (o.lv >= MAXLV) o.xp = 0; return up;
+  const cap = capOf(id); while (o.lv < cap && o.xp >= xpNeed(o.lv)) { o.xp -= xpNeed(o.lv); o.lv++; up++; }
+  if (o.lv >= cap) o.xp = 0; return up;
 }
 /* ภารกิจรายวัน */
 const MISSIONS = [{k:'login', t:'เข้าเกมวันนี้', n:1, g:40}, {k:'stage', t:'ชนะด่าน 3 ครั้ง', n:3, g:60}, {k:'ult', t:'ปล่อยท่าไม้ตาย 5 ครั้ง', n:5, g:50}];
@@ -392,11 +398,26 @@ function pullOne(){
   const o = R.own[h.id]; let res;
   if (!o) { R.own[h.id] = {lv:1, xp:0, cn:0}; res = {id:h.id, isNew:true}; }
   else if (o.cn < 5) { o.cn++; res = {id:h.id, cn:o.cn}; }
-  else { const g = {3:20, 4:60, 5:200}[rar]; R.gem += g; res = {id:h.id, gem:g}; }
+  else { const g = DUPE_SH[rar]; R.sh += g; res = {id:h.id, sh:g}; }
   return res;
 }
 function canPull(n){ return R.gem >= Math.max(0, n - R.tik) * PULL_GEM; }
 function payPull(n){ const t = Math.min(R.tik, n); R.tik -= t; R.gem -= (n - t) * PULL_GEM; }
+
+function canPromote(id){ const o = R.own[id], er = erOf(id); if (er >= 5) return {ok:false, max:true}; const cost = PROMO[er];
+  return {ok:o.lv >= LVCAP[er] && R.sh >= cost, cost, needLv:LVCAP[er], lvOk:o.lv >= LVCAP[er], shOk:R.sh >= cost, to:er + 1}; }
+function promote(id){ const c = canPromote(id); if (!c.ok) return false; R.sh -= c.cost; R.own[id].pr = (R.own[id].pr || 0) + 1; return true; }
+/* หอคอย: ไม่ใช้พลัง แต่แพ้ได้วันละ 5 ครั้ง */
+const TW_TRY = 5;
+function twLeft(){ const d = dayKey(); if (R.twd.d !== d) R.twd = {d, n:0}; return TW_TRY - R.twd.n; }
+function towerInfo(f){
+  const boss = f % 10 === 0, L = 2 + Math.round(f * 1.2);
+  let seed = f * 131 + 7; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const pool = Object.keys(FOES).filter(k => !FOES[k].boss), bosses = ['rust', 'storm', 'dark'];
+  const foes = boss ? [pool[Math.floor(rnd() * pool.length)], bosses[(f / 10 - 1) % 3], pool[Math.floor(rnd() * pool.length)]] : [0, 1, 2].map(() => pool[Math.floor(rnd() * pool.length)]);
+  return {tower:1, f, c:(f - 1) % 3, s:0, L, boss, foes, name:'หอคอย ชั้น ' + f};
+}
+function towerReward(f){ return f % 10 === 0 ? {tik:1, sh:10, gem:50} : f % 5 === 0 ? {sh:5, gem:40} : {sh:1, gem:20}; }
 /* ---------- ระบบต่อสู้ 3 ต่อ 3 เดินตามความเร็ว ---------- */
 function stageInfo(c, s){
   const C = CHAPTERS[c], L = C.lv + s, boss = s === STAGES_PER - 1;
@@ -405,7 +426,7 @@ function stageInfo(c, s){
   return {c, s, L, boss, foes, name:`${c + 1}-${s + 1}`};
 }
 function mkHero(id, i){
-  const o = R.own[id], h = HMAP[id], s = stat(id, o.lv, o.cn);
+  const o = R.own[id], h = HMAP[id], s = stat(id, o.lv, o.cn, o.pr);
   return {side:0, i, id, h, name:h.n, cls:h.cls, mhp:s.hp, hp:s.hp, at:s.at, df:s.df, sp:s.sp, g:0, sh:0, st:{}, av:1000 / s.sp, lv:o.lv};
 }
 function mkFoe(k, i, L){
@@ -483,6 +504,8 @@ function finish(B, ev){
 /* ---------- หน้าจอหลัก ทีม ด่าน ภารกิจ ---------- */
 let RR = null, rTimer = null;
 const ICN = {
+  sh:`<svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.2 6.6.5-5 4.3 1.6 6.5L12 16l-5.8 3.5 1.6-6.5-5-4.3 6.6-.5z" fill="#FFE36E" stroke="#C78A10" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 7v6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  tower:`<svg viewBox="0 0 24 24"><path d="M7 22V8l5-5 5 5v14z" fill="#C9B7F2" stroke="#7556C9" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 12h4M10 16h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3V1l3 1-3 1" fill="#FF8FB8" stroke="#C94C84" stroke-width="1"/></svg>`,
   sword:`<svg viewBox="0 0 24 24"><path d="M4 20l3-3m-1-2l3 3M7 17L19 5V3h-2L5 15" stroke="#E5508C" stroke-width="2.4" fill="#FFE3EF" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   tik:`<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" fill="#FF8FB8" stroke="#C94C84" stroke-width="1.4"/><path d="M14 6v12" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/></svg>`,
   gem:`<svg viewBox="0 0 24 24"><path d="M6 4h12l4 5-10 12L2 9z" fill="#7CE3F2" stroke="#2F8FA8" stroke-width="1.4"/><path d="M2 9h20M9 4l3 17 3-17" stroke="#fff" stroke-width="1" opacity=".8"/></svg>`,
@@ -514,14 +537,15 @@ function rHome(){
       <div class="rg-stage">${R.team.map((id, i) => R.own[id] ? `<div class="rg-hs" style="--i:${i}">${rBust(HMAP[id])}</div>` : '').join('')}</div><span class="rg-hint">แตะเพื่อจัดทีม</span></section>
     <div class="rg-menu">
       <button type="button" class="rg-mb big go" data-go="map"><span>${ICN.sword}</span><b>ผจญภัย</b><small>ผ่านแล้ว ${prog} ด่าน · ใช้พลัง ${E_COST} ต่อด่าน</small></button>
-      <button type="button" class="rg-mb big gacha" data-go="gacha"><span>${ICN.tik}</span><b>ตู้กาชา</b><small>อีก ${Math.max(1, RATE.hard - R.p5)} ครั้งได้ 5 ดาวแน่นอน</small></button>
-      <button type="button" class="rg-mb" data-go="team"><b>ตัวละคร</b><small>มีแล้ว ${own}/${HEROES.length} ตัว</small></button>
+      <button type="button" class="rg-mb big rg-gacha" data-go="gacha"><span>${ICN.tik}</span><b>ตู้กาชา</b><small>อีก ${Math.max(1, RATE.hard - R.p5)} ครั้งได้ 5 ดาวแน่นอน</small></button>
+      <button type="button" class="rg-mb wide tower" data-go="tower"><span>${ICN.tower}</span><div><b>หอคอยท้าทาย</b><small>ปีนแล้ว ${R.tw} ชั้น · ไม่ใช้พลัง แข่งกับเพื่อนว่าใครปีนได้สูงสุด</small></div></button>
+      <button type="button" class="rg-mb" data-go="team"><b>ตัวละคร</b><small>มีแล้ว ${own}/${HEROES.length} ตัว · เศษดาว ${R.sh}</small></button>
       <button type="button" class="rg-mb" data-go="mis"><b>ภารกิจรายวัน</b><small>${ready ? `มีรางวัลรอรับ ${ready} อย่าง` : 'ทำครบรับตั๋วเพิ่ม'}</small>${ready ? '<em class="rg-dot"></em>' : ''}</button>
       <button type="button" class="rg-mb" data-go="cloud"><b>เซฟข้ามเครื่อง</b><small>${R.cloud ? 'ผูกเซฟแล้ว' : 'ยังไม่ได้ผูก กันตัวละครหาย'}</small>${R.cloud ? '' : '<em class="rg-dot"></em>'}</button>
       <button type="button" class="rg-mb" data-go="help"><b>วิธีเล่น</b><small>อ่าน 1 นาทีเข้าใจ</small></button>
     </div>
     <p class="rg-note">พลังฟื้นเต็มทุก 6 ชั่วโมง เข้ามาเล่นแป๊บๆ ตอนพักได้ทุกวัน ระหว่างปฏิบัติงานบนขบวน ตั้งใจดูแลผู้โดยสารก่อนนะ</p>`;
-  body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { rSfx('tap'); ({map:rMap, gacha:rGacha, team:rTeam, mis:rMis, cloud:rCloud, help:rHelp})[b.dataset.go](); });
+  body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { rSfx('tap'); ({map:rMap, gacha:rGacha, team:rTeam, mis:rMis, cloud:rCloud, help:rHelp, tower:rTower})[b.dataset.go](); });
 }
 /* ---- ทีมและตัวละคร ---- */
 let teamFilter = '';
@@ -532,7 +556,7 @@ function rTeam(slot){
       return `<button type="button" class="rg-slot${slot === i ? ' on' : ''}" data-slot="${i}">${id && R.own[id] ? `${rBust(HMAP[id])}<small>${rEsc(HMAP[id].n)}</small><i class="c-${HMAP[id].cls}">${CLS[HMAP[id].cls].t}</i>` : '<span>+</span><small>ว่าง</small>'}</button>`; }).join('')}</div>
       <p class="rg-pw">พลังทีม <b>${R.team.reduce((s, id) => s + power(id), 0).toLocaleString()}</b> · ทีมดีควรมีสายรักษาหรือเกราะอย่างน้อย 1 ตัว</p></section>
     <div class="rg-filt">${[['', 'ทั้งหมด'], ['atk', 'โจมตี'], ['mag', 'เวท'], ['heal', 'รักษา'], ['tank', 'เกราะ']].map(([k, t]) => `<button type="button" data-f="${k}" class="${teamFilter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div class="rg-grid">${list.map(h => { const o = R.own[h.id]; return `<button type="button" class="rg-gc${o ? '' : ' no'}${R.team.includes(h.id) ? ' in' : ''}" data-h="${h.id}">${o ? rCard(h, {lv:o.lv, cn:o.cn}) : `<div class="rg-sil">${rCard(h)}</div><span class="rg-q">?</span>`}</button>`; }).join('')}</div>`;
+    <div class="rg-grid">${list.map(h => { const o = R.own[h.id]; return `<button type="button" class="rg-gc${o ? '' : ' no'}${R.team.includes(h.id) ? ' in' : ''}" data-h="${h.id}">${o ? rCard(h, {lv:o.lv, cn:o.cn, er:erOf(h.id)}) : `<div class="rg-sil">${rCard(h)}</div><span class="rg-q">?</span>`}</button>`; }).join('')}</div>`;
   body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { teamFilter = b.dataset.f; rSfx('tap'); rTeam(slot); });
   body.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { rSfx('tap'); rTeam(+b.dataset.slot === slot ? null : +b.dataset.slot); });
   body.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
@@ -547,15 +571,24 @@ function setTeam(slot, id){
   R.team[slot] = id; R.team = R.team.slice(0, 3); rSave();
 }
 function rDetail(id){
-  const h = HMAP[id], o = R.own[id], s = stat(id, o.lv, o.cn), K = CLS[h.cls];
-  const p = rPop(`<div class="rg-det"><div class="rg-dcard">${rCard(h, {lv:o.lv, cn:o.cn})}</div>
+  const h = HMAP[id], o = R.own[id], s = stat(id, o.lv, o.cn, o.pr), K = CLS[h.cls], cap = capOf(id), P = canPromote(id);
+  const promo = P.max ? `<p class="rg-small">${h.r < 5 ? 'เลื่อนดาวจนสุดแล้ว เก่งมาก!' : 'ตัว 5 ดาวแท้ เลื่อนดาวไม่ได้แล้ว แต่ยังอัปเลเวลและดาวขั้นได้'}</p>`
+    : `<div class="rg-promo"><b>เลื่อนเป็น ${P.to} ดาว</b><span class="${P.lvOk ? 'ok' : ''}">เลเวลตัน ${P.needLv} ${P.lvOk ? '✓' : `(ตอนนี้ ${o.lv})`}</span><span class="${P.shOk ? 'ok' : ''}">${ICN.sh} เศษดาว ${P.cost} ${P.shOk ? '✓' : `(มี ${R.sh})`}</span>
+      <button type="button" class="rg-btn${P.ok ? ' main gold' : ''}" data-pro ${P.ok ? '' : 'disabled'}>เลื่อนดาว</button><small>เลื่อนแล้วค่าพลังเพิ่มตามดาวใหม่ และเลเวลตันขยับเป็น ${LVCAP[P.to]}</small></div>`;
+  const p = rPop(`<div class="rg-det"><div class="rg-dcard">${rCard(h, {lv:o.lv, cn:o.cn, er:erOf(id)})}</div>
     <p class="rg-quote">“${rEsc(h.q)}”</p>
-    <div class="rg-xp"><span>Lv.${o.lv}${o.lv >= MAXLV ? ' (สูงสุด)' : ''}</span><i><b style="width:${o.lv >= MAXLV ? 100 : Math.round(o.xp / xpNeed(o.lv) * 100)}%"></b></i></div>
+    <div class="rg-xp"><span>Lv.${o.lv}/${cap}</span><i><b style="width:${o.lv >= cap ? 100 : Math.round(o.xp / xpNeed(o.lv) * 100)}%"></b></i></div>
     <div class="rg-stats"><span>เลือด<b>${s.hp}</b></span><span>โจมตี<b>${s.at}</b></span><span>ป้องกัน<b>${s.df}</b></span><span>ความเร็ว<b>${s.sp}</b></span></div>
     <div class="rg-skill"><b style="color:${K.c}">ท่าไม้ตาย: ${rEsc(h.u.n)}</b><small>${ULT_TXT[h.u.t]}</small><small>ดาวขั้น ★${o.cn}/5 · ได้ตัวซ้ำจากตู้ จะแรงขึ้นขั้นละ 8%</small></div>
+    ${promo}
     <div class="rg-row">${[0, 1, 2].map(i => `<button type="button" class="rg-btn${R.team[i] === id ? ' on' : ''}" data-put="${i}">ใส่ช่อง ${i + 1}</button>`).join('')}</div>
     <button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
   p.querySelectorAll('[data-put]').forEach(b => b.onclick = () => { setTeam(+b.dataset.put, id); rSfx('ok'); p.remove(); rTeam(); });
+  const pb = p.querySelector('[data-pro]'); if (pb) pb.onclick = () => {
+    if (!promote(id)) return; rSave(); p.remove(); rSfx('win'); try { confettiBurst(); } catch(e){}
+    const er = erOf(id), q = rPop(`<div class="rg-ss rg-proc"><div class="rg-prfx"></div><h3>เลื่อนเป็น ${er} ดาวแล้ว!</h3><div class="rg-dcard rg-zoom">${rCard(h, {lv:o.lv, cn:o.cn, er})}</div><p>${rEsc(h.n)} แรงขึ้นอีกขั้น เลเวลตันใหม่ ${LVCAP[er]}</p><button type="button" class="rg-btn main" data-close>เยี่ยมเลย</button></div>`);
+    q.addEventListener('click', e => { if (e.target.closest('[data-close]')) rTeam(); });
+  };
 }
 /* ---- แผนที่ด่าน ---- */
 let mapCh = 0;
@@ -588,10 +621,10 @@ function rMis(){
   body.innerHTML = `<section class="rg-box"><h3>เข้าเกมต่อเนื่อง ${R.streak} วัน</h3><div class="rg-week">${[1, 2, 3, 4, 5, 6, 7].map(d => `<span class="${d <= day ? 'got' : ''}${d === 7 ? ' big' : ''}">${ICN.tik}<b>${d === 7 ? '+4' : '+1'}</b><small>วัน ${d}</small></span>`).join('')}</div><p class="rg-small">เข้าเกมทุกวันได้ตั๋ววันละ 1 ใบ ครบ 7 วันติดได้เพิ่มอีก 3 ใบ ถ้าขาดวันจะเริ่มนับใหม่</p></section>
     <section class="rg-box"><h3>ภารกิจวันนี้</h3>${MISSIONS.map(x => { const c = Math.min(m.c[x.k] || 0, x.n), done = c >= x.n, got = m.got[x.k];
       return `<div class="rg-mis${got ? ' got' : ''}"><div><b>${x.t}</b><i><em style="width:${c / x.n * 100}%"></em></i><small>${c}/${x.n}</small></div><button type="button" class="rg-btn${done && !got ? ' main' : ''}" data-m="${x.k}" ${done && !got ? '' : 'disabled'}>${got ? 'รับแล้ว' : `${ICN.gem}${x.g}`}</button></div>`; }).join('')}
-      <div class="rg-mis all${m.got.all ? ' got' : ''}"><div><b>ทำครบทั้ง 3 ภารกิจ</b><small>รางวัลพิเศษ</small></div><button type="button" class="rg-btn${MISSIONS.every(x => m.got[x.k]) && !m.got.all ? ' main' : ''}" data-m="all" ${MISSIONS.every(x => m.got[x.k]) && !m.got.all ? '' : 'disabled'}>${m.got.all ? 'รับแล้ว' : `${ICN.tik}1`}</button></div></section>
+      <div class="rg-mis all${m.got.all ? ' got' : ''}"><div><b>ทำครบทั้ง 3 ภารกิจ</b><small>รางวัลพิเศษ</small></div><button type="button" class="rg-btn${MISSIONS.every(x => m.got[x.k]) && !m.got.all ? ' main' : ''}" data-m="all" ${MISSIONS.every(x => m.got[x.k]) && !m.got.all ? '' : 'disabled'}>${m.got.all ? 'รับแล้ว' : `${ICN.tik}1 ${ICN.sh}5`}</button></div></section>
     <section class="rg-box"><h3>รางวัลพิเศษ</h3><p class="rg-small">ทุกวันศุกร์ เข้าเช็กเวลาเข้างานในแอปให้ครบทุกวัน รับตั๋ว 2 ใบ<br>ชนะเกมไพ่หรือหมากในห้องเกม รับ 20 เพชรต่อครั้ง วันละไม่เกิน 3 ครั้ง</p></section>`;
   body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
-    const k = b.dataset.m; if (k === 'all') { m.got.all = 1; R.tik += 1; } else { const x = MISSIONS.find(y => y.k === k); m.got[k] = 1; R.gem += x.g; }
+    const k = b.dataset.m; if (k === 'all') { m.got.all = 1; R.tik += 1; R.sh += 5; } else { const x = MISSIONS.find(y => y.k === k); m.got[k] = 1; R.gem += x.g; }
     rSfx('ok'); rSave(); rMis();
   });
 }
@@ -601,6 +634,8 @@ function rHelp(){
     <h3>1. สุ่มตัวละครจากตู้กาชา</h3><p>ใช้ตั๋ว 1 ใบหรือเพชร ${PULL_GEM} เม็ดต่อการสุ่ม 1 ครั้ง สุ่ม 10 ครั้งรับรองได้ 4 ดาวอย่างน้อย 1 ตัว ตัว 5 ดาวออกยากมาก แต่ถ้าสุ่มครบ ${RATE.hard} ครั้งยังไม่ได้ ครั้งถัดไปได้แน่นอน</p>
     <h3>2. จัดทีม 3 ตัว</h3><p>มี 4 สาย สายโจมตีตีแรง สายเวทตีโดนหลายตัว สายรักษาฟื้นเลือดเพื่อน สายเกราะยืนรับดาเมจแทน ทีมที่ดีควรมีครบหลายสาย</p>
     <h3>3. ผจญภัย</h3><p>ทีมจะสู้เองอัตโนมัติ เมื่อเกจท่าไม้ตายของตัวไหนเต็ม การ์ดจะเรืองแสง แตะการ์ดนั้นเพื่อปล่อยท่าไม้ตายตอนไหนก็ได้ หรือเปิดปล่อยท่าอัตโนมัติก็ได้ ชนะแล้วตัวละครได้ค่าประสบการณ์ เลเวลขึ้นจะแรงขึ้น</p>
+    <h3>เลื่อนดาว</h3><p>ตัว 3 ดาวและ 4 ดาวเลื่อนขึ้นจนถึง 5 ดาวได้ ต้องอัปเลเวลให้ตันก่อน แล้วใช้เศษดาว 3 ไป 4 ใช้ ${PROMO[3]} เม็ด 4 ไป 5 ใช้ ${PROMO[4]} เม็ด เศษดาวได้จากบอส หอคอย ภารกิจรายวันครบ และตัวซ้ำเกินขั้น 5</p>
+    <h3>หอคอยท้าทาย</h3><p>ปีนขึ้นทีละชั้น ยิ่งสูงยิ่งยาก ไม่ใช้พลัง แต่แพ้ได้วันละ ${TW_TRY} ครั้ง ผ่านชั้นใหม่ได้เพชรกับเศษดาว ทุก 10 ชั้นได้ตั๋ว ชั้นสูงสุดของเราขึ้นตารางอันดับให้เพื่อนเห็น</p>
     <h3>4. ได้ตั๋วจากไหน</h3><p>เข้าเกมทุกวัน ทำภารกิจรายวัน ผ่านด่านบอส เช็กเวลาเข้างานวันศุกร์ และชนะเกมอื่นในห้องเกม ไม่ต้องใช้เงินจริงเลย</p>
     <h3>5. เซฟข้ามเครื่อง</h3><p>ตั้ง PIN 4 หลักผูกกับชื่อเรา ถ้าเปลี่ยนมือถือหรือล้างแคช ใส่ชื่อกับ PIN เดิมก็ได้ตัวละครคืน</p>
     <h3>อัปเดต</h3><p>ทุกเดือนมีบทใหม่และตัวละครใหม่ ทุก 3 เดือนมีตัว 5 ดาวใหม่</p></section>`;
@@ -615,7 +650,7 @@ function uHtml(u, k){
 }
 function rBattle(I){
   const C = CHAPTERS[I.c];
-  const body = rShell('ด่าน ' + I.name, () => { if (BB && !BB.over && !confirm('ออกตอนนี้ถือว่าแพ้ และไม่ได้พลังคืน ออกไหม?')) return; BB = null; rMap(); }, 'battle');
+  const body = rShell('ด่าน ' + I.name, () => { if (BB && !BB.over && !confirm('ออกตอนนี้ถือว่าแพ้ และไม่ได้พลังคืน ออกไหม?')) return; const t = BB && BB.info.tower; BB = null; t ? rTower() : rMap(); }, 'battle');
   BB = newBattle(I); misDay();
   body.innerHTML = `<section class="rg-field" style="--a:${C.bg[0]};--b:${C.bg[1]}"><div class="rg-row2 foes">${BB.U.map((u, k) => u.side ? uHtml(u, k) : '').join('')}</div>
       <div class="rg-mid"><span class="rg-vs">VS</span></div><div class="rg-row2 mine">${BB.U.map((u, k) => u.side ? '' : uHtml(u, k)).join('')}</div><div class="rg-fx"></div></section>
@@ -651,7 +686,7 @@ function bLoop(){
   if (!BB || !RR || !RR.classList.contains('battle')) return;
   const ev = step(BB, bAuto); let wait = 720 / bSpeed, hadUlt = false;
   ev.forEach(e => {
-    if (e.k === 'turn') { const el = uEl(e.a); if (el) { el.classList.remove('act'); void el.offsetWidth; el.classList.add('act'); } }
+    if (e.k === 'turn') { const el = uEl(e.a); if (el) { el.classList.remove('rg-act'); void el.offsetWidth; el.classList.add('rg-act'); } }
     else if (e.k === 'ult') { hadUlt = true; cutIn(e.a, e.n); if (e.a.side === 0) misAdd('ult'); rSfx(e.a.side ? 'no' : 'hi'); }
     else if (e.k === 'hit') { const el = uEl(e.d); if (el && e.tag !== 'burn') { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
       setTimeout(() => fNum(e.d, (e.crit ? 'คริ! ' : '') + '-' + e.n, (e.crit ? 'crit ' : '') + (e.tag === 'burn' ? 'burn' : e.d.side ? 'out' : 'in')), hadUlt ? 650 / bSpeed : 0); }
@@ -666,24 +701,74 @@ function bLoop(){
   rTimer = setTimeout(bLoop, wait);
 }
 function bEnd(){
-  if (!BB) return; const I = BB.info, win = BB.over > 0, key = I.c + '-' + I.s;
+  if (!BB) return; const I = BB.info, win = BB.over > 0;
+  if (I.tower) return twEnd(win);
+  const key = I.c + '-' + I.s;
   const dead = BB.U.filter(u => u.side === 0 && u.hp <= 0).length, stars = win ? (dead === 0 ? 3 : dead === 1 ? 2 : 1) : 0;
   let rw = [], ups = [];
   if (win) {
     const first = !R.clear[key]; R.clear[key] = Math.max(R.clear[key] || 0, stars); misAdd('stage');
-    const xp = 30 + I.L * 9; R.team.forEach(id => { if (R.own[id]) { const n = giveXp(id, xp); if (n) ups.push(HMAP[id].n + ' เลเวลอัป!'); } }); rw.push(`ค่าประสบการณ์ +${xp}`);
-    if (first) { if (I.boss) { R.tik += 1; R.gem += 80; rw.push('ตั๋ว +1', 'เพชร +80'); } else { R.gem += 30; rw.push('เพชร +30'); } }
+    const xp = 30 + I.L * 9; ups = teamXp(xp); rw.push(`ค่าประสบการณ์ +${xp}`);
+    if (first) { if (I.boss) { R.tik += 1; R.gem += 80; R.sh += 10; rw.push('ตั๋ว +1', 'เพชร +80', 'เศษดาว +10'); } else { R.gem += 30; rw.push('เพชร +30'); } }
     try { confettiBurst(); } catch(e){} rSfx('win');
   } else { R.en = Math.min(E_MAX, R.en + Math.floor(E_COST / 2)); rw.push(`คืนพลัง ${Math.floor(E_COST / 2)}`); rSfx('no'); }
   rSave(); BB = null;
   const next = win && I.s < STAGES_PER - 1 ? [I.c, I.s + 1] : win && CHAPTERS[I.c + 1] ? [I.c + 1, 0] : null;
-  const p = rPop(`<div class="rg-end ${win ? 'win' : 'lose'}"><b>${win ? 'ชนะแล้ว!' : 'แพ้ซะแล้ว'}</b>${win ? `<div class="rg-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : '<p>ลองอัปเลเวล หรือเปลี่ยนตัวในทีมดูนะ</p>'}
+  const p = rPop(`<div class="rg-end ${win ? 'win' : 'lose'}"><b>${win ? 'ชนะแล้ว!' : 'แพ้ซะแล้ว'}</b>${win ? `<div class="rg-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : '<p>ลองอัปเลเวล เลื่อนดาว หรือเปลี่ยนตัวในทีมดูนะ</p>'}
     <div class="rg-rws">${rw.concat(ups).map(t => `<span>${rEsc(t)}</span>`).join('')}</div>
     ${next ? '<button type="button" class="rg-btn main" data-n>ด่านถัดไป</button>' : ''}<button type="button" class="rg-btn${next ? '' : ' main'}" data-r>${win ? 'เล่นด่านนี้อีกครั้ง' : 'ลองอีกครั้ง'}</button><button type="button" class="rg-btn ghost" data-m>กลับแผนที่</button></div>`, 'end');
   const go = (c, s) => { p.remove(); if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); rMap(); return; } R.en -= E_COST; rSave(); rBattle(stageInfo(c, s)); };
   const nb = p.querySelector('[data-n]'); if (nb) nb.onclick = () => { mapCh = next[0]; go(next[0], next[1]); };
   p.querySelector('[data-r]').onclick = () => go(I.c, I.s);
   p.querySelector('[data-m]').onclick = () => { p.remove(); rMap(); };
+}
+function teamXp(xp){ const ups = []; R.team.forEach(id => { if (R.own[id]) { const n = giveXp(id, xp); if (n) ups.push(HMAP[id].n + ' เลเวลอัป!'); } }); return ups; }
+/* ---------- หอคอยท้าทาย + ตารางอันดับ ---------- */
+let twTab = 'climb';
+function rTower(){
+  const body = rShell('หอคอยท้าทาย', rHome), left = twLeft(), nf = R.tw + 1;
+  const floors = []; for (let f = nf + 3; f >= Math.max(1, nf - 3); f--) floors.push(f);
+  body.innerHTML = `<div class="rg-filt"><button type="button" data-t="climb" class="${twTab === 'climb' ? 'on' : ''}">ปีนหอคอย</button><button type="button" data-t="rank" class="${twTab === 'rank' ? 'on' : ''}">อันดับเพื่อนๆ</button></div>
+    ${twTab === 'climb' ? `<section class="rg-tower"><div class="rg-twtop">${ICN.tower}<b>ปีนสูงสุด ${R.tw} ชั้น</b><small>แพ้ได้อีกวันนี้ ${left}/${TW_TRY} ครั้ง · ชนะไม่เสียโควตา</small></div>
+      <div class="rg-floors">${floors.map(f => { const I = towerInfo(f), rw = towerReward(f), st = f <= R.tw ? 'done' : f === nf ? 'now' : 'lock';
+        return `<div class="rg-fl ${st}${I.boss ? ' boss' : ''}"><span class="no">${f}</span><div class="fz">${I.foes.map(k => `<i>${rFoeBust(k)}</i>`).join('')}</div><div class="rw">${st === 'done' ? 'ผ่านแล้ว' : `Lv.${I.L}<small>${rw.tik ? ICN.tik + rw.tik + ' ' : ''}${ICN.sh}${rw.sh} ${ICN.gem}${rw.gem}</small>`}</div></div>`; }).join('')}</div>
+      <button type="button" class="rg-btn main big" data-go ${left > 0 ? '' : 'disabled'}>${left > 0 ? `ท้าชั้น ${nf}` : 'วันนี้แพ้ครบแล้ว พรุ่งนี้มาใหม่'}</button>
+      <p class="rg-small" style="text-align:center">ชั้นที่ลงท้ายด้วย 5 ได้เศษดาวเพิ่ม ทุก 10 ชั้นเป็นบอส ได้ตั๋ว 1 ใบ</p></section>`
+    : `<section class="rg-box"><h3>ใครปีนได้สูงสุด</h3><div class="rg-rank" id="rgRank"><p class="rg-small">กำลังโหลด...</p></div><p class="rg-small">อันดับจะอัปเดตทุกครั้งที่ผ่านชั้นใหม่ ต้องต่ออินเทอร์เน็ต</p></section>`}`;
+  body.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { twTab = b.dataset.t; rSfx('tap'); rTower(); });
+  const g = body.querySelector('[data-go]'); if (g) g.onclick = () => { if (!R.team.filter(id => R.own[id]).length) { rToast('จัดทีมก่อนนะ'); return; } rSfx('tap'); rBattle(towerInfo(nf)); };
+  if (twTab === 'rank') loadRank();
+}
+function twEnd(win){
+  const I = BB.info; BB = null; let rw = [], ups = [];
+  if (win) { const f = I.f; if (f > R.tw) { R.tw = f; const r = towerReward(f); R.gem += r.gem; R.sh += r.sh; if (r.tik) R.tik += r.tik;
+      rw.push('เพชร +' + r.gem, 'เศษดาว +' + r.sh); if (r.tik) rw.push('ตั๋ว +' + r.tik); pushRank(); }
+    ups = teamXp(20 + I.L * 5); rw.push('ค่าประสบการณ์ +' + (20 + I.L * 5)); try { confettiBurst(); } catch(e){} rSfx('win'); }
+  else { twLeft(); R.twd.n++; rSfx('no'); }
+  rSave();
+  const left = twLeft();
+  const p = rPop(`<div class="rg-end ${win ? 'win' : 'lose'}"><b>${win ? `ผ่านชั้น ${I.f}!` : 'ยังไม่ผ่าน'}</b>${win ? '' : `<p>แพ้ได้อีกวันนี้ ${left} ครั้ง ลองอัปเลเวลหรือเลื่อนดาวก่อนนะ</p>`}
+    <div class="rg-rws">${rw.concat(ups).map(t => `<span>${rEsc(t)}</span>`).join('')}</div>
+    ${win ? '<button type="button" class="rg-btn main" data-n>ปีนชั้นถัดไป</button>' : left > 0 ? '<button type="button" class="rg-btn main" data-r>ลองอีกครั้ง</button>' : ''}<button type="button" class="rg-btn ghost" data-m>กลับหอคอย</button></div>`, 'end');
+  const nb = p.querySelector('[data-n]'); if (nb) nb.onclick = () => { p.remove(); rBattle(towerInfo(R.tw + 1)); };
+  const rb = p.querySelector('[data-r]'); if (rb) rb.onclick = () => { p.remove(); rBattle(towerInfo(I.f)); };
+  p.querySelector('[data-m]').onclick = () => { p.remove(); rTower(); };
+}
+/* ตารางอันดับ: เอกสาร tower/{uid} ของใครของมัน */
+async function pushRank(){
+  const n = meName(); if (!n) return;
+  try { const {X, db, uid} = await rfbReady(); await X.setDoc(X.doc(db, 'tower', uid), {n:n.slice(0, 40), f:R.tw, ts:Date.now()}); } catch(e) { console.warn('rank', e); }
+}
+async function loadRank(){
+  const box = () => RR && RR.querySelector('#rgRank');
+  try {
+    if (R.tw) await pushRank();
+    const {X, db} = await rfbReady(), q = X.query(X.collection(db, 'tower'), X.orderBy('f', 'desc'), X.limit(60)), s = await X.getDocs(q);
+    const best = {}; s.forEach(d => { const v = d.data(); if (!best[v.n] || best[v.n] < v.f) best[v.n] = v.f; });
+    const list = Object.entries(best).sort((a, b) => b[1] - a[1]).slice(0, 30), me = meName();
+    if (!box()) return;
+    box().innerHTML = list.length ? list.map(([n, f], i) => `<div class="rg-rk${n === me ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${rEsc(n)}</b><em>ชั้น ${f}</em></div>`).join('') : '<p class="rg-small">ยังไม่มีใครปีน เป็นคนแรกเลย!</p>';
+  } catch(e) { console.warn(e); if (box()) box().innerHTML = '<p class="rg-small">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; }
 }
 /* ---------- ตู้กาชา + ฉากเปิดแบบจัดเต็ม ---------- */
 const CAP_COL = {3:['#8EC5FF', '#3E7CC9'], 4:['#C9A8FF', '#7556C9'], 5:['#FFE36E', '#FF7AB0']};
@@ -716,7 +801,7 @@ function rGacha(){
     const n = +b.dataset.p; if (!canPull(n)) { rToast(`ตั๋วหรือเพชรไม่พอ ต้องใช้ ${n} ตั๋ว หรือเพชร ${n * PULL_GEM}`); rSfx('no'); return; }
     payPull(n); const res = Array.from({length:n}, pullOne); rSave(); rSfx('tap'); gachaShow(res);
   });
-  body.querySelector('[data-rate]').onclick = () => rPop(`<div class="rg-ss"><h3>โอกาสที่จะได้</h3><p class="rg-small">5 ดาว ${(RATE[5] * 100).toFixed(1)}% (สุ่มครั้งที่ ${RATE.soft + 1} ขึ้นไปโอกาสเพิ่มทีละ 6%) · ครบ ${RATE.hard} ครั้งได้แน่นอน<br>4 ดาว ${(RATE[4] * 100).toFixed(0)}% · ทุก 10 ครั้งได้อย่างน้อย 1 ตัว<br>3 ดาว ส่วนที่เหลือ<br><br>ได้ตัวซ้ำ ตัวนั้นขึ้นดาวขั้น แรงขึ้นขั้นละ 8% สูงสุด 5 ขั้น เกินจากนั้นได้เพชรคืน</p>
+  body.querySelector('[data-rate]').onclick = () => rPop(`<div class="rg-ss"><h3>โอกาสที่จะได้</h3><p class="rg-small">5 ดาว ${(RATE[5] * 100).toFixed(1)}% (สุ่มครั้งที่ ${RATE.soft + 1} ขึ้นไปโอกาสเพิ่มทีละ 6%) · ครบ ${RATE.hard} ครั้งได้แน่นอน<br>4 ดาว ${(RATE[4] * 100).toFixed(0)}% · ทุก 10 ครั้งได้อย่างน้อย 1 ตัว<br>3 ดาว ส่วนที่เหลือ<br><br>ได้ตัวซ้ำ ตัวนั้นขึ้นดาวขั้น แรงขึ้นขั้นละ 8% สูงสุด 5 ขั้น เกินจากนั้นได้เศษดาวไว้เลื่อนดาว</p>
     ${[5, 4, 3].map(r => `<p class="rg-small"><b>${r} ดาว:</b> ${HEROES.filter(h => h.r === r).map(h => rEsc(h.n)).join(', ')}</p>`).join('')}<button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
 }
 /* ฉากเปิด: กดปุ่มหมุน → แคปซูลหล่น → แตะเปิด → (5 ดาวมีฉากพิเศษ) → โชว์การ์ด */
@@ -756,7 +841,7 @@ function showCards(ov, res){
   ov.querySelectorAll('.rg-five,.rg-gstage,.rg-skip').forEach(e => e.remove()); ov.classList.remove('flash');
   const box = document.createElement('div'); box.className = 'rg-res' + (res.length > 1 ? ' ten' : '');
   box.innerHTML = `<div class="rg-rgrid">${res.map((x, i) => { const h = HMAP[x.id];
-      return `<div class="rg-rc r${h.r}" style="--i:${i}"><div class="rg-flip"><div class="rg-back">${capSvg(h.r)}</div><div class="rg-front">${rCard(h, {lv:R.own[x.id].lv, cn:R.own[x.id].cn})}</div></div><span class="rg-tag${x.isNew ? ' new' : ''}">${x.isNew ? 'NEW' : x.gem ? 'เพชร +' + x.gem : 'ดาวขั้น ★' + x.cn}</span></div>`; }).join('')}</div>
+      return `<div class="rg-rc r${h.r}" style="--i:${i}"><div class="rg-flip"><div class="rg-back">${capSvg(h.r)}</div><div class="rg-front">${rCard(h, {lv:R.own[x.id].lv, cn:R.own[x.id].cn, er:erOf(x.id)})}</div></div><span class="rg-tag${x.isNew ? ' new' : ''}">${x.isNew ? 'NEW' : x.sh ? 'เศษดาว +' + x.sh : 'ดาวขั้น ★' + x.cn}</span></div>`; }).join('')}</div>
     <div class="rg-row"><button type="button" class="rg-btn main" data-again>สุ่มอีก ${res.length} ครั้ง</button><button type="button" class="rg-btn" data-back>เสร็จแล้ว</button></div>`;
   ov.appendChild(box);
   box.querySelectorAll('.rg-rc').forEach((c, i) => setTimeout(() => { c.classList.add('show'); if (c.classList.contains('r5') || c.classList.contains('r4')) rSfx('pop'); }, 220 + i * (res.length > 1 ? 160 : 0)));
@@ -772,9 +857,9 @@ function rfbReady(){
   if (!rfbP) rfbP = new Promise((ok, no) => {
     const go = () => { try {
       const X = window.FBX, app = X.initializeApp(RFB_CONFIG, 'duty-rpg'), auth = X.getAuth(app), db = X.getFirestore(app);
-      X.onAuthStateChanged(auth, u => { if (u) { rfb = {X, db}; ok(rfb); } }); X.signInAnonymously(auth).catch(no);
+      X.onAuthStateChanged(auth, u => { if (u) { rfb = {X, db, uid:u.uid}; ok(rfb); } }); X.signInAnonymously(auth).catch(no);
     } catch(e) { no(e); } };
-    if (window.FBX) go(); else { const s = document.createElement('script'); s.src = 'games-fb.js?v=1'; s.onload = go; s.onerror = no; document.head.appendChild(s); }
+    if (window.FBX) go(); else { const s = document.createElement('script'); s.src = 'games-fb.js?v=2'; s.onload = go; s.onerror = no; document.head.appendChild(s); }
   });
   return rfbP.catch(e => { rfbP = null; throw e; });
 }
@@ -854,7 +939,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-mb{position:relative;border:0;border-radius:18px;background:#fff;padding:12px;text-align:left;box-shadow:0 4px 14px #C94C8418;display:flex;flex-direction:column;gap:2px}
 .rg-mb b{font:800 16px var(--head,inherit);color:#7A1F48}.rg-mb small{font-size:12px;color:#7B6475;line-height:1.35}
 .rg-mb.big{padding:14px;min-height:96px}.rg-mb.big>span{font-size:22px;line-height:1;height:26px}.rg-mb.big>span svg{width:28px;height:28px}
-.rg-mb.go{background:linear-gradient(150deg,#FFE3EF,#fff)}.rg-mb.gacha{background:linear-gradient(150deg,#FFF1C2,#fff)}
+.rg-mb.go{background:linear-gradient(150deg,#FFE3EF,#fff)}.rg-mb.rg-gacha{background:linear-gradient(150deg,#FFF1C2,#fff)}
 .rg-mb:active,.rg-btn:active,.rg-gc:active{transform:scale(.97)}
 .rg-dot{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:#FF4F7A;box-shadow:0 0 0 3px #FF4F7A33;animation:rgPulseDot 1.4s infinite}
 .rg-note{font-size:12.5px;color:#7B6475;text-align:center;margin:14px 6px 0;line-height:1.5}
@@ -923,7 +1008,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-st{position:absolute;top:2px;left:2px;right:2px;display:flex;flex-wrap:wrap;gap:2px;z-index:2}.rg-st i{font-style:normal;font-size:9.5px;font-weight:800;color:#fff;padding:0 5px;border-radius:99px;background:#7B6475}
 .rg-st .stun{background:#B48A12}.rg-st .burn{background:#E5602E}.rg-st .slow{background:#3E82C9}.rg-st .taunt{background:#7A1F48}.rg-st .sh{background:#5DA9E9}
 .rg-u.dead{opacity:.35;filter:grayscale(1)}.rg-u.dead *{animation:none!important}
-.rg-u.act{animation:rgActUp .45s ease}.rg-u.s1.act{animation:rgActDn .45s ease}
+.rg-u.rg-act{animation:rgActUp .45s ease}.rg-u.s1.rg-act{animation:rgActDn .45s ease}
 .rg-u.hurt .rg-ua{animation:rgHurt .45s ease}
 .rg-rdy{display:none;position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;font-weight:900;color:#fff;background:#E5508C;padding:2px 8px;border-radius:99px;z-index:3;animation:rgBounce 1s infinite}
 .rg-u.ready{box-shadow:0 0 0 3px #FFD23F,0 0 18px #FFD23Fcc;animation:rgGlow 1s ease-in-out infinite}.rg-u.ready .rg-rdy{display:block}.rg-u.fire{box-shadow:0 0 0 3px #FF8FB8}
@@ -990,6 +1075,21 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-res .rg-row{margin-top:18px}
 .rg-pin{display:block;width:160px;margin:6px auto 10px;text-align:center;font:900 28px var(--head,inherit);letter-spacing:12px;border:2px solid #F3C7D9;border-radius:14px;padding:8px;background:#fff;color:#7A1F48}
 .rg-box .rg-btn{width:100%;margin-top:6px}
+
+.rg-mb.wide{grid-column:span 2;flex-direction:row;align-items:center;gap:12px}.rg-mb.wide>span svg{width:40px;height:40px}.rg-mb.wide>div{display:flex;flex-direction:column;gap:2px}.rg-mb.tower{background:linear-gradient(120deg,#EDE4FF,#fff 70%)}
+.rg-promo{margin-top:10px;background:linear-gradient(150deg,#FFF6D6,#fff);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:4px;text-align:left;box-shadow:0 1px 4px #C78A1022}
+.rg-promo>b{font:800 15px var(--head,inherit);color:#9A6A10}.rg-promo span{display:flex;align-items:center;gap:4px;font-size:13px;color:#7B6475}.rg-promo span.ok{color:#2EA66B;font-weight:800}.rg-promo span svg{width:16px}.rg-promo small{font-size:11.5px;color:#7B6475}.rg-promo .rg-btn{margin-top:4px}
+.rg-proc{position:relative;overflow:hidden}.rg-proc>*{position:relative}.rg-prfx{position:absolute!important;left:50%;top:40%;width:600px;height:600px;margin:-300px 0 0 -300px;background:repeating-conic-gradient(#FFE36E44 0 6deg,transparent 6deg 18deg);animation:cmSpin 8s linear infinite}
+.rg-dcard.rg-zoom{animation:rgBig .6s cubic-bezier(.2,.9,.3,1.6) both}
+.rg-tower{background:linear-gradient(180deg,#E4DDF5,#FFF6FB);border-radius:22px;padding:14px 12px;box-shadow:inset 0 0 0 2px #fff}
+.rg-twtop{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:10px}.rg-twtop svg{width:46px;height:46px}.rg-twtop b{font:900 20px var(--head,inherit);color:#5A3E9E}.rg-twtop small{font-size:12.5px;color:#7B6475}
+.rg-floors{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.rg-fl{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 2px 6px #5A3E9E14;border-left:6px solid #C9B7F2}
+.rg-fl .no{font:900 20px var(--head,inherit);color:#5A3E9E;width:36px;text-align:center}.rg-fl .fz{flex:1;display:flex;gap:2px}.rg-fl .fz i{width:34px}.rg-fl .rw{text-align:right;font-weight:800;font-size:12.5px;color:#5A3E9E}.rg-fl .rw small{display:flex;align-items:center;gap:2px;justify-content:flex-end;font-size:11px;color:#7B6475}.rg-fl .rw svg{width:14px}
+.rg-fl.done{opacity:.55;border-left-color:#2EA66B}.rg-fl.now{border-left-color:#E5508C;box-shadow:0 0 0 2px #FF8FB8,0 4px 14px #E5508C33;animation:rgBounce 1.6s ease-in-out infinite}.rg-fl.lock{opacity:.8}.rg-fl.boss{background:linear-gradient(90deg,#FFF1C2,#fff)}
+.rg-tower .rg-btn.big{width:100%}
+.rg-rank{display:flex;flex-direction:column;gap:5px}.rg-rk{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:#FBF6FA}.rg-rk span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:#EDE4F2;color:#7B6475}
+.rg-rk span.p1{background:#FFD23F;color:#7A4A00}.rg-rk span.p2{background:#D9DDE5;color:#4B5468}.rg-rk span.p3{background:#F2B98A;color:#6E3F1E}.rg-rk b{flex:1;font-size:14px}.rg-rk em{font-style:normal;font-weight:800;color:#5A3E9E;font-size:13px}.rg-rk.me{background:#FFE3EF;box-shadow:inset 0 0 0 2px #FF8FB8}
 /* ภาพเคลื่อนไหวของตัวละคร */
 .rg-card .rg-idle,.rg-bust .rg-idle{animation:rgBob 2.4s ease-in-out infinite}
 .rg-glow{animation:rgDash 1s linear infinite}.rg-hover{animation:rgBob 1.8s ease-in-out infinite}

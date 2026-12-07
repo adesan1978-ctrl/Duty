@@ -876,7 +876,7 @@ function fbReady(){
       X.onAuthStateChanged(auth, u => { if (u) { fb = {X, auth, db, uid:u.uid}; ok(fb); } });
       X.signInAnonymously(auth).catch(no);
     } catch(e) { no(e); } };
-    if (window.FBX) go(); else { const s = document.createElement('script'); s.src = 'games-fb.js?v=1'; s.onload = go; s.onerror = no; document.head.appendChild(s); }
+    if (window.FBX) go(); else { const s = document.createElement('script'); s.src = 'games-fb.js?v=2'; s.onload = go; s.onerror = no; document.head.appendChild(s); }
   });
   return fbLoading.catch(e => { fbLoading = null; throw e; });
 }

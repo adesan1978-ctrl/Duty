@@ -1,0 +1,1062 @@
+/* ศึกรถไฟน้อย เกมกาชาตัวละครรถไฟ โหลดเมื่อเปิดจากห้องเกม */
+(function(){
+/* ---------- ข้อมูลตัวละคร 25 ตัว ----------
+   r = ดาว, cls = สาย, shape = รูปร่างรถ, c = สี (b ตัวรถ, s แถบ, a เส้นรอง, d เส้นขอบ, w กระจกหน้า, e ตา, m ปาก)
+   u = ท่าไม้ตาย {n ชื่อ, t แบบ, v ความแรง}
+   เพิ่มตัวใหม่ในอนาคต: ต่อท้ายรายการนี้ แล้วใส่ id ลงใน BANNERS */
+const HEROES = [
+  /* 5 ดาว */
+  {id:'shin', n:'น้องหัวกระสุน', from:'JP', r:5, cls:'atk', shape:'bullet', c:{b:'#FFFFFF', s:'#2C5FD6', a:'#7FB4FF', d:'#5C6B9E', e:'sharp', m:'smug'}, u:{n:'พุ่งทะลุอุโมงค์', t:'nuke', v:3.4}, acc:`<g class="rg-speed">${[36, 48, 60].map((y, i) => `<path d="M${9 - i * 2} ${y} h-7" stroke="#7FB4FF" stroke-width="3" stroke-linecap="round"/>`).join('')}</g>`, q:'ตรงเวลาเป๊ะ ไม่เคยสายสักวินาที!'},
+  {id:'mag', n:'น้องแม็กเลฟ', from:'CN', r:5, cls:'mag', shape:'maglev', c:{b:'#F4FBFF', s:'#16B3C9', a:'#7CE3F2', d:'#3E7C96', e:'big', m:'grin'}, u:{n:'สนามแม่เหล็กวิบวับ', t:'aoeStun', v:1.9}, acc:`<path class="cm-spark" d="M20 22 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#7CE3F2"/><path class="cm-spark" style="animation-delay:-1s" d="M104 24 l1.5 3.6 3.6 1.4 -3.6 1.4 -1.5 3.6 -1.5 -3.6 -3.6 -1.4 3.6 -1.4z" fill="#FFE36E"/>`, q:'ลอยเหนือราง ไม่มีใครตามทัน'},
+  {id:'pink', n:'น้องโมโนเรลชมพู', from:'TH', r:5, cls:'heal', shape:'mono', c:{b:'#FF9CC6', s:'#FFE36E', a:'#C94C84', d:'#B23F78', e:'happy', m:'open'}, u:{n:'สายสีชมพูรักทุกคน', t:'revive', v:.35}, acc:`<path class="cm-beat" style="transform-origin:58px 12px" d="M58 20 c-9 -6 -10 -14 -4 -16 c2 -1 4 0 4 2 c0 -2 2 -3 4 -2 c6 2 5 10 -4 16z" fill="#FF5C9A"/><path class="cm-spark" d="M40 10 l1.4 3 3 1.4 -3 1.4 -1.4 3 -1.4 -3 -3 -1.4 3 -1.4z" fill="#FFE36E"/>`, q:'ทุกคนต้องถึงบ้านปลอดภัยนะ'},
+  /* 4 ดาว */
+  {id:'paris', n:'น้องหัวแหลมปารีส', from:'FR', r:4, cls:'atk', shape:'bullet', c:{b:'#E9EDF6', s:'#2B4C9B', a:'#E8475F', d:'#4B5A82', e:'open', m:'smug'}, u:{n:'ห้าหมัดรวดเร็ว', t:'multi', v:5}, q:'เร็วแต่สวย ต้องแบบนี้'},
+  {id:'berlin', n:'น้องหัวขาวเบอร์ลิน', from:'DE', r:4, cls:'tank', shape:'box', c:{b:'#FFFFFF', s:'#E5323F', a:'#9AA3B5', d:'#6B7488', e:'open', m:'smile', p:1}, u:{n:'เกราะวิศวกรรม', t:'shieldAll', v:.22}, q:'ทุกอย่างต้องเป๊ะตามแบบ'},
+  {id:'seoul', n:'น้องโซลเร็วจี๋', from:'KR', r:4, cls:'mag', shape:'bullet', c:{b:'#F2F6FF', s:'#3D63D9', a:'#5DC6E8', d:'#5263A0', e:'big', m:'open'}, u:{n:'คลื่นพลังเกาหลี', t:'aoe', v:1.7}, q:'ไฟท์ติ้ง! ลุยกันเลย'},
+  {id:'steam', n:'น้องไอน้ำโบราณ', from:'TH', r:4, cls:'atk', shape:'steam', c:{b:'#3A3346', s:'#7A2E2E', a:'#D4A23C', d:'#221C2C', f:'#D9D3E3', wh:'#B53232', e:'sharp', m:'grin'}, u:{n:'พ่นไอน้ำร้อน', t:'burnAll', v:1.2}, q:'ปู่ยังไหว หวู้ดดด!'},
+  {id:'tube', n:'น้องใต้ดินลอนดอน', from:'GB', r:4, cls:'tank', shape:'box', c:{b:'#E8EAF0', s:'#D2232A', a:'#1E3D8F', d:'#5C6478', e:'open', m:'smug'}, u:{n:'ระวังช่องว่าง', t:'taunt', v:2}, q:'ยืนห่างขอบชานชาลานะ'},
+  {id:'swiss', n:'น้องฟันเฟืองสวิส', from:'CH', r:4, cls:'heal', shape:'cog', c:{b:'#E5323F', s:'#FFFFFF', d:'#8E1E28', e:'happy', m:'smile'}, u:{n:'อากาศภูเขาสดชื่น', t:'healAll', v:.32}, q:'ขึ้นเขาช้าๆ แต่ไม่เคยถอย'},
+  {id:'gond', n:'น้องกระเช้าลอยฟ้า', from:'AT', r:4, cls:'mag', shape:'gondola', c:{b:'#FF7A59', s:'#FFFFFF', a:'#FFD23F', d:'#B4462E', e:'big', m:'o'}, u:{n:'วิวสวยจนตะลึง', t:'stun', v:2}, q:'สูงแค่ไหนก็ไม่กลัว'},
+  {id:'lis', n:'น้องรถรางลิสบอน', from:'PT', r:4, cls:'heal', shape:'tram', c:{b:'#FFD23F', s:'#FFF4CC', a:'#2F9E6E', d:'#B08A12', e:'happy', m:'open'}, u:{n:'แดดอุ่นริมทะเล', t:'healLow', v:.6}, q:'ขึ้นเนินลงเนิน สบายมาก'},
+  /* 3 ดาว */
+  {id:'sf', n:'น้องรถรางเนินเขา', from:'US', r:3, cls:'atk', shape:'tram', c:{b:'#C8462E', s:'#7A4A2B', a:'#F2C14E', d:'#6E2A1C', open:1, e:'sharp', m:'grin'}, u:{n:'ไถลลงเนิน', t:'nuke', v:2.6}, q:'กริ๊งๆ หลบหน่อยจ้า'},
+  {id:'nyc', n:'น้องใต้ดินนิวยอร์ก', from:'US', r:3, cls:'atk', shape:'box', c:{b:'#C9CED8', s:'#E8752F', a:'#5C6478', d:'#5C6478', e:'sharp', m:'smug'}, u:{n:'ด่วนพิเศษข้ามสถานี', t:'nuke', v:2.5}, q:'เมืองนี้ไม่เคยหลับ'},
+  {id:'outb', n:'น้องข้ามทะเลทราย', from:'AU', r:3, cls:'atk', shape:'loco', c:{b:'#D9DDE5', s:'#C8462E', a:'#F2A93B', d:'#6B7488', e:'open', m:'grin'}, u:{n:'พายุฝุ่นแดง', t:'multi', v:4}, q:'วิ่งไกลแค่ไหนก็สบาย'},
+  {id:'sky', n:'น้องยกระดับ', from:'TH', r:3, cls:'atk', shape:'box', c:{b:'#F4FAF7', s:'#3CB371', a:'#2B6CB0', d:'#5B7A6C', e:'open', m:'open', p:1}, u:{n:'วิ่งเหนือรถติด', t:'nuke', v:2.5}, q:'รถติดข้างล่าง ไม่ใช่ปัญหา'},
+  {id:'bkk', n:'น้องรถรางบางกอก', from:'TH', r:3, cls:'mag', shape:'tram', c:{b:'#A8693C', s:'#F2E2C4', a:'#6E3F1E', d:'#5E3519', e:'happy', m:'smile'}, u:{n:'มนต์เมืองเก่า', t:'aoe', v:1.4}, q:'เคยวิ่งเยาวราชมาก่อนนะ'},
+  {id:'darj', n:'น้องของเล่นภูเขา', from:'IN', r:3, cls:'mag', shape:'steam', c:{b:'#2F5DA8', s:'#1E3D73', a:'#E8B04A', d:'#152A52', f:'#8FB3E8', wh:'#C8462E', e:'big', m:'open'}, u:{n:'ม่านหมอกชา', t:'aoeSlow', v:1.3}, q:'ตัวเล็กแต่ขึ้นเขาเก่ง'},
+  {id:'toy', n:'น้องสวนสนุก', from:'WD', r:3, cls:'mag', shape:'steam', c:{b:'#5CC98A', s:'#FF7AA8', a:'#FFD23F', d:'#2E7D55', f:'#FFE9A8', wh:'#3E82C9', e:'happy', m:'open'}, u:{n:'ขบวนลูกโป่ง', t:'aoe', v:1.4}, q:'สนุกกันเถอะ!'},
+  {id:'dmu', n:'น้องดีเซลราง', from:'TH', r:3, cls:'heal', shape:'box', c:{b:'#F2E6CC', s:'#B3302E', a:'#B3302E', d:'#7A5E3A', e:'happy', m:'smile'}, u:{n:'ข้าวกล่องอุ่นๆ', t:'healAll', v:.24}, q:'ทุกสถานีจอดแวะทักทาย'},
+  {id:'mklong', n:'น้องตลาดร่มหุบ', from:'TH', r:3, cls:'heal', shape:'box', c:{b:'#F4D35E', s:'#2F7D5B', a:'#E8475F', d:'#8A7420', e:'open', m:'open'}, u:{n:'ร่มหุบหลบภัย', t:'healLow', v:.5}, q:'แม่ค้าหุบร่มให้แป๊บนึงนะ'},
+  {id:'mtn', n:'น้องรถซ่อมบำรุง', from:'TH', r:3, cls:'heal', shape:'loco', c:{b:'#FFC93C', s:'#3B3346', a:'#3B3346', d:'#8A6A10', crane:1, e:'happy', m:'grin'}, u:{n:'ซ่อมด่วนกลางดึก', t:'healAll', v:.22}, q:'พังตรงไหน เดี๋ยวซ่อมให้'},
+  {id:'hood', n:'น้องหน้าตัด', from:'TH', r:3, cls:'tank', shape:'loco', c:{b:'#F28C38', s:'#F4E3C4', a:'#6E3F1E', d:'#8A4A16', e:'open', m:'smile'}, u:{n:'ลากขบวนยาว', t:'taunt', v:2}, q:'ลากได้ทั้งขบวน ไม่หวั่น'},
+  {id:'sib', n:'น้องไซบีเรีย', from:'RU', r:3, cls:'tank', shape:'loco', c:{b:'#2F7D5B', s:'#C8462E', a:'#F4E3C4', d:'#1F4F3A', e:'closed', m:'smile'}, u:{n:'หิมะหนาเตอะ', t:'shieldAll', v:.18}, q:'หนาวแค่ไหนก็วิ่งได้'},
+  {id:'mrt', n:'น้องใต้ดินกรุงเทพ', from:'TH', r:3, cls:'tank', shape:'box', c:{b:'#F0F2F8', s:'#2B4C9B', a:'#7FA3E0', d:'#5263A0', e:'open', m:'smile'}, u:{n:'กำแพงอุโมงค์', t:'taunt', v:2}, q:'ใต้ดินเย็นสบาย'},
+  {id:'apt', n:'น้องเชื่อมสนามบิน', from:'TH', r:3, cls:'tank', shape:'box', c:{b:'#FFFFFF', s:'#C8462E', a:'#2B4C9B', d:'#6B7488', e:'big', m:'open', p:1}, u:{n:'กระเป๋าใบยักษ์', t:'shieldAll', v:.18}, q:'ขึ้นเครื่องทันแน่นอน'},
+];
+
+/* แบบตัวละคร: kid คนตัวจิ๋ว, bot รถไฟมีแขนขา, pet สัตว์ขับรถไฟ (5 ดาวเป็น kid แบบพิเศษ) */
+const LOOK = {
+  shin:{type:'kid', k:{hair:'spiky', hc:'#2B3A6B', item:'sword', ic:'#2C5FD6', aura:'#7FB4FF', cape:'#2C5FD6', fx:['bolt']}},
+  mag:{type:'kid', k:{hair:'long', hc:'#2FB7C9', item:'wand', ic:'#16B3C9', cap:'clip', aura:'#7CE3F2', cape:'#6C5AC8', fx:['rings']}},
+  pink:{type:'kid', k:{hair:'twin', hc:'#FF7AB0', item:'staff', ic:'#FF5C9A', aura:'#FFB3D4', cape:'#FFE36E', fx:['wings', 'hearts']}},
+  paris:{type:'kid', k:{hair:'bob', hc:'#F2C14E', item:'rapier', ic:'#E8475F'}},
+  berlin:{type:'bot', k:{item:'shield', ic:'#E5323F'}},
+  seoul:{type:'kid', k:{hair:'bob', hc:'#2B2340', item:'fan', ic:'#5DC6E8', cap:'clip'}},
+  steam:{type:'bot', k:{item:'hammer', ic:'#7A2E2E', chim:1, must:1}},
+  tube:{type:'pet', k:{pet:{t:'dog', c:'#E8D2B4', in:'#C9A57E', muz:'#F7EEE2', e:'sharp', m:'smug', spot:'#C9A57E'}, item:'shield', ic:'#1E3D8F'}},
+  swiss:{type:'pet', k:{pet:{t:'dog', c:'#F7F3EC', in:'#B5793F', spot:'#B5793F', e:'happy', m:'open'}, item:'barrel', ic:'#E5323F', px:46, py:36}},
+  gond:{type:'kid', k:{hair:'bun', hc:'#7A4A2B', item:'umbrella', ic:'#FF7A59', cap:'clip'}},
+  lis:{type:'pet', k:{pet:{t:'cat', c:'#F5A04A', in:'#FFC2A0', muz:'#FFF1E0', e:'happy', m:'open'}}},
+  sf:{type:'bot', k:{item:'bell', ic:'#C8462E'}},
+  nyc:{type:'kid', k:{hair:'short', hc:'#5A3A2B', item:'mic', ic:'#E8752F'}},
+  outb:{type:'pet', k:{pet:{t:'roo', c:'#D9935A', in:'#F2C6A0', muz:'#F4DCC4'}, px:92, py:36}},
+  sky:{type:'bot', k:{item:'sword', ic:'#3CB371'}},
+  bkk:{type:'kid', k:{hair:'bun', hc:'#2B2340', item:'fan', ic:'#A8693C', cap:'clip'}},
+  darj:{type:'pet', k:{pet:{t:'tiger', c:'#F29A3A', in:'#FFD6A8', muz:'#FFF3E0', e:'big', m:'open'}, px:30, py:32}},
+  toy:{type:'pet', k:{pet:{t:'bunny', c:'#FFFFFF', in:'#FFB3CC', d:'#D8CCE0', e:'happy', m:'open'}, px:30, py:32}},
+  dmu:{type:'kid', k:{hair:'bob', hc:'#3B2A20', item:'ladle', ic:'#B3302E'}},
+  mklong:{type:'pet', k:{pet:{t:'cat', c:'#F4EBDD', in:'#8A6A50', d:'#8A6A50', e:'big', m:'open'}, item:'umbrella', ic:'#E8475F'}},
+  mtn:{type:'bot', k:{item:'wrench', ic:'#3B3346'}},
+  hood:{type:'bot', k:{item:'shield', ic:'#8A4A16'}},
+  sib:{type:'pet', k:{pet:{t:'bear', c:'#9A6A44', in:'#D9AE88', muz:'#E8CDB0', e:'closed'}, px:92, py:36}},
+  mrt:{type:'kid', k:{hair:'short', hc:'#22203A', item:'shield', ic:'#2B4C9B'}},
+  apt:{type:'bot', k:{item:'case', ic:'#C8462E'}},
+};
+HEROES.forEach(h => Object.assign(h, LOOK[h.id]));
+const HMAP = Object.fromEntries(HEROES.map(h => [h.id, h]));
+/* สถานะพื้นฐานตามสาย คูณตามดาวและเลเวล */
+const BASE = {atk:{hp:860, at:128, df:48, sp:106}, mag:{hp:780, at:112, df:44, sp:100}, heal:{hp:920, at:86, df:58, sp:98}, tank:{hp:1380, at:74, df:92, sp:90}};
+const RMUL = {3:1, 4:1.16, 5:1.36};
+const MAXLV = 30;
+/* ตู้กาชา ทุก 3 เดือนเพิ่มตู้พิเศษตรงนี้ เช่น {id:'lim2', t:'...', up:'ตัวใหม่', from:'2027-03-01', to:'2027-03-31'} */
+const BANNERS = [{id:'std', t:'ตู้รถไฟรอบโลก', sub:'ตู้ถาวร มีทุกตัว'}];
+const RATE = {5:.008, 4:.07, soft:70, hard:90, pity4:10};
+/* ศัตรู: ตัวป่วนที่ชอบมาก่อเรื่องบนราง */
+const FOES = {
+  leaf:{n:'ใบไม้ปลิว', cls:'mag', hp:.55, at:.6, df:.5, sp:110},
+  pigeon:{n:'นกพิราบดื้อ', cls:'atk', hp:.6, at:.9, df:.5, sp:118},
+  rat:{n:'หนูกัดสายไฟ', cls:'atk', hp:.7, at:1, df:.6, sp:112},
+  rock:{n:'ก้อนหินร่วง', cls:'tank', hp:1.3, at:.6, df:1.3, sp:80},
+  cloud:{n:'เมฆฝนขี้แย', cls:'mag', hp:.8, at:.85, df:.7, sp:98},
+  bolt:{n:'ฟ้าผ่าจอมซน', cls:'mag', hp:.75, at:1.1, df:.6, sp:115},
+  rust:{n:'สนิมยักษ์', cls:'tank', hp:1.6, at:.8, df:1.2, sp:85, boss:1},
+  storm:{n:'ราชาพายุ', cls:'mag', hp:2.2, at:1.1, df:1, sp:100, boss:1},
+  dark:{n:'ไฟดับทั้งเมือง', cls:'atk', hp:2.6, at:1.25, df:1.1, sp:104, boss:1},
+};
+/* บท = เดือนละบทในอนาคต เพิ่มต่อท้ายได้เลย */
+const CHAPTERS = [
+  {t:'บทที่ 1 ชานชาลาบ้านเรา', bg:['#FFE3EF', '#FFF7EC'], pool:['leaf', 'pigeon', 'rat'], boss:'rust', lv:1},
+  {t:'บทที่ 2 ฝนถล่มกลางเมือง', bg:['#DDEBFF', '#F1F7FF'], pool:['cloud', 'pigeon', 'rock', 'rat'], boss:'storm', lv:9},
+  {t:'บทที่ 3 คืนไฟดับ', bg:['#E4DDF5', '#F6F2FF'], pool:['bolt', 'rat', 'rock', 'cloud'], boss:'dark', lv:18},
+];
+const STAGES_PER = 10;
+/* ---------- ภาพตัวละคร น้องรถไฟจากทั่วโลก ---------- */
+let RUID = 0;
+const INK = '#3B2340';
+function rFace(x, y, s, eyes, mouth, plate){
+  const eye = cx => eyes === 'closed' ? `<path d="M${cx - 3.5} 0 q3.5 3 7 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : eyes === 'happy' ? `<path d="M${cx - 3.5} 1.5 q3.5 -4 7 0" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    : eyes === 'sharp' ? `<g class="cm-blink"><path d="M${cx - 4} -2 l8 1.5 l-1 4 q-3 1.6 -6 0z" fill="${INK}"/><circle cx="${cx + 1}" cy="0" r="1" fill="#fff"/></g>`
+    : eyes === 'big' ? `<g class="cm-blink"><ellipse cx="${cx}" cy="0" rx="4" ry="4.8" fill="${INK}"/><circle cx="${cx + 1.4}" cy="-1.7" r="1.6" fill="#fff"/><circle cx="${cx - 1.1}" cy="1.8" r=".8" fill="#fff"/></g>`
+    : `<g class="cm-blink"><ellipse cx="${cx}" cy="0" rx="3" ry="3.6" fill="${INK}"/><circle cx="${cx + 1}" cy="-1.3" r="1.1" fill="#fff"/></g>`;
+  const m = mouth === 'open' ? `<ellipse cx="0" cy="8" rx="3.6" ry="3" fill="#7A2340"/><ellipse cx="0" cy="9.2" rx="2.2" ry="1.2" fill="#FF8FA8"/>`
+    : mouth === 'o' ? `<ellipse cx="0" cy="8" rx="2.2" ry="2.6" fill="#7A2340"/>`
+    : mouth === 'grin' ? `<path d="M-5.5 6.5 q5.5 6.5 11 0z" fill="#7A2340"/><path d="M-3.8 7 h7.6" stroke="#fff" stroke-width="1.3"/>`
+    : mouth === 'smug' ? `<path d="M-4 8 q4 2.4 8 -1.6" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : `<path d="M-4 7 q4 4.6 8 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">${plate ? `<ellipse cx="0" cy="3.5" rx="17" ry="13.5" fill="${plate}"/>` : ''}${eye(-7)}${eye(7)}<ellipse cx="-11.5" cy="5.5" rx="3" ry="2" fill="#FF8FB1" opacity=".8"/><ellipse cx="11.5" cy="5.5" rx="3" ry="2" fill="#FF8FB1" opacity=".8"/>${m}</g>`;
+}
+const rWheel = (x, y, r, c) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="${c || '#4A4060'}"/><circle cx="${x}" cy="${y}" r="${r * .45}" fill="#B9B3C8"/><circle cx="${x}" cy="${y}" r="${r * .15}" fill="#4A4060"/></g>`;
+const rWin = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c || '#BFE6FF'}"/><path d="M${x + 2} ${y + h - 3} l${Math.min(w, h) * .55} -${h * .6}" stroke="#fff" stroke-width="1.6" opacity=".7"/>`;
+const SHAPES = {
+  bullet(c){ return `<rect x="10" y="74" width="92" height="6" rx="3" fill="#5C5470"/>${[22, 36, 76, 90].map(x => rWheel(x, 80, 5)).join('')}
+    <path d="M6 76 V42 Q6 30 18 30 H58 Q96 31 112 62 Q117 76 104 76 Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <path d="M6 64 H100 Q108 64 112 68 L110 70 H6z" fill="${c.s}"/><path d="M6 69 H108" stroke="${c.a}" stroke-width="2.4"/>
+    ${[12, 25, 38, 51].map(x => rWin(x, 38, 10, 10)).join('')}
+    <path d="M70 34 Q92 37 104 52 L95 55 Q85 43 68 40Z" fill="${c.w || '#24305A'}"/><path d="M74 37 q10 1 18 8" stroke="#fff" stroke-width="1.6" opacity=".6" fill="none"/>
+    ${rFace(92, 57, .9, c.e, c.m, c.pl || '#ffffffe6')}`; },
+  maglev(c){ return `<rect x="0" y="84" width="120" height="8" rx="2" fill="#B9B3C8"/><path d="M8 80 h104" stroke="#6FE3FF" stroke-width="2.4" stroke-dasharray="6 5" class="rg-glow"/>
+    <g class="rg-hover"><path d="M4 72 Q4 46 28 40 H78 Q106 42 116 66 Q118 74 108 74 H10 Q4 74 4 72Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <path d="M4 62 H110" stroke="${c.s}" stroke-width="5"/><path d="M28 40 Q16 44 10 54" stroke="${c.a}" stroke-width="3" fill="none"/>
+    ${[22, 36, 50].map(x => rWin(x, 46, 10, 9)).join('')}
+    <path d="M74 43 Q98 45 108 58 L98 60 Q88 50 72 48Z" fill="${c.w || '#123A4A'}"/>${rFace(93, 59, .86, c.e, c.m, c.pl || '#ffffffe6')}</g>`; },
+  box(c){ const p = c.p ? `<path d="M40 26 l10 -12 l10 12 M44 14 h12" stroke="#5C5470" stroke-width="2" fill="none"/>` : '';
+    return `${p}<rect x="10" y="74" width="96" height="6" rx="3" fill="#5C5470"/>${[22, 34, 82, 94].map(x => rWheel(x, 80, 5.4)).join('')}
+    <path d="M8 74 V38 Q8 26 20 26 H92 Q112 26 112 44 V74 Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <rect x="8" y="58" width="104" height="7" fill="${c.s}"/>${c.a ? `<rect x="8" y="66" width="104" height="3" fill="${c.a}"/>` : ''}
+    ${[14, 30, 46, 62].map(x => rWin(x, 33, 12, 14)).join('')}<path d="M27 32 v40 M60 32 v40" stroke="${c.d}" stroke-width="1" opacity=".35"/>
+    <path d="M84 30 H98 Q110 30 110 40 V42 H84z" fill="${c.w || '#24305A'}"/>${rFace(95, 58, .92, c.e, c.m, c.pl || '#ffffffe6')}`; },
+  mono(c){ return `<rect x="0" y="78" width="120" height="16" rx="2" fill="#C9C3D4"/><rect x="0" y="78" width="120" height="3" fill="#E5E0EC"/>
+    <path d="M8 78 V40 Q8 24 26 24 H92 Q114 24 114 46 V78 Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <path d="M8 66 H114 V74 H8z" fill="${c.s}"/><rect x="18" y="72" width="88" height="10" rx="4" fill="${c.a}"/>
+    ${[16, 32, 48, 64].map(x => rWin(x, 32, 12, 15)).join('')}
+    <path d="M84 30 H98 Q110 30 110 40 V42 H84z" fill="${c.w || '#3A2440'}"/>${rFace(96, 57, .92, c.e, c.m, c.pl || '#ffffffe6')}`; },
+  steam(c){ const sm = [0, 1, 2].map(i => `<circle class="rg-puff" style="animation-delay:-${i * .7}s" cx="${89 + i * 3}" cy="${12 - i * 4}" r="${5 + i * 2}" fill="#fff" opacity=".9"/>`).join('');
+    return `${sm}<rect x="8" y="72" width="100" height="5" rx="2" fill="#5C5470"/>
+    <rect x="10" y="24" width="32" height="48" rx="4" fill="${c.s}" stroke="${c.d}" stroke-width="2.2"/><rect x="6" y="20" width="40" height="7" rx="3" fill="${c.d}"/>${rWin(16, 32, 20, 14)}
+    <rect x="38" y="40" width="64" height="30" rx="7" fill="${c.b}" stroke="${c.d}" stroke-width="2.2"/><path d="M38 52 h64" stroke="${c.a}" stroke-width="3"/>
+    <rect x="84" y="20" width="10" height="21" fill="${c.d}"/><rect x="81" y="17" width="16" height="5" rx="2" fill="${c.d}"/><path d="M58 40 a7 7 0 0 1 14 0z" fill="${c.a}"/>
+    <circle cx="101" cy="55" r="20" fill="${c.f || '#E8E4F0'}" stroke="${c.d}" stroke-width="2.4"/>${rFace(101, 53, .9, c.e, c.m)}
+    ${rWheel(24, 78, 7, c.wh)}${rWheel(54, 76, 10, c.wh)}${rWheel(78, 76, 10, c.wh)}${rWheel(102, 80, 5.5, c.wh)}<path d="M54 76 H78" stroke="#B9B3C8" stroke-width="2.4"/>
+    <path d="M110 70 l8 10 h-14z" fill="${c.d}"/>`; },
+  tram(c){ const top = c.open ? `<path d="M30 20 v-10 M90 20 v-10" stroke="#5C5470" stroke-width="2"/><path d="M60 18 l-6 -12 h12z" fill="#E8B04A" class="rg-bell"/>`
+      : `<path d="M60 18 L40 2" stroke="#5C5470" stroke-width="2.2"/><circle cx="40" cy="2" r="2" fill="#5C5470"/>`;
+    const win = c.open ? [24, 44, 64].map(x => `<rect x="${x}" y="30" width="14" height="22" fill="#FFF8E8"/><path d="M${x + 7} 30 v22" stroke="${c.d}" stroke-width="1.2"/>`).join('') : [22, 40, 58].map(x => rWin(x, 30, 13, 18)).join('');
+    return `${top}<rect x="16" y="76" width="86" height="5" rx="2" fill="#5C5470"/>${rWheel(34, 81, 6.5)}${rWheel(84, 81, 6.5)}
+    <rect x="18" y="14" width="84" height="8" rx="4" fill="${c.d}"/><path d="M14 76 V30 Q14 20 26 20 H94 Q106 20 106 32 V76Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <rect x="14" y="56" width="92" height="20" fill="${c.s}"/><path d="M14 58 H106" stroke="${c.a}" stroke-width="2.4"/>
+    ${win}<path d="M78 26 H96 Q102 26 102 32 V44 H78z" fill="${c.w || '#24305A'}"/>${rFace(90, 62, .88, c.e, c.m, c.pl || '#ffffffe6')}`; },
+  loco(c){ const crane = c.crane ? `<path d="M28 40 L18 14 L50 6" stroke="#E8B04A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 6 v12" stroke="#5C5470" stroke-width="1.6"/><path d="M46 18 q4 6 8 0" stroke="#5C5470" stroke-width="2" fill="none"/><circle cx="72" cy="22" r="3.6" fill="#FF9F3A" class="cm-spark"/>` : '';
+    return `${crane}<rect x="8" y="74" width="102" height="6" rx="3" fill="#5C5470"/>${[20, 32, 86, 98].map(x => rWheel(x, 80, 5.4)).join('')}
+    <rect x="10" y="42" width="72" height="32" rx="5" fill="${c.b}" stroke="${c.d}" stroke-width="2.2"/>${[18, 32, 46, 60].map(x => `<path d="M${x} 48 v14" stroke="${c.d}" stroke-width="2" opacity=".4"/>`).join('')}
+    <path d="M78 74 V30 Q78 22 86 22 H102 Q112 22 112 34 V74Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <path d="M10 60 H112 V67 H10z" fill="${c.s}"/>${c.a ? `<path d="M10 70 H112" stroke="${c.a}" stroke-width="2.4"/>` : ''}
+    <path d="M84 28 H104 Q108 28 108 33 V40 H84z" fill="${c.w || '#24305A'}"/>${rFace(95, 55, .84, c.e, c.m, c.pl || '#ffffffe6')}`; },
+  gondola(c){ return `<path d="M0 12 L120 4" stroke="#5C5470" stroke-width="2.4"/><circle cx="60" cy="8" r="4.4" fill="#5C5470"/><path d="M60 8 V24" stroke="#5C5470" stroke-width="3"/>
+    <g class="rg-sway" style="transform-origin:60px 8px"><rect x="42" y="20" width="36" height="6" rx="3" fill="${c.d}"/>
+    <path d="M26 30 Q26 24 34 24 H86 Q94 24 94 30 V76 Q94 84 86 84 H34 Q26 84 26 76Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    ${rWin(32, 30, 56, 22)}<rect x="26" y="66" width="68" height="7" fill="${c.s}"/>${rFace(60, 46, 1, c.e, c.m)}</g>`; },
+  cog(c){ return `<path d="M0 92 L120 72 V96 H0z" fill="#9FD98B"/><path d="M0 88 L120 68" stroke="#5C5470" stroke-width="3"/>
+    <g transform="rotate(-9 60 60)">${[24, 92].map(x => `<g class="cm-spin2"><circle cx="${x}" cy="82" r="7" fill="#5C5470"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${x - 1.6}" y="73" width="3.2" height="4" fill="#5C5470" transform="rotate(${i * 60} ${x} 82)"/>`).join('')}<circle cx="${x}" cy="82" r="2.4" fill="#B9B3C8"/></g>`).join('')}
+    <path d="M10 76 V36 Q10 26 20 26 H96 Q110 26 110 40 V76Z" fill="${c.b}" stroke="${c.d}" stroke-width="2.4"/>
+    <rect x="10" y="60" width="100" height="6" fill="${c.s}"/>${[16, 32, 48, 64].map(x => rWin(x, 32, 12, 16)).join('')}
+    <path d="M82 30 H100 Q106 30 106 36 V42 H82z" fill="${c.w || '#24305A'}"/>${rFace(94, 56, .9, c.e, c.m, c.pl || '#ffffffe6')}</g>`; },
+};
+/* ธงเล็กประจำประเทศ (วาดแบบง่าย) */
+const FLAG = {
+  TH:`<rect width="18" height="12" fill="#A51931"/><rect y="2" width="18" height="8" fill="#F4F5F8"/><rect y="4" width="18" height="4" fill="#2D2A4A"/>`,
+  JP:`<rect width="18" height="12" fill="#fff"/><circle cx="9" cy="6" r="3.4" fill="#BC002D"/>`,
+  CN:`<rect width="18" height="12" fill="#DE2910"/><path d="M4 2.4 l.9 2 2.1 .2 -1.6 1.4 .5 2.1 -1.9 -1.1 -1.9 1.1 .5 -2.1 -1.6 -1.4 2.1 -.2z" fill="#FFDE00"/>`,
+  FR:`<rect width="6" height="12" fill="#0055A4"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#EF4135"/>`,
+  DE:`<rect width="18" height="4" fill="#222"/><rect y="4" width="18" height="4" fill="#DD0000"/><rect y="8" width="18" height="4" fill="#FFCE00"/>`,
+  KR:`<rect width="18" height="12" fill="#fff"/><path d="M6 6 a3 3 0 0 1 6 0z" fill="#CD2E3A"/><path d="M6 6 a3 3 0 0 0 6 0z" fill="#0047A0"/>`,
+  GB:`<rect width="18" height="12" fill="#012169"/><path d="M0 0 L18 12 M18 0 L0 12" stroke="#fff" stroke-width="2.4"/><path d="M9 0 v12 M0 6 h18" stroke="#fff" stroke-width="3.6"/><path d="M9 0 v12 M0 6 h18" stroke="#C8102E" stroke-width="2"/>`,
+  CH:`<rect width="18" height="12" fill="#D52B1E"/><path d="M9 3 v6 M6 6 h6" stroke="#fff" stroke-width="2"/>`,
+  AT:`<rect width="18" height="12" fill="#ED2939"/><rect y="4" width="18" height="4" fill="#fff"/>`,
+  PT:`<rect width="7" height="12" fill="#006600"/><rect x="7" width="11" height="12" fill="#FF0000"/><circle cx="7" cy="6" r="2.4" fill="#FFCC00"/>`,
+  US:`<rect width="18" height="12" fill="#fff"/>${[0, 2, 4, 6, 8, 10].map(y => `<rect y="${y}" width="18" height="1" fill="#B22234"/>`).join('')}<rect width="8" height="6.4" fill="#3C3B6E"/>`,
+  AU:`<rect width="18" height="12" fill="#00247D"/><circle cx="13" cy="4" r="1" fill="#fff"/><circle cx="15" cy="8" r="1" fill="#fff"/><circle cx="11" cy="9" r="1" fill="#fff"/><circle cx="4.5" cy="8.5" r="1.4" fill="#fff"/>`,
+  IN:`<rect width="18" height="4" fill="#FF9933"/><rect y="4" width="18" height="4" fill="#fff"/><rect y="8" width="18" height="4" fill="#138808"/><circle cx="9" cy="6" r="1.4" fill="none" stroke="#000080" stroke-width=".6"/>`,
+  RU:`<rect width="18" height="4" fill="#fff"/><rect y="4" width="18" height="4" fill="#0039A6"/><rect y="8" width="18" height="4" fill="#D52B1E"/>`,
+  WD:`<rect width="18" height="12" fill="#7AC7FF"/><circle cx="9" cy="6" r="4" fill="#5CC98A"/><path d="M6 4 q3 2 6 0 M5.4 7 q3.6 1.6 7.2 0" stroke="#7AC7FF" stroke-width=".8" fill="none"/>`,
+};
+const CLS = {
+  atk:{t:'โจมตี', c:'#E5486B', i:`<path d="M3 13 L11 5 l2 2 -8 8z M10 4 l4 -2 -2 4z M3 11 l2 2 -2 1z" fill="#fff"/>`},
+  mag:{t:'เวท', c:'#8A5CD6', i:`<path d="M8 1.5 l1.8 4.2 4.4.4 -3.4 2.8 1 4.4 -3.8 -2.4 -3.8 2.4 1 -4.4 -3.4 -2.8 4.4 -.4z" fill="#fff"/>`},
+  heal:{t:'รักษา', c:'#2EA66B', i:`<path d="M6 2 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4z" fill="#fff"/>`},
+  tank:{t:'เกราะ', c:'#3E7CC9', i:`<path d="M8 1.5 L14 4 V8 Q14 12.5 8 14.5 Q2 12.5 2 8 V4z" fill="#fff"/>`},
+};
+const RAR = {3:{n:'#7AB8F5', d:'#3E7CC9', bg:['#EAF4FF', '#C6E0FF']}, 4:{n:'#B48BF0', d:'#7556C9', bg:['#F3ECFF', '#D8C6FF']}, 5:{n:'#FFC94A', d:'#C78A10', bg:['#FFF6D6', '#FFD98A']}};
+function rTrain(h, scale){ const c = Object.assign({e:'open', m:'smile'}, h.c);
+  return `<g class="rg-idle" ${scale ? `transform="${scale}"` : ''}>${SHAPES[h.shape](c)}${h.acc || ''}</g>`; }
+/* การ์ดตัวละครแนวตั้ง */
+function rCard(h, o){
+  o = o || {}; const R = RAR[h.r], id = 'rc' + (++RUID), K = CLS[h.cls];
+  const stars = Array.from({length:h.r}, (_, i) => `<path transform="translate(${50 - h.r * 6 + i * 12} 118)" d="M5 0 l1.5 3.2 3.5 .5 -2.5 2.4 .6 3.4 -3.1 -1.6 -3.1 1.6 .6 -3.4 -2.5 -2.4 3.5 -.5z" fill="#FFD23F" stroke="#C78A10" stroke-width=".8"/>`).join('');
+  return `<svg viewBox="0 0 100 146" class="rg-card r${h.r}${o.dim ? ' dim' : ''}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${R.bg[0]}"/><stop offset="1" stop-color="${R.bg[1]}"/></linearGradient>
+    ${h.r === 5 ? `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset=".5" stop-color="#FFB8D9"/><stop offset="1" stop-color="#A8E3FF"/></linearGradient>` : ''}</defs>
+    <rect x="1" y="1" width="98" height="144" rx="11" fill="${h.r === 5 ? `url(#${id}h)` : R.n}"/><clipPath id="${id}c"><rect x="4.5" y="4.5" width="91" height="137" rx="8.5"/></clipPath><rect x="4.5" y="4.5" width="91" height="137" rx="8.5" fill="url(#${id})"/><g clip-path="url(#${id}c)">
+    ${h.r === 5 ? `<g class="rg-rays" style="transform-origin:50px 60px">${Array.from({length:10}, (_, i) => `<path d="M50 60 L${(50 + Math.cos(i * Math.PI / 5) * 70).toFixed(1)} ${(60 + Math.sin(i * Math.PI / 5) * 70).toFixed(1)}" stroke="#fff" stroke-width="7" opacity=".35"/>`).join('')}</g>` : ''}
+    <g opacity=".45">${[[16, 30, 3], [84, 22, 2.4], [88, 86, 3], [12, 90, 2.4]].map(([x, y, r], i) => `<circle class="cm-spark" style="animation-delay:-${i * .6}s" cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('')}</g>
+    <g transform="translate(2 12) scale(.8)">${rChar(h)}</g>
+    </g><g transform="translate(8 9)"><circle cx="8" cy="8" r="8.5" fill="${K.c}" stroke="#fff" stroke-width="1.4"/>${K.i}</g>
+    <g transform="translate(74 10)"><rect x="-1" y="-1" width="20" height="14" rx="2.4" fill="#fff"/>${FLAG[h.from]}</g>
+    <rect x="9" y="96" width="82" height="18" rx="9" fill="#fff" opacity=".92"/><text x="50" y="109" text-anchor="middle" font-size="${h.n.length > 11 ? 9.6 : 11}" font-weight="900" fill="${R.d}" font-family="system-ui,sans-serif">${h.n}</text>
+    ${h.r === 5 ? `<rect clip-path="url(#${id}c)" class="rg-shine" x="-60" y="0" width="40" height="146" fill="#fff" opacity=".35" transform="skewX(-20)"/>` : ''}${stars}${o.lv ? `<rect x="30" y="131" width="40" height="11" rx="5.5" fill="${R.d}"/><text x="50" y="139.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="#fff">Lv.${o.lv}${o.cn ? ' ★' + o.cn : ''}</text>` : ''}</svg>`;
+}
+/* หน้าตัวละครวงกลมเล็ก สำหรับฉากต่อสู้ */
+function rBust(h, flip){ return `<svg viewBox="0 0 120 110" class="rg-bust${flip ? ' flip' : ''}"><g class="rg-idle">${rChar(h)}</g></svg>`; }
+/* ---------- ร่างตัวละคร 3 แบบ: kid คนตัวจิ๋ว, bot รถไฟมีแขนขา, pet สัตว์ขับรถไฟ ---------- */
+const SKIN = '#FFE2CC', SKIN_D = '#E9B99A';
+/* ของในมือ วาดที่จุดมือ (0,0) */
+const ITEM = {
+  sword:(c) => `<g transform="rotate(-35)"><rect x="-2.6" y="-36" width="5.2" height="32" rx="2.6" fill="#E9F2FF" stroke="#6C7FB8" stroke-width="1.4"/><path d="M-2.6 -36 l2.6 -6 2.6 6z" fill="#E9F2FF" stroke="#6C7FB8" stroke-width="1.4"/><rect x="-8" y="-5" width="16" height="4" rx="2" fill="${c}"/><rect x="-2" y="-2" width="4" height="9" rx="2" fill="#7A4A2B"/><path d="M0 -32 v22" stroke="#fff" stroke-width="1.2" opacity=".8"/></g>`,
+  rapier:(c) => `<g transform="rotate(-30)"><path d="M0 -40 L1.4 -4 H-1.4z" fill="#E9F2FF" stroke="#6C7FB8" stroke-width="1"/><path d="M-7 -4 q7 -6 14 0 q-7 8 -14 0z" fill="${c}"/><rect x="-1.6" y="-1" width="3.2" height="8" rx="1.6" fill="#5C4A2B"/></g>`,
+  wand:(c) => `<g transform="rotate(-20)"><rect x="-1.8" y="-30" width="3.6" height="32" rx="1.8" fill="#fff" stroke="${c}" stroke-width="1.2"/><path class="rg-twinkle" d="M0 -44 l3 6.4 7 1 -5 4.8 1.2 7 -6.2 -3.4 -6.2 3.4 1.2 -7 -5 -4.8 7 -1z" fill="#FFE36E" stroke="#C78A10" stroke-width="1"/></g>`,
+  staff:(c) => `<g transform="rotate(-12)"><rect x="-2" y="-38" width="4" height="44" rx="2" fill="#F7E3B0" stroke="#B08A3A" stroke-width="1.2"/><path class="cm-beat" style="transform-box:fill-box;transform-origin:center" d="M0 -38 c-10 -6 -11 -15 -4.6 -17 c2.4 -.8 4.6 .4 4.6 2.6 c0 -2.2 2.2 -3.4 4.6 -2.6 c6.4 2 5.4 11 -4.6 17z" fill="${c}" stroke="#fff" stroke-width="1.4"/></g>`,
+  shield:(c) => `<g transform="translate(2 -6)"><path d="M0 -16 L14 -11 V0 Q14 11 0 17 Q-14 11 -14 0 V-11z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M0 -9 l3 5.6 6 .8 -4.4 4.2 1 6 -5.6 -3 -5.6 3 1 -6 -4.4 -4.2 6 -.8z" fill="#fff" opacity=".9"/></g>`,
+  hammer:(c) => `<g transform="rotate(-25)"><rect x="-1.8" y="-28" width="3.6" height="32" rx="1.8" fill="#7A4A2B"/><rect x="-11" y="-36" width="22" height="11" rx="3" fill="${c}" stroke="#3B3346" stroke-width="1.4"/></g>`,
+  wrench:(c) => `<g transform="rotate(-30)"><rect x="-2.4" y="-26" width="4.8" height="30" rx="2.4" fill="${c}"/><path d="M-7 -30 a7 7 0 1 1 14 0 l-3 -1 v-5 h-8 v5z" fill="${c}"/></g>`,
+  fan:(c) => `<g transform="rotate(-20)"><path d="M0 0 L-16 -22 A27 27 0 0 1 16 -22z" fill="${c}" stroke="#fff" stroke-width="1.6"/><path d="M0 0 L-8 -26 M0 0 L0 -27 M0 0 L8 -26" stroke="#fff" stroke-width="1"/></g>`,
+  umbrella:(c) => `<g transform="rotate(-10)"><path d="M0 4 V-24" stroke="#5C4A2B" stroke-width="2.4"/><path d="M0 4 q0 5 4 4" stroke="#5C4A2B" stroke-width="2.4" fill="none"/><path d="M-22 -24 Q0 -46 22 -24 q-5.5 -4 -11 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0z" fill="${c}" stroke="#fff" stroke-width="1.4"/></g>`,
+  bell:(c) => `<g class="rg-bell"><path d="M0 -20 q-11 0 -11 14 v6 h22 v-6 q0 -14 -11 -14z" fill="#F2C14E" stroke="#B08A12" stroke-width="1.4"/><circle cx="0" cy="3" r="3" fill="#B08A12"/><rect x="-2" y="-24" width="4" height="5" rx="2" fill="${c}"/></g>`,
+  case:(c) => `<g transform="translate(0 -6)"><rect x="-13" y="-12" width="26" height="20" rx="4" fill="${c}" stroke="#3B3346" stroke-width="1.4"/><path d="M-5 -12 v-4 h10 v4" stroke="#3B3346" stroke-width="2" fill="none"/><path d="M-13 -3 h26" stroke="#fff" stroke-width="1.6" opacity=".6"/></g>`,
+  mic:(c) => `<g transform="rotate(-25)"><path d="M-4 -4 L-10 -22 Q-2 -30 8 -26 L4 -6z" fill="${c}" stroke="#3B3346" stroke-width="1.4"/><rect x="-2" y="-6" width="4" height="12" rx="2" fill="#3B3346"/></g>`,
+  ladle:(c) => `<g transform="rotate(-20)"><rect x="-1.6" y="-28" width="3.2" height="30" rx="1.6" fill="#C9C3D4"/><ellipse cx="0" cy="-30" rx="8" ry="6" fill="${c}" stroke="#7A6E8E" stroke-width="1.4"/><path class="rg-puff" d="M-3 -40 q-3 -4 0 -8 M3 -40 q3 -4 0 -8" stroke="#fff" stroke-width="1.6" fill="none"/></g>`,
+  barrel:(c) => `<g transform="translate(0 -6)"><rect x="-9" y="-12" width="18" height="20" rx="5" fill="#B5793F" stroke="#6E4520" stroke-width="1.4"/><path d="M-9 -5 h18 M-9 2 h18" stroke="${c}" stroke-width="2"/><path d="M-3 -2 h6 M0 -5 v6" stroke="#E5323F" stroke-width="2"/></g>`,
+};
+/* ---- คนตัวจิ๋ว ---- */
+function kidHair(st, hc, back){
+  if (back) return st === 'long' ? `<path d="M30 42 Q30 16 60 16 Q90 16 90 42 V92 Q76 98 60 96 Q44 98 30 92z" fill="${hc}"/>`
+    : st === 'bob' ? `<path d="M31 44 Q31 16 60 16 Q89 16 89 44 V68 Q60 76 31 68z" fill="${hc}"/>`
+    : st === 'twin' ? `<path d="M31 44 Q31 16 60 16 Q89 16 89 44 V62 Q60 70 31 62z" fill="${hc}"/><g class="rg-sway" style="transform-origin:26px 46px"><path d="M30 44 Q12 48 16 76 Q20 90 28 84 Q22 68 34 56z" fill="${hc}"/></g><g class="rg-sway" style="transform-origin:94px 46px;animation-direction:reverse"><path d="M90 44 Q108 48 104 76 Q100 90 92 84 Q98 68 86 56z" fill="${hc}"/></g>`
+    : st === 'bun' ? `<circle cx="60" cy="14" r="10" fill="${hc}"/>` : '';
+  return st === 'spiky' ? `<path d="M32 46 L30 30 L40 34 L42 18 L52 28 L58 12 L66 26 L76 14 L78 30 L90 28 L88 46 Q76 34 60 36 Q44 34 32 46z" fill="${hc}"/>`
+    : `<path d="M33 46 Q32 20 60 19 Q88 20 87 46 Q82 34 72 34 Q70 40 62 38 Q58 32 52 36 Q44 33 33 46z" fill="${hc}"/>`;
+}
+function kidCap(c, kind){
+  if (kind === 'none') return '';
+  if (kind === 'clip') return `<path d="M78 26 l5 -5 l3 6z" fill="${c.a}"/><circle cx="82" cy="24" r="2.4" fill="#fff"/>`;
+  /* หมวกหน้ารถไฟ */
+  return `<path d="M34 30 Q36 10 60 9 Q84 10 86 30z" fill="${c.b}" stroke="${c.d}" stroke-width="2"/><path d="M44 22 Q46 14 60 13 Q74 14 76 22z" fill="${c.w || '#24305A'}"/><path d="M48 19 q6 -4 12 -4" stroke="#fff" stroke-width="1.4" opacity=".7" fill="none"/>
+    <rect x="30" y="28" width="60" height="6" rx="3" fill="${c.s}"/><circle cx="40" cy="26" r="2.4" fill="#FFE36E"/><circle cx="80" cy="26" r="2.4" fill="#FFE36E"/>${c.p ? `<path d="M52 9 l8 -8 l8 8" stroke="#5C5470" stroke-width="1.6" fill="none"/>` : ''}`;
+}
+function kid(h){
+  const c = h.c, k = h.k, it = ITEM[k.item] ? ITEM[k.item](k.ic || c.s) : '';
+  return `<g class="rg-breath">${kidHair(k.hair, k.hc, true)}
+    <path d="M50 96 v8 h-7 q-2 0 -2 -3 v-5z M70 96 v8 h7 q2 0 2 -3 v-5z" fill="#4A4060"/>
+    <path d="M40 72 Q40 64 50 64 H70 Q80 64 80 72 L84 98 H36z" fill="${c.b}" stroke="${c.d}" stroke-width="2"/><path d="M36 90 H84" stroke="${c.s}" stroke-width="4"/>
+    <path d="M52 64 L60 74 L68 64" fill="#fff"/><path d="M58 70 h4 l2 10 -4 4 -4 -4z" fill="${c.a || c.s}"/>
+    <g class="rg-armL"><path d="M41 70 Q30 78 32 88" stroke="${c.b}" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="32" cy="89" r="4.6" fill="${SKIN}"/></g>
+    <g class="rg-armR"><path d="M79 70 Q90 76 90 86" stroke="${c.b}" stroke-width="8" stroke-linecap="round" fill="none"/><g transform="translate(90 88)">${it}<circle cx="0" cy="0" r="4.6" fill="${SKIN}"/></g></g>
+    <circle cx="60" cy="44" r="25" fill="${SKIN}"/><ellipse cx="35" cy="47" rx="3.4" ry="5" fill="${SKIN_D}"/><ellipse cx="85" cy="47" rx="3.4" ry="5" fill="${SKIN}"/>
+    ${kidHair(k.hair, k.hc)}${rFace(60, 50, 1.05, c.e || 'big', c.m)}${kidCap(c, k.cap || 'train')}</g>`;
+}
+/* ---- รถไฟมีแขนขา (มองด้านหน้า) ---- */
+function bot(h){
+  const c = h.c, k = h.k, it = ITEM[k.item] ? ITEM[k.item](k.ic || c.s) : '';
+  return `<g class="rg-breath">${c.p ? `<path d="M48 22 l12 -14 l12 14 M52 8 h16" stroke="#5C5470" stroke-width="2.2" fill="none"/>` : ''}${k.chim ? `<rect x="68" y="6" width="10" height="18" fill="${c.d}"/><rect x="65" y="3" width="16" height="5" rx="2" fill="${c.d}"/>${[0, 1].map(i => `<circle class="rg-puff" style="animation-delay:-${i}s" cx="${74 + i * 4}" cy="${-2 - i * 5}" r="${4 + i * 2}" fill="#fff"/>`).join('')}` : ''}
+    <g transform="translate(46 98)"><rect x="-4" y="-6" width="8" height="8" fill="#5C5470"/>${rWheel(0, 4, 6.5, c.wh)}</g><g transform="translate(74 98)"><rect x="-4" y="-6" width="8" height="8" fill="#5C5470"/>${rWheel(0, 4, 6.5, c.wh)}</g>
+    <g class="rg-armL"><path d="M34 62 Q22 70 24 84" stroke="#8E88A0" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="24" cy="86" r="6" fill="${c.a || c.s}" stroke="${c.d}" stroke-width="1.6"/></g>
+    <rect x="32" y="22" width="56" height="74" rx="18" fill="${c.b}" stroke="${c.d}" stroke-width="2.6"/>
+    <path d="M38 30 Q60 22 82 30 V48 Q60 44 38 48z" fill="${c.w || '#24305A'}"/><path d="M44 32 q8 -3 16 -3" stroke="#fff" stroke-width="2" opacity=".6" fill="none"/>
+    <rect x="32" y="78" width="56" height="7" fill="${c.s}"/>${c.a ? `<rect x="32" y="86" width="56" height="2.6" fill="${c.a}"/>` : ''}
+    <circle cx="40" cy="91" r="3" fill="#FFE36E" stroke="${c.d}" stroke-width="1"/><circle cx="80" cy="91" r="3" fill="#FFE36E" stroke="${c.d}" stroke-width="1"/>
+    ${k.must ? `<path d="M48 70 q6 -6 12 0 q6 -6 12 0 q-6 6 -12 2 q-6 4 -12 -2z" fill="#F4F0F8" stroke="${c.d}" stroke-width="1.2"/>` : ''}
+    ${rFace(60, 60, 1.02, c.e, k.must ? 'smile' : c.m, '#ffffffe8')}
+    <g class="rg-armR"><path d="M86 62 Q98 68 96 82" stroke="#8E88A0" stroke-width="6" stroke-linecap="round" fill="none"/><g transform="translate(96 86)">${it}<circle cx="0" cy="0" r="6" fill="${c.a || c.s}" stroke="${c.d}" stroke-width="1.6"/></g></g></g>`;
+}
+/* ---- สัตว์ ---- */
+function petHead(a, x, y){
+  const ear = {
+    cat:(col, in_) => `<path d="M-18 -10 L-16 -28 L-4 -18z M18 -10 L16 -28 L4 -18z" fill="${col}"/><path d="M-15 -14 L-14 -23 L-8 -17z M15 -14 L14 -23 L8 -17z" fill="${in_}"/>`,
+    bear:(col, in_) => `<circle cx="-15" cy="-16" r="7" fill="${col}"/><circle cx="15" cy="-16" r="7" fill="${col}"/><circle cx="-15" cy="-16" r="3.6" fill="${in_}"/><circle cx="15" cy="-16" r="3.6" fill="${in_}"/>`,
+    bunny:(col, in_) => `<g class="rg-sway" style="transform-origin:0px -16px"><ellipse cx="-8" cy="-32" rx="5.6" ry="15" fill="${col}"/><ellipse cx="8" cy="-32" rx="5.6" ry="15" fill="${col}" transform="rotate(12 8 -20)"/><ellipse cx="-8" cy="-32" rx="2.6" ry="10" fill="${in_}"/></g>`,
+    dog:(col, in_) => `<path d="M-20 -14 Q-28 0 -22 10 Q-16 4 -14 -8z M20 -14 Q28 0 22 10 Q16 4 14 -8z" fill="${in_}"/>`,
+    roo:(col, in_) => `<path d="M-10 -14 Q-18 -34 -8 -36 Q-2 -26 -4 -16z M10 -14 Q18 -34 8 -36 Q2 -26 4 -16z" fill="${col}"/><path d="M-9 -18 Q-13 -30 -8 -31 Q-5 -25 -6 -18z" fill="${in_}"/>`,
+    tiger:(col, in_) => `<circle cx="-15" cy="-16" r="6.4" fill="${col}"/><circle cx="15" cy="-16" r="6.4" fill="${col}"/><circle cx="-15" cy="-16" r="3" fill="${in_}"/><circle cx="15" cy="-16" r="3" fill="${in_}"/>`,
+  }[a.t];
+  const extra = a.t === 'tiger' ? `<path d="M-4 -20 l2 6 M4 -20 l-2 6 M0 -21 v6 M-20 -2 h6 M20 -2 h-6 M-20 4 h5 M20 4 h-5" stroke="#3B2340" stroke-width="2" stroke-linecap="round"/>`
+    : a.t === 'dog' && a.spot ? `<ellipse cx="9" cy="-6" rx="7" ry="6" fill="${a.spot}"/>` : '';
+  return `<g transform="translate(${x} ${y})"><g class="rg-peek">${ear(a.c, a.in || '#FFC2D4')}<ellipse cx="0" cy="0" rx="21" ry="19" fill="${a.c}" stroke="${a.d || '#00000030'}" stroke-width="1.6"/>${extra}
+    <ellipse cx="0" cy="6" rx="9" ry="6.4" fill="${a.muz || '#fff'}"/><path d="M-2.6 2.6 h5.2 l-2.6 3z" fill="#3B2340"/>${rFace(0, -2, .78, a.e || 'big', a.m || 'smile')}
+    ${a.hat ? a.hat : ''}<ellipse cx="-14" cy="20" rx="5" ry="4" fill="${a.c}" stroke="${a.d || '#00000030'}" stroke-width="1.2"/><ellipse cx="14" cy="20" rx="5" ry="4" fill="${a.c}" stroke="${a.d || '#00000030'}" stroke-width="1.2"/></g></g>`;
+}
+function pet(h){
+  const c = Object.assign({e:'closed', m:'smile'}, h.c);
+  /* รถไฟด้านข้างย่อลง ตัวสัตว์โผล่จากหลังคา */
+  return `<g transform="translate(6 30) scale(.9)">${SHAPES[h.shape](Object.assign({}, c, {e:'open', m:'smile'}))}</g>${petHead(h.k.pet, h.k.px || 48, h.k.py || 40)}
+    ${h.k.item ? `<g transform="translate(${(h.k.px || 48) + 22} ${(h.k.py || 40) + 18})">${ITEM[h.k.item](h.k.ic || c.s)}</g>` : ''}`;
+}
+
+const FX5 = {
+  bolt:`<g class="rg-twinkle" style="animation-duration:1.2s"><path d="M98 8 L88 26 H96 L90 42 L106 20 H98 L104 8z" fill="#FFE36E" stroke="#C78A10" stroke-width="1.4"/></g><g class="rg-speed2">${[40, 52, 64].map((y, i) => `<path d="M${118 - i * 4} ${y} h-12" stroke="#7FB4FF" stroke-width="3" stroke-linecap="round"/>`).join('')}</g>`,
+  rings:`<g><ellipse class="rg-dash" cx="60" cy="74" rx="48" ry="12" fill="none" stroke="#7CE3F2" stroke-width="2.4" stroke-dasharray="10 6"/><circle class="rg-twinkle" cx="108" cy="74" r="3.6" fill="#fff" stroke="#16B3C9" stroke-width="1.6"/></g><ellipse class="rg-dash" style="animation-direction:reverse" cx="60" cy="20" rx="30" ry="6" fill="none" stroke="#B79CF2" stroke-width="2" stroke-dasharray="4 6"/>`,
+  wings:`<g class="rg-wingL" style="transform-origin:44px 66px"><path d="M44 66 Q8 30 2 58 Q4 68 18 68 Q4 80 18 86 Q34 84 44 74z" fill="#fff" stroke="#FFB3D4" stroke-width="2"/></g><g class="rg-wingR" style="transform-origin:76px 66px"><path d="M76 66 Q112 30 118 58 Q116 68 102 68 Q116 80 102 86 Q86 84 76 74z" fill="#fff" stroke="#FFB3D4" stroke-width="2"/></g>`,
+  hearts:`${[[16, 40, 0], [104, 48, .8], [96, 14, 1.6]].map(([x, y, d]) => `<path class="rg-rise" style="animation-delay:-${d}s" d="M${x} ${y + 6} c-6 -4 -7 -9 -3 -11 c1.6 -.6 3 .2 3 1.6 c0 -1.4 1.4 -2.2 3 -1.6 c4 2 3 7 -3 11z" fill="#FF5C9A"/>`).join('')}`,
+};
+/* ---- ตัว 5 ดาว: คนตัวจิ๋วพร้อมรถคู่ใจ ออร่า ผ้าคลุม ---- */
+function hero5(h){
+  const c = h.c, k = h.k;
+  return `<g class="rg-aura" style="transform-origin:60px 56px">${Array.from({length:12}, (_, i) => `<path d="M60 56 L${(60 + Math.cos(i * Math.PI / 6) * 64).toFixed(1)} ${(56 + Math.sin(i * Math.PI / 6) * 64).toFixed(1)}" stroke="${i % 2 ? k.aura : '#fff'}" stroke-width="6" opacity=".35"/>`).join('')}</g>
+    <circle cx="60" cy="56" r="40" fill="${k.aura}" opacity=".22" class="cm-pulse" style="transform-box:fill-box;transform-origin:center"/>
+    <g class="rg-comp" transform="translate(-2 58) scale(.5)">${SHAPES[h.shape](Object.assign({}, c, {e:'happy', m:'open'}))}</g>
+    <g class="rg-cape"><path d="M42 66 Q28 92 24 108 Q60 98 96 108 Q92 92 78 66z" fill="${k.cape}" opacity=".95"/><path d="M42 66 Q34 86 30 100" stroke="#fff" stroke-width="1.4" opacity=".5" fill="none"/></g>
+    ${(k.fx || []).filter(f => f === 'wings').map(f => FX5[f]).join('')}<g class="rg-float">${kid(h)}</g>${(k.fx || []).filter(f => f !== 'wings').map(f => FX5[f]).join('')}
+    ${[[18, 20, 4, '#FFE36E'], [100, 26, 3.4, '#fff'], [104, 78, 4, k.aura], [14, 74, 3, '#fff']].map(([x, y, r, col], i) => `<path class="rg-twinkle" style="animation-delay:-${i * .5}s" d="M${x} ${y - r * 2} l${r * .5} ${r * 1.5} ${r * 1.5} ${r * .5} -${r * 1.5} ${r * .5} -${r * .5} ${r * 1.5} -${r * .5} -${r * 1.5} -${r * 1.5} -${r * .5} ${r * 1.5} -${r * .5}z" fill="${col}"/>`).join('')}`;
+}
+function rChar(h){ return h.r === 5 ? hero5(h) : h.type === 'kid' ? kid(h) : h.type === 'bot' ? bot(h) : pet(h); }
+/* ---------- ตัวป่วน (ศัตรู) ---------- */
+function rFoe(k){
+  const F = {
+    leaf:`<g class="rg-sway" style="transform-origin:60px 20px"><path d="M60 14 Q96 30 84 68 Q70 86 48 78 Q26 66 34 40 Q42 20 60 14z" fill="#8BD46E" stroke="#3E8A3A" stroke-width="2.6"/><path d="M60 16 Q58 50 52 78" stroke="#3E8A3A" stroke-width="2" fill="none"/>${rFace(62, 48, .9, 'sharp', 'smug')}</g>`,
+    pigeon:`<ellipse cx="60" cy="58" rx="34" ry="26" fill="#A9AFC6" stroke="#5C6478" stroke-width="2.6"/><path d="M40 52 q-16 4 -22 18 q14 0 26 -6z" fill="#8E95AE" class="rg-flap" style="transform-origin:40px 56px"/><circle cx="82" cy="40" r="17" fill="#B9BFD4" stroke="#5C6478" stroke-width="2.6"/><path d="M96 42 l12 4 -12 4z" fill="#F2A93B"/><path d="M70 50 q12 4 24 -2" stroke="#6FCB9F" stroke-width="4" fill="none"/>${rFace(82, 38, .62, 'sharp', 'smug')}<path d="M48 84 v6 M64 84 v6" stroke="#E5486B" stroke-width="3"/>`,
+    rat:`<path d="M24 66 q-20 -2 -18 -18" stroke="#B48FA0" stroke-width="3" fill="none" class="rg-tail"/><ellipse cx="62" cy="62" rx="38" ry="24" fill="#9E8E9E" stroke="#5E4E5E" stroke-width="2.6"/><circle cx="46" cy="38" r="11" fill="#9E8E9E" stroke="#5E4E5E" stroke-width="2.4"/><circle cx="46" cy="38" r="6" fill="#F7B6C8"/><circle cx="78" cy="36" r="11" fill="#9E8E9E" stroke="#5E4E5E" stroke-width="2.4"/><circle cx="78" cy="36" r="6" fill="#F7B6C8"/>${rFace(62, 58, .95, 'sharp', 'grin')}<path d="M96 72 l10 -6 -4 10z" fill="#FFE36E" class="cm-spark"/>`,
+    rock:`<path d="M22 80 Q14 50 34 34 Q56 18 82 28 Q104 40 100 70 Q96 86 60 86 Q30 86 22 80z" fill="#A8A0B4" stroke="#5C5470" stroke-width="2.8"/><path d="M40 40 l8 8 M78 36 l-6 10" stroke="#7E7690" stroke-width="2.4"/>${rFace(60, 58, 1, 'closed', 'smug')}`,
+    cloud:`<g class="rg-hover"><path d="M24 64 a16 16 0 0 1 10 -30 a22 22 0 0 1 40 -6 a18 18 0 0 1 22 26 a12 12 0 0 1 -4 22 H34 a12 12 0 0 1 -10 -12z" fill="#C9CFE0" stroke="#6E7690" stroke-width="2.6"/>${rFace(60, 54, .95, 'big', 'o')}<path d="M40 84 l-3 8 M60 84 l-3 8 M80 84 l-3 8" stroke="#6FA8FF" stroke-width="3" stroke-linecap="round" class="rg-rain"/></g>`,
+    bolt:`<path class="cm-pulse" style="transform-origin:60px 50px" d="M66 6 L30 54 H56 L44 92 L92 38 H64 L80 6z" fill="#FFE36E" stroke="#C78A10" stroke-width="2.6" stroke-linejoin="round"/>${rFace(62, 46, .72, 'sharp', 'grin')}`,
+    rust:`<path d="M14 82 Q10 44 40 30 Q60 20 82 30 Q112 46 106 82z" fill="#C46A3A" stroke="#7A3A1A" stroke-width="2.8"/><circle cx="34" cy="60" r="6" fill="#A0522D"/><circle cx="88" cy="54" r="8" fill="#A0522D"/><circle cx="70" cy="74" r="4" fill="#A0522D"/>${rFace(60, 56, 1.15, 'sharp', 'grin')}<path d="M30 30 l6 -14 6 12 6 -14 6 14" stroke="#7A3A1A" stroke-width="3" fill="#E8B04A"/>`,
+    storm:`<g class="rg-hover"><path d="M14 66 a18 18 0 0 1 12 -34 a26 26 0 0 1 48 -8 a22 22 0 0 1 28 30 a14 14 0 0 1 -6 26 H28 a14 14 0 0 1 -14 -14z" fill="#6E6A90" stroke="#3B3756" stroke-width="2.8"/><path d="M40 22 l8 -14 8 12 8 -14 8 14" stroke="#C78A10" stroke-width="3" fill="#FFD23F"/>${rFace(60, 56, 1.1, 'sharp', 'grin')}<path d="M36 82 l-6 12 8 -4 -4 8 M84 82 l-6 12 8 -4 -4 8" stroke="#FFE36E" stroke-width="2.6" fill="none" class="cm-spark"/></g>`,
+    dark:`<circle cx="60" cy="54" r="38" fill="#2E2640" stroke="#120E1C" stroke-width="2.8"/><g class="rg-rays" style="transform-origin:60px 54px">${Array.from({length:8}, (_, i) => `<path d="M60 54 L${(60 + Math.cos(i * Math.PI / 4) * 50).toFixed(1)} ${(54 + Math.sin(i * Math.PI / 4) * 50).toFixed(1)}" stroke="#7A5CD6" stroke-width="4" opacity=".4"/>`).join('')}</g><circle cx="60" cy="54" r="34" fill="#3B3356"/><path d="M30 26 l8 -16 8 12 8 -16 8 16 8 -12 8 16" stroke="#C78A10" stroke-width="3" fill="#FFD23F"/>${rFace(60, 54, 1.15, 'sharp', 'grin', '#5A4E7A')}`,
+  };
+  return `<g class="rg-idle">${F[k] || F.leaf}</g>`;
+}
+function rFoeBust(k){ return `<svg viewBox="0 0 120 96" class="rg-bust">${rFoe(k)}</svg>`; }
+/* ---------- ข้อมูลผู้เล่น เก็บในเครื่อง + ซิงก์ Firebase ---------- */
+const SKEY = 'dutyRpg', E_MAX = 60, E_COST = 6, E_MIN = 6, PULL_GEM = 160;
+const dayKey = (d) => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5);
+const rSfx = k => { try { sfx(k); } catch(e){} };
+const rToast = t => { try { toast(t); } catch(e){} };
+const rEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+function newSave(){
+  return {v:1, gem:0, tik:10, own:{sky:{lv:1, xp:0, cn:0}, dmu:{lv:1, xp:0, cn:0}, hood:{lv:1, xp:0, cn:0}}, team:['hood', 'sky', 'dmu'],
+    p5:0, p4:0, pulls:0, clear:{}, en:E_MAX, eTs:Date.now(), last:'', streak:0, mis:{d:'', c:{}, got:{}}, wins:{d:'', n:0}, fri:'', seen:{}, cloud:null, ts:Date.now()};
+}
+let R = null;
+function rLoad(){ try { R = JSON.parse(localStorage.getItem(SKEY)); } catch(e) { R = null; } if (!R || R.v !== 1) R = newSave(); return R; }
+function rSave(){ R.ts = Date.now(); try { localStorage.setItem(SKEY, JSON.stringify(R)); } catch(e){} cloudPushSoon(); }
+/* พลังเล่นด่าน ฟื้น 1 แต้มทุก 6 นาที */
+function energy(){
+  const per = E_MIN * 60000; if (R.en >= E_MAX) { R.eTs = Date.now(); return R.en; }
+  const n = Math.floor((Date.now() - R.eTs) / per); if (n > 0) { R.en = Math.min(E_MAX, R.en + n); R.eTs += n * per; if (R.en >= E_MAX) R.eTs = Date.now(); }
+  return R.en;
+}
+function energyNext(){ if (energy() >= E_MAX) return ''; const ms = E_MIN * 60000 - (Date.now() - R.eTs); const m = Math.ceil(ms / 60000); return m + ' นาที'; }
+/* สถานะตัวละคร */
+function stat(id, lv, cn){
+  const h = HMAP[id], B = BASE[h.cls], m = RMUL[h.r] * (1 + .055 * (lv - 1)) * (1 + .08 * (cn || 0));
+  return {hp:Math.round(B.hp * m), at:Math.round(B.at * m), df:Math.round(B.df * m), sp:B.sp + (h.r - 3) * 3 + (cn || 0)};
+}
+const power = (id) => { const o = R.own[id]; if (!o) return 0; const s = stat(id, o.lv, o.cn); return Math.round(s.hp * .2 + s.at * 3 + s.df * 2 + s.sp); };
+const xpNeed = lv => 60 + lv * 30;
+function giveXp(id, x){
+  const o = R.own[id]; if (!o) return 0; let up = 0; o.xp += x;
+  while (o.lv < MAXLV && o.xp >= xpNeed(o.lv)) { o.xp -= xpNeed(o.lv); o.lv++; up++; }
+  if (o.lv >= MAXLV) o.xp = 0; return up;
+}
+/* ภารกิจรายวัน */
+const MISSIONS = [{k:'login', t:'เข้าเกมวันนี้', n:1, g:40}, {k:'stage', t:'ชนะด่าน 3 ครั้ง', n:3, g:60}, {k:'ult', t:'ปล่อยท่าไม้ตาย 5 ครั้ง', n:5, g:50}];
+function misDay(){ const d = dayKey(); if (R.mis.d !== d) R.mis = {d, c:{login:1}, got:{}}; return R.mis; }
+function misAdd(k, n){ const m = misDay(); m.c[k] = (m.c[k] || 0) + (n || 1); }
+function misReady(){ const m = misDay(); return MISSIONS.filter(x => (m.c[x.k] || 0) >= x.n && !m.got[x.k]).length + (MISSIONS.every(x => m.got[x.k]) && !m.got.all ? 1 : 0); }
+/* รางวัลเข้าเกมรายวัน: วันละ 1 ตั๋ว ครบ 7 วันติดได้อีก 3 ตั๋ว */
+function dailyLogin(){
+  const d = dayKey(); if (R.last === d) return null;
+  R.streak = R.last && dayDiff(R.last, d) === 1 ? R.streak + 1 : 1; R.last = d;
+  const day = ((R.streak - 1) % 7) + 1, bonus = day === 7 ? 3 : 0; R.tik += 1 + bonus; misDay();
+  return {day, tik:1 + bonus};
+}
+/* ตั๋วพิเศษวันศุกร์: เช็กเวลาเข้างานครบ */
+function fridayBonus(){
+  let done = ''; try { done = localStorage.getItem('dutyTimeDone') || ''; } catch(e){}
+  if (!done || R.fri === done || dayDiff(done, dayKey()) > 6) return 0;
+  R.fri = done; R.tik += 2; return 2;
+}
+/* เหรียญจากการชนะเกมอื่นในห้องเกม วันละไม่เกิน 3 ครั้ง */
+function gameWins(){
+  let w = null; try { w = JSON.parse(localStorage.getItem('dutyRpgWin') || 'null'); } catch(e){}
+  if (!w || !w.n) return 0; const d = dayKey(); if (R.wins.d !== d) R.wins = {d, n:0};
+  const can = w.d === d ? Math.max(0, Math.min(w.n, 3) - R.wins.n) : 0; try { localStorage.removeItem('dutyRpgWin'); } catch(e){}
+  if (!can) return 0; R.wins.n += can; R.gem += can * 20; return can * 20;
+}
+/* ---------- กาชา ---------- */
+function pullOne(){
+  R.pulls++; R.p5++; R.p4++;
+  const soft = R.p5 > RATE.soft ? (R.p5 - RATE.soft) * .06 : 0, r5 = R.p5 >= RATE.hard ? 1 : RATE[5] + soft;
+  let r = Math.random(), rar;
+  if (r < r5) rar = 5; else if (R.p4 >= RATE.pity4 || r < r5 + RATE[4]) rar = 4; else rar = 3;
+  if (rar === 5) R.p5 = 0; if (rar >= 4) R.p4 = 0;
+  const pool = HEROES.filter(h => h.r === rar), h = pool[Math.floor(Math.random() * pool.length)];
+  const o = R.own[h.id]; let res;
+  if (!o) { R.own[h.id] = {lv:1, xp:0, cn:0}; res = {id:h.id, isNew:true}; }
+  else if (o.cn < 5) { o.cn++; res = {id:h.id, cn:o.cn}; }
+  else { const g = {3:20, 4:60, 5:200}[rar]; R.gem += g; res = {id:h.id, gem:g}; }
+  return res;
+}
+function canPull(n){ return R.gem >= Math.max(0, n - R.tik) * PULL_GEM; }
+function payPull(n){ const t = Math.min(R.tik, n); R.tik -= t; R.gem -= (n - t) * PULL_GEM; }
+/* ---------- ระบบต่อสู้ 3 ต่อ 3 เดินตามความเร็ว ---------- */
+function stageInfo(c, s){
+  const C = CHAPTERS[c], L = C.lv + s, boss = s === STAGES_PER - 1;
+  let seed = (c + 1) * 97 + s * 13; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const foes = boss ? [C.pool[Math.floor(rnd() * C.pool.length)], C.boss, C.pool[Math.floor(rnd() * C.pool.length)]] : [0, 1, 2].map(() => C.pool[Math.floor(rnd() * C.pool.length)]);
+  return {c, s, L, boss, foes, name:`${c + 1}-${s + 1}`};
+}
+function mkHero(id, i){
+  const o = R.own[id], h = HMAP[id], s = stat(id, o.lv, o.cn);
+  return {side:0, i, id, h, name:h.n, cls:h.cls, mhp:s.hp, hp:s.hp, at:s.at, df:s.df, sp:s.sp, g:0, sh:0, st:{}, av:1000 / s.sp, lv:o.lv};
+}
+function mkFoe(k, i, L){
+  const F = FOES[k], B = BASE[F.cls], m = (1 + .09 * (L - 1)) * (.8 + Math.min(.4, (L - 1) * .06));
+  const u = {side:1, i, foe:k, F, name:F.n, cls:F.cls, boss:!!F.boss, mhp:Math.round(B.hp * m * F.hp), at:Math.round(B.at * m * F.at), df:Math.round(B.df * m * F.df), sp:F.sp, g:0, sh:0, st:{}, lv:L};
+  u.hp = u.mhp; u.av = 1000 / u.sp; return u;
+}
+function newBattle(info){
+  const U = R.team.filter(id => R.own[id]).map((id, i) => mkHero(id, i)).concat(info.foes.map((k, i) => mkFoe(k, i, info.L)));
+  return {info, U, t:0, q:[], over:0, ults:0, turn:0};
+}
+const alive = (B, side) => B.U.filter(u => u.side === side && u.hp > 0);
+function pickTarget(B, a, kind){
+  const E = alive(B, 1 - a.side); if (!E.length) return null;
+  const tz = E.find(u => u.st.taunt > 0); if (tz && kind !== 'any') return tz;
+  if (a.cls === 'atk' || kind === 'low') return E.reduce((m, u) => u.hp < m.hp ? u : m);
+  return E[Math.floor(Math.random() * E.length)];
+}
+function hit(B, a, d, mult, ev, tag){
+  if (!d || d.hp <= 0) return 0;
+  let n = a.at * (a.st.up > 0 ? 1.3 : 1) * mult * 100 / (100 + d.df) * (.92 + Math.random() * .16);
+  const crit = Math.random() < (a.cls === 'atk' ? .22 : .1); if (crit) n *= 1.6; n = Math.max(1, Math.round(n));
+  let s = 0; if (d.sh > 0) { s = Math.min(d.sh, n); d.sh -= s; }
+  d.hp = Math.max(0, d.hp - (n - s)); d.g = Math.min(100, d.g + 10);
+  ev.push({k:'hit', a, d, n, crit, tag}); if (d.hp <= 0) { d.st = {}; d.sh = 0; ev.push({k:'dead', d}); }
+  return n;
+}
+const heal = (u, n, ev) => { if (u.hp <= 0) return; n = Math.round(Math.min(n, u.mhp - u.hp)); u.hp += n; ev.push({k:'heal', d:u, n}); };
+const shield = (u, n, ev) => { if (u.hp <= 0) return; u.sh = Math.round(Math.min(u.mhp * .5, u.sh + n)); ev.push({k:'shield', d:u, n:Math.round(n)}); };
+function doUlt(B, a, ev){
+  const u = a.side === 0 ? a.h.u : {n:{storm:'พายุโหมกระหน่ำ', rust:'สนิมกัดกร่อน', dark:'มืดมิดทั้งเมือง'}[a.foe] || 'อาละวาด', t:'aoe', v:1.4};
+  a.g = 0; ev.push({k:'ult', a, n:u.n}); if (a.side === 0) { B.ults++; }
+  const E = alive(B, 1 - a.side), A = alive(B, a.side), v = u.v;
+  switch (u.t) {
+    case 'nuke': hit(B, a, pickTarget(B, a, 'low'), v, ev, 'big'); break;
+    case 'multi': for (let k = 0; k < v; k++) { const t = alive(B, 1 - a.side); if (!t.length) break; hit(B, a, t[Math.floor(Math.random() * t.length)], .75, ev); } break;
+    case 'aoe': E.forEach(d => hit(B, a, d, v * .55, ev)); break;
+    case 'aoeStun': E.forEach(d => { hit(B, a, d, v * .55, ev); if (d.hp > 0 && Math.random() < (d.boss ? .25 : .45)) { d.st.stun = 1; ev.push({k:'st', d, s:'มึน'}); } }); break;
+    case 'aoeSlow': E.forEach(d => { hit(B, a, d, v * .55, ev); if (d.hp > 0) { d.st.slow = 2; ev.push({k:'st', d, s:'ช้าลง'}); } }); break;
+    case 'burnAll': E.forEach(d => { hit(B, a, d, v * .45, ev); if (d.hp > 0) { d.st.burn = {t:3, d:Math.round(a.at * .35)}; ev.push({k:'st', d, s:'ร้อน!'}); } }); break;
+    case 'stun': { const d = pickTarget(B, a); hit(B, a, d, v * .8, ev, 'big'); if (d && d.hp > 0 && Math.random() < (d.boss ? .5 : 1)) { d.st.stun = 1; ev.push({k:'st', d, s:'มึน'}); } break; }
+    case 'taunt': a.st.taunt = v; shield(a, a.mhp * .25, ev); ev.push({k:'st', d:a, s:'มาตีนี่!'}); break;
+    case 'shieldAll': A.forEach(x => shield(x, a.mhp * v, ev)); break;
+    case 'healAll': A.forEach(x => heal(x, x.mhp * v, ev)); break;
+    case 'healLow': { const x = A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m); heal(x, x.mhp * v, ev); delete x.st.burn; delete x.st.slow; delete x.st.stun; break; }
+    case 'revive': B.U.filter(x => x.side === a.side && x.hp <= 0).forEach(x => { x.hp = Math.round(x.mhp * v); x.st = {}; ev.push({k:'revive', d:x}); }); A.forEach(x => heal(x, x.mhp * .25, ev)); break;
+  }
+}
+function doNormal(B, a, ev){
+  const d = pickTarget(B, a); if (!d) return;
+  if (a.cls === 'atk') hit(B, a, d, 1, ev);
+  else if (a.cls === 'mag') { hit(B, a, d, .8, ev); alive(B, 1 - a.side).filter(x => x !== d).forEach(x => hit(B, a, x, .3, ev, 'splash')); }
+  else if (a.cls === 'heal') { hit(B, a, d, .6, ev); const A = alive(B, a.side); if (A.length) { const x = A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m); if (x.hp < x.mhp) heal(x, a.at * 1.25, ev); } }
+  else { hit(B, a, d, .75, ev); shield(a, a.at * .8, ev); }
+  a.g = Math.min(100, a.g + 28);
+}
+/* หนึ่งจังหวะ: ถ้ามีท่าไม้ตายที่ผู้เล่นกดรอไว้ ปล่อยก่อน ไม่งั้นตัวที่ถึงคิวลงมือ */
+function step(B, auto){
+  const ev = [];
+  while (B.q.length) { const a = B.U[B.q.shift()]; if (a && a.hp > 0 && a.g >= 100 && !B.over) { doUlt(B, a, ev); return finish(B, ev); } }
+  const L = B.U.filter(u => u.hp > 0); if (!L.length) return finish(B, ev);
+  const a = L.reduce((m, u) => u.av < m.av ? u : m); B.t = a.av; a.av += 1000 / (a.sp * (a.st.slow > 0 ? .7 : 1)); B.turn++;
+  ev.push({k:'turn', a});
+  if (a.st.burn) { const n = Math.min(a.hp - 1 > 0 ? a.st.burn.d : a.hp, a.hp); a.hp -= n; ev.push({k:'hit', a, d:a, n, tag:'burn'}); if (--a.st.burn.t <= 0) delete a.st.burn; if (a.hp <= 0) { ev.push({k:'dead', d:a}); return finish(B, ev); } }
+  if (a.st.stun > 0) { a.st.stun--; ev.push({k:'st', d:a, s:'มึนอยู่'}); }
+  else if (a.g >= 100 && (a.side === 1 ? a.boss : auto)) doUlt(B, a, ev);
+  else doNormal(B, a, ev);
+  ['taunt', 'slow', 'up'].forEach(k => { if (a.st[k] > 0 && --a.st[k] <= 0) delete a.st[k]; });
+  return finish(B, ev);
+}
+function finish(B, ev){
+  if (!alive(B, 1).length) B.over = 1; else if (!alive(B, 0).length) B.over = -1;
+  return ev;
+}
+/* ---------- หน้าจอหลัก ทีม ด่าน ภารกิจ ---------- */
+let RR = null, rTimer = null;
+const ICN = {
+  sword:`<svg viewBox="0 0 24 24"><path d="M4 20l3-3m-1-2l3 3M7 17L19 5V3h-2L5 15" stroke="#E5508C" stroke-width="2.4" fill="#FFE3EF" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  tik:`<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" fill="#FF8FB8" stroke="#C94C84" stroke-width="1.4"/><path d="M14 6v12" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/></svg>`,
+  gem:`<svg viewBox="0 0 24 24"><path d="M6 4h12l4 5-10 12L2 9z" fill="#7CE3F2" stroke="#2F8FA8" stroke-width="1.4"/><path d="M2 9h20M9 4l3 17 3-17" stroke="#fff" stroke-width="1" opacity=".8"/></svg>`,
+  en:`<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#FFD23F" stroke="#C78A10" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+};
+const ULT_TXT = {nuke:'ตีศัตรูที่เลือดน้อยสุดแรงมาก', multi:'ตีรัวหลายครั้งใส่ศัตรูแบบสุ่ม', aoe:'ตีศัตรูทุกตัว', aoeStun:'ตีศัตรูทุกตัว มีโอกาสทำให้มึนข้ามตา', aoeSlow:'ตีศัตรูทุกตัว และทำให้ช้าลง 2 ตา', burnAll:'ตีศัตรูทุกตัว ติดไฟร้อน 3 ตา',
+  stun:'ตีศัตรู 1 ตัว และทำให้มึนข้ามตา', taunt:'ดึงศัตรูมาตีตัวเอง 2 ตา พร้อมเกราะป้องกัน', shieldAll:'ให้เกราะกับเพื่อนทุกตัว', healAll:'ฟื้นเลือดเพื่อนทุกตัว', healLow:'ฟื้นเลือดเพื่อนที่เจ็บสุดเยอะมาก และล้างอาการผิดปกติ', revive:'ชุบเพื่อนที่ล้มให้ลุกขึ้นมา และฟื้นเลือดทุกตัว'};
+function rShell(title, back, cls){
+  clearTimeout(rTimer);
+  if (!RR) { RR = document.createElement('div'); RR.className = 'rg-root'; RR.setAttribute('role', 'dialog'); RR.setAttribute('aria-modal', 'true'); document.body.appendChild(RR); document.documentElement.classList.add('gm-lock'); }
+  RR.className = 'rg-root' + (cls ? ' ' + cls : ''); RR.setAttribute('aria-label', title);
+  RR.innerHTML = `<header class="rg-top"><button type="button" class="rg-x" aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>${rEsc(title)}</b>
+    <div class="rg-cur"><span title="ตั๋วสุ่ม">${ICN.tik}<i data-c="tik">${R.tik}</i></span><span title="เพชร">${ICN.gem}<i data-c="gem">${R.gem}</i></span><span title="พลังเล่นด่าน">${ICN.en}<i data-c="en">${energy()}/${E_MAX}</i></span></div></header><main class="rg-body"></main>`;
+  RR.querySelector('.rg-x').onclick = () => { rSfx('tap'); back ? back() : rClose(); };
+  return RR.querySelector('.rg-body');
+}
+function rCur(){ if (!RR) return; const s = (k, v) => { const e = RR.querySelector(`[data-c="${k}"]`); if (e) e.textContent = v; }; s('tik', R.tik); s('gem', R.gem); s('en', energy() + '/' + E_MAX); }
+function rClose(){ clearTimeout(rTimer); rSave(); if (RR) { RR.remove(); RR = null; } document.documentElement.classList.remove('gm-lock'); }
+function rPop(html, cls){
+  const p = document.createElement('div'); p.className = 'rg-pop ' + (cls || ''); p.innerHTML = `<div class="rg-popc">${html}</div>`;
+  RR.appendChild(p); p.addEventListener('click', e => { if ((e.target === p && cls !== 'end') || e.target.closest('[data-close]')) { rSfx('tap'); p.remove(); } });
+  return p;
+}
+/* ---- หน้าแรก ---- */
+function rHome(){
+  const body = rShell('ศึกรถไฟน้อย');
+  const own = Object.keys(R.own).length, prog = Object.keys(R.clear).length, ready = misReady();
+  body.innerHTML = `<section class="rg-hero" data-go="team"><div class="rg-logo"><b>ศึกรถไฟน้อย</b><small>รวมพลน้องรถไฟจากทั่วโลก</small></div>
+      <div class="rg-stage">${R.team.map((id, i) => R.own[id] ? `<div class="rg-hs" style="--i:${i}">${rBust(HMAP[id])}</div>` : '').join('')}</div><span class="rg-hint">แตะเพื่อจัดทีม</span></section>
+    <div class="rg-menu">
+      <button type="button" class="rg-mb big go" data-go="map"><span>${ICN.sword}</span><b>ผจญภัย</b><small>ผ่านแล้ว ${prog} ด่าน · ใช้พลัง ${E_COST} ต่อด่าน</small></button>
+      <button type="button" class="rg-mb big gacha" data-go="gacha"><span>${ICN.tik}</span><b>ตู้กาชา</b><small>อีก ${Math.max(1, RATE.hard - R.p5)} ครั้งได้ 5 ดาวแน่นอน</small></button>
+      <button type="button" class="rg-mb" data-go="team"><b>ตัวละคร</b><small>มีแล้ว ${own}/${HEROES.length} ตัว</small></button>
+      <button type="button" class="rg-mb" data-go="mis"><b>ภารกิจรายวัน</b><small>${ready ? `มีรางวัลรอรับ ${ready} อย่าง` : 'ทำครบรับตั๋วเพิ่ม'}</small>${ready ? '<em class="rg-dot"></em>' : ''}</button>
+      <button type="button" class="rg-mb" data-go="cloud"><b>เซฟข้ามเครื่อง</b><small>${R.cloud ? 'ผูกเซฟแล้ว' : 'ยังไม่ได้ผูก กันตัวละครหาย'}</small>${R.cloud ? '' : '<em class="rg-dot"></em>'}</button>
+      <button type="button" class="rg-mb" data-go="help"><b>วิธีเล่น</b><small>อ่าน 1 นาทีเข้าใจ</small></button>
+    </div>
+    <p class="rg-note">พลังฟื้นเต็มทุก 6 ชั่วโมง เข้ามาเล่นแป๊บๆ ตอนพักได้ทุกวัน ระหว่างปฏิบัติงานบนขบวน ตั้งใจดูแลผู้โดยสารก่อนนะ</p>`;
+  body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { rSfx('tap'); ({map:rMap, gacha:rGacha, team:rTeam, mis:rMis, cloud:rCloud, help:rHelp})[b.dataset.go](); });
+}
+/* ---- ทีมและตัวละคร ---- */
+let teamFilter = '';
+function rTeam(slot){
+  const body = rShell('ตัวละครและทีม', rHome);
+  const list = HEROES.filter(h => !teamFilter || h.cls === teamFilter).slice().sort((a, b) => (!!R.own[b.id] - !!R.own[a.id]) || b.r - a.r || power(b.id) - power(a.id));
+  body.innerHTML = `<section class="rg-team"><h3>ทีมออกรบ 3 ตัว${slot != null ? ' · เลือกตัวมาใส่ช่องที่ ' + (slot + 1) : ''}</h3><div class="rg-slots">${[0, 1, 2].map(i => { const id = R.team[i];
+      return `<button type="button" class="rg-slot${slot === i ? ' on' : ''}" data-slot="${i}">${id && R.own[id] ? `${rBust(HMAP[id])}<small>${rEsc(HMAP[id].n)}</small><i class="c-${HMAP[id].cls}">${CLS[HMAP[id].cls].t}</i>` : '<span>+</span><small>ว่าง</small>'}</button>`; }).join('')}</div>
+      <p class="rg-pw">พลังทีม <b>${R.team.reduce((s, id) => s + power(id), 0).toLocaleString()}</b> · ทีมดีควรมีสายรักษาหรือเกราะอย่างน้อย 1 ตัว</p></section>
+    <div class="rg-filt">${[['', 'ทั้งหมด'], ['atk', 'โจมตี'], ['mag', 'เวท'], ['heal', 'รักษา'], ['tank', 'เกราะ']].map(([k, t]) => `<button type="button" data-f="${k}" class="${teamFilter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="rg-grid">${list.map(h => { const o = R.own[h.id]; return `<button type="button" class="rg-gc${o ? '' : ' no'}${R.team.includes(h.id) ? ' in' : ''}" data-h="${h.id}">${o ? rCard(h, {lv:o.lv, cn:o.cn}) : `<div class="rg-sil">${rCard(h)}</div><span class="rg-q">?</span>`}</button>`; }).join('')}</div>`;
+  body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { teamFilter = b.dataset.f; rSfx('tap'); rTeam(slot); });
+  body.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { rSfx('tap'); rTeam(+b.dataset.slot === slot ? null : +b.dataset.slot); });
+  body.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
+    const id = b.dataset.h; rSfx('tap');
+    if (!R.own[id]) { rToast('ยังไม่มีตัวนี้ ลองเปิดตู้กาชาดูนะ'); return; }
+    if (slot != null) { setTeam(slot, id); rTeam(); return; }
+    rDetail(id);
+  });
+}
+function setTeam(slot, id){
+  const j = R.team.indexOf(id); if (j >= 0) R.team[j] = R.team[slot] || null;
+  R.team[slot] = id; R.team = R.team.slice(0, 3); rSave();
+}
+function rDetail(id){
+  const h = HMAP[id], o = R.own[id], s = stat(id, o.lv, o.cn), K = CLS[h.cls];
+  const p = rPop(`<div class="rg-det"><div class="rg-dcard">${rCard(h, {lv:o.lv, cn:o.cn})}</div>
+    <p class="rg-quote">“${rEsc(h.q)}”</p>
+    <div class="rg-xp"><span>Lv.${o.lv}${o.lv >= MAXLV ? ' (สูงสุด)' : ''}</span><i><b style="width:${o.lv >= MAXLV ? 100 : Math.round(o.xp / xpNeed(o.lv) * 100)}%"></b></i></div>
+    <div class="rg-stats"><span>เลือด<b>${s.hp}</b></span><span>โจมตี<b>${s.at}</b></span><span>ป้องกัน<b>${s.df}</b></span><span>ความเร็ว<b>${s.sp}</b></span></div>
+    <div class="rg-skill"><b style="color:${K.c}">ท่าไม้ตาย: ${rEsc(h.u.n)}</b><small>${ULT_TXT[h.u.t]}</small><small>ดาวขั้น ★${o.cn}/5 · ได้ตัวซ้ำจากตู้ จะแรงขึ้นขั้นละ 8%</small></div>
+    <div class="rg-row">${[0, 1, 2].map(i => `<button type="button" class="rg-btn${R.team[i] === id ? ' on' : ''}" data-put="${i}">ใส่ช่อง ${i + 1}</button>`).join('')}</div>
+    <button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
+  p.querySelectorAll('[data-put]').forEach(b => b.onclick = () => { setTeam(+b.dataset.put, id); rSfx('ok'); p.remove(); rTeam(); });
+}
+/* ---- แผนที่ด่าน ---- */
+let mapCh = 0;
+const cleared = (c, s) => !!R.clear[c + '-' + s];
+const unlocked = (c, s) => s === 0 ? (c === 0 || cleared(c - 1, STAGES_PER - 1)) : cleared(c, s - 1);
+function rMap(){
+  const body = rShell('ผจญภัย', rHome), C = CHAPTERS[mapCh];
+  body.innerHTML = `<div class="rg-chs">${CHAPTERS.map((c, i) => `<button type="button" data-ch="${i}" class="${i === mapCh ? 'on' : ''}${unlocked(i, 0) ? '' : ' lock'}">บท ${i + 1}</button>`).join('')}<button type="button" class="soon" disabled>เร็วๆ นี้</button></div>
+    <section class="rg-map" style="--a:${C.bg[0]};--b:${C.bg[1]}"><h3>${rEsc(C.t)}</h3><div class="rg-path">${Array.from({length:STAGES_PER}, (_, s) => { const st = R.clear[mapCh + '-' + s] || 0, open = unlocked(mapCh, s), boss = s === STAGES_PER - 1;
+      return `<button type="button" class="rg-node${open ? '' : ' lock'}${boss ? ' boss' : ''}${st ? ' done' : ''}" data-s="${s}" style="--x:${[18, 50, 82, 66, 34, 18, 50, 82, 66, 40][s]}%">${boss ? rFoeBust(C.boss) : `<b>${s + 1}</b>`}<span>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></button>`; }).join('')}</div></section>`;
+  body.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { if (!unlocked(+b.dataset.ch, 0)) { rToast('ผ่านบทก่อนหน้าให้ครบก่อนนะ'); return; } mapCh = +b.dataset.ch; rSfx('tap'); rMap(); });
+  body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (!unlocked(mapCh, s)) { rToast('ผ่านด่านก่อนหน้าก่อนนะ'); return; } rSfx('tap'); stageSheet(mapCh, s); });
+}
+function stageSheet(c, s){
+  const I = stageInfo(c, s), foes = I.foes.map((k, i) => mkFoe(k, i, I.L)), fp = foes.reduce((t, u) => t + Math.round(u.mhp * .2 + u.at * 3 + u.df * 2 + u.sp), 0);
+  const tp = R.team.reduce((t, id) => t + power(id), 0), st = R.clear[c + '-' + s] || 0;
+  const p = rPop(`<div class="rg-ss"><h3>ด่าน ${I.name}${I.boss ? ' · บอส' : ''}</h3><div class="rg-foes">${I.foes.map(k => `<div>${rFoeBust(k)}<small>${rEsc(FOES[k].n)}</small></div>`).join('')}</div>
+    <p>เลเวลศัตรู ${I.L} · พลังศัตรูราว <b>${fp.toLocaleString()}</b> · ทีมเรา <b class="${tp >= fp ? 'ok' : 'bad'}">${tp.toLocaleString()}</b></p>
+    <p class="rg-rw">${st ? 'เล่นซ้ำได้ค่าประสบการณ์' : `ผ่านครั้งแรกได้ ${I.boss ? '1 ตั๋ว + 80' : '30'} เพชร`} · ได้ 3 ดาวถ้าไม่มีใครล้ม</p>
+    <button type="button" class="rg-btn main" data-go>${ICN.en} เริ่มสู้ (ใช้ ${E_COST})</button><button type="button" class="rg-btn ghost" data-close>ยังก่อน</button></div>`);
+  p.querySelector('[data-go]').onclick = () => {
+    if (!R.team.filter(id => R.own[id]).length) { rToast('จัดทีมก่อนนะ'); return; }
+    if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); return; }
+    R.en -= E_COST; rSave(); p.remove(); rBattle(I);
+  };
+}
+/* ---- ภารกิจรายวัน ---- */
+function rMis(){
+  const body = rShell('ภารกิจรายวัน', rHome), m = misDay(), day = R.streak ? ((R.streak - 1) % 7) + 1 : 0;
+  body.innerHTML = `<section class="rg-box"><h3>เข้าเกมต่อเนื่อง ${R.streak} วัน</h3><div class="rg-week">${[1, 2, 3, 4, 5, 6, 7].map(d => `<span class="${d <= day ? 'got' : ''}${d === 7 ? ' big' : ''}">${ICN.tik}<b>${d === 7 ? '+4' : '+1'}</b><small>วัน ${d}</small></span>`).join('')}</div><p class="rg-small">เข้าเกมทุกวันได้ตั๋ววันละ 1 ใบ ครบ 7 วันติดได้เพิ่มอีก 3 ใบ ถ้าขาดวันจะเริ่มนับใหม่</p></section>
+    <section class="rg-box"><h3>ภารกิจวันนี้</h3>${MISSIONS.map(x => { const c = Math.min(m.c[x.k] || 0, x.n), done = c >= x.n, got = m.got[x.k];
+      return `<div class="rg-mis${got ? ' got' : ''}"><div><b>${x.t}</b><i><em style="width:${c / x.n * 100}%"></em></i><small>${c}/${x.n}</small></div><button type="button" class="rg-btn${done && !got ? ' main' : ''}" data-m="${x.k}" ${done && !got ? '' : 'disabled'}>${got ? 'รับแล้ว' : `${ICN.gem}${x.g}`}</button></div>`; }).join('')}
+      <div class="rg-mis all${m.got.all ? ' got' : ''}"><div><b>ทำครบทั้ง 3 ภารกิจ</b><small>รางวัลพิเศษ</small></div><button type="button" class="rg-btn${MISSIONS.every(x => m.got[x.k]) && !m.got.all ? ' main' : ''}" data-m="all" ${MISSIONS.every(x => m.got[x.k]) && !m.got.all ? '' : 'disabled'}>${m.got.all ? 'รับแล้ว' : `${ICN.tik}1`}</button></div></section>
+    <section class="rg-box"><h3>รางวัลพิเศษ</h3><p class="rg-small">ทุกวันศุกร์ เข้าเช็กเวลาเข้างานในแอปให้ครบทุกวัน รับตั๋ว 2 ใบ<br>ชนะเกมไพ่หรือหมากในห้องเกม รับ 20 เพชรต่อครั้ง วันละไม่เกิน 3 ครั้ง</p></section>`;
+  body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const k = b.dataset.m; if (k === 'all') { m.got.all = 1; R.tik += 1; } else { const x = MISSIONS.find(y => y.k === k); m.got[k] = 1; R.gem += x.g; }
+    rSfx('ok'); rSave(); rMis();
+  });
+}
+function rHelp(){
+  const body = rShell('วิธีเล่น', rHome);
+  body.innerHTML = `<section class="rg-box help">
+    <h3>1. สุ่มตัวละครจากตู้กาชา</h3><p>ใช้ตั๋ว 1 ใบหรือเพชร ${PULL_GEM} เม็ดต่อการสุ่ม 1 ครั้ง สุ่ม 10 ครั้งรับรองได้ 4 ดาวอย่างน้อย 1 ตัว ตัว 5 ดาวออกยากมาก แต่ถ้าสุ่มครบ ${RATE.hard} ครั้งยังไม่ได้ ครั้งถัดไปได้แน่นอน</p>
+    <h3>2. จัดทีม 3 ตัว</h3><p>มี 4 สาย สายโจมตีตีแรง สายเวทตีโดนหลายตัว สายรักษาฟื้นเลือดเพื่อน สายเกราะยืนรับดาเมจแทน ทีมที่ดีควรมีครบหลายสาย</p>
+    <h3>3. ผจญภัย</h3><p>ทีมจะสู้เองอัตโนมัติ เมื่อเกจท่าไม้ตายของตัวไหนเต็ม การ์ดจะเรืองแสง แตะการ์ดนั้นเพื่อปล่อยท่าไม้ตายตอนไหนก็ได้ หรือเปิดปล่อยท่าอัตโนมัติก็ได้ ชนะแล้วตัวละครได้ค่าประสบการณ์ เลเวลขึ้นจะแรงขึ้น</p>
+    <h3>4. ได้ตั๋วจากไหน</h3><p>เข้าเกมทุกวัน ทำภารกิจรายวัน ผ่านด่านบอส เช็กเวลาเข้างานวันศุกร์ และชนะเกมอื่นในห้องเกม ไม่ต้องใช้เงินจริงเลย</p>
+    <h3>5. เซฟข้ามเครื่อง</h3><p>ตั้ง PIN 4 หลักผูกกับชื่อเรา ถ้าเปลี่ยนมือถือหรือล้างแคช ใส่ชื่อกับ PIN เดิมก็ได้ตัวละครคืน</p>
+    <h3>อัปเดต</h3><p>ทุกเดือนมีบทใหม่และตัวละครใหม่ ทุก 3 เดือนมีตัว 5 ดาวใหม่</p></section>`;
+}
+/* ---------- ฉากต่อสู้ ---------- */
+let BB = null, bAuto = false, bSpeed = 1;
+try { bAuto = localStorage.getItem('dutyRpgAuto') === '1'; bSpeed = +(localStorage.getItem('dutyRpgSpd') || 1); } catch(e){}
+function uHtml(u, k){
+  return `<button type="button" class="rg-u s${u.side}${u.boss ? ' boss' : ''}" data-u="${k}" ${u.side ? 'disabled' : ''}>
+    <div class="rg-ua">${u.side ? rFoeBust(u.foe) : rBust(u.h)}</div><div class="rg-st"></div>
+    <div class="rg-bars"><i class="hp"><b></b><s></s></i>${u.side ? '' : '<i class="ga"><b></b></i>'}</div><small>${rEsc(u.name)}<em>Lv.${u.lv}</em></small><span class="rg-rdy">แตะปล่อยท่า!</span></button>`;
+}
+function rBattle(I){
+  const C = CHAPTERS[I.c];
+  const body = rShell('ด่าน ' + I.name, () => { if (BB && !BB.over && !confirm('ออกตอนนี้ถือว่าแพ้ และไม่ได้พลังคืน ออกไหม?')) return; BB = null; rMap(); }, 'battle');
+  BB = newBattle(I); misDay();
+  body.innerHTML = `<section class="rg-field" style="--a:${C.bg[0]};--b:${C.bg[1]}"><div class="rg-row2 foes">${BB.U.map((u, k) => u.side ? uHtml(u, k) : '').join('')}</div>
+      <div class="rg-mid"><span class="rg-vs">VS</span></div><div class="rg-row2 mine">${BB.U.map((u, k) => u.side ? '' : uHtml(u, k)).join('')}</div><div class="rg-fx"></div></section>
+    <div class="rg-ctl"><button type="button" class="rg-btn${bAuto ? ' on' : ''}" data-auto>ปล่อยท่าอัตโนมัติ: ${bAuto ? 'เปิด' : 'ปิด'}</button><button type="button" class="rg-btn" data-spd>ความเร็ว x${bSpeed}</button></div>`;
+  body.querySelector('[data-auto]').onclick = e => { bAuto = !bAuto; try { localStorage.setItem('dutyRpgAuto', bAuto ? '1' : '0'); } catch(x){} e.currentTarget.textContent = 'ปล่อยท่าอัตโนมัติ: ' + (bAuto ? 'เปิด' : 'ปิด'); e.currentTarget.classList.toggle('on', bAuto); rSfx('tap'); };
+  body.querySelector('[data-spd]').onclick = e => { bSpeed = bSpeed === 1 ? 2 : 1; try { localStorage.setItem('dutyRpgSpd', bSpeed); } catch(x){} e.currentTarget.textContent = 'ความเร็ว x' + bSpeed; rSfx('tap'); };
+  body.querySelectorAll('.rg-u.s0').forEach(el => el.onclick = () => { const u = BB.U[+el.dataset.u]; if (u.hp > 0 && u.g >= 100 && !BB.q.includes(+el.dataset.u)) { BB.q.push(+el.dataset.u); el.classList.add('fire'); rSfx('pop'); } });
+  bDraw(); rTimer = setTimeout(bLoop, 900);
+}
+const uEl = u => RR && RR.querySelector(`.rg-u[data-u="${BB.U.indexOf(u)}"]`);
+function bDraw(){
+  if (!BB || !RR) return;
+  BB.U.forEach((u, k) => {
+    const el = RR.querySelector(`.rg-u[data-u="${k}"]`); if (!el) return;
+    el.querySelector('.hp b').style.width = (u.hp / u.mhp * 100) + '%'; el.querySelector('.hp s').style.width = Math.min(100, u.sh / u.mhp * 100) + '%';
+    const g = el.querySelector('.ga b'); if (g) g.style.width = u.g + '%';
+    el.classList.toggle('dead', u.hp <= 0); el.classList.toggle('ready', u.side === 0 && u.hp > 0 && u.g >= 100 && !bAuto);
+    if (u.hp <= 0 || u.g < 100) el.classList.remove('fire');
+    el.querySelector('.rg-st').innerHTML = [u.st.stun > 0 && '<i class="stun">มึน</i>', u.st.burn && '<i class="burn">ร้อน</i>', u.st.slow > 0 && '<i class="slow">ช้า</i>', u.st.taunt > 0 && '<i class="taunt">ล่อ</i>', u.sh > 0 && '<i class="sh">เกราะ</i>'].filter(Boolean).join('');
+  });
+}
+function fNum(u, txt, cls){
+  const el = uEl(u); if (!el) return; const f = document.createElement('span'); f.className = 'rg-num ' + cls; f.textContent = txt;
+  f.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px'); el.appendChild(f); setTimeout(() => f.remove(), 1100);
+}
+function cutIn(a, name){
+  const fx = RR && RR.querySelector('.rg-fx'); if (!fx) return;
+  const c = document.createElement('div'); c.className = 'rg-cut s' + a.side + (a.side === 0 && a.h.r === 5 ? ' r5' : '');
+  c.innerHTML = `<div class="rg-cutbg"></div><div class="rg-cutart">${a.side ? rFoeBust(a.foe) : rBust(a.h)}</div><div class="rg-cutt"><b>${rEsc(name)}</b>${a.side === 0 ? `<small>“${rEsc(a.h.q)}”</small>` : ''}</div>`;
+  fx.appendChild(c); setTimeout(() => c.remove(), 1300 / bSpeed);
+}
+function bLoop(){
+  if (!BB || !RR || !RR.classList.contains('battle')) return;
+  const ev = step(BB, bAuto); let wait = 720 / bSpeed, hadUlt = false;
+  ev.forEach(e => {
+    if (e.k === 'turn') { const el = uEl(e.a); if (el) { el.classList.remove('act'); void el.offsetWidth; el.classList.add('act'); } }
+    else if (e.k === 'ult') { hadUlt = true; cutIn(e.a, e.n); if (e.a.side === 0) misAdd('ult'); rSfx(e.a.side ? 'no' : 'hi'); }
+    else if (e.k === 'hit') { const el = uEl(e.d); if (el && e.tag !== 'burn') { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
+      setTimeout(() => fNum(e.d, (e.crit ? 'คริ! ' : '') + '-' + e.n, (e.crit ? 'crit ' : '') + (e.tag === 'burn' ? 'burn' : e.d.side ? 'out' : 'in')), hadUlt ? 650 / bSpeed : 0); }
+    else if (e.k === 'heal') setTimeout(() => fNum(e.d, '+' + e.n, 'heal'), hadUlt ? 650 / bSpeed : 0);
+    else if (e.k === 'shield') setTimeout(() => fNum(e.d, 'เกราะ +' + e.n, 'sh'), hadUlt ? 650 / bSpeed : 0);
+    else if (e.k === 'st') setTimeout(() => fNum(e.d, e.s, 'st'), hadUlt ? 700 / bSpeed : 0);
+    else if (e.k === 'revive') setTimeout(() => fNum(e.d, 'ฟื้นแล้ว!', 'heal'), 700 / bSpeed);
+  });
+  if (hadUlt) wait += 950 / bSpeed;
+  setTimeout(bDraw, hadUlt ? 650 / bSpeed : 60);
+  if (BB.over) { rTimer = setTimeout(bEnd, wait + 400); return; }
+  rTimer = setTimeout(bLoop, wait);
+}
+function bEnd(){
+  if (!BB) return; const I = BB.info, win = BB.over > 0, key = I.c + '-' + I.s;
+  const dead = BB.U.filter(u => u.side === 0 && u.hp <= 0).length, stars = win ? (dead === 0 ? 3 : dead === 1 ? 2 : 1) : 0;
+  let rw = [], ups = [];
+  if (win) {
+    const first = !R.clear[key]; R.clear[key] = Math.max(R.clear[key] || 0, stars); misAdd('stage');
+    const xp = 30 + I.L * 9; R.team.forEach(id => { if (R.own[id]) { const n = giveXp(id, xp); if (n) ups.push(HMAP[id].n + ' เลเวลอัป!'); } }); rw.push(`ค่าประสบการณ์ +${xp}`);
+    if (first) { if (I.boss) { R.tik += 1; R.gem += 80; rw.push('ตั๋ว +1', 'เพชร +80'); } else { R.gem += 30; rw.push('เพชร +30'); } }
+    try { confettiBurst(); } catch(e){} rSfx('win');
+  } else { R.en = Math.min(E_MAX, R.en + Math.floor(E_COST / 2)); rw.push(`คืนพลัง ${Math.floor(E_COST / 2)}`); rSfx('no'); }
+  rSave(); BB = null;
+  const next = win && I.s < STAGES_PER - 1 ? [I.c, I.s + 1] : win && CHAPTERS[I.c + 1] ? [I.c + 1, 0] : null;
+  const p = rPop(`<div class="rg-end ${win ? 'win' : 'lose'}"><b>${win ? 'ชนะแล้ว!' : 'แพ้ซะแล้ว'}</b>${win ? `<div class="rg-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : '<p>ลองอัปเลเวล หรือเปลี่ยนตัวในทีมดูนะ</p>'}
+    <div class="rg-rws">${rw.concat(ups).map(t => `<span>${rEsc(t)}</span>`).join('')}</div>
+    ${next ? '<button type="button" class="rg-btn main" data-n>ด่านถัดไป</button>' : ''}<button type="button" class="rg-btn${next ? '' : ' main'}" data-r>${win ? 'เล่นด่านนี้อีกครั้ง' : 'ลองอีกครั้ง'}</button><button type="button" class="rg-btn ghost" data-m>กลับแผนที่</button></div>`, 'end');
+  const go = (c, s) => { p.remove(); if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); rMap(); return; } R.en -= E_COST; rSave(); rBattle(stageInfo(c, s)); };
+  const nb = p.querySelector('[data-n]'); if (nb) nb.onclick = () => { mapCh = next[0]; go(next[0], next[1]); };
+  p.querySelector('[data-r]').onclick = () => go(I.c, I.s);
+  p.querySelector('[data-m]').onclick = () => { p.remove(); rMap(); };
+}
+/* ---------- ตู้กาชา + ฉากเปิดแบบจัดเต็ม ---------- */
+const CAP_COL = {3:['#8EC5FF', '#3E7CC9'], 4:['#C9A8FF', '#7556C9'], 5:['#FFE36E', '#FF7AB0']};
+function machineSvg(){
+  const caps = [[38, 50, '#FF8FB8'], [58, 40, '#8EC5FF'], [78, 52, '#FFE36E'], [48, 66, '#C9A8FF'], [70, 68, '#7FE0B0'], [88, 38, '#FFB36B'], [30, 34, '#B9F0FF'], [64, 58, '#FF8FB8'], [84, 70, '#8EC5FF']];
+  return `<svg viewBox="0 0 120 170" class="rg-mach"><ellipse cx="60" cy="164" rx="42" ry="5" fill="#00000033"/>
+    <circle cx="60" cy="56" r="44" fill="#ffffff55" stroke="#fff" stroke-width="3"/>
+    <g class="rg-caps">${caps.map(([x, y, c], i) => `<g class="rg-cap" style="--i:${i}"><circle cx="${x}" cy="${y}" r="10" fill="${c}"/><path d="M${x - 10} ${y} a10 10 0 0 0 20 0z" fill="#fff" opacity=".85"/><circle cx="${x - 4}" cy="${y - 4}" r="2.4" fill="#fff"/></g>`).join('')}</g>
+    <path d="M24 34 a44 44 0 0 1 30 -20" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M22 92 H98 L104 160 H16z" fill="#FF8FB8" stroke="#C94C84" stroke-width="3"/><rect x="22" y="90" width="76" height="10" rx="4" fill="#FFB8D4"/>
+    <text x="60" y="114" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">รถไฟรอบโลก</text>
+    <g class="rg-knob" style="transform-origin:46px 134px"><circle cx="46" cy="134" r="13" fill="#FFE36E" stroke="#C78A10" stroke-width="2.4"/><rect x="34" y="131" width="24" height="6" rx="3" fill="#C78A10"/></g>
+    <rect x="70" y="124" width="22" height="22" rx="6" fill="#7A1F48"/><rect x="73" y="127" width="16" height="16" rx="4" fill="#3B1028"/></svg>`;
+}
+function capSvg(r){ const [a, b] = CAP_COL[r];
+  return `<svg viewBox="0 0 100 100" class="rg-capbig r${r}"><defs><linearGradient id="cg${r}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    <g class="rg-ctop"><path d="M10 50 a40 40 0 0 1 80 0z" fill="url(#cg${r})" stroke="#fff" stroke-width="3"/><circle cx="34" cy="30" r="7" fill="#fff" opacity=".7"/></g>
+    <g class="rg-cbot"><path d="M10 50 a40 40 0 0 0 80 0z" fill="#fff" stroke="#fff" stroke-width="3"/><path d="M10 50 a40 40 0 0 0 80 0z" fill="${a}" opacity=".25"/></g><rect x="8" y="47" width="84" height="6" rx="3" fill="${b}"/></svg>`;
+}
+function rGacha(){
+  const body = rShell('ตู้กาชา', rHome), B = BANNERS[0], five = HEROES.filter(h => h.r === 5);
+  body.innerHTML = `<section class="rg-ban"><div class="rg-banart">${five.map((h, i) => `<div style="--i:${i}">${rBust(h)}</div>`).join('')}</div>
+      <div class="rg-bant"><b>${rEsc(B.t)}</b><small>${rEsc(B.sub)} · 5 ดาว ${(RATE[5] * 100).toFixed(1)}% · 4 ดาว ${(RATE[4] * 100).toFixed(0)}%</small></div></section>
+    <div class="rg-pity"><span>สุ่มไปแล้ว <b>${R.p5}</b> ครั้ง</span><i><em style="width:${R.p5 / RATE.hard * 100}%"></em></i><span>ครบ ${RATE.hard} ได้ 5 ดาวแน่นอน</span></div>
+    <div class="rg-pulls"><button type="button" class="rg-btn main big" data-p="1">สุ่ม 1 ครั้ง<small>${R.tik >= 1 ? ICN.tik + ' 1 ใบ' : ICN.gem + ' ' + PULL_GEM}</small></button>
+      <button type="button" class="rg-btn main big gold" data-p="10">สุ่ม 10 ครั้ง<small>${R.tik >= 10 ? ICN.tik + ' 10 ใบ' : `${R.tik ? ICN.tik + ' ' + R.tik + ' + ' : ''}${ICN.gem} ${Math.max(0, 10 - R.tik) * PULL_GEM}`}</small><em>การันตี 4 ดาว</em></button></div>
+    <button type="button" class="rg-link" data-rate>ดูโอกาสได้แต่ละตัว</button>
+    <div class="rg-grid sm">${HEROES.filter(h => h.r >= 4).map(h => `<div class="rg-gc${R.own[h.id] ? '' : ' no'}">${R.own[h.id] ? rCard(h) : `<div class="rg-sil">${rCard(h)}</div><span class="rg-q">?</span>`}</div>`).join('')}</div>`;
+  body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.p; if (!canPull(n)) { rToast(`ตั๋วหรือเพชรไม่พอ ต้องใช้ ${n} ตั๋ว หรือเพชร ${n * PULL_GEM}`); rSfx('no'); return; }
+    payPull(n); const res = Array.from({length:n}, pullOne); rSave(); rSfx('tap'); gachaShow(res);
+  });
+  body.querySelector('[data-rate]').onclick = () => rPop(`<div class="rg-ss"><h3>โอกาสที่จะได้</h3><p class="rg-small">5 ดาว ${(RATE[5] * 100).toFixed(1)}% (สุ่มครั้งที่ ${RATE.soft + 1} ขึ้นไปโอกาสเพิ่มทีละ 6%) · ครบ ${RATE.hard} ครั้งได้แน่นอน<br>4 ดาว ${(RATE[4] * 100).toFixed(0)}% · ทุก 10 ครั้งได้อย่างน้อย 1 ตัว<br>3 ดาว ส่วนที่เหลือ<br><br>ได้ตัวซ้ำ ตัวนั้นขึ้นดาวขั้น แรงขึ้นขั้นละ 8% สูงสุด 5 ขั้น เกินจากนั้นได้เพชรคืน</p>
+    ${[5, 4, 3].map(r => `<p class="rg-small"><b>${r} ดาว:</b> ${HEROES.filter(h => h.r === r).map(h => rEsc(h.n)).join(', ')}</p>`).join('')}<button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
+}
+/* ฉากเปิด: กดปุ่มหมุน → แคปซูลหล่น → แตะเปิด → (5 ดาวมีฉากพิเศษ) → โชว์การ์ด */
+function gachaShow(res){
+  const best = Math.max(...res.map(x => HMAP[x.id].r));
+  const ov = document.createElement('div'); ov.className = 'rg-gx'; RR.appendChild(ov);
+  ov.innerHTML = `<div class="rg-sky">${Array.from({length:40}, (_, i) => `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${(Math.random() * 3).toFixed(2)}s"></i>`).join('')}</div>
+    <div class="rg-gstage">${machineSvg()}<p class="rg-gtip">แตะหมุนปุ่มเลย!</p></div><button type="button" class="rg-skip">ข้าม</button>`;
+  let phase = 0, done = false;
+  const skip = () => { if (done) return; done = true; showCards(ov, res); };
+  ov.querySelector('.rg-skip').onclick = e => { e.stopPropagation(); rSfx('tap'); skip(); };
+  ov.querySelector('.rg-gstage').onclick = () => {
+    if (phase !== 0) return; phase = 1; rSfx('spin');
+    const st = ov.querySelector('.rg-gstage'); st.classList.add('turn'); ov.querySelector('.rg-gtip').textContent = '';
+    setTimeout(() => {
+      if (done) return;
+      st.innerHTML = `<div class="rg-drop r${best}"><div class="rg-beam"></div>${capSvg(best)}</div><p class="rg-gtip">แตะแคปซูลเพื่อเปิด</p>`;
+      ov.classList.add('glow' + best); rSfx('pop');
+      st.querySelector('.rg-drop').onclick = () => {
+        if (phase !== 1) return; phase = 2; const d = st.querySelector('.rg-drop'); d.classList.add('open'); rSfx('ok');
+        setTimeout(() => { if (done) return; if (best === 5) fiveScene(ov, res.filter(x => HMAP[x.id].r === 5), 0, skip); else skip(); }, 650);
+      };
+    }, 1300);
+  };
+}
+function fiveScene(ov, list, k, next){
+  if (k >= list.length) { next(); return; }
+  const h = HMAP[list[k].id]; ov.querySelectorAll('.rg-gstage').forEach(e => e.style.visibility = 'hidden'); ov.classList.add('flash'); try { sfx('win'); } catch(e){}
+  const sc = document.createElement('div'); sc.className = 'rg-five';
+  sc.innerHTML = `<div class="rg-rays5"></div><div class="rg-fall">${Array.from({length:14}, (_, i) => `<i style="--x:${Math.random() * 100}%;--d:${(Math.random() * 1.6).toFixed(2)}s;--s:${(.6 + Math.random() * .8).toFixed(2)}"></i>`).join('')}</div>
+    <p class="rg-5t">5 ดาว!!</p><div class="rg-5art">${rBust(h)}</div><div class="rg-5n"><span class="rg-5s">★★★★★</span><b>${rEsc(h.n)}</b><small>“${rEsc(h.q)}”</small>${list[k].isNew ? '<em>NEW</em>' : ''}</div><p class="rg-gtip">แตะเพื่อไปต่อ</p>`;
+  ov.appendChild(sc); setTimeout(() => ov.classList.remove('flash'), 500);
+  setTimeout(() => { try { confettiBurst(); } catch(e){} }, 1400);
+  setTimeout(() => { sc.onclick = () => { rSfx('tap'); sc.remove(); fiveScene(ov, list, k + 1, next); }; }, 1200);
+}
+function showCards(ov, res){
+  ov.querySelectorAll('.rg-five,.rg-gstage,.rg-skip').forEach(e => e.remove()); ov.classList.remove('flash');
+  const box = document.createElement('div'); box.className = 'rg-res' + (res.length > 1 ? ' ten' : '');
+  box.innerHTML = `<div class="rg-rgrid">${res.map((x, i) => { const h = HMAP[x.id];
+      return `<div class="rg-rc r${h.r}" style="--i:${i}"><div class="rg-flip"><div class="rg-back">${capSvg(h.r)}</div><div class="rg-front">${rCard(h, {lv:R.own[x.id].lv, cn:R.own[x.id].cn})}</div></div><span class="rg-tag${x.isNew ? ' new' : ''}">${x.isNew ? 'NEW' : x.gem ? 'เพชร +' + x.gem : 'ดาวขั้น ★' + x.cn}</span></div>`; }).join('')}</div>
+    <div class="rg-row"><button type="button" class="rg-btn main" data-again>สุ่มอีก ${res.length} ครั้ง</button><button type="button" class="rg-btn" data-back>เสร็จแล้ว</button></div>`;
+  ov.appendChild(box);
+  box.querySelectorAll('.rg-rc').forEach((c, i) => setTimeout(() => { c.classList.add('show'); if (c.classList.contains('r5') || c.classList.contains('r4')) rSfx('pop'); }, 220 + i * (res.length > 1 ? 160 : 0)));
+  box.querySelector('[data-back]').onclick = () => { rSfx('tap'); ov.remove(); rGacha(); };
+  box.querySelector('[data-again]').onclick = () => { const n = res.length; if (!canPull(n)) { rToast('ตั๋วหรือเพชรไม่พอแล้ว'); rSfx('no'); return; } payPull(n); const r2 = Array.from({length:n}, pullOne); rSave(); ov.remove(); rCur(); gachaShow(r2); };
+}
+/* ---------- เซฟข้ามเครื่อง (Firebase แพ็กเกจฟรี) ----------
+   เอกสาร saves/{รหัสลับ} รหัสลับคิดจากรหัสพนักงาน + PIN จึงเปิดได้เฉพาะคนที่รู้ PIN */
+const RFB_CONFIG = {apiKey:'AIzaSyD8S3pdhGmhB2PrT7kZKeXIdxoNbMKG0YE', authDomain:'duty-games.firebaseapp.com', projectId:'duty-games', storageBucket:'duty-games.firebasestorage.app', messagingSenderId:'121839324257', appId:'1:121839324257:web:5550b8c708d92322316e20'};
+let rfb = null, rfbP = null, pushT = null;
+function rfbReady(){
+  if (rfb) return Promise.resolve(rfb);
+  if (!rfbP) rfbP = new Promise((ok, no) => {
+    const go = () => { try {
+      const X = window.FBX, app = X.initializeApp(RFB_CONFIG, 'duty-rpg'), auth = X.getAuth(app), db = X.getFirestore(app);
+      X.onAuthStateChanged(auth, u => { if (u) { rfb = {X, db}; ok(rfb); } }); X.signInAnonymously(auth).catch(no);
+    } catch(e) { no(e); } };
+    if (window.FBX) go(); else { const s = document.createElement('script'); s.src = 'games-fb.js?v=1'; s.onload = go; s.onerror = no; document.head.appendChild(s); }
+  });
+  return rfbP.catch(e => { rfbP = null; throw e; });
+}
+const meId = () => { try { return String(st.id || ''); } catch(e) { return ''; } };
+const meName = () => { try { return String((ALL[st.id] || [])[1] || '').replace(/\s*\(TAS\)$/, '').trim(); } catch(e) { return ''; } };
+async function saveId(pin){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(meId() + '|' + pin + '|duty-rpg-v1'));
+  return Array.from(new Uint8Array(buf)).slice(0, 18).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function cloudPushSoon(){ if (!R || !R.cloud) return; clearTimeout(pushT); pushT = setTimeout(cloudPush, 3000); }
+async function cloudPush(){
+  if (!R.cloud) return;
+  try { const {X, db} = await rfbReady(); await X.setDoc(X.doc(db, 'saves', R.cloud.id), {d:JSON.stringify(R), ts:R.ts, n:meName().slice(0, 40)}); } catch(e) { console.warn('rpg save', e); }
+}
+async function cloudPull(){
+  if (!R.cloud) return false;
+  try { const {X, db} = await rfbReady(), s = await X.getDoc(X.doc(db, 'saves', R.cloud.id)); if (!s.exists()) return false;
+    const d = s.data(); if (d.ts > R.ts + 1000) { const n = JSON.parse(d.d); n.cloud = R.cloud; R = n; try { localStorage.setItem(SKEY, JSON.stringify(R)); } catch(e){} return true; } } catch(e) { console.warn('rpg load', e); }
+  return false;
+}
+function rCloud(){
+  const body = rShell('เซฟข้ามเครื่อง', rHome), nm = meName();
+  if (!meId()) { body.innerHTML = '<section class="rg-box"><p>เข้าสู่ระบบแอปด้วยชื่อตัวเองก่อนนะ</p></section>'; return; }
+  body.innerHTML = R.cloud ? `<section class="rg-box"><h3>ผูกเซฟแล้ว</h3><p>เซฟของ <b>${rEsc(nm)}</b> เก็บไว้ออนไลน์ อัปเดตเองทุกครั้งที่เล่น</p><p class="rg-small">เปลี่ยนเครื่องเมื่อไหร่ เข้าเมนูนี้ แล้วใส่ PIN เดิม ตัวละครจะกลับมาครบ</p>
+      <button type="button" class="rg-btn" data-now>บันทึกตอนนี้เลย</button><button type="button" class="rg-btn ghost" data-off>เลิกผูกเซฟในเครื่องนี้</button></section>`
+    : `<section class="rg-box"><h3>ตั้ง PIN 4 หลัก</h3><p>เซฟจะผูกกับชื่อ <b>${rEsc(nm)}</b> และ PIN นี้ ถ้าเคยผูกจากเครื่องอื่น ใส่ PIN เดิมเพื่อดึงตัวละครกลับมา</p>
+      <input class="rg-pin" id="rgPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN 4 หลัก">
+      <button type="button" class="rg-btn main" data-link>ผูกเซฟ</button><p class="rg-small">จำ PIN ไว้ให้ดี ถ้าลืม บอมกู้ให้ไม่ได้ ใช้แพ็กเกจฟรี ไม่มีค่าใช้จ่าย</p></section>`;
+  const q = s => body.querySelector(s);
+  if (q('[data-now]')) q('[data-now]').onclick = async () => { await cloudPush(); rToast('บันทึกแล้ว'); rSfx('ok'); };
+  if (q('[data-off]')) q('[data-off]').onclick = () => { if (!confirm('เลิกผูกเซฟในเครื่องนี้ไหม? ข้อมูลออนไลน์ยังอยู่ ใส่ PIN เดิมผูกใหม่ได้')) return; R.cloud = null; rSave(); rCloud(); };
+  if (q('#rgPin')) { const inp = q('#rgPin'); inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); };
+    q('[data-link]').onclick = async () => {
+      const pin = inp.value; if (!/^\d{4}$/.test(pin)) { rToast('ใส่ PIN ตัวเลข 4 หลัก'); return; }
+      const b = q('[data-link]'); b.disabled = true; b.textContent = 'กำลังเชื่อม...';
+      try {
+        const id = await saveId(pin), {X, db} = await rfbReady(), ref = X.doc(db, 'saves', id), s = await X.getDoc(ref);
+        if (s.exists()) {
+          const old = JSON.parse(s.data().d), cnt = Object.keys(old.own || {}).length;
+          if (confirm(`เจอเซฟเดิม มีตัวละคร ${cnt} ตัว ดึงมาใช้ในเครื่องนี้ไหม?\n(กด ยกเลิก ถ้าอยากใช้เซฟของเครื่องนี้ทับแทน)`)) { R = old; R.cloud = {id}; try { localStorage.setItem(SKEY, JSON.stringify(R)); } catch(e){} rToast('ดึงเซฟกลับมาแล้ว'); }
+          else { R.cloud = {id}; await cloudPush(); rToast('ใช้เซฟเครื่องนี้แล้ว'); }
+        } else { R.cloud = {id}; await cloudPush(); rToast('ผูกเซฟแล้ว'); }
+        rSave(); rSfx('ok'); rCloud();
+      } catch(e) { console.warn(e); rToast('ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'); b.disabled = false; b.textContent = 'ผูกเซฟ'; }
+    };
+  }
+}
+/* ---------- เปิดเกม ---------- */
+window.openRpg = async function(){
+  rLoad(); energy();
+  if (R.cloud) { try { await Promise.race([cloudPull(), new Promise(r => setTimeout(r, 2500))]); } catch(e){} }
+  const lg = dailyLogin(), fr = fridayBonus(), gw = gameWins(); rSave(); rHome();
+  const msg = [];
+  if (lg) msg.push(`<div class="rg-day"><b>เข้าเกมวันที่ ${lg.day} ติดต่อกัน</b><span>${ICN.tik} +${lg.tik}</span>${lg.day === 7 ? '<small>ครบ 7 วัน รับโบนัส!</small>' : ''}</div>`);
+  if (fr) msg.push(`<div class="rg-day"><b>เช็กเวลาเข้างานครบ ขอบคุณนะ</b><span>${ICN.tik} +${fr}</span></div>`);
+  if (gw) msg.push(`<div class="rg-day"><b>ชนะเกมในห้องเกม</b><span>${ICN.gem} +${gw}</span></div>`);
+  if (msg.length) { rSfx('ok'); rPop(`<div class="rg-ss"><h3>รางวัลวันนี้</h3>${msg.join('')}<button type="button" class="rg-btn main" data-close>เยี่ยม!</button></div>`); }
+};
+window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); return !s || s.last !== dayKey(); } catch(e) { return true; } };
+})();
+(function(){ if (document.getElementById('rgCss')) return; const s = document.createElement('style'); s.id = 'rgCss'; s.textContent = `
+.rg-root{position:fixed;inset:0;z-index:9100;overflow-y:auto;overflow-x:hidden;background:radial-gradient(120% 60% at 50% 0%,#FFE6F1,#FFF7EE 55%,#EEF4FF);color:#3B2340;padding-bottom:calc(28px + env(safe-area-inset-bottom));animation:gmIn .3s ease both;-webkit-tap-highlight-color:transparent}
+.rg-root :where(button){font:inherit;color:inherit;cursor:pointer}
+.rg-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#FFF4F8ee;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 #F3C7D9}
+.rg-top>b{font:800 17px var(--head,inherit);color:#7A1F48;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.rg-x{width:38px;height:38px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 6px #C94C8422;display:grid;place-items:center;flex:none}.rg-x svg{width:20px;height:20px;color:#7A1F48}
+.rg-cur{display:flex;gap:5px;flex:none}.rg-cur span{display:flex;align-items:center;gap:3px;background:#fff;border-radius:99px;padding:3px 8px 3px 4px;box-shadow:0 1px 4px #C94C841c;font-weight:800;font-size:12.5px}.rg-cur svg{width:18px;height:18px}
+.rg-body{max-width:560px;margin:0 auto;padding:12px 14px}
+.rg-hero{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(160deg,#FF9CC6,#B79CF2 55%,#7FB4FF);padding:16px 14px 8px;color:#fff;box-shadow:0 10px 26px #B23F7833;cursor:pointer}
+.rg-hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,#ffffff55 0 2px,transparent 3px),radial-gradient(circle at 70% 30%,#ffffff66 0 1.6px,transparent 2.6px),radial-gradient(circle at 85% 70%,#ffffff55 0 2px,transparent 3px);background-size:90px 80px;animation:rgSkyMove 14s linear infinite}
+.rg-logo{position:relative;text-align:center}.rg-logo b{display:block;font:900 30px/1.1 var(--head,inherit);text-shadow:0 3px 0 #B23F78,0 6px 14px #7A1F4866;letter-spacing:.5px}.rg-logo small{font-size:13px;opacity:.95}
+.rg-stage{position:relative;display:flex;justify-content:center;align-items:flex-end;margin-top:6px;height:150px}
+.rg-stage:after{content:"";position:absolute;left:8%;right:8%;bottom:6px;height:22px;border-radius:50%;background:#ffffff40}
+.rg-hs{position:relative;width:34%;z-index:1;animation:rgPop .5s calc(var(--i)*.12s) both}.rg-hs:nth-child(2){width:40%;z-index:2}
+.rg-hint{position:relative;display:block;text-align:center;font-size:12px;opacity:.9;margin-top:2px}
+.rg-menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rg-mb{position:relative;border:0;border-radius:18px;background:#fff;padding:12px;text-align:left;box-shadow:0 4px 14px #C94C8418;display:flex;flex-direction:column;gap:2px}
+.rg-mb b{font:800 16px var(--head,inherit);color:#7A1F48}.rg-mb small{font-size:12px;color:#7B6475;line-height:1.35}
+.rg-mb.big{padding:14px;min-height:96px}.rg-mb.big>span{font-size:22px;line-height:1;height:26px}.rg-mb.big>span svg{width:28px;height:28px}
+.rg-mb.go{background:linear-gradient(150deg,#FFE3EF,#fff)}.rg-mb.gacha{background:linear-gradient(150deg,#FFF1C2,#fff)}
+.rg-mb:active,.rg-btn:active,.rg-gc:active{transform:scale(.97)}
+.rg-dot{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:#FF4F7A;box-shadow:0 0 0 3px #FF4F7A33;animation:rgPulseDot 1.4s infinite}
+.rg-note{font-size:12.5px;color:#7B6475;text-align:center;margin:14px 6px 0;line-height:1.5}
+.rg-btn{border:0;border-radius:14px;padding:11px 14px;background:#fff;box-shadow:0 2px 8px #C94C841f;font-weight:800;color:#7A1F48;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.rg-btn svg{width:18px;height:18px}.rg-btn.main{background:linear-gradient(180deg,#FF8FB8,#E5508C);color:#fff;box-shadow:0 4px 12px #E5508C55}.rg-btn.on{background:#7A1F48;color:#fff}
+.rg-btn.ghost{background:transparent;box-shadow:none;color:#7B6475}.rg-btn[disabled]{opacity:.5}.rg-btn.gold{background:linear-gradient(180deg,#FFD25E,#F29A2E);box-shadow:0 4px 12px #F29A2E55}
+.rg-btn.big{flex-direction:column;gap:2px;padding:12px;font-size:16px;position:relative}.rg-btn.big small{display:flex;align-items:center;gap:4px;font-size:12.5px;opacity:.95}
+.rg-btn.big em{position:absolute;top:-9px;right:8px;background:#7A1F48;color:#fff;font-style:normal;font-size:10.5px;padding:2px 7px;border-radius:99px}
+.rg-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.rg-box{background:#fff;border-radius:18px;padding:14px;box-shadow:0 4px 14px #C94C8414;margin-bottom:12px}.rg-box h3{margin:0 0 8px;font:800 16px var(--head,inherit);color:#7A1F48}.rg-box p{margin:0 0 8px;line-height:1.55;font-size:14px}
+.rg-box.help h3{margin-top:12px}.rg-box.help h3:first-child{margin-top:0}
+.rg-small{font-size:12.5px!important;color:#7B6475}
+.rg-card,.rg-bust{display:block;width:100%;overflow:visible}
+.rg-bust.flip{transform:scaleX(-1)}
+/* ทีม */
+.rg-team{background:#fff;border-radius:18px;padding:12px;box-shadow:0 4px 14px #C94C8414}.rg-team h3{margin:0 0 8px;font:800 15px var(--head,inherit);color:#7A1F48}
+.rg-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rg-slot{position:relative;border:2px dashed #F3C7D9;border-radius:16px;background:#FFF7FA;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;min-height:120px;justify-content:center}
+.rg-slot.on{border:2px solid #E5508C;background:#FFE9F2;animation:rgWob 1s ease-in-out infinite}.rg-slot>span{font-size:30px;color:#E5A3C0}.rg-slot small{font-size:11.5px;font-weight:700;text-align:center;line-height:1.2}
+.rg-slot i{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;color:#fff;padding:1px 6px;border-radius:99px}
+.c-atk{background:#E5486B}.c-mag{background:#8A5CD6}.c-heal{background:#2EA66B}.c-tank{background:#3E7CC9}
+.rg-pw{font-size:12.5px;color:#7B6475;margin:8px 0 0;text-align:center}.rg-pw b{color:#7A1F48}
+.rg-filt{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;padding-bottom:2px}.rg-filt button{border:0;border-radius:99px;padding:7px 13px;background:#fff;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 1px 4px #C94C841c}.rg-filt .on{background:#7A1F48;color:#fff}
+.rg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.rg-grid.sm{grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
+.rg-gc{position:relative;border:0;background:none;padding:0;border-radius:12px}.rg-gc.in:after{content:"ในทีม";position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:#7A1F48;color:#fff;font-size:10.5px;font-weight:800;padding:1px 8px;border-radius:99px}
+.rg-sil{filter:grayscale(1) brightness(1.35) opacity(.45)}.rg-sil *{animation:none!important}
+.rg-q{position:absolute;inset:0;display:grid;place-items:center;font:900 34px var(--head,inherit);color:#B9AFC8}
+.rg-grid .rg-card *{animation-play-state:paused}
+/* ป๊อปอัป */
+.rg-pop{position:fixed;inset:0;z-index:40;background:#2A123266;display:flex;align-items:flex-end;justify-content:center;animation:gmIn .2s both}
+.rg-popc{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:#FFF9FB;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:rgUp .3s cubic-bezier(.2,.9,.3,1.2) both}
+.rg-pop.end{align-items:center}.rg-pop.end .rg-popc{border-radius:24px;margin:16px;width:auto;min-width:280px}
+.rg-det{text-align:center}.rg-dcard{width:58%;margin:0 auto}.rg-quote{font-style:italic;color:#7B6475;margin:8px 0}
+.rg-xp{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;margin:6px 0}.rg-xp i{flex:1;height:8px;border-radius:9px;background:#F3E3EC;overflow:hidden}.rg-xp b{display:block;height:100%;background:linear-gradient(90deg,#7FB4FF,#B79CF2)}
+.rg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.rg-stats span{background:#fff;border-radius:12px;padding:6px 2px;font-size:11.5px;color:#7B6475;box-shadow:0 1px 4px #C94C8414}.rg-stats b{display:block;font-size:15px;color:#3B2340}
+.rg-skill{background:#fff;border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:3px;box-shadow:0 1px 4px #C94C8414}.rg-skill small{color:#7B6475;font-size:12.5px}
+.rg-ss{text-align:center}.rg-ss h3{margin:0 0 8px;font:800 18px var(--head,inherit);color:#7A1F48}.rg-ss p{font-size:13.5px;margin:6px 0}.rg-ss .rg-btn{width:100%;margin-top:8px}
+.rg-ss b.ok{color:#2EA66B}.rg-ss b.bad{color:#E5486B}.rg-rw{color:#7B6475}
+.rg-foes{display:flex;gap:8px;justify-content:center}.rg-foes>div{width:30%;background:#fff;border-radius:14px;padding:4px;box-shadow:0 1px 4px #C94C8414}.rg-foes small{font-size:11.5px;font-weight:700}
+.rg-day{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:10px 12px;margin:6px 0;box-shadow:0 1px 4px #C94C8414;text-align:left}.rg-day span{display:flex;align-items:center;gap:4px;font-weight:900;color:#E5508C}.rg-day span svg{width:22px}.rg-day small{width:100%;color:#7B6475}
+/* แผนที่ */
+.rg-chs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.rg-chs button{border:0;border-radius:99px;padding:8px 14px;background:#fff;font-weight:800;box-shadow:0 1px 4px #C94C841c;white-space:nowrap}.rg-chs .on{background:#7A1F48;color:#fff}.rg-chs .lock{opacity:.45}.rg-chs .soon{opacity:.4}
+.rg-map{border-radius:22px;padding:14px 10px 18px;background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffffff99}.rg-map h3{margin:0 0 6px;text-align:center;font:800 17px var(--head,inherit);color:#7A1F48}
+.rg-path{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px 0}
+.rg-path:before{content:"";position:absolute;left:50%;top:20px;bottom:20px;width:8px;margin-left:-4px;border-radius:9px;background:repeating-linear-gradient(180deg,#C9B7D6 0 10px,transparent 10px 18px)}
+.rg-node{position:relative;align-self:flex-start;margin-left:calc(var(--x) - 34px);width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:linear-gradient(180deg,#FFB8D4,#E5508C);color:#fff;box-shadow:0 5px 12px #B23F7844;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rg-node b{font:900 22px var(--head,inherit);line-height:1}.rg-node span{position:absolute;bottom:-14px;font-size:12px;color:#F2A93B;text-shadow:0 1px 0 #fff;letter-spacing:-1px;white-space:nowrap}
+.rg-node.done{background:linear-gradient(180deg,#9FE0B8,#2EA66B)}.rg-node.lock{background:#D9D2E0;box-shadow:none}.rg-node.lock b{opacity:.6}
+.rg-node.boss{width:86px;height:86px;margin-left:calc(var(--x) - 43px);background:linear-gradient(180deg,#6E6A90,#3B3756)}.rg-node.boss .rg-bust{width:70px}
+.rg-node:not(.lock):not(.done){animation:rgBounce 1.6s ease-in-out infinite}
+/* ต่อสู้ */
+.rg-root.battle .rg-cur span:not(:last-child){display:none}
+.rg-field{position:relative;border-radius:22px;padding:14px 8px 56px;background:radial-gradient(60px 22px at 18% 12%,#fff 60%,transparent 62%),radial-gradient(80px 26px at 78% 8%,#fff 60%,transparent 62%),linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffffffaa;overflow:hidden;min-height:470px}
+.rg-field:before{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(180deg,transparent 0 8px,#C9C3D4 8px 12px,transparent 12px 26px,#C9C3D4 26px 30px,transparent 30px),repeating-linear-gradient(90deg,#B5793F 0 8px,transparent 8px 26px);opacity:.8}
+.rg-field:after{content:"";position:absolute;left:-20%;right:-20%;bottom:40px;height:60px;background:radial-gradient(50% 100% at 50% 100%,#ffffff88,transparent);pointer-events:none}
+.rg-field .rg-mid{margin:16px 0}
+.rg-row2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rg-mid{text-align:center;margin:6px 0}.rg-vs{font:900 20px var(--head,inherit);color:#fff;text-shadow:0 2px 0 #C94C84;letter-spacing:2px}
+.rg-u{position:relative;border:0;background:#ffffffb3;border-radius:16px;padding:4px 4px 6px;box-shadow:0 3px 10px #7A1F4818;display:flex;flex-direction:column;align-items:center;transition:opacity .4s,filter .4s}
+.rg-u small{font-size:11px;font-weight:800;line-height:1.15;text-align:center;margin-top:2px}.rg-u small em{display:block;font-style:normal;font-weight:700;color:#7B6475;font-size:10px}
+.rg-ua{width:100%}.rg-u.s1 .rg-ua{width:86%}.rg-u.boss{background:#ffe9c4cc}.rg-u.boss .rg-ua{width:100%}
+.rg-bars{width:100%;display:flex;flex-direction:column;gap:3px;margin-top:2px}.rg-bars i{position:relative;display:block;height:7px;border-radius:9px;background:#00000018;overflow:hidden}
+.rg-bars .hp b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3ED07F,#9BE86A);transition:width .45s}.rg-u.s1 .hp b{background:linear-gradient(90deg,#FF5C7A,#FF9F7A)}
+.rg-bars .hp s{position:absolute;inset:0 auto 0 0;background:#ffffffcc;box-shadow:inset 0 0 0 1px #7FB4FF;transition:width .4s}
+.rg-bars .ga{height:5px}.rg-bars .ga b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#FFD23F,#FF8FB8);transition:width .4s}
+.rg-st{position:absolute;top:2px;left:2px;right:2px;display:flex;flex-wrap:wrap;gap:2px;z-index:2}.rg-st i{font-style:normal;font-size:9.5px;font-weight:800;color:#fff;padding:0 5px;border-radius:99px;background:#7B6475}
+.rg-st .stun{background:#B48A12}.rg-st .burn{background:#E5602E}.rg-st .slow{background:#3E82C9}.rg-st .taunt{background:#7A1F48}.rg-st .sh{background:#5DA9E9}
+.rg-u.dead{opacity:.35;filter:grayscale(1)}.rg-u.dead *{animation:none!important}
+.rg-u.act{animation:rgActUp .45s ease}.rg-u.s1.act{animation:rgActDn .45s ease}
+.rg-u.hurt .rg-ua{animation:rgHurt .45s ease}
+.rg-rdy{display:none;position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;font-weight:900;color:#fff;background:#E5508C;padding:2px 8px;border-radius:99px;z-index:3;animation:rgBounce 1s infinite}
+.rg-u.ready{box-shadow:0 0 0 3px #FFD23F,0 0 18px #FFD23Fcc;animation:rgGlow 1s ease-in-out infinite}.rg-u.ready .rg-rdy{display:block}.rg-u.fire{box-shadow:0 0 0 3px #FF8FB8}
+.rg-num{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:900 18px var(--head,inherit);white-space:nowrap;pointer-events:none;z-index:5;animation:rgNum 1.1s ease-out both;text-shadow:0 2px 0 #fff,0 0 6px #fff}
+.rg-num.out{color:#E5486B}.rg-num.in{color:#B23F78}.rg-num.crit{font-size:22px;color:#F27A1A}.rg-num.heal{color:#2EA66B}.rg-num.sh{color:#3E82C9;font-size:14px}.rg-num.st{color:#7A1F48;font-size:13px}.rg-num.burn{color:#E5602E;font-size:14px}
+.rg-ctl{display:flex;gap:8px;justify-content:center;margin-top:10px}.rg-ctl .rg-btn{font-size:13px;min-height:40px}
+.rg-fx{position:absolute;inset:0;pointer-events:none;z-index:30}
+.rg-cut{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 8px;background:#2A123270;animation:rgCutDim 1.3s ease both}
+@keyframes rgCutDim{0%,100%{background:#2A123200}12%,85%{background:#2A123270}}
+.rg-cutbg{position:absolute;left:-10%;right:-10%;top:32%;height:36%;background:linear-gradient(90deg,#FF8FB8,#B79CF2,#7FB4FF);transform:skewY(-6deg);animation:rgCutBg 1.3s ease both;box-shadow:0 0 30px #fff}
+.rg-cut.s1 .rg-cutbg{background:linear-gradient(90deg,#3B3756,#6E6A90,#3B3756)}
+.rg-cut.r5 .rg-cutart{width:60%}.rg-cut.r5 .rg-cutbg{top:24%;height:52%;background:linear-gradient(90deg,#FFE36E,#FF8FB8,#B79CF2,#7FE0FF,#FFE36E);background-size:200% 100%;animation:rgCutBg 1.3s ease both,rgRainbow 1s linear infinite}
+.rg-cutart{position:relative;width:52%;flex:none;filter:drop-shadow(0 4px 10px #0004);animation:rgCutArt 1.3s cubic-bezier(.2,.9,.3,1.2) both}
+.rg-cutt{position:relative;display:flex;flex-direction:column;animation:rgCutT 1.3s ease both}.rg-cutt b{font:900 24px/1.15 var(--head,inherit);color:#fff;-webkit-text-stroke:5px #7A1F48;paint-order:stroke fill;text-shadow:0 3px 0 #7A1F48}.rg-cutt small{color:#fff;font-size:12.5px;font-weight:700;-webkit-text-stroke:3px #7A1F48;paint-order:stroke fill}
+.rg-end{text-align:center}.rg-end>b{display:block;font:900 30px var(--head,inherit);color:#E5508C;margin-bottom:6px}.rg-end.lose>b{color:#7B6475}
+.rg-stars{display:flex;justify-content:center;gap:6px;margin-bottom:8px}.rg-stars span{font-size:40px;color:#E9DDE8;line-height:1}.rg-stars .on{color:#FFC93C;text-shadow:0 2px 0 #C78A10;animation:rgStar .5s calc(.3s + var(--i)*.25s) cubic-bezier(.2,.9,.3,1.6) both}
+.rg-rws{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}.rg-rws span{background:#fff;border-radius:99px;padding:4px 10px;font-weight:800;font-size:13px;box-shadow:0 1px 4px #C94C8414}
+.rg-end .rg-btn{width:100%;margin-top:8px}
+/* ภารกิจ */
+.rg-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.rg-week span{display:flex;flex-direction:column;align-items:center;background:#F7F1F5;border-radius:12px;padding:6px 2px;font-size:10.5px;color:#7B6475}
+.rg-week svg{width:22px;opacity:.4}.rg-week b{font-size:12px;color:#3B2340}.rg-week .got{background:#FFE3EF}.rg-week .got svg{opacity:1}.rg-week .big{background:#FFF1C2}
+.rg-mis{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F3E3EC}.rg-mis>div{flex:1}.rg-mis b{font-size:14px}.rg-mis i{display:block;height:7px;border-radius:9px;background:#F3E3EC;overflow:hidden;margin:4px 0 2px}.rg-mis em{display:block;height:100%;background:linear-gradient(90deg,#FF8FB8,#FFD23F)}.rg-mis small{font-size:11.5px;color:#7B6475}
+.rg-mis .rg-btn{min-width:80px;font-size:13px}.rg-mis.got{opacity:.6}
+/* กาชา */
+.rg-ban{position:relative;border-radius:24px;overflow:hidden;background:radial-gradient(120% 90% at 50% 10%,#5A3E9E,#22163E);padding:16px 10px 12px;color:#fff;box-shadow:0 10px 24px #22163E55}
+.rg-ban:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0 1px,transparent 2px);background-size:34px 30px;opacity:.5;animation:rgSkyMove 20s linear infinite}
+.rg-banart{position:relative;display:flex;justify-content:center;align-items:flex-end;height:150px}.rg-banart>div{width:34%;animation:rgFloat 3s calc(var(--i)*-.8s) ease-in-out infinite}.rg-banart>div:nth-child(2){width:40%;z-index:1}
+.rg-bant{position:relative;text-align:center}.rg-bant b{display:block;font:900 22px var(--head,inherit);color:#FFE36E;text-shadow:0 2px 0 #B23F78}.rg-bant small{font-size:12px;opacity:.9}
+.rg-pity{display:flex;align-items:center;gap:8px;font-size:12px;color:#7B6475;margin:12px 0}.rg-pity i{flex:1;height:8px;border-radius:9px;background:#F3E3EC;overflow:hidden}.rg-pity em{display:block;height:100%;background:linear-gradient(90deg,#FFE36E,#FF8FB8,#B79CF2)}.rg-pity b{color:#7A1F48}
+.rg-pulls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rg-link{display:block;margin:10px auto 0;border:0;background:none;color:#B23F78;font-weight:700;text-decoration:underline;font-size:13px}
+.rg-gx{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 20%,#4A2E7E,#140A26);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#fff;animation:gmIn .3s both}
+.rg-sky{position:absolute;inset:0}.rg-sky i{position:absolute;left:var(--x);top:var(--y);width:3px;height:3px;border-radius:50%;background:#fff;animation:rgTwk 2.4s var(--d) ease-in-out infinite}
+.rg-gstage{position:relative;width:min(70vw,300px);text-align:center;cursor:pointer}
+.rg-mach{width:100%;filter:drop-shadow(0 10px 30px #FF8FB866)}.rg-cap{animation:rgJiggle 2s calc(var(--i)*-.2s) ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.rg-gstage.turn .rg-mach{animation:rgShake .25s linear infinite}.rg-gstage.turn .rg-knob{animation:cmSpin .5s linear infinite}.rg-gstage.turn .rg-cap{animation:rgRattle .2s linear infinite}
+.rg-gtip{font-weight:800;margin-top:10px;animation:rgBounce 1.2s infinite;text-shadow:0 2px 6px #000}
+.rg-drop{position:relative;width:62%;margin:0 auto;animation:rgDrop .9s cubic-bezier(.3,1.4,.5,1) both}
+.rg-capbig{position:relative;width:100%;overflow:visible;filter:drop-shadow(0 0 18px #fff8);animation:rgWob 1s ease-in-out infinite .9s}
+.rg-capbig.r4{filter:drop-shadow(0 0 22px #C9A8FF)}.rg-capbig.r5{filter:drop-shadow(0 0 30px #FFE36E) drop-shadow(0 0 50px #FF8FB8)}
+.rg-beam{position:absolute;left:50%;top:50%;width:260%;height:260%;transform:translate(-50%,-50%);background:conic-gradient(from 0deg,transparent 0 8%,#ffffff33 10% 14%,transparent 16% 33%,#ffffff33 35% 39%,transparent 41% 58%,#ffffff33 60% 64%,transparent 66% 83%,#ffffff33 85% 89%,transparent 91%);border-radius:50%;animation:cmSpin 6s linear infinite}
+.rg-drop.r4 .rg-beam{background:conic-gradient(from 0deg,transparent 0 8%,#C9A8FF66 10% 14%,transparent 16% 33%,#C9A8FF66 35% 39%,transparent 41% 58%,#C9A8FF66 60% 64%,transparent 66% 83%,#C9A8FF66 85% 89%,transparent 91%)}
+.rg-drop.r5 .rg-beam{background:conic-gradient(#FFE36E99,#FF8FB899,#B79CF299,#7FE0FF99,#9BE86A99,#FFE36E99);-webkit-mask:repeating-conic-gradient(#000 0 6deg,transparent 6deg 20deg);mask:repeating-conic-gradient(#000 0 6deg,transparent 6deg 20deg);animation-duration:3s}
+.rg-gx.glow4{background:radial-gradient(120% 80% at 50% 40%,#6C4AB8,#1A0E33)}.rg-gx.glow5{background:radial-gradient(120% 80% at 50% 40%,#B2558E,#2A0E30);animation:rgHue 3s linear infinite}
+.rg-drop.open .rg-ctop{animation:rgOpenT .6s ease-in both}.rg-drop.open .rg-cbot{animation:rgOpenB .6s ease-in both}.rg-drop.open .rg-capbig{animation:none}
+.rg-gx.flash:after{content:"";position:absolute;inset:0;background:#fff;animation:rgFlash .6s ease-out both;z-index:9}
+.rg-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;border:0;border-radius:99px;padding:8px 14px;background:#ffffff26;color:#fff;font-weight:800;z-index:10}
+.rg-five{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;cursor:pointer}
+.rg-rays5{position:absolute;left:50%;top:44%;width:180vmax;height:180vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(#FFE36E55 0 5deg,transparent 5deg 15deg,#FF8FB855 15deg 20deg,transparent 20deg 30deg,#7FE0FF55 30deg 35deg,transparent 35deg 45deg);animation:cmSpin 10s linear infinite;border-radius:50%}
+.rg-fall i{position:absolute;top:-10%;left:var(--x);width:3px;height:60px;background:linear-gradient(180deg,transparent,#fff);transform:rotate(20deg) scale(var(--s));animation:rgFall 1.4s var(--d) linear infinite;border-radius:3px}
+.rg-5t{position:relative;font:900 44px var(--head,inherit);margin:0;background:linear-gradient(90deg,#FFE36E,#FF8FB8,#B79CF2,#7FE0FF,#FFE36E);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rgBig .6s cubic-bezier(.2,.9,.3,1.6) both,rgRainbow 1.5s linear infinite;filter:drop-shadow(0 3px 0 #7A1F48)}
+.rg-5art{position:relative;width:min(70vw,300px);animation:rgReveal 1.6s ease both;filter:drop-shadow(0 0 24px #FFE36E)}
+.rg-5n{position:relative;text-align:center;animation:rgUp .5s 1.2s both}.rg-5n b{display:block;font:900 26px var(--head,inherit);color:#fff;text-shadow:0 2px 0 #B23F78}.rg-5n small{display:block;font-size:14px;opacity:.95;margin-top:4px}
+.rg-5s{display:block;color:#FFD23F;font-size:22px;letter-spacing:3px;text-shadow:0 0 10px #FFD23F}.rg-5n em{display:inline-block;margin-top:6px;background:#FF4F7A;color:#fff;font-style:normal;font-weight:900;padding:2px 10px;border-radius:99px;font-size:12px}
+.rg-five .rg-gtip{position:relative;animation-delay:1.4s}
+.rg-res{position:relative;width:100%;max-width:560px;padding:16px;max-height:100%;overflow-y:auto}
+.rg-rgrid{display:grid;grid-template-columns:repeat(1,1fr);gap:8px;width:60%;margin:0 auto}.rg-res.ten .rg-rgrid{grid-template-columns:repeat(5,1fr);width:100%}
+@media (max-width:430px){.rg-res.ten .rg-rgrid{grid-template-columns:repeat(4,1fr)}}
+.rg-rc{position:relative;perspective:600px;opacity:0}.rg-rc.show{opacity:1}
+.rg-flip{position:relative;transform-style:preserve-3d;transition:transform .5s}.rg-rc.show .rg-flip{transform:rotateY(180deg)}
+.rg-back,.rg-front{backface-visibility:hidden;-webkit-backface-visibility:hidden}.rg-back{position:absolute;inset:0;display:grid;place-items:center}.rg-back svg{width:80%}.rg-front{transform:rotateY(180deg)}
+.rg-rc.r5.show{animation:rgBig .5s .3s both}.rg-rc.r5 .rg-front{filter:drop-shadow(0 0 10px #FFE36E)}.rg-rc.r4 .rg-front{filter:drop-shadow(0 0 6px #C9A8FF)}
+.rg-tag{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;background:#7A1F48;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;opacity:0;transition:opacity .3s .4s}.rg-rc.show .rg-tag{opacity:1}.rg-tag.new{background:#FF4F7A}
+.rg-res .rg-row{margin-top:18px}
+.rg-pin{display:block;width:160px;margin:6px auto 10px;text-align:center;font:900 28px var(--head,inherit);letter-spacing:12px;border:2px solid #F3C7D9;border-radius:14px;padding:8px;background:#fff;color:#7A1F48}
+.rg-box .rg-btn{width:100%;margin-top:6px}
+/* ภาพเคลื่อนไหวของตัวละคร */
+.rg-card .rg-idle,.rg-bust .rg-idle{animation:rgBob 2.4s ease-in-out infinite}
+.rg-glow{animation:rgDash 1s linear infinite}.rg-hover{animation:rgBob 1.8s ease-in-out infinite}
+.rg-puff{transform-box:fill-box;transform-origin:center;animation:rgPuff 2.1s ease-out infinite}
+.rg-bell{transform-box:fill-box;transform-origin:50% 0;animation:cmWig 1.2s ease-in-out infinite}.rg-sway{animation:cmWig 3s ease-in-out infinite}
+.rg-rays{animation:cmSpin 14s linear infinite}
+.rg-card .cm-blink,.rg-bust .cm-blink{transform-box:fill-box;transform-origin:center;animation:cmBlink 4.2s infinite}
+.rg-card .cm-spark,.rg-bust .cm-spark{animation:cmSpark 2.2s ease-in-out infinite}
+.rg-card .cm-spin2,.rg-bust .cm-spin2{transform-box:fill-box;transform-origin:center;animation:cmSpin 1.4s linear infinite}
+.rg-card .cm-beat,.rg-bust .cm-beat{transform-box:fill-box;transform-origin:center;animation:gmBeat 1.2s ease-in-out infinite}
+.rg-card .cm-pulse,.rg-bust .cm-pulse{transform-box:fill-box;transform-origin:center;animation:rgPulse 2s ease-in-out infinite}
+.rg-speed,.rg-speed2{animation:rgSpeed .8s ease-in-out infinite}
+.rg-breath{transform-box:fill-box;transform-origin:50% 100%;animation:rgBreath 2.8s ease-in-out infinite}
+.rg-armR{transform-box:fill-box;transform-origin:0 0;animation:rgArm 2.2s ease-in-out infinite}
+.rg-peek{animation:rgBob 2s ease-in-out infinite}.rg-twinkle{transform-box:fill-box;transform-origin:center;animation:rgTw 1.8s ease-in-out infinite}
+.rg-aura{animation:cmSpin 12s linear infinite}.rg-float{animation:rgBob 2.4s ease-in-out infinite}.rg-comp{animation:rgComp 3s ease-in-out infinite}
+.rg-cape{transform-box:fill-box;transform-origin:50% 0;animation:rgCape 2.4s ease-in-out infinite}.rg-shine{animation:rgShine 3.2s ease-in-out infinite}
+.rg-dash{animation:rgDash 1.2s linear infinite}.rg-wingL{animation:rgWingL 1.4s ease-in-out infinite}.rg-wingR{animation:rgWingR 1.4s ease-in-out infinite}
+.rg-rise{transform-box:fill-box;transform-origin:center;animation:rgRise 2.6s ease-out infinite}.rg-flap{animation:cmWig .5s ease-in-out infinite}.rg-tail{animation:cmWig 1.4s ease-in-out infinite}.rg-rain{animation:rgDash .6s linear infinite;stroke-dasharray:4 4}
+@keyframes rgBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes rgDash{to{stroke-dashoffset:-22}}
+@keyframes rgPuff{0%{transform:translateY(8px) scale(.4);opacity:0}30%{opacity:.9}100%{transform:translateY(-8px) scale(1.3);opacity:0}}
+@keyframes cmSpin{to{transform:rotate(360deg)}}
+@keyframes cmWig{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes cmBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes cmSpark{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes gmBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}}
+@keyframes rgSpeed{0%,100%{transform:translateX(0);opacity:.6}50%{transform:translateX(-4px);opacity:1}}
+@keyframes rgBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.98)}}
+@keyframes rgArm{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes rgTw{0%,100%{transform:scale(.6) rotate(0);opacity:.5}50%{transform:scale(1.15) rotate(20deg);opacity:1}}
+@keyframes rgComp{0%,100%{transform:translate(-2px,58px) scale(.5)}50%{transform:translate(-2px,54px) scale(.5)}}
+@keyframes rgCape{0%,100%{transform:skewX(0)}50%{transform:skewX(-5deg)}}
+@keyframes rgShine{0%,60%{transform:translateX(0) skewX(-20deg)}100%{transform:translateX(240px) skewX(-20deg)}}
+@keyframes rgPulse{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.08);opacity:.35}}
+@keyframes rgWingL{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}}
+@keyframes rgWingR{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+@keyframes rgRise{0%{transform:translateY(8px) scale(.5);opacity:0}30%{opacity:1}100%{transform:translateY(-14px) scale(1.1);opacity:0}}
+@keyframes rgSkyMove{to{background-position:90px 80px}}
+@keyframes rgPop{0%{transform:translateY(20px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rgUp{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rgPulseDot{50%{box-shadow:0 0 0 7px #FF4F7A00}}
+@keyframes rgWob{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes rgBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes rgActUp{40%{transform:translateY(-14px) scale(1.06)}}
+@keyframes rgActDn{40%{transform:translateY(14px) scale(1.06)}}
+@keyframes rgHurt{0%,100%{transform:none;filter:none}20%{transform:translateX(-6px);filter:brightness(2) saturate(.4)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes rgGlow{50%{box-shadow:0 0 0 3px #FFD23F,0 0 30px #FFD23F}}
+@keyframes rgNum{0%{transform:translate(-50%,10px) scale(.6);opacity:0}20%{transform:translate(calc(-50% + var(--dx)),-10px) scale(1.25);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),-46px) scale(1);opacity:0}}
+@keyframes rgCutBg{0%{transform:skewY(-6deg) scaleX(0);opacity:1}15%,85%{transform:skewY(-6deg) scaleX(1);opacity:1}100%{transform:skewY(-6deg) scaleX(1);opacity:0}}
+@keyframes rgCutArt{0%{transform:translateX(-120%);opacity:1}20%,80%{transform:translateX(0);opacity:1}100%{transform:translateX(30%);opacity:0}}
+@keyframes rgCutT{0%{transform:translateX(120%);opacity:0}25%,80%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes rgRainbow{to{background-position:200% 0}}
+@keyframes rgStar{0%{transform:scale(0) rotate(-90deg)}100%{transform:none}}
+@keyframes rgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes rgTwk{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes rgJiggle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes rgRattle{0%{transform:translate(-2px,1px)}50%{transform:translate(2px,-2px)}100%{transform:translate(-1px,2px)}}
+@keyframes rgShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-2.5deg)}75%{transform:rotate(2.5deg)}}
+@keyframes rgDrop{0%{transform:translateY(-120vh) rotate(-200deg)}70%{transform:translateY(10px) rotate(10deg)}100%{transform:none}}
+@keyframes rgOpenT{to{transform:translate(-10px,-80px) rotate(-30deg);opacity:0}}
+@keyframes rgOpenB{to{transform:translate(10px,80px) rotate(20deg);opacity:0}}
+@keyframes rgFlash{0%{opacity:1}100%{opacity:0}}
+@keyframes rgHue{50%{filter:hue-rotate(40deg)}}
+@keyframes rgFall{0%{transform:translateY(0) rotate(20deg) scale(var(--s));opacity:0}10%{opacity:1}100%{transform:translate(-40vw,120vh) rotate(20deg) scale(var(--s));opacity:0}}
+@keyframes rgBig{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes rgReveal{0%{filter:brightness(0) drop-shadow(0 0 30px #fff);transform:scale(.6)}45%{filter:brightness(0) drop-shadow(0 0 30px #fff);transform:scale(1.05)}70%{filter:brightness(2.5) drop-shadow(0 0 30px #fff)}100%{filter:drop-shadow(0 0 24px #FFE36E);transform:scale(1)}}
+@keyframes gmIn{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){.rg-root *,.rg-gx *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+`; document.head.appendChild(s); })();

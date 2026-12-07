@@ -757,7 +757,10 @@ function openTimeChk(){
     setJ('dutyTimeOK', [...S].slice(-60)); try { sfx('tap'); } catch(e){}
     const sc = body.scrollTop; openTimeChk(); const nb = document.getElementById('cpbody'); if (nb) nb.scrollTop = sc;
     if (!S.has(k)) return; const all = tcDays().every(e => S.has(dk(e.dt)));
-    if (all) { try { confettiBurst(); sfx('win'); } catch(e){} toast('เช็คครบแล้ว สัปดาห์นี้เวลาเป๊ะ'); }
+    if (all) { try { confettiBurst(); sfx('win'); } catch(e){}
+      const n = new Date(), fri = [5, 6, 0].includes(n.getDay()) && D.length;
+      if (fri) { try { localStorage.setItem('dutyTimeDone', n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0')); } catch(e){} }
+      toast(fri ? 'เช็คครบแล้ว รับตั๋วกาชา 2 ใบในเกมศึกรถไฟน้อยได้เลย' : 'เช็คครบแล้ว สัปดาห์นี้เวลาเป๊ะ'); }
   });
 }
 function timeFriday(){

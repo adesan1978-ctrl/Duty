@@ -552,11 +552,18 @@ function gShell(title, sub, back){
 function hub(){
   clearTimeout(botTimer); if (unsub) { unsub(); unsub = null; } S = null;
   const body = gShell('เกมกระดาน', 'เล่นกับบอท หรือชวนเพื่อนเล่นออนไลน์');
-  body.innerHTML = `<div class="gh-list">${Object.entries(GAMES).map(([k, g]) => `<button type="button" class="gh-card gh-${k}" data-g="${k}"><span class="gh-art">${g.icon()}</span><span><b>${g.t}</b><small>${g.s}</small></span></button>`).join('')}</div>
+  const pend = (() => { try { const r = JSON.parse(localStorage.getItem('dutyRpg') || 'null'); const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return !r || r.last !== k; } catch(e) { return true; } })();
+  body.innerHTML = `<button type="button" class="gh-rpg" data-rpg><span class="gh-rpgart"><i></i><i></i><i></i></span><span><em>ใหม่</em><b>ศึกรถไฟน้อย</b><small>สุ่มน้องรถไฟจากทั่วโลก จัดทีม 3 ตัวออกผจญภัย</small>${pend ? '<u>ตั๋ววันนี้รอรับ</u>' : ''}</span></button><div class="gh-list">${Object.entries(GAMES).map(([k, g]) => `<button type="button" class="gh-card gh-${k}" data-g="${k}"><span class="gh-art">${g.icon()}</span><span><b>${g.t}</b><small>${g.s}</small></span></button>`).join('')}</div>
     <button type="button" class="gm-join" data-join>มีรหัสห้องจากเพื่อน กดเข้าห้องตรงนี้</button>
     <p class="gm-note">เล่นตอนพักหรือวันหยุดนะ ระหว่างอยู่บนรถ ตั้งใจดูแลผู้โดยสารก่อน</p>`;
   body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gSfx('tap'); menu(b.dataset.g); });
   body.querySelector('[data-join]').onclick = () => { gSfx('tap'); joinForm(); };
+  body.querySelector('[data-rpg]').onclick = () => { gSfx('tap'); openRpgGame(); };
+}
+function openRpgGame(){
+  const go = () => { gClose(); window.openRpg(); };
+  if (window.openRpg) { go(); return; }
+  const s = document.createElement('script'); s.src = 'rpg.js?v=' + Math.floor(Date.now() / 36e5); s.onload = go; s.onerror = () => gToast('โหลดเกมไม่สำเร็จ ลองใหม่อีกครั้ง'); document.head.appendChild(s);
 }
 function menu(k){
   const g = GAMES[k], body = gShell(g.t, g.s, hub);
@@ -665,6 +672,7 @@ function endPop(){
   const w = S.st.winner, iWin = S.mode === 'local' ? null : ((S.k === 'pc' || S.k === 'bm') ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
   const title = w === 'draw' ? 'เสมอกัน' : S.mode === 'local' ? `ฝั่ง${w ? 'ฟ้า' : 'ชมพู'}ชนะ!` : iWin ? 'ชนะแล้ว เก่งมาก!' : `${S.names[w] || 'เพื่อน'} ชนะ`;
   if (iWin || S.mode === 'local') { try { confettiBurst(); } catch(e){} gSfx('win'); } else gSfx('pop');
+  if (iWin) { try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), w = JSON.parse(localStorage.getItem('dutyRpgWin') || 'null'); localStorage.setItem('dutyRpgWin', JSON.stringify({d:k, n:(w && w.d === k ? w.n : 0) + 1})); } catch(e){} }
   const box = document.createElement('div'); box.className = 'gm-end';
   box.innerHTML = `<div class="gm-endc">${S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}
     <button type="button" class="gm-btn main" data-again>${S.mode === 'online' ? (S.host ? 'เล่นอีกตา' : 'รอเจ้าของห้องเริ่มตาใหม่') : 'เล่นอีกตา'}</button><button type="button" class="gm-btn" data-out>กลับหน้าเกม</button></div>`;
@@ -1160,6 +1168,13 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes cmLook{0%,40%,100%{transform:translateX(0)}50%,80%{transform:translateX(3px)}}
 @keyframes cmFlash{0%,100%{opacity:.6}50%{opacity:1}}
 .pc-oc .gc-svg *,.bm-stack .gc-svg *,.pc-deck .gc-svg *,.gw-seat .gc-svg *{animation:none!important}
+.gh-rpg{position:relative;display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:22px;padding:14px;margin-bottom:12px;text-align:left;color:#fff;background:linear-gradient(135deg,#FF8FB8,#B79CF2 55%,#7FB4FF);box-shadow:0 8px 20px #B23F7840;overflow:hidden;cursor:pointer;font:inherit}
+.gh-rpg:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0 1.2px,transparent 2px);background-size:30px 26px;opacity:.5}
+.gh-rpg>span:last-child{position:relative;display:flex;flex-direction:column;gap:2px}.gh-rpg b{font:900 21px var(--head,inherit);text-shadow:0 2px 0 #B23F78}.gh-rpg small{font-size:13px;opacity:.95}
+.gh-rpg em{align-self:flex-start;font-style:normal;font-size:11px;font-weight:900;background:#FFE36E;color:#7A1F48;padding:1px 8px;border-radius:99px}.gh-rpg u{text-decoration:none;align-self:flex-start;margin-top:3px;font-size:12px;font-weight:800;background:#ffffff33;padding:2px 9px;border-radius:99px;animation:gmPulse 1.4s infinite}
+.gh-rpgart{position:relative;flex:none;width:70px;height:70px}.gh-rpgart i{position:absolute;width:34px;height:44px;border-radius:9px;border:2px solid #fff;box-shadow:0 3px 8px #0003}
+.gh-rpgart i:nth-child(1){left:2px;top:14px;background:linear-gradient(#EAF4FF,#7AB8F5);transform:rotate(-14deg)}.gh-rpgart i:nth-child(2){left:34px;top:14px;background:linear-gradient(#F3ECFF,#B48BF0);transform:rotate(14deg)}.gh-rpgart i:nth-child(3){left:17px;top:4px;background:linear-gradient(#FFF6D6,#FFC94A);animation:gmFloat 2.4s ease-in-out infinite}
+@keyframes gmPulse{50%{opacity:.6}}@keyframes gmFloat{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

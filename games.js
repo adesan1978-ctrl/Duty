@@ -1,0 +1,671 @@
+/* เกมกระดาน หมากฮอส หมากรุกไทย ไพ่ชมพู เล่นกับบอทหรือออนไลน์ โหลดเมื่อเปิดใช้ */
+(function(){
+/* ---------- ภาพตัวหมากและไพ่ ---------- */
+const TEAM = [
+  {n:'ชมพู', body:'#F9A8C9', deep:'#E0699B', soft:'#FFE1EC', ink:'#7A1F48'},
+  {n:'ฟ้า', body:'#9CCBF5', deep:'#4E93D9', soft:'#E1F0FF', ink:'#1B4A7A'}
+];
+const face = (cx, cy, s, mood) => {
+  const e = 3.2 * s, dx = 7 * s;
+  const eyes = mood === 'wink' ? `<path d="M${cx - dx - e} ${cy} q${e} ${-e} ${e * 2} 0" stroke="#3B2340" stroke-width="${1.8 * s}" fill="none" stroke-linecap="round"/><circle cx="${cx + dx}" cy="${cy}" r="${e * .8}" fill="#3B2340"/>`
+    : mood === 'sleep' ? `<path d="M${cx - dx - e} ${cy} q${e} ${e} ${e * 2} 0 M${cx + dx - e} ${cy} q${e} ${e} ${e * 2} 0" stroke="#3B2340" stroke-width="${1.8 * s}" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="${cx - dx}" cy="${cy}" r="${e * .8}" fill="#3B2340"/><circle cx="${cx + dx}" cy="${cy}" r="${e * .8}" fill="#3B2340"/><circle cx="${cx - dx + 1 * s}" cy="${cy - 1 * s}" r="${e * .28}" fill="#fff"/><circle cx="${cx + dx + 1 * s}" cy="${cy - 1 * s}" r="${e * .28}" fill="#fff"/>`;
+  return `${eyes}<ellipse cx="${cx - dx - 3 * s}" cy="${cy + 5 * s}" rx="${3 * s}" ry="${1.8 * s}" fill="#FF7FA8" opacity=".55"/><ellipse cx="${cx + dx + 3 * s}" cy="${cy + 5 * s}" rx="${3 * s}" ry="${1.8 * s}" fill="#FF7FA8" opacity=".55"/><path d="M${cx - 3 * s} ${cy + 4 * s} q${3 * s} ${3 * s} ${6 * s} 0" stroke="#3B2340" stroke-width="${1.6 * s}" fill="none" stroke-linecap="round"/>`;
+};
+const crown = (cx, y, w, col) => `<path d="M${cx - w} ${y + w * .9} l${w * .25} ${-w * 1.1} l${w * .45} ${w * .6} l${w * .3} ${-w * .9} l${w * .3} ${w * .9} l${w * .45} ${-w * .6} l${w * .25} ${w * 1.1}z" fill="${col || '#FFD25E'}" stroke="#C8901C" stroke-width="1.2" stroke-linejoin="round"/><circle cx="${cx}" cy="${y - w * .05}" r="${w * .16}" fill="#FF7FA8"/>`;
+/* หมากฮอส รถไฟฟ้าตัวกลม */
+function svgChecker(team, king){
+  const T = TEAM[team];
+  return `<svg viewBox="0 0 64 64" class="gp-svg"><ellipse cx="32" cy="57" rx="20" ry="4" fill="#00000022"/>
+    <rect x="9" y="${king ? 20 : 14}" width="46" height="${king ? 36 : 40}" rx="16" fill="${T.body}" stroke="${T.deep}" stroke-width="2.5"/>
+    <rect x="15" y="${king ? 25 : 20}" width="34" height="13" rx="6" fill="#fff" opacity=".92"/>
+    <rect x="15" y="${king ? 25 : 20}" width="34" height="13" rx="6" fill="${T.soft}" opacity=".5"/>
+    ${face(32, king ? 31 : 26, 1, king ? 'wink' : '')}
+    <circle cx="20" cy="${king ? 49 : 47}" r="3" fill="#FFE7A8" stroke="${T.deep}"/><circle cx="44" cy="${king ? 49 : 47}" r="3" fill="#FFE7A8" stroke="${T.deep}"/>
+    ${king ? crown(32, 8, 12) + '<path class="gp-twk" d="M50 10l1.5 3.5 3.5 1.5-3.5 1.5L50 20l-1.5-3.5L45 15l3.5-1.5z" fill="#FFF3B0"/>' : ''}
+  </svg>`;
+}
+/* หมากรุกไทย ตัวละคร */
+function svgMakruk(t, team){
+  const T = TEAM[team], b = T.body, d = T.deep, s = T.soft;
+  const base = `<ellipse cx="32" cy="58" rx="19" ry="4" fill="#00000022"/><ellipse cx="32" cy="55" rx="17" ry="5" fill="${d}"/><ellipse cx="32" cy="53.5" rx="17" ry="5" fill="${b}"/>`;
+  let body = '';
+  if (t === 'P') body = `<ellipse cx="32" cy="38" rx="13" ry="15" fill="#FFF6EA" stroke="${d}" stroke-width="2.2"/><path d="M32 26 q-3 12 0 24 q3 -12 0 -24" fill="${s}" stroke="${d}" stroke-width="1.4"/>${[30,34,38,42].map(y => `<path d="M29 ${y} h-3 M35 ${y} h3" stroke="${d}" stroke-width="1.2" stroke-linecap="round"/>`).join('')}${face(32, 34, .8)}`;
+  else if (t === 'Q' || t === 'M') body = `<circle cx="32" cy="36" r="15" fill="${b}" stroke="${d}" stroke-width="2.2"/><circle cx="27" cy="30" r="4" fill="#fff" opacity=".55"/>${face(32, 37, .95)}${t === 'M' ? `<ellipse cx="44" cy="46" rx="5" ry="6" fill="#FFF6EA" stroke="${d}" stroke-width="1.2"/><path d="M44 41 v10" stroke="${d}" stroke-width="1"/>` : ''}<path d="M22 22 q10 -8 20 0 l-3 3 q-7 -5 -14 0z" fill="#FFD25E" stroke="#C8901C" stroke-width="1.2"/><circle cx="32" cy="18" r="2.6" fill="#7FD3FF"/>`;
+  else if (t === 'B') body = `<ellipse cx="17" cy="34" rx="8" ry="11" fill="${b}" stroke="${d}" stroke-width="2"/><ellipse cx="47" cy="34" rx="8" ry="11" fill="${b}" stroke="${d}" stroke-width="2"/><ellipse cx="17" cy="34" rx="4.5" ry="7" fill="#FFC6DA"/><ellipse cx="47" cy="34" rx="4.5" ry="7" fill="#FFC6DA"/><circle cx="32" cy="34" r="13" fill="${b}" stroke="${d}" stroke-width="2.2"/><path d="M32 40 q0 9 5 10 q3 0 2 -3" stroke="${d}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M32 40 q0 9 5 10 q3 0 2 -3" stroke="${b}" stroke-width="2.6" fill="none" stroke-linecap="round"/>${face(32, 31, .8)}<path d="M26 21 h12 l-2 4 h-8z" fill="#FFD25E" stroke="#C8901C"/>`;
+  else if (t === 'N') body = `<path d="M20 50 q-2 -18 6 -28 q4 -6 12 -6 q10 2 12 12 l-2 6 q-6 -2 -9 2 q-1 8 3 14z" fill="${b}" stroke="${d}" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 18 q-6 6 -6 16 q4 -4 6 -2 q-2 -6 4 -10z" fill="${d}"/><path d="M34 14 l3 -6 l3 7" fill="${b}" stroke="${d}" stroke-width="1.6"/><circle cx="40" cy="26" r="2.6" fill="#3B2340"/><circle cx="40.8" cy="25.2" r=".9" fill="#fff"/><ellipse cx="47" cy="33" rx="2" ry="1.4" fill="#3B2340"/><ellipse cx="38" cy="32" rx="2.8" ry="1.7" fill="#FF7FA8" opacity=".55"/>`;
+  else if (t === 'R') body = `<path d="M31 16 v24" stroke="#A97A4A" stroke-width="2.4"/><path d="M32 17 q12 6 10 20 h-10z" fill="#fff" stroke="${d}" stroke-width="1.8"/><path d="M14 40 h36 q-3 11 -14 11 h-8 q-11 0 -14 -11z" fill="${b}" stroke="${d}" stroke-width="2.2" stroke-linejoin="round"/>${face(32, 44, .7)}<path d="M10 52 q6 -3 12 0 q6 3 12 0 q6 -3 12 0 q6 3 8 0" stroke="#7FD3FF" stroke-width="2" fill="none"/>`;
+  else if (t === 'K') body = `<path d="M18 52 q-2 -16 14 -18 q16 2 14 18z" fill="${d}"/><circle cx="32" cy="34" r="14" fill="${b}" stroke="${d}" stroke-width="2.2"/><circle cx="27" cy="29" r="4" fill="#fff" opacity=".5"/>${face(32, 35, .95)}${crown(32, 12, 11)}`;
+  return `<svg viewBox="0 0 64 64" class="gp-svg">${base}${body}</svg>`;
+}
+/* ไพ่ชมพู */
+const CARD_COL = [
+  {n:'ชมพู', bg:'#F7A1C4', dk:'#C94C84', lt:'#FFE3EE'},
+  {n:'ฟ้า', bg:'#8EC5F2', dk:'#3E82C9', lt:'#E3F1FF'},
+  {n:'เหลือง', bg:'#FFD66E', dk:'#C79310', lt:'#FFF5D6'},
+  {n:'เขียว', bg:'#8FD9AE', dk:'#2E9663', lt:'#E1F7EA'},
+];
+const miniTrain = (x, y, s, col) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-14" y="-10" width="28" height="20" rx="8" fill="#fff" stroke="${col}" stroke-width="2"/><rect x="-9" y="-6" width="18" height="7" rx="3" fill="#BFE6FF"/><circle cx="-5" cy="-2.5" r="1.4" fill="#3B2340"/><circle cx="5" cy="-2.5" r="1.4" fill="#3B2340"/><path d="M-2 1.5 q2 2 4 0" stroke="#3B2340" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M-16 13 h32" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/></g>`;
+function cardLabel(v){ return v === 'S' ? 'ข้าม' : v === 'T' ? 'Turnback' : v === 'D2' ? '+2' : v === 'W' ? 'เปลี่ยนสี' : v === 'W4' ? '+4' : String(v); }
+function svgCard(card){
+  if (!card) return svgCardBack();
+  const wild = card.v === 'W' || card.v === 'W4', C = wild ? {bg:'#3B2E5A', dk:'#2A1F44', lt:'#FFFFFF'} : CARD_COL[card.c];
+  const corner = card.v === 'S' ? '⊘' : card.v === 'T' ? '⇄' : card.v === 'D2' ? '+2' : card.v === 'W' ? '★' : card.v === 'W4' ? '+4' : card.v;
+  let mid;
+  if (wild) mid = `<g transform="translate(50 74)">${[0,1,2,3].map(i => `<path d="M0 0 L${Math.cos(i * Math.PI / 2 - Math.PI / 2) * 30} ${Math.sin(i * Math.PI / 2 - Math.PI / 2) * 30} A30 30 0 0 1 ${Math.cos((i + 1) * Math.PI / 2 - Math.PI / 2) * 30} ${Math.sin((i + 1) * Math.PI / 2 - Math.PI / 2) * 30}z" fill="${CARD_COL[i].bg}"/>`).join('')}<circle r="14" fill="#fff"/>${card.v === 'W4' ? '<text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#3B2E5A">+4</text>' : '<path class="gp-twk" d="M0 -9 l2.6 6 6.4 .6 -4.8 4.2 1.4 6.4 -5.6 -3.4 -5.6 3.4 1.4 -6.4 -4.8 -4.2 6.4 -.6z" fill="#FFD25E"/>'}</g>`;
+  else if (card.v === 'S') mid = `<circle cx="50" cy="72" r="24" fill="#fff"/><circle cx="50" cy="72" r="17" fill="none" stroke="${C.dk}" stroke-width="5"/><path d="M38 84 L62 60" stroke="${C.dk}" stroke-width="5" stroke-linecap="round"/>`;
+  else if (card.v === 'T') mid = `<circle cx="50" cy="72" r="26" fill="#fff"/><path d="M36 82 v-14 a14 14 0 0 1 28 0 v8" stroke="${C.dk}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 72 l8 9 l8 -9" fill="none" stroke="${C.dk}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 90 h40" stroke="${C.dk}" stroke-width="2" stroke-dasharray="3 3"/>`;
+  else if (card.v === 'D2') mid = `<g transform="rotate(-10 50 72)"><rect x="32" y="52" width="26" height="36" rx="6" fill="#fff" stroke="${C.dk}" stroke-width="2.5"/></g><g transform="rotate(8 50 72)"><rect x="42" y="56" width="26" height="36" rx="6" fill="#fff" stroke="${C.dk}" stroke-width="2.5"/><text x="55" y="80" text-anchor="middle" font-size="15" font-weight="800" fill="${C.dk}">+2</text></g>`;
+  else mid = `<ellipse cx="50" cy="72" rx="28" ry="36" fill="#fff" transform="rotate(-18 50 72)"/><text x="50" y="88" text-anchor="middle" font-size="46" font-weight="900" fill="${C.dk}" font-family="system-ui,sans-serif" stroke="#fff" stroke-width="1">${card.v}</text>${card.v === 6 || card.v === 9 ? `<path d="M38 94 h24" stroke="${C.dk}" stroke-width="3" stroke-linecap="round"/>` : ''}`;
+  return `<svg viewBox="0 0 100 146" class="gc-svg"><rect x="1" y="1" width="98" height="144" rx="11" fill="#fff"/><rect x="5" y="5" width="90" height="136" rx="8" fill="${C.bg}"/>
+    ${wild ? '' : `<g opacity=".18">${[0,1,2,3,4].map(i => `<circle cx="${12 + i * 19}" cy="${i % 2 ? 128 : 18}" r="6" fill="#fff"/>`).join('')}</g>`}
+    ${mid}
+    ${wild ? '' : miniTrain(50, 122, .7, C.dk)}
+    <text x="14" y="24" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.2" paint-order="stroke" font-family="system-ui,sans-serif">${corner}</text>
+    <text x="86" y="132" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.2" paint-order="stroke" font-family="system-ui,sans-serif" transform="rotate(180 86 127)">${corner}</text></svg>`;
+}
+function svgCardBack(){
+  return `<svg viewBox="0 0 100 146" class="gc-svg"><rect x="1" y="1" width="98" height="144" rx="11" fill="#fff"/><rect x="5" y="5" width="90" height="136" rx="8" fill="#E0699B"/>
+    <g opacity=".22">${Array.from({length:6}, (_, i) => `<path d="M5 ${20 + i * 24} q22 -10 45 0 t45 0" stroke="#fff" stroke-width="3" fill="none"/>`).join('')}</g>
+    <ellipse cx="50" cy="73" rx="34" ry="44" fill="#fff" transform="rotate(-18 50 73)"/>
+    ${miniTrain(50, 62, 1.3, '#E0699B')}
+    <text x="50" y="100" text-anchor="middle" font-size="15" font-weight="900" fill="#C94C84" font-family="system-ui,sans-serif">ไพ่ชมพู</text></svg>`;
+}
+/* ---------- กติกาหมากฮอสไทย ---------- */
+const CK = {
+  init(){
+    const b = Array(64).fill(null); let id = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) {
+      if (r <= 1) b[r * 8 + c] = {id:id++, s:1, k:false};
+      else if (r >= 6) b[r * 8 + c] = {id:id++, s:0, k:false};
+    }
+    return {b, turn:0, quiet:0, last:null, winner:null};
+  },
+  in:(r, c) => r >= 0 && r < 8 && c >= 0 && c < 8,
+  // หาทางกินต่อเนื่องจากช่อง sq ของหมาก p คืนรายการเส้นทาง
+  caps(b, sq, p, taken){
+    const r0 = sq >> 3, c0 = sq & 7, out = [];
+    const dirs = p.k ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (p.s === 0 ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+    for (const [dr, dc] of dirs) {
+      let r = r0 + dr, c = c0 + dc;
+      if (p.k) while (CK.in(r, c) && !b[r * 8 + c]) { r += dr; c += dc; }
+      if (!CK.in(r, c)) continue;
+      const mid = r * 8 + c, q = b[mid];
+      if (!q || q.s === p.s || taken.includes(mid)) continue;
+      const lr = r + dr, lc = c + dc;
+      if (!CK.in(lr, lc) || b[lr * 8 + lc]) continue;
+      const land = lr * 8 + lc, nt = taken.concat(mid);
+      const nb = b.slice(); nb[land] = p; nb[sq] = null;
+      const promo = !p.k && ((p.s === 0 && lr === 0) || (p.s === 1 && lr === 7));
+      const more = promo ? [] : CK.caps(nb, land, p, nt);
+      if (more.length) more.forEach(m => out.push({path:[sq].concat(m.path), caps:[mid].concat(m.caps)}));
+      else out.push({path:[sq, land], caps:[mid]});
+    }
+    return out;
+  },
+  moves(st){
+    const b = st.b, s = st.turn, caps = [], steps = [];
+    for (let i = 0; i < 64; i++) { const p = b[i]; if (!p || p.s !== s) continue;
+      CK.caps(b, i, p, []).forEach(m => caps.push(m));
+      const r0 = i >> 3, c0 = i & 7, dirs = p.k ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (s === 0 ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+      for (const [dr, dc] of dirs) { let r = r0 + dr, c = c0 + dc;
+        while (CK.in(r, c) && !b[r * 8 + c]) { steps.push({path:[i, r * 8 + c], caps:[]}); if (!p.k) break; r += dr; c += dc; } }
+    }
+    return caps.length ? caps : steps;      // ต้องกินถ้ากินได้
+  },
+  apply(st, m){
+    const b = st.b.slice(), from = m.path[0], to = m.path[m.path.length - 1], p = Object.assign({}, b[from]);
+    b[from] = null; m.caps.forEach(x => b[x] = null);
+    if (!p.k && ((p.s === 0 && (to >> 3) === 0) || (p.s === 1 && (to >> 3) === 7))) p.k = true;
+    b[to] = p;
+    const n = {b, turn:1 - st.turn, quiet:m.caps.length ? 0 : st.quiet + 1, last:{from, to, caps:m.caps, path:m.path}, winner:null};
+    const left = [0, 1].map(s => b.filter(x => x && x.s === s).length);
+    if (!left[n.turn]) n.winner = st.turn;
+    else if (!CK.moves(n).length) n.winner = st.turn;
+    else if (n.quiet >= 60) n.winner = 'draw';
+    return n;
+  },
+  score(st, s){
+    let v = 0; st.b.forEach((p, i) => { if (!p) return; const w = p.k ? 3.2 : 1 + (p.s === 0 ? (7 - (i >> 3)) : (i >> 3)) * .05; v += p.s === s ? w : -w; });
+    return v;
+  },
+};
+/* ---------- กติกาหมากรุกไทย ---------- */
+const MK = {
+  init(){
+    const b = Array(64).fill(null); let id = 0;
+    const back0 = ['R','N','B','Q','K','B','N','R'], back1 = ['R','N','B','K','Q','B','N','R'];
+    for (let c = 0; c < 8; c++) {
+      b[7 * 8 + c] = {id:id++, s:0, t:back0[c]}; b[5 * 8 + c] = {id:id++, s:0, t:'P'};
+      b[0 * 8 + c] = {id:id++, s:1, t:back1[c]}; b[2 * 8 + c] = {id:id++, s:1, t:'P'};
+    }
+    return {b, turn:0, quiet:0, last:null, winner:null, check:false};
+  },
+  in:(r, c) => r >= 0 && r < 8 && c >= 0 && c < 8,
+  pseudo(b, s){
+    const out = [], fw = s === 0 ? -1 : 1;
+    const add = (f, r, c, capOnly, moveOnly) => { if (!MK.in(r, c)) return false; const q = b[r * 8 + c];
+      if (q && q.s === s) return false; if (q && moveOnly) return false; if (!q && capOnly) return true; out.push([f, r * 8 + c]); return !q; };
+    for (let i = 0; i < 64; i++) { const p = b[i]; if (!p || p.s !== s) continue; const r = i >> 3, c = i & 7;
+      switch (p.t) {
+        case 'K': for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(i, r + dr, c + dc); break;
+        case 'Q': case 'M': [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => add(i, r + dr, c + dc)); break;
+        case 'B': [[-1,-1],[-1,1],[1,-1],[1,1],[fw,0]].forEach(([dr, dc]) => add(i, r + dr, c + dc)); break;
+        case 'N': [[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[-1,2],[1,-2],[1,2]].forEach(([dr, dc]) => add(i, r + dr, c + dc)); break;
+        case 'R': [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => { let rr = r + dr, cc = c + dc; while (add(i, rr, cc)) { rr += dr; cc += dc; } }); break;
+        case 'P': add(i, r + fw, c, false, true); add(i, r + fw, c - 1, true); add(i, r + fw, c + 1, true); break;
+      }
+    }
+    return out;
+  },
+  attacked(b, sq, by){ return MK.pseudo(b, by).some(m => m[1] === sq); },
+  kingAt(b, s){ return b.findIndex(p => p && p.s === s && p.t === 'K'); },
+  doMove(b, f, t){
+    const nb = b.slice(), p = Object.assign({}, nb[f]); nb[f] = null;
+    if (p.t === 'P' && ((p.s === 0 && (t >> 3) === 2) || (p.s === 1 && (t >> 3) === 5))) p.t = 'M';
+    nb[t] = p; return nb;
+  },
+  moves(st){
+    const s = st.turn;
+    return MK.pseudo(st.b, s).filter(([f, t]) => { const nb = MK.doMove(st.b, f, t); return !MK.attacked(nb, MK.kingAt(nb, s), 1 - s); });
+  },
+  apply(st, [f, t]){
+    const cap = !!st.b[t], pawn = st.b[f].t === 'P', b = MK.doMove(st.b, f, t);
+    const n = {b, turn:1 - st.turn, quiet:cap || pawn ? 0 : st.quiet + 1, last:{from:f, to:t, caps:cap ? [t] : []}, winner:null, check:false};
+    n.check = MK.attacked(b, MK.kingAt(b, n.turn), st.turn);
+    if (!MK.moves(n).length) n.winner = n.check ? st.turn : 'draw';
+    else if (b.filter(Boolean).length === 2 || n.quiet >= 128) n.winner = 'draw';
+    return n;
+  },
+  VAL:{K:0, Q:1.8, M:1.8, B:2.6, N:3.2, R:5, P:1},
+  score(st, s){
+    let v = 0; st.b.forEach((p, i) => { if (!p) return; let w = MK.VAL[p.t]; const r = i >> 3, c = i & 7;
+      if (p.t === 'P') w += (p.s === 0 ? 5 - r : r - 2) * .08; if (p.t === 'N' || p.t === 'B') w += (3.5 - Math.abs(3.5 - c)) * .04;
+      v += p.s === s ? w : -w; });
+    if (st.winner === s) v += 1000; else if (st.winner === 1 - s) v -= 1000;
+    return v;
+  },
+};
+/* บอทเดินหมาก มินิแมกซ์ตัดกิ่ง */
+function botPick(G, st, depth){
+  const me = st.turn;
+  const search = (s, d, a, bb) => {
+    if (s.winner != null) return s.winner === me ? 900 + d : s.winner === 'draw' ? 0 : -900 - d;
+    if (d === 0) return G.score(s, me);
+    const ms = G.moves(s); if (!ms.length) return G.score(s, me);
+    if (s.turn === me) { let v = -1e9; for (const m of ms) { v = Math.max(v, search(G.apply(s, m), d - 1, a, bb)); a = Math.max(a, v); if (a >= bb) break; } return v; }
+    let v = 1e9; for (const m of ms) { v = Math.min(v, search(G.apply(s, m), d - 1, a, bb)); bb = Math.min(bb, v); if (a >= bb) break; } return v;
+  };
+  const ms = G.moves(st); let best = [], bv = -1e9;
+  ms.forEach(m => { const v = search(G.apply(st, m), depth - 1, -1e9, 1e9) + Math.random() * .05; if (v > bv + 1e-9) { bv = v; best = [m]; } });
+  return best[0] || ms[0];
+}
+/* ---------- ไพ่ชมพู ---------- */
+const PC = {
+  deck(){
+    const d = []; let id = 0;
+    for (let c = 0; c < 4; c++) { d.push({id:id++, c, v:0}); for (let v = 1; v <= 9; v++) for (let k = 0; k < 2; k++) d.push({id:id++, c, v});
+      for (const v of ['S','T','D2']) for (let k = 0; k < 2; k++) d.push({id:id++, c, v}); }
+    for (let k = 0; k < 4; k++) { d.push({id:id++, c:-1, v:'W'}); d.push({id:id++, c:-1, v:'W4'}); }
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  },
+  init(n){
+    const deck = PC.deck(), hands = Array.from({length:n}, () => deck.splice(0, 7));
+    let top; do { top = deck.shift(); if (typeof top.v !== 'number') deck.push(top); else break; } while (true);
+    return {n, deck, pile:[top], hands, color:top.c, turn:0, dir:1, drew:false, winner:null, msg:'เริ่มเกม', shout:null, seq:0};
+  },
+  canPlay(st, card){ const top = st.pile[st.pile.length - 1]; return card.c === -1 || card.c === st.color || card.v === top.v; },
+  nextOf(st, k){ return ((st.turn + st.dir * (k || 1)) % st.n + st.n) % st.n; },
+  draw(st, who, k){ for (let i = 0; i < k; i++) { if (!st.deck.length) { const top = st.pile.pop(); st.deck = st.pile.map(c => ({id:c.id, c:c.v === 'W' || c.v === 'W4' ? -1 : c.c, v:c.v})); st.pile = [top]; for (let x = st.deck.length - 1; x > 0; x--) { const j = Math.floor(Math.random() * (x + 1)); [st.deck[x], st.deck[j]] = [st.deck[j], st.deck[x]]; } } if (st.deck.length) st.hands[who].push(st.deck.shift()); } },
+  play(st0, who, cardId, color){
+    const st = JSON.parse(JSON.stringify(st0)); if (st.winner != null || st.turn !== who) return null;
+    const h = st.hands[who], i = h.findIndex(c => c.id === cardId); if (i < 0) return null;
+    const card = h[i]; if (!PC.canPlay(st, card)) return null;
+    h.splice(i, 1); const placed = Object.assign({}, card); if (card.c === -1) placed.c = color;
+    st.pile.push(placed); st.color = card.c === -1 ? color : card.c; st.drew = false; st.seq++;
+    st.shout = h.length === 1 ? who : null;
+    if (!h.length) { st.winner = who; st.msg = 'win'; return st; }
+    let skip = 1;
+    if (card.v === 'T') { if (st.n === 2) skip = 2; else st.dir = -st.dir; }
+    if (card.v === 'S') skip = 2;
+    if (card.v === 'D2' || card.v === 'W4') { const nx = PC.nextOf(st, 1); PC.draw(st, nx, card.v === 'D2' ? 2 : 4); skip = 2; }
+    st.turn = PC.nextOf(st, skip); st.last = {who, card:placed};
+    return st;
+  },
+  drawOne(st0, who){
+    const st = JSON.parse(JSON.stringify(st0)); if (st.winner != null || st.turn !== who || st.drew) return null;
+    PC.draw(st, who, 1); st.drew = true; st.seq++; st.shout = null;
+    const got = st.hands[who][st.hands[who].length - 1];
+    if (!got || !PC.canPlay(st, got)) { st.drew = false; st.turn = PC.nextOf(st, 1); }
+    return st;
+  },
+  pass(st0, who){ const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== who || !st.drew) return null; st.drew = false; st.turn = PC.nextOf(st, 1); st.seq++; return st; },
+  bot(st, who){
+    const h = st.hands[who], ok = h.filter(c => PC.canPlay(st, c));
+    if (!ok.length) return st.drew ? {a:'pass'} : {a:'draw'};
+    const nx = st.hands[PC.nextOf(st, 1)].length, cnt = [0,0,0,0]; h.forEach(c => { if (c.c >= 0) cnt[c.c]++; });
+    const best = cnt.indexOf(Math.max(...cnt));
+    const rank = c => (c.c === -1 ? (h.length <= 2 ? 1 : 9) : 0) + (nx <= 2 && typeof c.v !== 'number' ? -5 : 0) + (typeof c.v === 'number' ? 2 : 1);
+    ok.sort((a, b) => rank(a) - rank(b));
+    return {a:'play', id:ok[0].id, color:best < 0 ? 0 : best};
+  },
+};
+/* ---------- หน้าจอเกม ---------- */
+const gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gSfx = n => { try { sfx(n); } catch(e){} };
+const gToast = t => { try { toast(t); } catch(e){} };
+const gVib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+function myName(){ try { const p = ALL[st.id]; return String(p ? p[1] : 'ฉัน').replace(/\s*\(TAS\)$/, '').trim().split(/\s+/)[0] || 'ฉัน'; } catch(e) { return 'ฉัน'; } }
+const GAMES = {
+  ck:{t:'หมากฮอส', s:'กติกาไทย กินได้ต้องกิน', n:2, icon:() => svgChecker(0, true)},
+  mk:{t:'หมากรุกไทย', s:'ตัวหมากน่ารักทุกตัว', n:2, icon:() => svgMakruk('K', 1)},
+  pc:{t:'ไพ่ชมพู', s:'2 ถึง 5 คน เหลือใบเดียวตะโกนชมพู!', n:5, icon:() => `<div class="gh-fan">${[{c:0,v:7},{c:1,v:'T'},{c:-1,v:'W'}].map((c, i) => `<i style="--i:${i}">${svgCard(c)}</i>`).join('')}</div>`},
+};
+let G = null, gRoot = null, S = null, botTimer = null, unsub = null;
+function gClose(){ clearTimeout(botTimer); if (unsub) { unsub(); unsub = null; } if (gRoot) { gRoot.remove(); gRoot = null; } document.documentElement.classList.remove('gm-lock'); S = null; }
+function gShell(title, sub, back){
+  if (!gRoot) { gRoot = document.createElement('div'); gRoot.className = 'gm-root'; gRoot.setAttribute('role', 'dialog'); gRoot.setAttribute('aria-modal', 'true'); document.body.appendChild(gRoot); document.documentElement.classList.add('gm-lock'); }
+  gRoot.setAttribute('aria-label', title);
+  gRoot.innerHTML = `<header class="gm-top"><button type="button" class="gm-x" aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><b>${gEsc(title)}</b>${sub ? `<small>${gEsc(sub)}</small>` : ''}</div></header><main class="gm-body"></main>`;
+  gRoot.querySelector('.gm-x').onclick = () => { gSfx('tap'); back ? back() : gClose(); };
+  return gRoot.querySelector('.gm-body');
+}
+function hub(){
+  clearTimeout(botTimer); if (unsub) { unsub(); unsub = null; } S = null;
+  const body = gShell('เกมกระดาน', 'เล่นกับบอท หรือชวนเพื่อนเล่นออนไลน์');
+  body.innerHTML = `<div class="gh-list">${Object.entries(GAMES).map(([k, g]) => `<button type="button" class="gh-card gh-${k}" data-g="${k}"><span class="gh-art">${g.icon()}</span><span><b>${g.t}</b><small>${g.s}</small></span></button>`).join('')}</div>
+    <button type="button" class="gm-join" data-join>มีรหัสห้องจากเพื่อน กดเข้าห้องตรงนี้</button>
+    <p class="gm-note">เล่นตอนพักหรือวันหยุดนะ ระหว่างอยู่บนรถ ตั้งใจดูแลผู้โดยสารก่อน</p>`;
+  body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gSfx('tap'); menu(b.dataset.g); });
+  body.querySelector('[data-join]').onclick = () => { gSfx('tap'); joinForm(); };
+}
+function menu(k){
+  const g = GAMES[k], body = gShell(g.t, g.s, hub);
+  const lv = k === 'pc' ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const bots = k === 'pc' ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${[1,2,3,4].map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
+  body.innerHTML = `<div class="gm-hero">${g.icon()}</div>
+    <section class="gm-mode"><h3>เล่นกับบอท</h3>${lv}${bots}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
+    ${k !== 'pc' ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
+    <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${k === 'pc' ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
+  let level = 1, nb = 3;
+  body.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; body.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
+  body.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { nb = +b.dataset.nb; body.querySelectorAll('[data-nb]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
+  body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { gSfx('tap'); const m = b.dataset.m;
+    if (m === 'bot') startLocal(k, 'bot', {level, nb});
+    else if (m === 'local') startLocal(k, 'local', {});
+    else if (m === 'host') hostRoom(k);
+    else joinForm(); });
+}
+function startLocal(k, mode, o){
+  const names = k === 'pc' ? [myName()].concat(['น้องชมพู','น้องฟ้า','น้องเหลือง','น้องเขียว'].slice(0, o.nb)) : mode === 'bot' ? [myName(), 'บอท' + ['ง่าย','กลาง','เก่ง'][o.level]] : ['ฝั่งชมพู', 'ฝั่งฟ้า'];
+  S = {k, mode, me:0, names, level:o.level || 0, st:k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : PC.init(names.length), sel:null};
+  play();
+}
+function play(){ if (!S) return; if (S.k === 'pc') cardsView(); else boardView(); }
+function isBotTurn(){ return S && S.mode === 'bot' && S.st.winner == null && (S.k === 'pc' ? S.st.turn !== 0 : S.st.turn === 1); }
+function scheduleBot(){
+  clearTimeout(botTimer); if (!isBotTurn()) return;
+  botTimer = setTimeout(() => {
+    if (!isBotTurn()) return;
+    if (S.k === 'pc') { const w = S.st.turn, b = PC.bot(S.st, w); const ns = b.a === 'play' ? PC.play(S.st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(S.st, w) : PC.pass(S.st, w); if (ns) commit(ns); return; }
+    const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
+    let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
+    commit(E.apply(S.st, m));
+  }, S.k === 'pc' ? 900 : 550);
+}
+function commit(ns){
+  if (S.mode === 'online') { pushState(ns); return; }
+  S.st = ns; S.sel = null; play();
+}
+/* ---------- กระดาน ---------- */
+function boardView(){
+  const k = S.k, E = k === 'ck' ? CK : MK, st_ = S.st, flip = S.mode === 'online' ? S.me === 1 : false;
+  let body = gRoot && gRoot.querySelector('.gb-wrap') ? gRoot.querySelector('.gm-body') : null;
+  if (!body) {
+    body = gShell(GAMES[k].t, S.mode === 'online' ? 'ห้อง ' + S.room : S.mode === 'bot' ? 'เล่นกับบอท' : '2 คนในเครื่องเดียว', () => { if (S && S.mode === 'online' && S.st && S.st.winner == null && !confirm('ออกจากเกมนี้ใช่ไหม')) return; hub(); });
+    body.innerHTML = `<div class="gb-bar top" id="gbTop"></div><div class="gb-wrap"><div class="gb-board ${k}" id="gbB">${Array.from({length:64}, (_, i) => { const r = i >> 3, c = i & 7; return `<div class="gb-sq${(r + c) % 2 ? ' dk' : ''}" data-sq="${flip ? 63 - i : i}"></div>`; }).join('')}<div class="gb-pcs" id="gbP"></div></div></div><div class="gb-bar bot" id="gbBot"></div><p class="gb-msg" id="gbMsg"></p><div class="gb-acts" id="gbActs"></div>`;
+    body.querySelectorAll('[data-sq]').forEach(e => e.onclick = () => tapSq(+e.dataset.sq));
+  }
+  const pos = sq => { let r = sq >> 3, c = sq & 7; if (flip) { r = 7 - r; c = 7 - c; } return `translate(${c * 100}%, ${r * 100}%)`; };
+  // ตัวหมาก
+  const P = body.querySelector('#gbP'), seen = new Set();
+  st_.b.forEach((p, i) => { if (!p) return; seen.add(String(p.id));
+    let el = P.querySelector(`[data-pid="${p.id}"]`);
+    const html = k === 'ck' ? svgChecker(p.s, p.k) : svgMakruk(p.t, p.s), sig = k === 'ck' ? p.s + (p.k ? 'k' : '') : p.s + p.t;
+    if (!el) { el = document.createElement('div'); el.className = 'gb-pc'; el.dataset.pid = p.id; el.style.transform = pos(i); el.innerHTML = `<div class="gb-in">${html}</div>`; el.dataset.sig = sig; P.appendChild(el); }
+    else if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.querySelector('.gb-in').innerHTML = html; el.classList.add('promo'); setTimeout(() => el.classList.remove('promo'), 900); }
+    el.dataset.sq = i; el.classList.toggle('mine', canControl() && p.s === st_.turn);
+    el.classList.toggle('sel', S.sel === i);
+    el.classList.toggle('chk', k === 'mk' && p.t === 'K' && st_.check && p.s === st_.turn);
+  });
+  P.querySelectorAll('.gb-pc').forEach(el => { if (!seen.has(el.dataset.pid)) { el.classList.add('gone'); setTimeout(() => el.remove(), 450); } });
+  // เดินทีละช่องให้เห็นการกระโดด
+  const L = st_.last, anim = L && S.animSeq !== JSON.stringify(L);
+  st_.b.forEach((p, i) => { if (!p) return; const el = P.querySelector(`[data-pid="${p.id}"]`);
+    if (anim && i === L.to && k === 'ck' && L.path && L.path.length > 2) { let n = 1; const hop = () => { if (n >= L.path.length) return; el.style.transform = pos(L.path[n]); n++; setTimeout(hop, 260); }; hop(); }
+    else el.style.transform = pos(i); });
+  if (anim) { S.animSeq = JSON.stringify(L); if (L.caps && L.caps.length) { gSfx('pop'); gVib(30); } else gSfx('tap'); }
+  // ช่องที่เดินได้ ช่องล่าสุด
+  const ms = canControl() && st_.winner == null ? E.moves(st_) : [], from = m => k === 'ck' ? m.path[0] : m[0], to = m => k === 'ck' ? m.path[m.path.length - 1] : m[1];
+  const movable = new Set(ms.map(from)), targets = S.sel != null ? ms.filter(m => from(m) === S.sel) : [];
+  body.querySelectorAll('[data-sq]').forEach(e => { const q = +e.dataset.sq;
+    e.classList.toggle('last', !!(L && (q === L.from || q === L.to)));
+    e.classList.toggle('can', movable.has(q) && S.sel == null && k === 'ck' && ms[0] && ms[0].caps.length > 0);
+    e.classList.toggle('tgt', targets.some(m => to(m) === q));
+    e.classList.toggle('tcap', targets.some(m => to(m) === q && (k === 'ck' ? m.caps.length : !!st_.b[q]))); });
+  // แถบผู้เล่น
+  const bar = (side, el) => { const nm = S.names[side] || (side ? 'ฝั่งฟ้า' : 'ฝั่งชมพู'), left = st_.b.filter(p => p && p.s === side).length, turn = st_.turn === side && st_.winner == null;
+    el.innerHTML = `<span class="gb-av">${k === 'ck' ? svgChecker(side, false) : svgMakruk('K', side)}</span><span><b>${gEsc(nm)}</b><small>${k === 'ck' ? 'เหลือ ' + left + ' ตัว' : (st_.check && st_.turn === side ? 'โดนรุก!' : 'หมาก ' + left + ' ตัว')}</small></span>${turn ? '<em>ตานี้</em>' : ''}`; el.classList.toggle('turn', turn); };
+  const meSide = S.mode === 'online' ? S.me : 0;
+  bar(1 - meSide, body.querySelector('#gbTop')); bar(meSide, body.querySelector('#gbBot'));
+  const msg = body.querySelector('#gbMsg');
+  msg.textContent = st_.winner != null ? '' : isBotTurn() ? 'บอทกำลังคิด...' : S.mode === 'online' && st_.turn !== S.me ? `รอ ${S.names[st_.turn] || 'เพื่อน'} เดิน` : k === 'ck' && ms[0] && ms[0].caps.length ? 'มีตัวให้กิน ต้องกินนะ' : k === 'mk' && st_.check ? 'ขุนโดนรุก หนีให้ทัน' : S.mode === 'local' ? `ตา${st_.turn ? 'ฝั่งฟ้า' : 'ฝั่งชมพู'}เดิน` : 'ตาของคุณ แตะหมากแล้วแตะช่องที่จะเดิน';
+  const acts = body.querySelector('#gbActs');
+  acts.innerHTML = st_.winner == null && S.mode === 'online' && (S.k === 'ck' || S.k === 'mk') ? '<button type="button" class="gm-btn sm" data-resign>ยอมแพ้</button>' : st_.winner == null && S.mode !== 'online' ? '<button type="button" class="gm-btn sm" data-new>เริ่มใหม่</button>' : '';
+  const rs = acts.querySelector('[data-resign]'); if (rs) rs.onclick = () => { if (confirm('ยอมแพ้ใช่ไหม')) commit(Object.assign({}, S.st, {winner:1 - S.me, resign:true})); };
+  const nw = acts.querySelector('[data-new]'); if (nw) nw.onclick = () => { if (confirm('เริ่มเกมใหม่ใช่ไหม')) { S.st = k === 'ck' ? CK.init() : MK.init(); S.sel = null; S.animSeq = null; gRoot.querySelector('#gbP').innerHTML = ''; play(); } };
+  if (st_.winner != null) endPop(); else scheduleBot();
+}
+function canControl(){ if (!S || S.st.winner != null) return false; if (S.mode === 'local') return true; if (S.mode === 'bot') return S.st.turn === 0; return S.st.turn === S.me; }
+function tapSq(q){
+  if (!canControl()) return; const k = S.k, E = k === 'ck' ? CK : MK, st_ = S.st, ms = E.moves(st_);
+  const from = m => k === 'ck' ? m.path[0] : m[0], to = m => k === 'ck' ? m.path[m.path.length - 1] : m[1];
+  if (S.sel != null) { const m = ms.find(m => from(m) === S.sel && to(m) === q); if (m) { S.sel = null; commit(E.apply(st_, m)); return; } }
+  if (ms.some(m => from(m) === q)) { S.sel = S.sel === q ? null : q; gSfx('tap'); boardView(); return; }
+  if (st_.b[q] && st_.b[q].s === st_.turn) { gToast(k === 'ck' ? 'ต้องเดินตัวที่กินได้ก่อนนะ' : 'ตัวนี้ยังเดินไม่ได้'); const el = gRoot.querySelector(`.gb-pc[data-sq="${q}"]`); if (el) { el.classList.add('no'); setTimeout(() => el.classList.remove('no'), 400); } }
+  S.sel = null; boardView();
+}
+function endPop(){
+  if (!gRoot || gRoot.querySelector('.gm-end')) return;
+  const w = S.st.winner, iWin = S.mode === 'local' ? null : (S.k === 'pc' ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
+  const title = w === 'draw' ? 'เสมอกัน' : S.mode === 'local' ? `ฝั่ง${w ? 'ฟ้า' : 'ชมพู'}ชนะ!` : iWin ? 'ชนะแล้ว เก่งมาก!' : `${S.names[w] || 'เพื่อน'} ชนะ`;
+  if (iWin || S.mode === 'local') { try { confettiBurst(); } catch(e){} gSfx('win'); } else gSfx('pop');
+  const box = document.createElement('div'); box.className = 'gm-end';
+  box.innerHTML = `<div class="gm-endc">${S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}
+    <button type="button" class="gm-btn main" data-again>${S.mode === 'online' ? (S.host ? 'เล่นอีกตา' : 'รอเจ้าของห้องเริ่มตาใหม่') : 'เล่นอีกตา'}</button><button type="button" class="gm-btn" data-out>กลับหน้าเกม</button></div>`;
+  setTimeout(() => { if (gRoot) gRoot.appendChild(box); }, 700);
+  box.querySelector('[data-out]').onclick = () => hub();
+  box.querySelector('[data-again]').onclick = () => {
+    if (S.mode === 'online') { if (S.host) restartOnline(); return; }
+    box.remove(); S.st = S.k === 'ck' ? CK.init() : S.k === 'mk' ? MK.init() : PC.init(S.names.length); S.sel = null; S.animSeq = null; const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; play(); };
+}
+/* ---------- ไพ่ชมพู ---------- */
+function cardsView(){
+  const st_ = S.st, me = S.me, body0 = gRoot && gRoot.querySelector('.pc-table');
+  const body = body0 ? gRoot.querySelector('.gm-body') : gShell('ไพ่ชมพู', S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.st.winner == null && !confirm('ออกจากเกมนี้ใช่ไหม')) return; hub(); });
+  if (!body0) body.innerHTML = `<div class="pc-table"><div class="pc-opps" id="pcOpp"></div><div class="pc-mid"><button type="button" class="pc-deck" id="pcDeck" aria-label="จั่วไพ่">${svgCardBack()}<span id="pcDeckN"></span></button><div class="pc-pile" id="pcPile"></div><div class="pc-dir" id="pcDir"></div></div><p class="pc-msg" id="pcMsg"></p><div class="pc-hand" id="pcHand"></div><div class="pc-acts" id="pcActs"></div></div>`;
+  // คู่แข่ง
+  const order = []; for (let k = 1; k < st_.n; k++) order.push((me + k) % st_.n);
+  body.querySelector('#pcOpp').innerHTML = order.map(i => `<div class="pc-op${st_.turn === i && st_.winner == null ? ' turn' : ''}"><span class="pc-oc">${svgCardBack()}<b>${st_.hands[i].length}</b></span><small>${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))}</small>${st_.hands[i].length === 1 ? '<em>ชมพู!</em>' : ''}</div>`).join('');
+  // กลางโต๊ะ
+  const top = st_.pile[st_.pile.length - 1], pile = body.querySelector('#pcPile');
+  if (pile.dataset.seq !== String(st_.seq)) {
+    pile.dataset.seq = st_.seq;
+    const el = document.createElement('div'); el.className = 'pc-top'; el.style.setProperty('--r', ((st_.seq * 37) % 24 - 12) + 'deg'); el.innerHTML = svgCard(top);
+    pile.appendChild(el); while (pile.children.length > 4) pile.firstElementChild.remove();
+  }
+  body.querySelector('#pcDir').innerHTML = `<span class="pc-ring" style="--c:${CARD_COL[st_.color] ? CARD_COL[st_.color].bg : '#ccc'}"><i class="${st_.dir < 0 ? 'ccw' : ''}">⟳</i></span><small>สี${CARD_COL[st_.color] ? CARD_COL[st_.color].n : ''}</small>`;
+  body.querySelector('#pcDeckN').textContent = st_.deck.length;
+  // มือเรา
+  const myTurn = st_.turn === me && st_.winner == null && (S.mode !== 'bot' || me === 0);
+  const hand = st_.hands[me] || [], hd = body.querySelector('#pcHand');
+  const had = S.handIds || new Set(); let ni = 0;
+  hd.innerHTML = hand.map((c, i) => { const ok = myTurn && PC.canPlay(st_, c), nw = !had.has(c.id); return `<button type="button" class="pc-c${ok ? ' ok' : ''}${nw ? ' new' : ''}" data-cid="${c.id}" style="--i:${nw ? ni++ : 0};--n:${hand.length}" aria-label="${c.c >= 0 ? 'สี' + CARD_COL[c.c].n + ' ' : ''}${cardLabel(c.v)}">${svgCard(c)}</button>`; }).join('');
+  S.handIds = new Set(hand.map(c => c.id));
+  hd.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => {
+    if (!myTurn) { gToast('ยังไม่ถึงตาเรา'); return; }
+    const c = hand.find(x => x.id === +b.dataset.cid);
+    if (!PC.canPlay(st_, c)) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 400); gToast('ต้องลงสีหรือเลขเดียวกันนะ'); return; }
+    if (c.c === -1) pickColor(col => { const ns = PC.play(S.st, me, c.id, col); if (ns) { gSfx('pop'); commit(ns); } });
+    else { const ns = PC.play(st_, me, c.id); if (ns) { gSfx('pop'); commit(ns); } }
+  });
+  const deck = body.querySelector('#pcDeck');
+  deck.classList.toggle('ok', myTurn && !st_.drew);
+  deck.onclick = () => { if (!myTurn || st_.drew) return; const ns = PC.drawOne(S.st, me); if (ns) { gSfx('tap'); commit(ns); } };
+  const acts = body.querySelector('#pcActs');
+  acts.innerHTML = myTurn && st_.drew ? '<button type="button" class="gm-btn sm" data-pass>ไม่ลง ผ่าน</button>' : '';
+  const ps = acts.querySelector('[data-pass]'); if (ps) ps.onclick = () => { const ns = PC.pass(S.st, me); if (ns) commit(ns); };
+  const who = st_.turn, nm = S.names[who] || 'ผู้เล่น';
+  body.querySelector('#pcMsg').textContent = st_.winner != null ? '' : myTurn ? (st_.drew ? 'จั่วได้ใบที่ลงได้ จะลงเลยหรือผ่านก็ได้' : hand.some(c => PC.canPlay(st_, c)) ? 'ตาของคุณ เลือกไพ่ที่ยกขึ้นมา' : 'ไม่มีไพ่ลงได้ แตะกองไพ่เพื่อจั่ว') : `ตาของ ${nm}`;
+  if (st_.shout != null && S.shoutSeq !== st_.seq) { S.shoutSeq = st_.seq; shout(S.names[st_.shout] || ''); }
+  if (st_.winner != null) endPop(); else scheduleBot();
+}
+function shout(nm){
+  const b = document.createElement('div'); b.className = 'pc-shout'; b.innerHTML = `<b>ชมพู!</b><small>${gEsc(nm)} เหลือใบเดียว</small>`;
+  document.body.appendChild(b); gSfx('win'); gVib([30, 30, 30]); setTimeout(() => b.remove(), 1600);
+}
+function pickColor(cb){
+  const b = document.createElement('div'); b.className = 'gm-end pc-pick';
+  b.innerHTML = `<div class="gm-endc"><b>เลือกสีต่อไป</b><div class="pc-cols">${CARD_COL.map((c, i) => `<button type="button" data-col="${i}" style="background:${c.bg};color:#3B2340">${c.n}</button>`).join('')}</div></div>`;
+  gRoot.appendChild(b);
+  b.querySelectorAll('[data-col]').forEach(x => x.onclick = () => { b.remove(); cb(+x.dataset.col); });
+}
+/* ---------- ออนไลน์ด้วย Firebase ---------- */
+const FB_CONFIG = {apiKey:'AIzaSyD8S3pdhGmhB2PrT7kZKeXIdxoNbMKG0YE', authDomain:'duty-games.firebaseapp.com', projectId:'duty-games', storageBucket:'duty-games.firebasestorage.app', messagingSenderId:'121839324257', appId:'1:121839324257:web:5550b8c708d92322316e20'};
+const APP_URL = 'https://adesan1978-ctrl.github.io/Duty/';
+let fb = null, fbLoading = null;
+function fbReady(){
+  if (fb) return Promise.resolve(fb);
+  if (!fbLoading) fbLoading = new Promise((ok, no) => {
+    const go = () => { try {
+      const X = window.FBX, app = X.initializeApp(FB_CONFIG, (() => { try { return sessionStorage.getItem('gmApp') || 'duty-games'; } catch(e) { return 'duty-games'; } })()), auth = X.getAuth(app), db = X.getFirestore(app);
+      X.onAuthStateChanged(auth, u => { if (u) { fb = {X, auth, db, uid:u.uid}; ok(fb); } });
+      X.signInAnonymously(auth).catch(no);
+    } catch(e) { no(e); } };
+    if (window.FBX) go(); else { const s = document.createElement('script'); s.src = 'games-fb.js?v=1'; s.onload = go; s.onerror = no; document.head.appendChild(s); }
+  });
+  return fbLoading.catch(e => { fbLoading = null; throw e; });
+}
+const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({length:5}, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
+function busy(body, t){ body.innerHTML = `<div class="gm-busy"><span class="gm-spin"></span><p>${gEsc(t)}</p></div>`; }
+function netErr(e){ console.warn(e); gToast('ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'); }
+async function hostRoom(k){
+  const body = gShell(GAMES[k].t, 'สร้างห้องออนไลน์', () => menu(k)); busy(body, 'กำลังสร้างห้อง...');
+  try {
+    const {X, db, uid} = await fbReady(); let code, ref;
+    for (let t = 0; t < 5; t++) { code = newCode(); ref = X.doc(db, 'rooms', code); const s = await X.getDoc(ref); if (!s.exists()) break; }
+    await X.setDoc(ref, {type:k, host:uid, uids:[uid], names:[myName()], status:'wait', max:GAMES[k].n, st:'', ver:0, created:X.serverTimestamp()});
+    enterRoom(code);
+  } catch(e) { netErr(e); menu(k); }
+}
+function joinForm(pref){
+  const body = gShell('เข้าห้องเพื่อน', 'ใส่รหัสห้อง 5 ตัวที่เพื่อนส่งมา', hub);
+  body.innerHTML = `<div class="gm-joinf"><input id="gmCode" maxlength="5" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="เช่น K7PQ2" value="${gEsc(pref || '')}" aria-label="รหัสห้อง"><button type="button" class="gm-btn main" id="gmGo">เข้าห้อง</button></div>`;
+  const inp = body.querySelector('#gmCode'); inp.focus();
+  inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  body.querySelector('#gmGo').onclick = () => { const c = inp.value.trim(); if (c.length !== 5) { gToast('รหัสห้องมี 5 ตัว'); return; } joinRoom(c); };
+}
+async function joinRoom(code){
+  const body = gShell('เข้าห้องเพื่อน', 'ห้อง ' + code, hub); busy(body, 'กำลังเข้าห้อง...');
+  try {
+    const {X, db, uid} = await fbReady(), ref = X.doc(db, 'rooms', code);
+    await X.runTransaction(db, async tx => {
+      const s = await tx.get(ref); if (!s.exists()) throw new Error('nf');
+      const d = s.data(); if (d.uids.includes(uid)) return;
+      if (d.status !== 'wait') throw new Error('started'); if (d.uids.length >= d.max) throw new Error('full');
+      tx.update(ref, {uids:d.uids.concat(uid), names:d.names.concat(myName())});
+    });
+    enterRoom(code);
+  } catch(e) {
+    const m = {nf:'ไม่เจอห้องนี้ ลองเช็ครหัสอีกที', started:'ห้องนี้เริ่มเล่นไปแล้ว', full:'ห้องนี้เต็มแล้ว'}[e.message];
+    if (m) { gToast(m); joinForm(code); } else { netErr(e); joinForm(code); }
+  }
+}
+function enterRoom(code){
+  if (unsub) { unsub(); unsub = null; }
+  const {X, db, uid} = fb, ref = X.doc(db, 'rooms', code);
+  S = {mode:'online', room:code, ref, me:-1, names:[], host:false, st:null, k:null, ver:0};
+  unsub = X.onSnapshot(ref, snap => {
+    if (!S || S.room !== code) return;
+    if (!snap.exists()) { gToast('เจ้าของห้องปิดห้องแล้ว'); hub(); return; }
+    const d = snap.data(); S.k = d.type; S.names = d.names; S.me = d.uids.indexOf(uid); S.host = d.host === uid; S.ver = d.ver; S.uids = d.uids;
+    if (S.me < 0) { gToast('ไม่ได้อยู่ในห้องนี้'); hub(); return; }
+    if (d.status === 'wait' || !d.st) { S.st = null; waitRoom(d); return; }
+    const ns = JSON.parse(d.st);
+    if (S.st && S.st.winner != null && ns.winner == null) { const e = gRoot && gRoot.querySelector('.gm-end'); if (e) e.remove(); if (gRoot) { const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; } S.animSeq = null; }
+    if (S.st && JSON.stringify(S.st) === d.st) return;
+    S.st = ns; S.sel = null; play();
+  }, e => { netErr(e); });
+}
+function waitRoom(d){
+  const k = d.type, g = GAMES[k], body = gShell(g.t, 'ห้องรอเพื่อน', () => leaveRoom());
+  const link = APP_URL + '?room=' + S.room, txt = `มาเล่น${g.t}กับ ${myName()} ในแอป Duty กันเถอะ รหัสห้อง ${S.room}\n${link}`;
+  const enough = d.uids.length >= 2;
+  body.innerHTML = `<div class="gw-code"><small>รหัสห้อง</small><b>${S.room}</b><span>ส่งรหัสหรือลิงก์นี้ให้เพื่อน</span></div>
+    <div class="gw-share"><a class="gm-btn line" href="https://line.me/R/share?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">ส่งทาง LINE</a><button type="button" class="gm-btn" data-copy>คัดลอกลิงก์</button></div>
+    <h3 class="gw-h">ผู้เล่นในห้อง ${d.uids.length}/${d.max}</h3>
+    <div class="gw-seats">${Array.from({length:d.max}, (_, i) => `<div class="gw-seat${d.names[i] ? ' on' : ''}"><span>${d.names[i] ? (k === 'pc' ? svgCard({c:i % 4, v:i + 1}) : k === 'ck' ? svgChecker(i, false) : svgMakruk('K', i)) : ''}</span><b>${d.names[i] ? gEsc(d.names[i]) + (i === 0 ? ' (เจ้าของห้อง)' : '') : 'ว่าง'}</b></div>`).join('')}</div>
+    ${S.host ? `<button type="button" class="gm-btn main" data-start${enough ? '' : ' disabled'}>${enough ? 'เริ่มเกม' : 'รอเพื่อนเข้าห้อง...'}</button>` : '<p class="gm-note">รอเจ้าของห้องกดเริ่มเกม</p>'}`;
+  body.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(link); gToast('คัดลอกลิงก์แล้ว'); } catch(e) { prompt('คัดลอกลิงก์นี้', link); } };
+  const sb = body.querySelector('[data-start]'); if (sb) sb.onclick = async () => {
+    if (d.uids.length < 2) return; sb.disabled = true;
+    const st0 = k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : PC.init(d.uids.length);
+    try { await fb.X.updateDoc(S.ref, {status:'play', st:JSON.stringify(st0), ver:(d.ver || 0) + 1}); } catch(e) { netErr(e); sb.disabled = false; }
+  };
+}
+async function leaveRoom(){
+  const R = S; if (unsub) { unsub(); unsub = null; }
+  try { if (R && R.host && fb) await fb.X.deleteDoc(R.ref); } catch(e){}
+  hub();
+}
+async function pushState(ns){
+  const {X, db} = fb, ref = S.ref, v = S.ver;
+  S.st = ns; S.sel = null; play();   // แสดงทันที แล้วค่อยส่งขึ้นเซิร์ฟเวอร์
+  try {
+    await X.runTransaction(db, async tx => { const s = await tx.get(ref); if (!s.exists()) throw new Error('gone'); if (s.data().ver !== v) throw new Error('stale'); tx.update(ref, {st:JSON.stringify(ns), ver:v + 1}); });
+  } catch(e) { if (e.message === 'stale') gToast('ตานี้มีคนเดินไปก่อนแล้ว'); else netErr(e); }
+}
+async function restartOnline(){
+  const st0 = S.k === 'ck' ? CK.init() : S.k === 'mk' ? MK.init() : PC.init(S.names.length);
+  try { await fb.X.updateDoc(S.ref, {st:JSON.stringify(st0), ver:S.ver + 1}); } catch(e) { netErr(e); }
+}
+window.openGames = function(join){ if (join) joinRoom(String(join).toUpperCase()); else hub(); };
+})();
+(function(){
+  const css = `
+html.gm-lock,html.gm-lock body{overflow:hidden}
+.gm-root{position:fixed;inset:0;z-index:9000;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0%,#FFE9F2,#FFF7EE 55%,#F3F7FF);color:#3B2340;padding-bottom:calc(24px + env(safe-area-inset-bottom));animation:gmIn .3s ease both}
+@keyframes gmIn{from{opacity:0;transform:translateY(12px)}}
+.gm-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#FFF4F8f0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 #F3C7D9}
+.gm-top b{display:block;font:700 19px var(--head,inherit);color:#7A1F48}.gm-top small{font-size:13px;color:#7B6475}
+.gm-x{width:44px;height:44px;border-radius:14px;border:1.5px solid #F3C7D9;background:#fff;color:#B0296F;display:grid;place-items:center;cursor:pointer}.gm-x svg{width:22px;height:22px}
+.gm-body{max-width:520px;margin:0 auto;padding:12px 16px}
+.gm-note{text-align:center;font-size:13px;color:#7B6475;margin:16px 4px 0;line-height:1.55}
+.gm-btn{display:block;width:100%;margin-top:10px;padding:13px 16px;border-radius:16px;border:1.5px solid #F3C7D9;background:#fff;color:#7A1F48;font:700 15.5px var(--head,inherit);cursor:pointer;text-align:center;text-decoration:none;box-shadow:0 3px 0 #F3C7D9}
+.gm-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #F3C7D9}
+.gm-btn.main{background:linear-gradient(135deg,#F48BB4,#E0699B);color:#fff;border-color:#C94C84;box-shadow:0 4px 0 #B03C72}
+.gm-btn.line{background:#06C755;color:#fff;border-color:#05A847;box-shadow:0 4px 0 #04913D}
+.gm-btn.sm{display:inline-block;width:auto;padding:9px 18px;font-size:14px}
+.gm-btn[disabled]{opacity:.55}
+.gh-list{display:grid;gap:12px}
+.gh-card{display:flex;align-items:center;gap:14px;text-align:left;padding:14px;border-radius:22px;border:1.5px solid #F3C7D9;background:#fff;cursor:pointer;color:#3B2340;box-shadow:0 4px 0 #F3C7D9;transition:transform .15s}
+.gh-card:active{transform:scale(.98)}
+.gh-card b{display:block;font:700 18px var(--head,inherit);color:#7A1F48}.gh-card small{font-size:13.5px;color:#6B5566}
+.gh-art{width:76px;height:76px;flex:0 0 auto;display:grid;place-items:center;border-radius:18px;background:#FFF1F6;animation:gmBob 3s ease-in-out infinite}
+.gh-mk .gh-art{background:#EAF4FF}.gh-pc .gh-art{background:#FFF7DC}
+.gh-art .gp-svg{width:62px;height:62px}
+.gh-fan{position:relative;width:62px;height:66px}.gh-fan i{position:absolute;left:14px;top:2px;width:36px;transform-origin:50% 110%;transform:rotate(calc((var(--i) - 1) * 16deg))}.gh-fan .gc-svg{width:100%;display:block;filter:drop-shadow(0 2px 3px #0002)}
+@keyframes gmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.gm-join{display:block;margin:16px auto 0;padding:10px 16px;border-radius:14px;border:1.5px dashed #E0699B;background:none;color:#B0296F;font:600 14.5px var(--head,inherit);cursor:pointer}
+.gm-hero{display:grid;place-items:center;margin:2px 0 6px}.gm-hero .gp-svg{width:110px;height:110px;animation:gmBob 3s ease-in-out infinite}.gm-hero .gh-fan{transform:scale(1.6);margin:20px 0}
+.gm-mode{background:#fff;border:1.5px solid #F3C7D9;border-radius:20px;padding:14px;margin-top:12px}
+.gm-mode.on{background:linear-gradient(135deg,#fff,#FFF1F6)}
+.gm-mode h3{margin:0;font:700 16.5px var(--head,inherit);color:#7A1F48}.gm-mode p{margin:4px 0 0;font-size:13.5px;color:#6B5566}
+.gm-lv{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.gm-lv button{flex:1;min-width:64px;padding:9px 6px;border-radius:12px;border:1.5px solid #F3C7D9;background:#fff;color:#7A1F48;font:600 14px var(--head,inherit);cursor:pointer}
+.gm-lv button.on{background:#E0699B;color:#fff;border-color:#C94C84}
+.gm-busy{display:grid;place-items:center;gap:10px;padding:60px 0;color:#7A1F48}
+.gm-spin{width:42px;height:42px;border-radius:50%;border:4px solid #F3C7D9;border-top-color:#E0699B;animation:gmSpin 1s linear infinite}
+@keyframes gmSpin{to{transform:rotate(360deg)}}
+.gm-joinf{display:grid;gap:8px;margin-top:20px}
+.gm-joinf input{text-align:center;font:800 34px Georgia,var(--head,inherit);letter-spacing:8px;padding:14px;border-radius:18px;border:2px solid #F3C7D9;background:#fff;color:#7A1F48;text-transform:uppercase}
+.gw-code{text-align:center;background:#fff;border:2px dashed #E0699B;border-radius:22px;padding:16px;margin-top:6px}
+.gw-code small{display:block;color:#6B5566;font-size:13px}.gw-code b{display:block;font:900 44px Georgia,var(--head,inherit);letter-spacing:8px;color:#B0296F}.gw-code span{font-size:13px;color:#6B5566}
+.gw-share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gw-h{font:700 16px var(--head,inherit);color:#7A1F48;margin:18px 2px 8px}
+.gw-seats{display:grid;gap:8px}
+.gw-seat{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px;background:#ffffffaa;border:1.5px dashed #E8C8D6;color:#9B8794}
+.gw-seat.on{background:#fff;border-style:solid;color:#3B2340;animation:gmPop .4s cubic-bezier(.3,1.5,.5,1)}
+.gw-seat span{width:42px;height:42px;display:grid;place-items:center}.gw-seat .gp-svg{width:42px;height:42px}.gw-seat .gc-svg{width:28px}
+.gw-seat b{font:600 15px var(--head,inherit)}
+@keyframes gmPop{from{transform:scale(.85);opacity:0}}
+/* กระดาน */
+.gb-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:#fff;border:1.5px solid #F0DCE5;transition:all .3s}
+.gb-bar.turn{border-color:#E0699B;box-shadow:0 0 0 3px #F9C6DC}
+.gb-bar b{display:block;font:700 15px var(--head,inherit);color:#3B2340}.gb-bar small{font-size:12.5px;color:#6B5566}
+.gb-bar em{margin-left:auto;font-style:normal;font:700 12px var(--head,inherit);color:#fff;background:#E0699B;border-radius:99px;padding:4px 10px;animation:gmBob 1.4s ease-in-out infinite}
+.gb-av{width:40px;height:40px}.gb-av .gp-svg{width:40px;height:40px}
+.gb-wrap{margin:10px 0}
+.gb-board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:14px;overflow:hidden;border:5px solid #C98A5A;box-shadow:0 8px 0 #A86C40,0 14px 24px #0002;background:#F6E1C3}
+.gb-board.mk{background:#F7E7CC;border-color:#B07A4E}
+.gb-sq{position:relative;cursor:pointer}
+.gb-board.ck .gb-sq{background:#FCEBD5}.gb-board.ck .gb-sq.dk{background:#D9A877}
+.gb-board.mk .gb-sq{box-shadow:inset 0 0 0 .5px #B07A4E88}
+.gb-sq.last::before{content:'';position:absolute;inset:0;background:#FFE36E66}
+.gb-sq.can::after{content:'';position:absolute;inset:8%;border-radius:50%;box-shadow:0 0 0 3px #FF7FA8;animation:gmPulse 1s ease-in-out infinite}
+.gb-sq.tgt::after{content:'';position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:#E0699B;opacity:.75;animation:gmPulse 1s ease-in-out infinite}
+.gb-sq.tcap::after{left:8%;top:8%;width:84%;height:84%;background:none;box-shadow:inset 0 0 0 4px #FF4F8B;opacity:1}
+@keyframes gmPulse{0%,100%{transform:scale(.9)}50%{transform:scale(1.06)}}
+.gb-pcs{position:absolute;inset:0;pointer-events:none}
+.gb-pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .32s cubic-bezier(.3,1.2,.5,1),opacity .4s;pointer-events:none}
+.gb-in{width:100%;height:100%;padding:4%;box-sizing:border-box;animation:gmIdle 3.4s ease-in-out infinite;animation-delay:calc(var(--d,0) * 1s)}
+.gb-pc .gp-svg{width:100%;height:100%;display:block}
+.gb-pc.mine .gb-in{animation:gmIdle 1.8s ease-in-out infinite}
+.gb-pc.sel .gb-in{animation:gmHop .5s ease-in-out infinite;filter:drop-shadow(0 0 6px #FF7FA8)}
+.gb-pc.chk .gb-in{filter:drop-shadow(0 0 7px #FF2E63);animation:gmShake .4s ease-in-out infinite}
+.gb-pc.gone{opacity:0;transform-origin:center}.gb-pc.gone .gb-in{animation:gmPoof .45s ease-in forwards}
+.gb-pc.no .gb-in{animation:gmShake .35s}
+.gb-pc.promo .gb-in{animation:gmPromo .9s ease}
+@keyframes gmIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+@keyframes gmHop{0%,100%{transform:translateY(0) scale(1.06)}50%{transform:translateY(-14%) scale(1.1)}}
+@keyframes gmShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
+@keyframes gmPoof{to{transform:scale(1.6) rotate(20deg);opacity:0}}
+@keyframes gmPromo{0%{transform:scale(1)}40%{transform:scale(1.4) rotate(-10deg)}100%{transform:scale(1)}}
+.gp-twk{animation:gmTw 1.6s ease-in-out infinite}@keyframes gmTw{0%,100%{opacity:.3}50%{opacity:1}}
+.gb-msg{text-align:center;font:600 15px var(--head,inherit);color:#7A1F48;min-height:22px;margin:10px 0 0}
+.gb-acts{text-align:center}
+.gm-end{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#3B234055;padding:20px;animation:gmIn .3s ease both}
+.gm-endc{width:100%;max-width:320px;background:#fff;border-radius:26px;padding:20px;text-align:center;box-shadow:0 20px 50px #0004;animation:gmPop .45s cubic-bezier(.3,1.5,.5,1)}
+.gm-endc .gp-svg{width:110px;height:110px}.gm-endc .gc-svg{width:80px}
+.gm-endc b{display:block;font:800 22px var(--head,inherit);color:#7A1F48;margin:6px 0}.gm-endc small{color:#6B5566}
+/* ไพ่ */
+.pc-table{display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 110px)}
+.pc-opps{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.pc-op{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:16px;background:#fff;border:1.5px solid #F0DCE5;min-width:64px;transition:all .3s}
+.pc-op.turn{border-color:#E0699B;box-shadow:0 0 0 3px #F9C6DC;transform:translateY(-3px)}
+.pc-oc{position:relative;width:30px}.pc-oc .gc-svg{width:100%;display:block}
+.pc-oc b{position:absolute;right:-12px;bottom:-4px;background:#7A1F48;color:#fff;border-radius:99px;font:700 12px var(--head,inherit);padding:2px 7px}
+.pc-op small{font:600 12.5px var(--head,inherit);color:#3B2340;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-op em{position:absolute;top:-10px;right:-6px;font-style:normal;font:800 11px var(--head,inherit);color:#fff;background:#FF4F8B;border-radius:99px;padding:2px 7px;animation:gmBob 1s infinite}
+.pc-mid{display:flex;align-items:center;justify-content:center;gap:22px;padding:14px 0;margin:4px 0;border-radius:24px;background:radial-gradient(#ffffff,#FDEFF5)}
+.pc-deck{position:relative;width:76px;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(3px 3px 0 #E8B5CB) drop-shadow(6px 6px 0 #F3D2E0)}
+.pc-deck .gc-svg{width:100%;display:block}
+.pc-deck.ok{animation:gmBob 1.2s ease-in-out infinite}
+.pc-deck span{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font:600 11.5px var(--head,inherit);color:#6B5566}
+.pc-pile{position:relative;width:92px;aspect-ratio:100/146}
+.pc-top{position:absolute;inset:0;transform:rotate(var(--r));animation:pcLand .4s cubic-bezier(.3,1.4,.5,1)}
+.pc-top .gc-svg{width:100%;display:block;filter:drop-shadow(0 4px 8px #0003)}
+@keyframes pcLand{from{transform:translateY(120px) rotate(0) scale(.8);opacity:0}}
+.pc-dir{display:flex;flex-direction:column;align-items:center;gap:4px}.pc-dir small{font:600 12px var(--head,inherit);color:#3B2340}
+.pc-ring{width:44px;height:44px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:inset 0 0 0 4px #fff,0 2px 6px #0002}
+.pc-ring i{font-style:normal;font-size:24px;color:#fff;animation:gmSpin 3s linear infinite}.pc-ring i.ccw{animation-direction:reverse}
+.pc-msg{text-align:center;font:600 14.5px var(--head,inherit);color:#7A1F48;min-height:22px;margin:0}
+.pc-hand{display:flex;justify-content:center;padding:26px 8px 10px;min-height:130px;overflow-x:auto}
+.pc-c{flex:0 0 auto;width:74px;margin-left:calc(min(-18px, (100vw - 120px) / var(--n) - 74px));border:0;background:none;padding:0;cursor:pointer;transition:transform .2s}
+.pc-c.new{animation:pcDeal .35s ease both;animation-delay:calc(var(--i) * 60ms)}
+.pc-c:first-child{margin-left:0}
+.pc-c .gc-svg{width:100%;display:block;filter:drop-shadow(0 3px 5px #0003)}
+.pc-c.ok{transform:translateY(-16px)}.pc-c.ok .gc-svg{filter:drop-shadow(0 0 6px #FFD25E) drop-shadow(0 3px 5px #0003)}
+.pc-c.no{animation:gmShake .35s}
+@keyframes pcDeal{from{transform:translateY(60px);opacity:0}}
+.pc-acts{text-align:center}
+.pc-shout{position:fixed;left:50%;top:40%;z-index:9700;transform:translate(-50%,-50%);text-align:center;pointer-events:none;animation:pcShout 1.6s ease both}
+.pc-shout b{display:block;font:900 64px var(--head,inherit);color:#FF4F8B;-webkit-text-stroke:3px #fff;text-shadow:0 6px 0 #B03C72,0 10px 30px #0004}
+.pc-shout small{display:inline-block;margin-top:6px;font:700 15px var(--head,inherit);background:#fff;color:#7A1F48;border-radius:99px;padding:4px 12px}
+@keyframes pcShout{0%{transform:translate(-50%,-50%) scale(.2) rotate(-20deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15) rotate(4deg);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-60%) scale(1);opacity:0}}
+.pc-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pc-cols button{padding:18px 6px;border-radius:16px;border:3px solid #fff;box-shadow:0 0 0 1.5px #E8C8D6;font:800 16px var(--head,inherit);cursor:pointer}
+@media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+`;
+  const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();

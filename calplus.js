@@ -457,13 +457,14 @@ window.cpTiles = function(p){
   const T = [
     ['long', 'หยุดยาว', sub.long || '', '#E3F6EC'],
     ['pal', 'หยุดตรงกับเพื่อน', sub.pal || '', '#FFE8F1'],
+    ...(d0().getDay() === 5 ? [['time', 'เช็คเวลาเข้างาน', 'วันศุกร์ เช็คขาดลามาสาย', '#E6F6EE']] : []),
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
     ...(otxOn() ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -471,7 +472,7 @@ window.cpBind = function(p){
   document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => {
     try { sfx && sfx('pop'); } catch(e){}
     const k = b.dataset.cp;
-    if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p); else if (k === 'otx') openOTX();
+    if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home') openHome(p); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk();
   });
   document.querySelectorAll('[data-cpx]').forEach(b => b.onclick = async () => {
     if (b.dataset.cpx === 'bday') { openBday(); return; }
@@ -479,7 +480,7 @@ window.cpBind = function(p){
     const ok = await startShake(); showLuck();
     if (ok && !b.dataset.told) { b.dataset.told = '1'; setTimeout(() => toast('ต่อไปเขย่ามือถือในหน้าปฏิทินได้เลย'), 600); }
   });
-  bdayParty(); alParty();
+  bdayParty(); alParty(); timeFriday();
 };
 
 /* ---------- 7. ท้องฟ้าตามกะ บนหัวปฏิทิน ---------- */
@@ -726,11 +727,58 @@ if (typeof window.openSheet === 'function') {
   };
 }
 
+
+/* ---------- 13. วันศุกร์ เช็คเวลาเข้างาน (ขาด ลา มาสาย) ---------- */
+const TIME_LINK = '';   // ลิงก์ระบบลงเวลา ถ้ามีให้ใส่ตรงนี้
+const CLK = '<svg viewBox="0 0 48 48"><rect x="9" y="7" width="30" height="36" rx="7" fill="#fff" stroke="#F3B7CE" stroke-width="3"/><rect x="15" y="13" width="18" height="6" rx="3" fill="#CFE6FB"/><path d="M16 26l4 4 7-8" stroke="#1D8A5B" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 35h16" stroke="#F3B7CE" stroke-width="3" stroke-linecap="round"/></svg>';
+function tcDays(){   // วันทำงานและวันลา 7 วันล่าสุด ถึงวันนี้
+  if (!st.id) return [];
+  const tl = timeline(st.id), t = d0(), from = new Date(t); from.setDate(from.getDate() - 6);
+  return tl.filter(e => e.dt >= from && e.dt <= t && !e.none && (work(e.i) || e.i.kind === 'al'));
+}
+const tcHM = x => String(x.getHours()).padStart(2, '0') + '.' + String(x.getMinutes()).padStart(2, '0');
+function openTimeChk(){
+  const D = tcDays(), ok = new Set(getJ('dutyTimeOK', []));
+  const row = e => { const sp = span(e, e.i), k = dk(e.dt), on = ok.has(k), al = e.i.kind === 'al';
+    return `<button type="button" class="cp-tcr${on ? ' on' : ''}" data-tc="${k}" aria-pressed="${on}"><div class="cp-apd"><small>${DNS[e.dt.getDay()]}</small><b>${e.dt.getDate()}</b><small>${TH_S[e.dt.getMonth()]}</small></div>
+      <div class="cp-apn"><b>${al ? 'ลาพักร้อน AL' : esc(e.code)}</b><small>${al ? 'เช็คว่าในระบบขึ้นเป็นลา ไม่ใช่ขาดงาน' : sp ? 'เข้า ' + tcHM(sp[0]) + ' ออก ' + tcHM(sp[1]) + ' น. ' + esc(e.i.loc || '') : esc(e.i.name || '')}</small></div><span class="cp-tck">${on ? '✓' : ''}</span></button>`; };
+  const left = D.filter(e => !ok.has(dk(e.dt))).length;
+  const body = page('เช็คเวลาเข้างาน', '7 วันล่าสุด ถึงวันนี้', `
+    <div class="cp-hero">${mascot('wink', 74)}<div><b>${D.length ? (left ? 'เหลือเช็คอีก ' + left + ' วัน' : 'เช็คครบทุกวันแล้ว เก่งมาก') : 'ช่วงนี้ไม่มีวันทำงาน'}</b><span>เปิดระบบลงเวลา ดูทีละวันว่าขึ้นเข้างานครบ ไม่ขึ้นขาดหรือมาสาย ตรงแล้วแตะวันนั้นให้ขึ้นเครื่องหมายถูก</span></div></div>
+    <div class="cp-apl">${D.map(row).join('') || '<p class="cp-note">ไม่มีวันทำงานใน 7 วันที่ผ่านมา</p>'}</div>
+    <div class="cp-tcw"><b>ถ้าเจอวันที่ไม่ตรง</b><span>แตะบัตรไม่ติด ระบบขึ้นขาดงาน หรือขึ้นมาสายทั้งที่มาทัน ให้แจ้ง TAS และขอแก้เวลาภายในสัปดาห์นี้เลย อย่ารอสิ้นเดือน ยิ่งช้ายิ่งแก้ยาก</span></div>
+    ${TIME_LINK ? `<a class="cp-tcl" href="${esc(TIME_LINK)}" target="_blank" rel="noopener">เปิดระบบลงเวลา</a>` : ''}
+    <p class="cp-note">เครื่องหมายถูกเก็บไว้ในมือถือเครื่องนี้ ไว้เตือนตัวเองเท่านั้น ไม่ได้ส่งไปที่ระบบหรือ TAS</p>`);
+  body.querySelectorAll('[data-tc]').forEach(b => b.onclick = () => {
+    const S = new Set(getJ('dutyTimeOK', [])), k = b.dataset.tc;
+    if (S.has(k)) S.delete(k); else S.add(k);
+    setJ('dutyTimeOK', [...S].slice(-60)); try { sfx('tap'); } catch(e){}
+    const sc = body.scrollTop; openTimeChk(); const nb = document.getElementById('cpbody'); if (nb) nb.scrollTop = sc;
+    if (!S.has(k)) return; const all = tcDays().every(e => S.has(dk(e.dt)));
+    if (all) { try { confettiBurst(); sfx('win'); } catch(e){} toast('เช็คครบแล้ว สัปดาห์นี้เวลาเป๊ะ'); }
+  });
+}
+function timeFriday(){
+  if (!st.id || d0().getDay() !== 5) return;
+  const k = dk(d0()); if (getJ('dutyTimeFri', '') === k) return;
+  const D = tcDays(); if (!D.length) return;
+  setJ('dutyTimeFri', k);
+  setTimeout(() => {
+    if (document.querySelector('.cp-bd') || document.querySelector('.fpage')) { setJ('dutyTimeFri', ''); return; }
+    pop(`<div class="cp-bdc cp-tcpop"><span class="cp-lk">วันศุกร์แล้ว</span><div class="cp-tcm">${CLK}</div><b>เช็คเวลาเข้างานกันหน่อย</b><span>สัปดาห์นี้ทำงาน ${D.length} วัน ลองเปิดระบบลงเวลาดูว่าไม่มีขาด ลา มาสาย ที่ผิด แตะบัตรไม่ติดวันไหน จะได้แก้ทันก่อนสิ้นเดือน</span><button type="button" class="primary" data-tcgo>เช็คเลย</button><button type="button" class="ghost">ไว้ทีหลัง</button></div>`, 'เช็คเวลาเข้างาน');
+    const g = document.querySelector('[data-tcgo]'); if (g) g.addEventListener('click', () => setTimeout(openTimeChk, 50));
+  }, 2600);
+}
+if (typeof window.start === 'function') {
+  const st1 = window.start;
+  window.start = function(){ st1.apply(this, arguments); timeFriday(); };
+}
+
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */
 function cpOpen(k, arg){
   layer.innerHTML = ''; st.tab = 'cal'; render(); window.scrollTo({top:0});
   const p = MONTH && MONTH.byId[st.id];
-  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL(); else if (k === 'otx') openOTX();
+  if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL(); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk();
 }
 function askDate(s){
   try { const r = askDay(s); if (r && r.dt) return r.dt; if (r instanceof Date) return r; } catch(e){}
@@ -748,6 +796,10 @@ function cpAsk(q){
   if (/พักร้อน|\bal\b|ได้ลา|ลาอนุมัติ|อนุมัติลา|ลาผ่าน/i.test(s) && !/ยังไง|อย่างไร|ต้อง|กี่วัน.*ล่วงหน้า|ลงลา/.test(s)) {
     const L = myAL();
     return {t: L.length ? `มีลาพักร้อนที่อนุมัติแล้ว ${L.length} วัน วันแรกคือ ${askThDay(L[0].dt)}` : 'ตอนนี้ยังไม่มีลาพักร้อนที่อนุมัติแล้วในแอปนะ', sub: L.length ? L.slice(1, 4).map(x => askThDay(x.dt)).join(' ') + (L[0].a.tas ? ' อนุมัติโดย TAS ' + L[0].a.tas : '') : 'ลาพักร้อนลงใน K2 ล่วงหน้าอย่างน้อย 3 วัน', mood: L.length ? 'love' : 'wink', go:{t:'cp', k:'al', label:'ดูลาพักร้อนของฉัน'}};
+  }
+  if (/แตะบัตร|ลงเวลา|ขาดลามาสาย|ขาด ลา มาสาย|มาสาย|เช็คเวลา|ตรวจเวลา|time\s*attend/i.test(s)) {
+    const D = tcDays(), ok = new Set(getJ('dutyTimeOK', [])), left = D.filter(e => !ok.has(dk(e.dt))).length;
+    return {t: D.length ? `7 วันที่ผ่านมาเราทำงาน ${D.length} วัน ${left ? 'ยังไม่ได้เช็คเวลา ' + left + ' วัน' : 'เช็คครบแล้ว'}` : '7 วันที่ผ่านมาไม่มีวันทำงาน', sub:'แตะบัตรไม่ติดหรือขึ้นขาดงาน แจ้ง TAS แก้ภายในสัปดาห์ อย่ารอสิ้นเดือน', mood:'wink', go:{t:'cp', k:'time', label:'เปิดหน้าเช็คเวลา'}};
   }
   if ((/\bot\b|โอที|otx/i.test(s) || /โยก|ปรับ\s*duty|ปรับดิวตี้|ย้ายกะ/i.test(s)) && otxOn()) {
     const mo = otxMine(), op = otxOpen(), X = otxData();
@@ -995,6 +1047,15 @@ const css = `
 .cp-otds{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px}.cp-otd{display:inline-flex;align-items:center;gap:5px;font:600 12px var(--head);padding:4px 10px;border-radius:12px}.cp-otd b{font-size:13.5px}.cp-otd.no{opacity:.55}
 .cp-otc{display:inline-block;margin-top:4px;font:700 11.5px var(--head);padding:3px 9px;border-radius:999px}
 .cp-otc.ok{background:#DDF5E8;color:#1D6B45}.cp-otc.no{background:#F1EEF4;color:#5E5260}
+.cp-tcr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.cp-tcr.on{border-color:#7FD3A8;background:#E6F6EE}.cp-tcr.on .cp-apn b,.cp-tcr.on .cp-apd b{color:#14532F}.cp-tcr.on .cp-apn small,.cp-tcr.on .cp-apd small{color:#2F5E45}
+.cp-tcr .cp-apn{flex:1}
+.cp-tck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:800 16px var(--head);color:#fff;flex:0 0 auto}
+.cp-tcr.on .cp-tck{background:#1D8A5B;border-color:#1D8A5B}
+.cp-tcw{background:#FFF4DA;border-radius:18px;padding:12px 14px;margin-top:12px;display:grid;gap:4px}.cp-tcw b{font:700 14.5px var(--head);color:#5A3A00}.cp-tcw span{font-size:13px;color:#5E4A2A;line-height:1.55}
+.cp-tcl{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:16px;background:var(--pink,#F06CA2);color:#fff;font:700 15px var(--head);text-decoration:none}
+.cp-tcm svg{width:96px;height:96px}
+.cp-tcpop .ghost{background:none;border:0;color:inherit;opacity:.75;font:600 14px var(--head);margin-top:2px}
 .cp-alsh{display:flex;align-items:center;gap:10px;background:#E4F6EC;border-radius:18px;padding:10px 12px;margin:2px 0 10px}
 .cp-alsh svg{width:30px;height:30px;flex:0 0 auto}.cp-alsh b{display:block;font:700 14.5px var(--head);color:#1F7350}.cp-alsh small{font-size:12px;color:#4A6A58}
 .cp-alm{position:relative}.cp-alb2{position:absolute;right:-26px;bottom:2px;animation:cpRoll 2s ease-in-out infinite}

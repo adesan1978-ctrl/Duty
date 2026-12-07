@@ -840,7 +840,19 @@ function cpAsk(q){
     const D = tcDays(), ok = new Set(getJ('dutyTimeOK', [])), left = D.filter(e => !ok.has(dk(e.dt))).length;
     return {t: D.length ? `7 วันที่ผ่านมาเราทำงาน ${D.length} วัน ${left ? 'ยังไม่ได้เช็คเวลา ' + left + ' วัน' : 'เช็คครบแล้ว'}` : '7 วันที่ผ่านมาไม่มีวันทำงาน', sub:'แตะบัตรไม่ติดหรือขึ้นขาดงาน แจ้ง TAS แก้ภายในสัปดาห์ อย่ารอสิ้นเดือน', mood:'wink', go:{t:'cp', k:'time', label:'เปิดหน้าเช็คเวลา'}};
   }
-  if ((/\bot\b|โอที|otx/i.test(s) || /โยก|ปรับ\s*duty|ปรับดิวตี้|ย้ายกะ/i.test(s)) && otxOn()) {
+  if (/โยก|ปรับ\s*duty|ปรับดิวตี้|ย้ายกะ|เปลี่ยน\s*duty/i.test(s) && otxOn()) {
+    const X = otxData(), all = ((X && X.mv) || []).filter(x => x.pid === st.id).sort((a, b) => a.date < b.date ? -1 : 1), up = otxMine().mv;
+    const x = up[0] || all[all.length - 1];
+    return {t: up.length ? `เราถูกปรับ Duty ${askThDay(fromDk(x.date))} จาก ${x.from} เป็น ${x.to}` : all.length ? `ช่วงนี้ไม่มีการปรับ Duty ของเราแล้ว ครั้งล่าสุดคือ ${askThDay(fromDk(x.date))} จาก ${x.from} เป็น ${x.to}` : 'ช่วงนี้ไม่มีการปรับ Duty ของเรา', sub:(x && x.why ? x.why + ' ' : '') + (X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : ''), mood:'wink', go: x ? {t:'day', label:'ดูวันนั้นในปฏิทิน', M:MONTHS.find(m => m.key === (+x.date.slice(0, 4) + 543) + '-' + x.date.slice(5, 7)), d:+x.date.slice(8)} : null};
+  }
+  { const m = s.match(/pk\s*0?(\d{1,2})\D+pk\s*0?(\d{1,2})/i);
+    if (m && +m[1] >= 1 && +m[1] <= 30 && +m[2] >= 1 && +m[2] <= 30) {
+      try { const pr = JSON.parse(localStorage.getItem('dutyTrip') || '{}'); pr.from = +m[1]; pr.to = +m[2]; localStorage.setItem('dutyTrip', JSON.stringify(pr)); } catch(e){}
+      return {t:`จาก PK${m[1].padStart(2, '0')} ไป PK${m[2].padStart(2, '0')} เปิดดูเวลาขึ้นลงจากตารางเดินรถได้เลย`, sub:'เลือกเวลาที่จะขึ้น แอปบอกขบวนถัดไปกับเวลาถึง', mood:'wink', go:{t:'trip', label:'เปิดขึ้นเวลานี้ ลงกี่โมง'}};
+    }
+    if (/รับรถ\s*1\s*รอบ|วน\s*1\s*รอบ|ครบรอบ/.test(s)) return {t:'รับรถ 1 รอบ บอกเวลาที่ขบวนจะวนกลับมาถึงจุดเดิม', sub:'เลือกสถานีกับฝั่งชานชาลาได้', mood:'wink', go:{t:'round', label:'เปิดรับรถ 1 รอบ'}};
+  }
+  if ((/\bot\b|โอที|otx/i.test(s)) && otxOn()) {
     const mo = otxMine(), op = otxOpen(), X = otxData();
     const t = mo.ot.length ? `เรามี OT ${mo.ot.length} วัน วันแรกคือ ${askThDay(fromDk(mo.ot[0].date))} Duty ${mo.ot[0].duty}` : mo.mv.length ? `เราถูกปรับ Duty ${askThDay(fromDk(mo.mv[0].date))} จาก ${mo.mv[0].from} เป็น ${mo.mv[0].to}` : op.length ? `ตอนนี้มี OT ที่ยังไม่มีคนรับ ${op.length} Duty` : 'ตอนนี้ไม่มี OT ว่าง และเราไม่มี OT ในช่วงนี้';
     return {t, sub:(op.length && (mo.ot.length || mo.mv.length) ? 'OT ที่ยังว่างมี ' + op.length + ' Duty ' : '') + (X && X.upto ? 'ข้อมูลถึงวันที่ ' + X.upto + ' ' + otxMonthTxt() : ''), mood: op.length ? 'wink' : 'happy', go:{t:'cp', k:'otx', label:'เปิดหน้า OT ว่าง'}};
@@ -892,7 +904,7 @@ if (typeof window.askAnswer === 'function') {
 }
 if (typeof window.askGo === 'function') {
   const ag0 = window.askGo;
-  window.askGo = function(g){ if (g && g.t === 'cp') { cpOpen(g.k, g.a); return; } if (g && g.t === 'cab') { layer.innerHTML = ''; try { openCab(); } catch(e){} return; } return ag0(g); };
+  window.askGo = function(g){ if (g && g.t === 'cp') { cpOpen(g.k, g.a); return; } if (g && g.t === 'trip') { layer.innerHTML = ''; try { openTrip(); } catch(e){} return; } if (g && g.t === 'round') { layer.innerHTML = ''; try { openRound(); } catch(e){} return; } if (g && g.t === 'cab') { layer.innerHTML = ''; try { openCab(); } catch(e){} return; } return ag0(g); };
 }
 try { if (Array.isArray(window.ASK_CHIPS) || typeof ASK_CHIPS !== 'undefined') ['ลาวันไหนได้หยุดยาว', 'พรุ่งนี้แลกกะกับใครได้', 'มีนัดชนกะไหม', 'Cab time 92% ได้เบี้ยเท่าไหร่'].forEach((c, k) => { if (!ASK_CHIPS.includes(c)) ASK_CHIPS.splice(2 + k * 2, 0, c); }); } catch(e){}
 
@@ -1022,8 +1034,8 @@ const css = `
 .mhd .cp-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .mhd.cp-skyon>div{position:relative;z-index:1}
 .mhd.cp-skyon .mdood{z-index:1}
-.mhd.cp-skyon{padding-bottom:30px}
-.mhd .cp-skyt{position:absolute;left:16px;bottom:8px;z-index:1;font:700 11px var(--head);background:rgba(255,255,255,.28);border-radius:999px;padding:2px 10px;color:#fff}
+.mhd.cp-skyon{padding-bottom:30px;text-shadow:0 1px 3px rgba(40,20,60,.55),0 0 10px rgba(40,20,60,.25)}
+.mhd .cp-skyt{position:absolute;left:16px;bottom:8px;z-index:1;font:700 11px var(--head);background:rgba(40,20,60,.38);border-radius:999px;padding:2px 10px;color:#fff}
 .mhd.cp-kM{background:linear-gradient(160deg,#FFC98F,#FF8FB2 75%)}
 .mhd.cp-kA{background:linear-gradient(170deg,#FF9A62,#E96BA0 60%,#9F6BD8)}
 .mhd.cp-kN{background:linear-gradient(170deg,#2A2D6B,#4B3C8F 60%,#7A4FA8)}

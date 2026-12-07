@@ -499,6 +499,22 @@ function svgBm(card){
     ${bmArt(card.k, S)}
     <foreignObject x="9" y="110" width="82" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="font:700 8.2px/1.25 system-ui,sans-serif;color:${card.k === 'boom' ? '#3B2340' : S.txt};text-align:center;background:${card.k === 'boom' ? '#FFE36E' : '#ffffffd9'};border-radius:8px;padding:3px 4px">${K.s}</div></foreignObject>`)}</svg>`;
 }
+
+/* ---------- หมากฮอส: ธีมกระดาน + ชุดตัวหมาก ---------- */
+const CK_THEMES = [['wood','ไม้สัก'],['marble','หินอ่อน'],['pink','ชานชาลาชมพู'],['night','คืนดาวพราว'],['candy','ขนมหวาน']];
+const CK_SETS = [['bean','น้องถั่วกลม'],['train','น้องรถไฟ'],['donut','โดนัท']];
+const ckPref = () => { try { return Object.assign({th:'wood', set:'bean'}, JSON.parse(localStorage.getItem('dutyCkLook') || '{}')); } catch(e) { return {th:'wood', set:'bean'}; } };
+const ckSave = p => { try { localStorage.setItem('dutyCkLook', JSON.stringify(p)); } catch(e){} };
+function svgCheckerSet(team, king, set){
+  const T = TEAM[team];
+  if (set === 'train') return `<svg viewBox="0 0 64 64" class="gp-svg"><ellipse cx="32" cy="58" rx="18" ry="3.6" fill="#00000026"/>${chibi(32, king ? 38 : 33, .84, T.body, T.deep, {eyes:king ? 'wink' : team ? 'happy' : 'open', mouth:king ? 'grin' : 'smile', cls:''})}${king ? crown(32, 9, 12) + '<path class="gp-twk" d="M51 12l1.5 3.5 3.5 1.5-3.5 1.5L51 22l-1.5-3.5L46 17l3.5-1.5z" fill="#FFF3B0"/>' : ''}</svg>`;
+  if (set === 'donut') return `<svg viewBox="0 0 64 64" class="gp-svg"><ellipse cx="32" cy="57" rx="21" ry="4" fill="#00000022"/>
+    <ellipse cx="32" cy="${king ? 38 : 34}" rx="25" ry="20" fill="#E8B26A" stroke="#B57A3A" stroke-width="2"/>
+    <path d="M9 ${king ? 34 : 30} q4 -16 23 -16 q19 0 23 16 q-2 6 -6 4 q-3 6 -7 1 q-5 5 -10 0 q-5 5 -10 0 q-4 5 -7 -1 q-4 2 -6 -4z" fill="${T.body}" stroke="${T.deep}" stroke-width="1.6" transform="translate(0 ${king ? 4 : 0})"/>
+    ${[[18, 24, 20], [44, 22, -30], [26, 19, 60], [40, 30, 10], [50, 30, 80], [14, 31, -50]].map(([x, y, r], i) => `<rect x="${x}" y="${y + (king ? 4 : 0)}" width="5" height="2" rx="1" fill="${['#FFE36E', '#7FE0A8', '#fff', '#8EC5FF', '#FFE36E', '#C9A8FF'][i]}" transform="rotate(${r} ${x} ${y + (king ? 4 : 0)})"/>`).join('')}
+    ${face(32, king ? 42 : 38, .9, king ? 'wink' : '')}${king ? `<circle cx="32" cy="14" r="6" fill="#E5323F"/><path d="M32 8 q4 -6 8 -6" stroke="#2E9663" stroke-width="2" fill="none"/>` + crown(32, 4, 9) : ''}</svg>`;
+  return svgChecker(team, king);
+}
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -574,11 +590,12 @@ function menu(k){
   const multi = k === 'pc' || k === 'bm';
   const lv = multi ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bots = multi ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${[1,2,3,4].map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
-  body.innerHTML = `<div class="gm-hero">${g.icon()}</div>${HELP[k] ? '<button type="button" class="gm-help" data-help>วิธีเล่น</button>' : ''}
+  body.innerHTML = `<div class="gm-hero">${k === 'ck' ? `<div class="ck-hero th-${ckPref().th}">${svgCheckerSet(0, false, ckPref().set)}${svgCheckerSet(1, true, ckPref().set)}</div>` : g.icon()}</div>${HELP[k] ? '<button type="button" class="gm-help" data-help>วิธีเล่น</button>' : ''}${k === 'ck' ? '<button type="button" class="gm-help" data-lk>แต่งกระดานและตัวหมาก</button>' : ''}
     <section class="gm-mode"><h3>เล่นกับบอท</h3>${lv}${bots}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
     ${!multi ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
     <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${multi ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
   const hb = body.querySelector('[data-help]'); if (hb) hb.onclick = () => openHelp(k);
+  const lk = body.querySelector('[data-lk]'); if (lk) lk.onclick = () => { gSfx('tap'); lookPicker(() => menu(k)); };
   let level = 1, nb = 3;
   body.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; body.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
   body.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { nb = +b.dataset.nb; body.querySelectorAll('[data-nb]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
@@ -613,12 +630,36 @@ function commit(ns){
   S.st = ns; S.sel = null; play();
 }
 /* ---------- กระดาน ---------- */
+/* เอฟเฟกต์บนกระดาน */
+const gbXY = (sq, flip) => { let r = sq >> 3, c = sq & 7; if (flip) { r = 7 - r; c = 7 - c; } return {x:(c + .5) * 12.5, y:(r + .5) * 12.5}; };
+function gbAdd(cls, sq, flip, html, life, vars){ const F = gRoot && gRoot.querySelector('#gbFx'); if (!F) return; const p = sq == null ? {x:50, y:50} : gbXY(sq, flip), d = document.createElement('div'); d.className = 'gbf ' + cls; d.style.left = p.x + '%'; d.style.top = p.y + '%'; if (vars) Object.entries(vars).forEach(([a, b]) => d.style.setProperty(a, b)); d.innerHTML = html || ''; F.appendChild(d); setTimeout(() => d.remove(), life || 900); }
+function gbSpark(sq, flip, n, col){ for (let i = 0; i < n; i++) gbAdd('gbpt', sq, flip, '', 700, {'--a':(i * 360 / n + Math.random() * 30) + 'deg', '--d':(18 + Math.random() * 16) + 'px', '--c':col}); }
+function gbCapFx(L, flip){
+  const n = L.caps.length, hopT = L.path && L.path.length > 2 ? 260 : 0;
+  L.caps.forEach((q, i) => setTimeout(() => { gbAdd('gbring', q, flip, '', 600); gbSpark(q, flip, 9, ['#FF8FB8', '#FFE36E', '#8EC5FF'][i % 3]); gbAdd('gbstar', q, flip, '<svg viewBox="0 0 24 24"><path d="M12 1l3 7 8 .8-6 5.4 1.8 7.8L12 18l-6.8 4 1.8-7.8-6-5.4L9 8z" fill="#FFE36E" stroke="#fff" stroke-width="1.2"/></svg>', 800); }, hopT * (i + 1)));
+  const w = n >= 4 ? 'กินรวด!!' : n === 3 ? 'กินสาม!' : n === 2 ? 'กินคู่!' : ['ฮั่นแน่!', 'งับ!', 'กินแล้ว!'][Math.floor(Math.random() * 3)];
+  setTimeout(() => { gbAdd('gbword' + (n >= 2 ? ' big' : ''), L.to, flip, `<b>${w}</b>`, 1100); if (n >= 2) { const B = gRoot && gRoot.querySelector('#gbB'); if (B) { B.classList.remove('gbshk'); void B.offsetWidth; B.classList.add('gbshk'); } gVib([30, 40, 30]); } }, hopT * n + 80);
+}
+function gbPromoFx(sq, flip){
+  gbAdd('gbcrown', sq, flip, `<svg viewBox="0 0 40 30"><path d="M3 26 L6 8 L14 16 L20 3 L26 16 L34 8 L37 26z" fill="#FFD23F" stroke="#C78A10" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="18" r="3" fill="#FF6FA0"/></svg>`, 1000);
+  gbSpark(sq, flip, 12, '#FFD23F'); gbAdd('gbword big gold', sq, flip, '<b>เข้าฮอส!</b>', 1200); gSfx('win');
+}
+function lookPicker(onDone){
+  const P = ckPref(), b = document.createElement('div'); b.className = 'gm-end ck-look';
+  const draw = () => { b.innerHTML = `<div class="gm-endc"><b>แต่งกระดาน</b><h4>ธีมกระดาน</h4><div class="ck-ths">${CK_THEMES.map(([k, n]) => `<button type="button" data-th="${k}" class="${P.th === k ? 'on' : ''}"><span class="ck-sw th-${k}"><i></i><i></i><i></i><i></i></span><small>${n}</small></button>`).join('')}</div>
+    <h4>ชุดตัวหมาก</h4><div class="ck-sets">${CK_SETS.map(([k, n]) => `<button type="button" data-set="${k}" class="${P.set === k ? 'on' : ''}"><span>${svgCheckerSet(0, false, k)}${svgCheckerSet(1, true, k)}</span><small>${n}</small></button>`).join('')}</div>
+    <button type="button" class="gm-btn main" data-ok>เสร็จแล้ว</button></div>`;
+    b.querySelectorAll('[data-th]').forEach(x => x.onclick = () => { P.th = x.dataset.th; ckSave(P); gSfx('tap'); draw(); });
+    b.querySelectorAll('[data-set]').forEach(x => x.onclick = () => { P.set = x.dataset.set; ckSave(P); gSfx('tap'); draw(); });
+    b.querySelector('[data-ok]').onclick = () => { b.remove(); onDone && onDone(); }; };
+  draw(); gRoot.appendChild(b);
+}
 function boardView(){
   const k = S.k, E = k === 'ck' ? CK : MK, st_ = S.st, flip = S.mode === 'online' ? S.me === 1 : false;
   let body = gRoot && gRoot.querySelector('.gb-wrap') ? gRoot.querySelector('.gm-body') : null;
   if (!body) {
     body = gShell(GAMES[k].t, S.mode === 'online' ? 'ห้อง ' + S.room : S.mode === 'bot' ? 'เล่นกับบอท' : '2 คนในเครื่องเดียว', () => { if (S && S.mode === 'online' && S.st && S.st.winner == null && !confirm('ออกจากเกมนี้ใช่ไหม')) return; hub(); });
-    body.innerHTML = `<div class="gb-bar top" id="gbTop"></div><div class="gb-wrap"><div class="gb-board ${k}" id="gbB">${Array.from({length:64}, (_, i) => { const r = i >> 3, c = i & 7; return `<div class="gb-sq${(r + c) % 2 ? ' dk' : ''}" data-sq="${flip ? 63 - i : i}"></div>`; }).join('')}<div class="gb-pcs" id="gbP"></div></div></div><div class="gb-bar bot" id="gbBot"></div><p class="gb-msg" id="gbMsg"></p><div class="gb-acts" id="gbActs"></div>`;
+    body.innerHTML = `<div class="gb-bar top" id="gbTop"></div><div class="gb-wrap"><div class="gb-board ${k}${k === 'ck' ? ' th-' + ckPref().th : ''}" id="gbB">${Array.from({length:64}, (_, i) => { const r = i >> 3, c = i & 7; return `<div class="gb-sq${(r + c) % 2 ? ' dk' : ''}" data-sq="${flip ? 63 - i : i}"></div>`; }).join('')}<div class="gb-pcs" id="gbP"></div><div class="gb-fx" id="gbFx"></div></div></div><div class="gb-bar bot" id="gbBot"></div><p class="gb-msg" id="gbMsg"></p><div class="gb-acts" id="gbActs"></div>`;
     body.querySelectorAll('[data-sq]').forEach(e => e.onclick = () => tapSq(+e.dataset.sq));
   }
   const pos = sq => { let r = sq >> 3, c = sq & 7; if (flip) { r = 7 - r; c = 7 - c; } return `translate(${c * 100}%, ${r * 100}%)`; };
@@ -626,9 +667,9 @@ function boardView(){
   const P = body.querySelector('#gbP'), seen = new Set();
   st_.b.forEach((p, i) => { if (!p) return; seen.add(String(p.id));
     let el = P.querySelector(`[data-pid="${p.id}"]`);
-    const html = k === 'ck' ? svgChecker(p.s, p.k) : svgMakruk(p.t, p.s), sig = k === 'ck' ? p.s + (p.k ? 'k' : '') : p.s + p.t;
+    const html = k === 'ck' ? svgCheckerSet(p.s, p.k, ckPref().set) : svgMakruk(p.t, p.s), sig = k === 'ck' ? p.s + (p.k ? 'k' : '') : p.s + p.t;
     if (!el) { el = document.createElement('div'); el.className = 'gb-pc'; el.dataset.pid = p.id; el.style.transform = pos(i); el.innerHTML = `<div class="gb-in">${html}</div>`; el.dataset.sig = sig; P.appendChild(el); }
-    else if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.querySelector('.gb-in').innerHTML = html; el.classList.add('promo'); setTimeout(() => el.classList.remove('promo'), 900); }
+    else if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.querySelector('.gb-in').innerHTML = html; el.classList.add('promo'); setTimeout(() => el.classList.remove('promo'), 900); if (k === 'ck' && p.k) setTimeout(() => gbPromoFx(i, flip), 500); }
     el.dataset.sq = i; el.classList.toggle('mine', canControl() && p.s === st_.turn);
     el.classList.toggle('sel', S.sel === i);
     el.classList.toggle('chk', k === 'mk' && p.t === 'K' && st_.check && p.s === st_.turn);
@@ -639,7 +680,8 @@ function boardView(){
   st_.b.forEach((p, i) => { if (!p) return; const el = P.querySelector(`[data-pid="${p.id}"]`);
     if (anim && i === L.to && k === 'ck' && L.path && L.path.length > 2) { let n = 1; const hop = () => { if (n >= L.path.length) return; el.style.transform = pos(L.path[n]); n++; setTimeout(hop, 260); }; hop(); }
     else el.style.transform = pos(i); });
-  if (anim) { S.animSeq = JSON.stringify(L); if (L.caps && L.caps.length) { gSfx('pop'); gVib(30); } else gSfx('tap'); }
+  if (anim) { S.animSeq = JSON.stringify(L); if (L.caps && L.caps.length) { gSfx('pop'); gVib(30); if (k === 'ck') gbCapFx(L, flip); } else gSfx('tap');
+    if (k === 'ck' && L.path && L.path.length > 2) L.path.slice(1).forEach((q, n) => setTimeout(() => gbSpark(q, flip, 4, '#FFE36E'), 260 * n + 120)); }
   // ช่องที่เดินได้ ช่องล่าสุด
   const ms = canControl() && st_.winner == null ? E.moves(st_) : [], from = m => k === 'ck' ? m.path[0] : m[0], to = m => k === 'ck' ? m.path[m.path.length - 1] : m[1];
   const movable = new Set(ms.map(from)), targets = S.sel != null ? ms.filter(m => from(m) === S.sel) : [];
@@ -650,13 +692,14 @@ function boardView(){
     e.classList.toggle('tcap', targets.some(m => to(m) === q && (k === 'ck' ? m.caps.length : !!st_.b[q]))); });
   // แถบผู้เล่น
   const bar = (side, el) => { const nm = S.names[side] || (side ? 'ฝั่งฟ้า' : 'ฝั่งชมพู'), left = st_.b.filter(p => p && p.s === side).length, turn = st_.turn === side && st_.winner == null;
-    el.innerHTML = `<span class="gb-av">${k === 'ck' ? svgChecker(side, false) : svgMakruk('K', side)}</span><span><b>${gEsc(nm)}</b><small>${k === 'ck' ? 'เหลือ ' + left + ' ตัว' : (st_.check && st_.turn === side ? 'โดนรุก!' : 'หมาก ' + left + ' ตัว')}</small></span>${turn ? '<em>ตานี้</em>' : ''}`; el.classList.toggle('turn', turn); };
+    el.innerHTML = `<span class="gb-av">${k === 'ck' ? svgCheckerSet(side, false, ckPref().set) : svgMakruk('K', side)}</span><span><b>${gEsc(nm)}</b><small>${k === 'ck' ? 'เหลือ ' + left + ' ตัว' : (st_.check && st_.turn === side ? 'โดนรุก!' : 'หมาก ' + left + ' ตัว')}</small></span>${turn ? '<em>ตานี้</em>' : ''}`; el.classList.toggle('turn', turn); };
   const meSide = S.mode === 'online' ? S.me : 0;
   body.querySelector('#gbTop').dataset.seat = 1 - meSide; body.querySelector('#gbBot').dataset.seat = meSide; bar(1 - meSide, body.querySelector('#gbTop')); bar(meSide, body.querySelector('#gbBot'));
   const msg = body.querySelector('#gbMsg');
   msg.textContent = st_.winner != null ? '' : isBotTurn() ? 'บอทกำลังคิด...' : S.mode === 'online' && st_.turn !== S.me ? `รอ ${S.names[st_.turn] || 'เพื่อน'} เดิน` : k === 'ck' && ms[0] && ms[0].caps.length ? 'มีตัวให้กิน ต้องกินนะ' : k === 'mk' && st_.check ? 'ขุนโดนรุก หนีให้ทัน' : S.mode === 'local' ? `ตา${st_.turn ? 'ฝั่งฟ้า' : 'ฝั่งชมพู'}เดิน` : 'ตาของคุณ แตะหมากแล้วแตะช่องที่จะเดิน';
   const acts = body.querySelector('#gbActs');
   acts.innerHTML = st_.winner == null && S.mode === 'online' && (S.k === 'ck' || S.k === 'mk') ? '<button type="button" class="gm-btn sm" data-resign>ยอมแพ้</button>' : st_.winner == null && S.mode !== 'online' ? '<button type="button" class="gm-btn sm" data-new>เริ่มใหม่</button>' : '';
+  if (k === 'ck') { acts.insertAdjacentHTML('afterbegin', '<button type="button" class="bm-say" data-look><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" fill="currentColor"/><circle cx="7.5" cy="11" r="1.5" fill="#fff"/><circle cx="10" cy="7" r="1.5" fill="#fff"/><circle cx="15" cy="7.5" r="1.5" fill="#fff"/></svg>แต่งกระดาน</button>'); acts.querySelector('[data-look]').onclick = () => lookPicker(() => { const B = gRoot.querySelector('#gbB'); B.className = B.className.replace(/th-\w+/, 'th-' + ckPref().th); B.querySelectorAll('.gb-pc').forEach(e => { e.dataset.sig = ''; }); boardView(); }); }
   if (S.mode !== 'local') { acts.insertAdjacentHTML('beforeend', '<button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>'); acts.querySelector('[data-say]').onclick = sayMenu; }
   const rs = acts.querySelector('[data-resign]'); if (rs) rs.onclick = () => { if (confirm('ยอมแพ้ใช่ไหม')) commit(Object.assign({}, S.st, {winner:1 - S.me, resign:true})); };
   const nw = acts.querySelector('[data-new]'); if (nw) nw.onclick = () => { if (confirm('เริ่มเกมใหม่ใช่ไหม')) { S.st = k === 'ck' ? CK.init() : MK.init(); S.sel = null; S.animSeq = null; gRoot.querySelector('#gbP').innerHTML = ''; play(); } };
@@ -1218,6 +1261,31 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pc-c.sel{transform:translateY(-26px) scale(1.06)!important;z-index:5;filter:drop-shadow(0 6px 10px #E5508C66)}
 .pc-pile{cursor:pointer}
 .pc-coach ol{list-style:none;padding:0;margin:8px 0 12px;text-align:left;display:flex;flex-direction:column;gap:8px}.pc-coach li{display:flex;gap:8px;font-size:14px;line-height:1.45}.pc-coach li p{margin:0;flex:1}.pc-coach li span{flex:none;width:24px;height:24px;border-radius:50%;background:#E5508C;color:#fff;font-weight:900;display:grid;place-items:center;font-size:13px}.pc-coach u{text-decoration:none;background:#FFE3EF;padding:0 4px;border-radius:5px;font-weight:800;color:#B23F78}
+.gb-fx{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:visible}
+.gbf{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.gbpt{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);animation:gbPt .7s ease-out forwards}
+@keyframes gbPt{to{transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--d)) scale(.2);opacity:0}}
+.gbring{width:12.5%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;animation:gbRing .6s ease-out forwards}@keyframes gbRing{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
+.gbstar{width:9%;animation:gbStar .8s ease-out forwards}.gbstar svg{width:100%;display:block}@keyframes gbStar{0%{transform:translate(-50%,-50%) scale(.2) rotate(0)}40%{transform:translate(-50%,-90%) scale(1.3) rotate(90deg);opacity:1}100%{transform:translate(-50%,-160%) scale(.6) rotate(200deg);opacity:0}}
+.gbword{z-index:6}.gbword b{display:block;white-space:nowrap;font:900 20px var(--head,inherit);color:#fff;-webkit-text-stroke:5px #E0699B;paint-order:stroke fill;animation:gbWord 1.1s cubic-bezier(.2,1.6,.4,1) forwards}.gbword.big b{font-size:30px;-webkit-text-stroke-color:#B23F78}.gbword.gold b{-webkit-text-stroke-color:#C78A10;color:#FFF3B0}
+@keyframes gbWord{0%{transform:translateY(0) scale(.3) rotate(-10deg);opacity:0}25%{transform:translateY(-24px) scale(1.2) rotate(-5deg);opacity:1}75%{transform:translateY(-34px) scale(1) rotate(-5deg);opacity:1}100%{transform:translateY(-50px);opacity:0}}
+.gbcrown{width:10%;animation:gbCrown 1s cubic-bezier(.3,1.5,.5,1) forwards;filter:drop-shadow(0 0 8px #FFD23F)}.gbcrown svg{width:100%;display:block}@keyframes gbCrown{0%{transform:translate(-50%,-400%) rotate(-20deg);opacity:0}50%{transform:translate(-50%,-90%) rotate(0);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-90%);opacity:0}}
+.gb-board.gbshk{animation:gbShk .45s}@keyframes gbShk{20%{transform:translate(-5px,2px) rotate(-.6deg)}40%{transform:translate(5px,-2px) rotate(.6deg)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,0)}}
+.gb-board.ck.th-marble{background:#EEE;border-color:#7E7690;box-shadow:0 8px 0 #5C5470,0 14px 24px #0003}.gb-board.ck.th-marble .gb-sq{background:linear-gradient(135deg,#FBFAFD,#ECE9F2)}.gb-board.ck.th-marble .gb-sq.dk{background:radial-gradient(circle at 30% 20%,#ffffff33,transparent 40%),linear-gradient(135deg,#9E97B4,#6E6788)}
+.gb-board.ck.th-pink{border-color:#E0699B;box-shadow:0 8px 0 #B23F78,0 0 0 3px #FFD23F inset,0 14px 24px #0002}.gb-board.ck.th-pink .gb-sq{background:#FFF1F6}.gb-board.ck.th-pink .gb-sq.dk{background:repeating-linear-gradient(45deg,#F9A8C9 0 8px,#F49CC0 8px 16px)}
+.gb-board.ck.th-night{border-color:#5A4E9E;box-shadow:0 8px 0 #2E2640,0 0 24px #7A5CD666,0 14px 24px #0004}.gb-board.ck.th-night .gb-sq{background:#3A3268}.gb-board.ck.th-night .gb-sq.dk{background:radial-gradient(circle at 25% 30%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 65%,#FFF3B0 0 1px,transparent 1.5px),#17123A}.gb-board.ck.th-night .gb-pc .gp-svg{filter:drop-shadow(0 0 6px #ffffff66)}
+.gb-board.ck.th-candy{border-color:#F29AC0;box-shadow:0 8px 0 #D9558E,0 14px 24px #0002}.gb-board.ck.th-candy .gb-sq{background:#FFF8E1}.gb-board.ck.th-candy .gb-sq.dk{background:radial-gradient(circle at 30% 30%,#fff8 0 2px,transparent 3px),#C9B7F2}
+.ck-hero{display:flex;justify-content:center;gap:8px;padding:12px;border-radius:20px;background:#F6E1C3}.ck-hero svg{width:72px;height:72px}.ck-hero.th-marble{background:#ECE9F2}.ck-hero.th-pink{background:#FFE3EF}.ck-hero.th-night{background:#2A2450}.ck-hero.th-candy{background:#FFF1C2}
+.ck-look h4{margin:12px 0 6px;font-size:14px;color:#7A1F48;text-align:left}.ck-ths{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ck-sets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ck-ths button,.ck-sets button{border:2px solid transparent;background:#fff;border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px #C94C841f}.ck-ths button.on,.ck-sets button.on{border-color:#E0699B;background:#FFF1F6}
+.ck-ths small,.ck-sets small{font-size:10px;line-height:1.2;font-weight:700;color:#7A1F48;text-align:center}
+.ck-sw{display:grid;grid-template-columns:1fr 1fr;width:40px;height:40px;border-radius:8px;overflow:hidden}.ck-sw i:nth-child(1),.ck-sw i:nth-child(4){background:#FCEBD5}.ck-sw i:nth-child(2),.ck-sw i:nth-child(3){background:#D9A877}
+.ck-sw.th-marble i:nth-child(1),.ck-sw.th-marble i:nth-child(4){background:#F4F2F8}.ck-sw.th-marble i:nth-child(2),.ck-sw.th-marble i:nth-child(3){background:#857E9E}
+.ck-sw.th-pink i:nth-child(1),.ck-sw.th-pink i:nth-child(4){background:#FFF1F6}.ck-sw.th-pink i:nth-child(2),.ck-sw.th-pink i:nth-child(3){background:#F9A8C9}
+.ck-sw.th-night i:nth-child(1),.ck-sw.th-night i:nth-child(4){background:#3A3268}.ck-sw.th-night i:nth-child(2),.ck-sw.th-night i:nth-child(3){background:#17123A}
+.ck-sw.th-candy i:nth-child(1),.ck-sw.th-candy i:nth-child(4){background:#FFF8E1}.ck-sw.th-candy i:nth-child(2),.ck-sw.th-candy i:nth-child(3){background:#C9B7F2}
+.ck-sets span{display:flex}.ck-look .ck-sets span svg{width:36px!important;height:36px!important}.ck-look .ck-ths span{flex:none}
+.ck-look .gm-endc{max-height:88vh;overflow-y:auto}.ck-look .gm-btn{width:100%;margin-top:12px}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

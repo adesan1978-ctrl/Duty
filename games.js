@@ -515,6 +515,322 @@ function svgCheckerSet(team, king, set){
     ${face(32, king ? 42 : 38, .9, king ? 'wink' : '')}${king ? `<circle cx="32" cy="14" r="6" fill="#E5323F"/><path d="M32 8 q4 -6 8 -6" stroke="#2E9663" stroke-width="2" fill="none"/>` + crown(32, 4, 9) : ''}</svg>`;
   return svgChecker(team, king);
 }
+/* ---------- เศรษฐีรอบโลก: กติกาและข้อมูลกระดาน ---------- */
+const MS_GRP = [
+  {c:'#B9825A', n:'น้ำตาล'}, {c:'#7EC8F0', n:'ฟ้า'}, {c:'#E86FB0', n:'ชมพู'}, {c:'#F49A3C', n:'ส้ม'},
+  {c:'#E5484D', n:'แดง'}, {c:'#F2CC2E', n:'เหลือง'}, {c:'#3DB46D', n:'เขียว'}, {c:'#3E5FD6', n:'น้ำเงิน'},
+];
+/* t: start jail free gojail city air util chance chest tax */
+const MS_T = [
+  {t:'start', n:'เริ่มต้น', s:'เริ่ม'}, {t:'city', n:'ฮานอย', g:0, p:600, fl:'VN'}, {t:'chance', n:'การ์ดโชค', s:'โชค'}, {t:'city', n:'มะนิลา', g:0, p:700, fl:'PH'},
+  {t:'air', n:'สนามบินสุวรรณภูมิ', s:'BKK', p:2000}, {t:'city', n:'กรุงเทพ', g:1, p:1000, fl:'TH'}, {t:'tax', n:'ภาษีเดินทาง', s:'ภาษี', p:1500}, {t:'city', n:'สิงคโปร์', g:1, p:1100, fl:'SG'},
+  {t:'jail', n:'ติดด่าน ตม.', s:'ด่าน ตม.'}, {t:'city', n:'ไทเป', g:2, p:1400, fl:'TW'}, {t:'util', n:'โรงไฟฟ้า', s:'ไฟฟ้า', p:1500}, {t:'city', n:'โซล', g:2, p:1500, fl:'KR'},
+  {t:'air', n:'สนามบินนาริตะ', s:'NRT', p:2000}, {t:'city', n:'ฮ่องกง', g:3, p:1800, fl:'HK'}, {t:'chest', n:'กล่องสมบัติ', s:'สมบัติ'}, {t:'city', n:'โตเกียว', g:3, p:1900, fl:'JP'},
+  {t:'free', n:'จุดพักนักเดินทาง', s:'จุดพัก'}, {t:'city', n:'ดูไบ', g:4, p:2200, fl:'AE'}, {t:'chance', n:'การ์ดโชค', s:'โชค'}, {t:'city', n:'อิสตันบูล', g:4, p:2300, fl:'TR'},
+  {t:'air', n:'สนามบินฮีทโธรว์', s:'LHR', p:2000}, {t:'city', n:'โรม', g:5, p:2600, fl:'IT'}, {t:'chest', n:'กล่องสมบัติ', s:'สมบัติ'}, {t:'city', n:'ปราก', g:5, p:2700, fl:'CZ'},
+  {t:'gojail', n:'โดนตรวจพาสปอร์ต', s:'ตรวจพาส'}, {t:'city', n:'ปารีส', g:6, p:3000, fl:'FR'}, {t:'util', n:'การประปา', s:'ประปา', p:1500}, {t:'city', n:'ลอนดอน', g:6, p:3100, fl:'GB'},
+  {t:'air', n:'สนามบิน JFK', s:'JFK', p:2000}, {t:'city', n:'นิวยอร์ก', g:7, p:3500, fl:'US'}, {t:'chance', n:'การ์ดโชค', s:'โชค'}, {t:'city', n:'ซิดนีย์', g:7, p:3800, fl:'AU'},
+];
+const MS_N = MS_T.length, MS_GO = 1500, MS_CASH = 12000, MS_JAIL = 8, MS_FINE = 500, MS_ROUNDS = 25;
+const MS_LV = ['ที่ดินเปล่า', 'บ้าน 1 หลัง', 'บ้าน 2 หลัง', 'โรงแรม', 'แลนด์มาร์ก'], MS_MUL = [1, 5, 13, 24, 38];
+const MS_CHANCE = [
+  {d:'บินตรงกลับจุดเริ่มต้น รับเงินเดินทาง', a:'goto', v:0},
+  {d:'ไปสนามบินที่ใกล้ที่สุด', a:'air'},
+  {d:'หลงทาง ถอยหลัง 3 ช่อง', a:'back', v:3},
+  {d:'ถูกลอตเตอรี่ รับ ฿1,500', a:'cash', v:1500},
+  {d:'ทำพาสปอร์ตหาย ไปติดด่าน ตม.', a:'jail'},
+  {d:'ได้บัตรผ่านด่านฟรี เก็บไว้ใช้ได้ 1 ครั้ง', a:'free'},
+  {d:'วันเกิด! เพื่อนทุกคนให้คนละ ฿300', a:'bday', v:300},
+  {d:'ซ่อมบ้านทุกหลัง จ่ายหลังละ ฿200', a:'repair', v:200},
+  {d:'บินไปเที่ยวปารีส', a:'goto', v:25},
+  {d:'จ่ายค่าปรับกระเป๋าเกินน้ำหนัก ฿500', a:'cash', v:-500},
+];
+const MS_CHEST = [
+  {d:'ได้โบนัสจากบริษัท ฿2,000', a:'cash', v:2000},
+  {d:'ไปหาหมอ จ่าย ฿1,000', a:'cash', v:-1000},
+  {d:'ได้เงินคืนภาษี ฿800', a:'cash', v:800},
+  {d:'ขายของออนไลน์ได้ ฿1,200', a:'cash', v:1200},
+  {d:'จ่ายค่าเทอมคอร์สภาษา ฿700', a:'cash', v:-700},
+  {d:'เดินหน้าไปจุดเริ่มต้น รับเงินเดินทาง', a:'goto', v:0},
+  {d:'ได้บัตรผ่านด่านฟรี เก็บไว้ใช้ได้ 1 ครั้ง', a:'free'},
+  {d:'เลี้ยงข้าวเพื่อนร่วมงาน จ่ายคนละ ฿200', a:'treat', v:200},
+];
+const msFmt = n => '฿' + Math.round(n).toLocaleString('en-US');
+const MS = {
+  init(n){
+    return {n, p:Array.from({length:n}, () => ({pos:0, cash:MS_CASH, out:false, jail:0, free:0})), own:{}, turn:0, phase:'roll', dice:[0, 0], dbl:0, round:1, max:MS_ROUNDS, seq:0, mv:null, card:null, msg:'', log:[], pend:null, winner:null};
+  },
+  rent(st, i, dice){
+    const T = MS_T[i], o = st.own[i]; if (!o) return 0;
+    if (T.t === 'city') { const base = T.p * .14, full = MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o)); return Math.round(base * MS_MUL[o.lv] * (o.lv === 0 && full ? 2 : 1)); }
+    if (T.t === 'air') { const k = MS_T.filter((x, j) => x.t === 'air' && st.own[j] && st.own[j].o === o.o).length; return 400 * Math.pow(2, k - 1); }
+    if (T.t === 'util') { const k = MS_T.filter((x, j) => x.t === 'util' && st.own[j] && st.own[j].o === o.o).length; return (dice[0] + dice[1]) * (k === 2 ? 100 : 40); }
+    return 0;
+  },
+  upCost: i => Math.round(MS_T[i].p * .5),
+  worth(st, w){ let v = st.p[w].cash; Object.entries(st.own).forEach(([i, o]) => { if (o.o === w) v += MS_T[i].p + o.lv * MS.upCost(+i); }); return v; },
+  log(st, t){ st.log = [t].concat(st.log).slice(0, 6); st.msg = t; },
+  name(st, w, names){ return (names && names[w]) || 'ผู้เล่น ' + (w + 1); },
+  pay(st, w, amt, to){
+    const P = st.p[w]; P.cash -= amt; if (to != null) st.p[to].cash += amt;
+    if (P.cash < 0) { /* ล้มละลาย: ทรัพย์สินคืนธนาคาร เงินที่ติดลบถือว่าจ่ายไม่ครบ */ if (to != null) st.p[to].cash += P.cash; P.out = true; P.cash = 0;
+      Object.keys(st.own).forEach(i => { if (st.own[i].o === w) delete st.own[i]; }); st.bk = w; }
+  },
+  moveTo(st, w, to, passGo){
+    const P = st.p[w], path = []; let q = P.pos;
+    if (passGo === 'back') { for (let k = 0; k < to; k++) { q = (q - 1 + MS_N) % MS_N; path.push(q); } }
+    else { while (q !== to) { q = (q + 1) % MS_N; path.push(q); if (q === 0) { P.cash += MS_GO; st.go = (st.go || 0) + 1; } } }
+    P.pos = q; st.mv = {w, path, seq:st.seq}; return q;
+  },
+  land(st, w, names){
+    const P = st.p[w], i = P.pos, T = MS_T[i], nm = MS.name(st, w, names);
+    st.pend = null;
+    if (T.t === 'city' || T.t === 'air' || T.t === 'util') {
+      const o = st.own[i];
+      if (!o) { st.phase = 'buy'; st.pend = {i, cost:T.p}; MS.log(st, `${nm} มาถึง ${T.n} ราคา ${msFmt(T.p)}`); return; }
+      if (o.o === w) { if (T.t === 'city' && o.lv < 4) { st.phase = 'build'; st.pend = {i, cost:MS.upCost(i)}; MS.log(st, `${nm} กลับมาที่ ${T.n} ของตัวเอง`); return; } MS.log(st, `${nm} พักที่ ${T.n} ของตัวเอง`); return MS.after(st, w); }
+      const r = MS.rent(st, i, st.dice); MS.pay(st, w, r, o.o); MS.log(st, `${nm} จ่ายค่าเช่า ${T.n} ${msFmt(r)} ให้ ${MS.name(st, o.o, names)}`); st.fx = {k:'rent', w, to:o.o, v:r, seq:st.seq};
+      return MS.after(st, w);
+    }
+    if (T.t === 'tax') { MS.pay(st, w, T.p); MS.log(st, `${nm} จ่ายภาษีเดินทาง ${msFmt(T.p)}`); return MS.after(st, w); }
+    if (T.t === 'gojail') { MS.toJail(st, w); MS.log(st, `${nm} โดนตรวจพาสปอร์ต ต้องไปติดด่าน ตม.`); return MS.after(st, w, true); }
+    if (T.t === 'chance' || T.t === 'chest') {
+      const D = T.t === 'chance' ? MS_CHANCE : MS_CHEST, c = D[Math.floor(Math.random() * D.length)]; st.card = {k:T.t, d:c.d, seq:st.seq}; MS.log(st, `${nm} เปิด${T.n}: ${c.d}`);
+      if (c.a === 'cash') { if (c.v > 0) P.cash += c.v; else MS.pay(st, w, -c.v); }
+      else if (c.a === 'free') P.free++;
+      else if (c.a === 'jail') { MS.toJail(st, w); return MS.after(st, w, true); }
+      else if (c.a === 'bday') st.p.forEach((q, j) => { if (j !== w && !q.out) MS.pay(st, j, c.v, w); });
+      else if (c.a === 'treat') st.p.forEach((q, j) => { if (j !== w && !q.out) MS.pay(st, w, c.v, j); });
+      else if (c.a === 'repair') { const h = Object.values(st.own).filter(o => o.o === w).reduce((s, o) => s + o.lv, 0); if (h) MS.pay(st, w, h * c.v); }
+      else if (c.a === 'goto') { MS.moveTo(st, w, c.v); return MS.land(st, w, names); }
+      else if (c.a === 'back') { MS.moveTo(st, w, c.v, 'back'); return MS.land(st, w, names); }
+      else if (c.a === 'air') { let q = P.pos; do { q = (q + 1) % MS_N; } while (MS_T[q].t !== 'air'); MS.moveTo(st, w, q); return MS.land(st, w, names); }
+      return MS.after(st, w);
+    }
+    MS.log(st, T.t === 'free' ? `${nm} แวะพักที่จุดพักนักเดินทาง` : T.t === 'jail' ? `${nm} แวะผ่านด่าน ตม.` : `${nm} อยู่ที่${T.n}`);
+    return MS.after(st, w);
+  },
+  toJail(st, w){ const P = st.p[w]; P.pos = MS_JAIL; P.jail = 3; st.dbl = 0; st.mv = {w, path:[MS_JAIL], seq:st.seq, jump:1}; },
+  after(st, w, noAgain){
+    st.phase = 'roll'; st.pend = null;
+    if (MS.alive(st).length <= 1 || st.p[w].out) { if (MS.alive(st).length <= 1) return MS.finish(st); }
+    if (!noAgain && st.dice[0] === st.dice[1] && st.dbl > 0 && st.dbl < 3 && !st.p[w].out && !st.p[w].jail) { st.again = true; return; }
+    MS.next(st);
+  },
+  alive: st => st.p.map((p, i) => i).filter(i => !st.p[i].out),
+  next(st){
+    st.again = false; st.dbl = 0; let t = st.turn;
+    do { t = (t + 1) % st.n; if (t === 0) st.round++; } while (st.p[t].out);
+    st.turn = t; if (st.round > st.max) return MS.finish(st);
+  },
+  finish(st){ const A = MS.alive(st); st.winner = A.reduce((b, i) => MS.worth(st, i) > MS.worth(st, b) ? i : b, A[0]); st.phase = 'over'; },
+  roll(st0, w, names){
+    const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== w || st.phase !== 'roll' || st.winner != null) return null;
+    st.seq++; st.card = null; st.fx = null; st.bk = null; st.go = 0;
+    const d = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; st.dice = d; const P = st.p[w], nm = MS.name(st, w, names);
+    if (P.jail) {
+      if (d[0] === d[1]) { P.jail = 0; MS.log(st, `${nm} ทอยได้เลขคู่ ผ่านด่านแล้ว!`); }
+      else if (P.free) { P.free--; P.jail = 0; MS.log(st, `${nm} ใช้บัตรผ่านด่านฟรี`); }
+      else if (P.jail === 1) { MS.pay(st, w, MS_FINE); P.jail = 0; MS.log(st, `${nm} จ่ายค่าปรับ ${msFmt(MS_FINE)} แล้วออกเดินทางต่อ`); if (P.out) { MS.after(st, w, true); return st; } }
+      else { P.jail--; st.mv = null; MS.log(st, `${nm} ยังติดด่าน ตม. (เหลือ ${P.jail} ตา)`); MS.after(st, w, true); return st; }
+      st.dbl = 0;
+    } else st.dbl = d[0] === d[1] ? st.dbl + 1 : 0;
+    if (st.dbl >= 3) { MS.toJail(st, w); MS.log(st, `${nm} ทอยเลขคู่ 3 ครั้งติด โดนจับไปติดด่าน!`); MS.after(st, w, true); return st; }
+    MS.moveTo(st, w, (P.pos + d[0] + d[1]) % MS_N); MS.land(st, w, names); return st;
+  },
+  payJail(st0, w, names){ const st = JSON.parse(JSON.stringify(st0)), P = st.p[w]; if (st.turn !== w || !P.jail || st.phase !== 'roll' || P.cash < MS_FINE) return null; st.seq++; P.cash -= MS_FINE; P.jail = 0; MS.log(st, `${MS.name(st, w, names)} จ่ายค่าปรับ ${msFmt(MS_FINE)} ออกจากด่าน`); return st; },
+  decide(st0, w, yes, names){
+    const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== w || !st.pend || (st.phase !== 'buy' && st.phase !== 'build')) return null;
+    st.seq++; st.card = null; st.mv = null; st.fx = null; const {i, cost} = st.pend, P = st.p[w], T = MS_T[i], nm = MS.name(st, w, names);
+    if (yes && P.cash >= cost) {
+      P.cash -= cost;
+      if (st.phase === 'buy') { st.own[i] = {o:w, lv:0}; MS.log(st, `${nm} ซื้อ ${T.n} แล้ว!`); st.fx = {k:'buy', w, i, seq:st.seq}; }
+      else { st.own[i].lv++; MS.log(st, `${nm} สร้าง${MS_LV[st.own[i].lv]}ที่ ${T.n}`); st.fx = {k:'build', w, i, lv:st.own[i].lv, seq:st.seq}; }
+    } else MS.log(st, `${nm} ${st.phase === 'buy' ? 'ไม่ซื้อ' : 'ยังไม่สร้าง'} ${T.n}`);
+    MS.after(st, w); return st;
+  },
+  bot(st, w){
+    const P = st.p[w];
+    if (st.phase === 'roll') { if (P.jail && !P.free && P.cash > 6000 && Math.random() < .6) return {a:'pay'}; return {a:'roll'}; }
+    if (st.phase === 'buy' || st.phase === 'build') {
+      const {i, cost} = st.pend, T = MS_T[i], left = P.cash - cost;
+      const groupHelp = T.t === 'city' && MS_T.some((x, j) => j !== i && x.g === T.g && st.own[j] && st.own[j].o === w);
+      return {a:'decide', yes:st.phase === 'buy' ? left >= (groupHelp ? 800 : 2000) : left >= 2500};
+    }
+    return {a:'roll'};
+  },
+};
+/* ---------- เศรษฐีรอบโลก: หน้าจอ ---------- */
+const MS_PC = [{b:'#F9A8C9', d:'#C94C84', n:'ชมพู'}, {b:'#9CCBF5', d:'#3E7CC9', n:'ฟ้า'}, {b:'#FFD25E', d:'#C78A10', n:'เหลือง'}, {b:'#8FE0B0', d:'#2E9663', n:'เขียว'}];
+const msRC = i => i === 0 ? [8, 8] : i < 8 ? [8, 8 - i] : i === 8 ? [8, 0] : i < 16 ? [16 - i, 0] : i === 16 ? [0, 0] : i < 24 ? [0, i - 16] : i === 24 ? [0, 8] : [i - 24, 8];
+const msSide = i => i % 8 === 0 ? 'cn' : i < 8 ? 'b' : i < 16 ? 'l' : i < 24 ? 't' : 'r';
+const MS_IC = {
+  start:`<svg viewBox="0 0 40 40"><path d="M6 20h22M20 10l10 10-10 10" stroke="#E5484D" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  jail:`<svg viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="26" rx="4" fill="#8E88A0"/><path d="M12 8v26M20 8v26M28 8v26" stroke="#3B3346" stroke-width="3"/></svg>`,
+  free:`<svg viewBox="0 0 40 40"><path d="M10 14h18v8a9 9 0 0 1-18 0z" fill="#fff" stroke="#C78A10" stroke-width="2.4"/><path d="M28 16h3a4 4 0 0 1 0 8h-3" stroke="#C78A10" stroke-width="2.4" fill="none"/><path d="M15 6q2 3 0 6M21 6q2 3 0 6" stroke="#C9C3D4" stroke-width="2" fill="none"/></svg>`,
+  gojail:`<svg viewBox="0 0 40 40"><rect x="8" y="10" width="24" height="20" rx="3" fill="#3E5FD6"/><circle cx="20" cy="20" r="5" fill="#FFD25E"/><path d="M12 30h16" stroke="#3B3346" stroke-width="3"/></svg>`,
+  air:`<svg viewBox="0 0 40 40"><path d="M20 4c2 0 3 2 3 5v8l12 7v4l-12-3v7l4 3v3l-7-2-7 2v-3l4-3v-7L5 28v-4l12-7V9c0-3 1-5 3-5z" fill="#5C6B9E"/></svg>`,
+  util:`<svg viewBox="0 0 40 40"><path d="M22 4L10 22h9l-2 14 13-19h-9z" fill="#F2CC2E" stroke="#C78A10" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  util2:`<svg viewBox="0 0 40 40"><path d="M20 5c6 9 11 15 11 21a11 11 0 0 1-22 0c0-6 5-12 11-21z" fill="#7EC8F0" stroke="#3E7CC9" stroke-width="2"/></svg>`,
+  chance:`<svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="30" rx="5" fill="#B48BF0"/><text x="20" y="28" text-anchor="middle" font-size="20" font-weight="900" fill="#fff">?</text></svg>`,
+  chest:`<svg viewBox="0 0 40 40"><rect x="6" y="16" width="28" height="18" rx="3" fill="#C98A5A"/><path d="M6 18a14 10 0 0 1 28 0z" fill="#E0A870"/><rect x="17" y="18" width="6" height="8" rx="1.6" fill="#FFD25E"/></svg>`,
+  tax:`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="#FFD25E" stroke="#C78A10" stroke-width="2.4"/><text x="20" y="26" text-anchor="middle" font-size="16" font-weight="900" fill="#9A6A10">฿</text></svg>`,
+};
+const msHouse = (lv, col) => lv >= 4 ? `<svg viewBox="0 0 20 22" class="ms-bd lm"><path d="M10 1l3 6h-2v6h3v8H6v-8h3V7H7z" fill="${col}" stroke="#fff" stroke-width="1.2"/><circle cx="10" cy="3" r="1.6" fill="#FFE36E"/></svg>`
+  : lv === 3 ? `<svg viewBox="0 0 22 20" class="ms-bd"><rect x="3" y="4" width="16" height="15" rx="1.5" fill="${col}" stroke="#fff" stroke-width="1.2"/><path d="M6 8h3M13 8h3M6 12h3M13 12h3" stroke="#fff" stroke-width="1.6"/></svg>`
+  : Array.from({length:lv}, () => `<svg viewBox="0 0 16 16" class="ms-bd sm"><path d="M2 8l6-6 6 6v7H2z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg>`).join('');
+function msToken(w){ const C = MS_PC[w]; return `<svg viewBox="0 0 64 64" class="ms-tk-svg"><ellipse cx="32" cy="60" rx="16" ry="3.4" fill="#0003"/>${chibi(32, 34, .72, C.b, C.d, {eyes:['open', 'happy', 'big', 'wink'][w], mouth:['open', 'grin', 'o', 'wave'][w], cls:''})}</svg>`; }
+function msTile(i, st){
+  const T = MS_T[i], o = st.own[i], [r, c] = msRC(i), sd = msSide(i);
+  const ic = T.t === 'city' ? '' : MS_IC[T.t === 'util' && i === 26 ? 'util2' : T.t];
+  const own = o ? MS_PC[o.o] : null;
+  return `<div class="ms-tile s-${sd} t-${T.t}${o ? ' owned' : ''}" data-ti="${i}" style="grid-row:${r + 1};grid-column:${c + 1};${own ? `--oc:${own.b};--od:${own.d};` : ''}${T.g != null ? `--gc:${MS_GRP[T.g].c};` : ''}">
+    ${T.t === 'city' ? '<i class="ms-band"></i>' : ''}${ic ? `<span class="ms-ic">${ic}</span>` : ''}${T.fl ? msFlag(T.fl) : ''}<b>${T.s || T.n}</b>${T.p && T.t !== 'tax' ? `<small>${o ? (o.lv ? '' : 'เจ้าของ') : msFmt(T.p)}</small>` : ''}
+    ${o && T.t === 'city' && o.lv ? `<span class="ms-bds">${msHouse(o.lv, own.d)}</span>` : ''}${o ? '<em class="ms-flag"></em>' : ''}</div>`;
+}
+const DICE_P = {1:[[50, 50]], 2:[[28, 28], [72, 72]], 3:[[25, 25], [50, 50], [75, 75]], 4:[[28, 28], [72, 28], [28, 72], [72, 72]], 5:[[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]], 6:[[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]};
+const msDie = v => `<svg viewBox="0 0 100 100" class="ms-die"><rect x="4" y="4" width="92" height="92" rx="20" fill="#fff" stroke="#E6D3DC" stroke-width="4"/>${(DICE_P[v] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${v === 1 ? '#E5484D' : '#3B2340'}"/>`).join('')}</svg>`;
+function msCanAct(){ if (!S || S.st.winner != null) return false; return S.mode === 'online' ? S.st.turn === S.me : S.st.turn === 0; }
+let msView3d = (() => { try { return localStorage.getItem('dutyMs2d') !== '1'; } catch(e) { return true; } })();
+function msView(){
+  const st_ = S.st; if (S.msShown && st_.seq < S.msShown.seq && gRoot) { const W0 = gRoot.querySelector('.ms-wrap'); if (W0) W0.remove(); const E0 = gRoot.querySelector('.gm-end'); if (E0) E0.remove(); S.msShown = null; }
+  let body = gRoot && gRoot.querySelector('.ms-wrap') ? gRoot.querySelector('.gm-body') : null;
+  if (!body) {
+    body = gShell(GAMES.ms.t, S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.mode === 'online' && S.st && S.st.winner == null && !confirm('ออกจากเกมตอนนี้เลยไหม')) return; if (S && S.mode === 'online') leaveRoom(); else menu('ms'); });
+    body.innerHTML = `<div class="ms-wrap"><div class="ms-pls" id="msPl"></div>
+      <div class="ms-hud"><span id="msRd"></span><button type="button" class="ms-vw" id="msVw">${msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'}</button></div>
+      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-board" id="msB"><div class="ms-mid"><div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div><div class="ms-tks" id="msTk"></div></div>
+        <div class="ms-ovl"><div class="ms-dice" id="msDice"></div><div class="ms-bub" id="msBub"></div></div><div class="ms-fx" id="msFx"></div></div>
+      <div class="ms-act" id="msAct"></div><div class="ms-log" id="msLog"></div><div class="gb-acts" id="msActs"></div></div>`;
+    body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} body.querySelector('#msStage').classList.toggle('d3', msView3d); e.currentTarget.textContent = msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'; gSfx('tap'); };
+    S.msShown = {pos:st_.p.map(p => p.pos), seq:-1};
+  }
+  const B = body.querySelector('#msB');
+  /* ช่องกระดาน วาดใหม่ทุกครั้ง (เบา) */
+  B.querySelectorAll('.ms-tile').forEach(e => e.remove());
+  B.insertAdjacentHTML('afterbegin', MS_T.map((_, i) => msTile(i, st_)).join(''));
+  B.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
+  /* ตัวเดิน */
+  const TK = body.querySelector('#msTk');
+  st_.p.forEach((p, w) => { let el = TK.querySelector(`[data-w="${w}"]`);
+    if (!el) { el = document.createElement('div'); el.className = 'ms-tk'; el.dataset.w = w; el.innerHTML = `<div class="ms-tki">${msToken(w)}</div>`; TK.appendChild(el); msPlace(el, S.msShown.pos[w], w); }
+    el.classList.toggle('out', p.out); el.classList.toggle('turn', st_.turn === w && st_.winner == null); });
+  /* ผู้เล่น */
+  const pl = body.querySelector('#msPl');
+  pl.innerHTML = st_.p.map((p, w) => { const n = Object.values(st_.own).filter(o => o.o === w).length;
+    return `<button type="button" class="ms-pl${st_.turn === w && st_.winner == null ? ' on' : ''}${p.out ? ' out' : ''}" data-pw="${w}" data-seat="${w}" style="--pc:${MS_PC[w].b};--pd:${MS_PC[w].d}"><span class="ms-av">${msToken(w)}</span><span class="ms-pn"><b>${gEsc(S.names[w] || 'ผู้เล่น ' + (w + 1))}</b><em data-cash="${w}">${p.out ? 'ล้มละลาย' : msFmt(p.cash)}</em><small>${n} ที่${p.jail ? ', ติดด่าน' : ''}${p.free ? ', บัตรผ่าน ' + p.free : ''}</small></span></button>`; }).join('');
+  pl.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => msAssets(+b.dataset.pw));
+  body.querySelector('#msRd').textContent = `รอบ ${Math.min(st_.round, st_.max)}/${st_.max}`;
+  body.querySelector('#msLog').innerHTML = st_.log.slice(0, 3).map((t, i) => `<span class="${i ? '' : 'new'}">${gEsc(t)}</span>`).join('');
+  /* แอนิเมชัน: ลูกเต๋า เดิน แล้วค่อยโชว์ผล */
+  const newSeq = S.msShown.seq !== st_.seq; S.msShown.seq = st_.seq;
+  let delay = 0;
+  if (newSeq && st_.mv && st_.mv.path && st_.mv.path.length) {
+    const w = st_.mv.w, el = TK.querySelector(`[data-w="${w}"]`), path = st_.mv.path;
+    if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 650; }
+    if (st_.mv.jump) { setTimeout(() => { el.classList.add('jump'); msPlace(el, path[path.length - 1], w); setTimeout(() => el.classList.remove('jump'), 600); }, delay); delay += 650; }
+    else { path.forEach((q, k) => setTimeout(() => { msPlace(el, q, w); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); gSfx('tap'); if (q === 0 && k < path.length) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, delay + k * 170)); delay += path.length * 170 + 120; }
+    S.msShown.pos[w] = path[path.length - 1];
+  } else if (newSeq && st_.dice[0] && !st_.mv) { msRollAnim(body, st_.dice); delay = 600; }
+  st_.p.forEach((p, w) => { if (!(newSeq && st_.mv && st_.mv.w === w)) { const el = TK.querySelector(`[data-w="${w}"]`); if (el && S.msShown.pos[w] !== p.pos) { S.msShown.pos[w] = p.pos; msPlace(el, p.pos, w); } } });
+  TK.querySelectorAll('.ms-tk').forEach(el => { const w = +el.dataset.w; const same = st_.p.map((p, j) => j).filter(j => S.msShown.pos[j] === S.msShown.pos[w] && !st_.p[j].out); el.style.setProperty('--k', same.indexOf(w)); el.style.setProperty('--nk', same.length); });
+  S.msDelay = delay;
+  const bub = body.querySelector('#msBub');
+  setTimeout(() => { if (!S || S.st !== st_) return;
+    bub.innerHTML = st_.msg ? `<span>${gEsc(st_.msg)}</span>` : ''; bub.classList.remove('ms-bpop'); void bub.offsetWidth; bub.classList.add('ms-bpop');
+    if (newSeq) {
+      if (st_.card) msCardPop(st_.card);
+      if (st_.fx && st_.fx.k === 'rent') { msFloat(body, st_.fx.w, '-' + msFmt(st_.fx.v), 'r'); msFloat(body, st_.fx.to, '+' + msFmt(st_.fx.v), 'g'); gSfx('no'); msFlash(st_.p[st_.fx.w].pos, '#E5484D'); msBotSay(st_.fx); }
+      if (st_.fx && st_.fx.k === 'buy') { gSfx('ok'); msFlash(st_.fx.i, MS_PC[st_.fx.w].b, true); }
+      if (st_.fx && st_.fx.k === 'build') { gSfx('win'); msFlash(st_.fx.i, '#FFD25E', true); }
+      if (st_.bk != null) { gSfx('no'); gToast(`${S.names[st_.bk] || 'ผู้เล่น'} ล้มละลายแล้ว!`); }
+    }
+    msActions(body); }, delay);
+  const acts = body.querySelector('#msActs');
+  acts.innerHTML = S.mode !== 'online' && st_.winner == null ? '<button type="button" class="gm-btn sm" data-new>เริ่มใหม่</button>' : '';
+  if (S.mode !== 'local') { acts.insertAdjacentHTML('beforeend', '<button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>'); acts.querySelector('[data-say]').onclick = sayMenu; }
+  const nb = acts.querySelector('[data-new]'); if (nb) nb.onclick = () => { if (confirm('เริ่มเกมใหม่ไหม')) { S.st = newState('ms', S.names.length); S.msShown = null; gRoot.querySelector('.ms-wrap').remove(); play(); } };
+  if (st_.winner != null) setTimeout(endPop, delay + 900); else scheduleBot();
+}
+function msPlace(el, i, w){ const [r, c] = msRC(i); el.style.left = (c + .5) / 9 * 100 + '%'; el.style.top = (r + .5) / 9 * 100 + '%'; }
+function msRollAnim(body, d){ const D = body.querySelector('#msDice'); D.innerHTML = `${msDie(d[0])}${msDie(d[1])}${d[0] === d[1] ? '<b class="ms-dbl">เลขคู่!</b>' : ''}`; D.classList.remove('roll'); void D.offsetWidth; D.classList.add('roll'); gSfx('pop'); gVib(20); }
+function msFloat(body, w, t, c){ const e = body.querySelector(`[data-pw="${w}"]`); if (!e) return; const f = document.createElement('span'); f.className = 'ms-float ' + c; f.textContent = t; e.appendChild(f); setTimeout(() => f.remove(), 1400); }
+function msFlash(i, col, big){ const t = gRoot && gRoot.querySelector(`[data-ti="${i}"]`); if (!t) return; t.style.setProperty('--fl', col); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+  if (big) { const fx = gRoot.querySelector('#msFx'); for (let k = 0; k < 10; k++) { const p = document.createElement('i'); p.className = 'ms-coin'; const r = t.getBoundingClientRect(), f = fx.getBoundingClientRect(); p.style.left = (r.left - f.left + r.width / 2) + 'px'; p.style.top = (r.top - f.top + r.height / 2) + 'px'; p.style.setProperty('--a', (k * 36) + 'deg'); fx.appendChild(p); setTimeout(() => p.remove(), 900); } } }
+function msCardPop(c){
+  const b = document.createElement('div'); b.className = 'ms-cardpop ' + c.k, who = S.names[S.st.mv ? S.st.mv.w : S.st.turn] || '';
+  b.innerHTML = `<div class="ms-cpc"><span>${MS_IC[c.k]}</span><small>${gEsc(who)} เปิด${c.k === 'chance' ? 'การ์ดโชค' : 'กล่องสมบัติ'}</small><b>${gEsc(c.d)}</b><em>แตะเพื่อปิด</em></div>`;
+  gRoot.appendChild(b); gSfx('pop'); setTimeout(() => b.classList.add('bye'), 2200); setTimeout(() => b.remove(), 2600); b.onclick = () => b.remove();
+}
+function msDeed(i, st){
+  const T = MS_T[i], o = st.own[i];
+  const rows = T.t === 'city' ? MS_LV.map((l, k) => `<tr class="${o && o.lv === k ? 'cur' : ''}"><td>${l}</td><td>${msFmt(T.p * .14 * MS_MUL[k])}</td></tr>`).join('') + `<tr><td colspan="2" class="nt">มีครบทั้งกลุ่มสี${MS_GRP[T.g].n} ค่าเช่าที่ดินเปล่าคูณ 2 สร้างตึกขั้นละ ${msFmt(MS.upCost(i))}</td></tr>`
+    : T.t === 'air' ? [1, 2, 3, 4].map(k => `<tr><td>มีสนามบิน ${k} แห่ง</td><td>${msFmt(400 * Math.pow(2, k - 1))}</td></tr>`).join('')
+    : T.t === 'util' ? '<tr><td>มี 1 แห่ง</td><td>แต้มเต๋า × 40</td></tr><tr><td>มีครบ 2 แห่ง</td><td>แต้มเต๋า × 100</td></tr>' : '';
+  return `<div class="ms-deed"><header style="--gc:${T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#5C6B9E' : '#C78A10'}"><small>${T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบิน' : T.t === 'util' ? 'สาธารณูปโภค' : ''}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b></header>
+    ${rows ? `<table>${rows}</table>` : `<p>${T.t === 'chance' ? 'เปิดการ์ดโชค มีทั้งดีและร้าย' : T.t === 'chest' ? 'เปิดกล่องสมบัติ ส่วนใหญ่ได้เงิน' : T.t === 'tax' ? 'จ่ายภาษี ' + msFmt(T.p) : T.t === 'start' ? 'ผ่านช่องนี้รับเงิน ' + msFmt(MS_GO) : T.t === 'jail' ? 'ติดด่านต้องทอยได้เลขคู่ จ่ายค่าปรับ หรือใช้บัตรผ่าน' : T.t === 'gojail' ? 'ตกช่องนี้ต้องไปติดด่าน ตม.' : 'พักผ่อน ไม่มีอะไรเกิดขึ้น'}</p>`}
+    ${o ? `<p class="ow">เจ้าของ: <b style="color:${MS_PC[o.o].d}">${gEsc(S.names[o.o] || '')}</b>${T.t === 'city' ? ' (' + MS_LV[o.lv] + ')' : ''}</p>` : T.p && T.t !== 'tax' ? `<p class="ow">ราคา ${msFmt(T.p)}</p>` : ''}</div>`;
+}
+function msTileInfo(i){ const b = document.createElement('div'); b.className = 'gm-end ms-pop'; b.innerHTML = `<div class="gm-endc">${msDeed(i, S.st)}<button type="button" class="gm-btn" data-x>ปิด</button></div>`; gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); }; }
+function msAssets(w){
+  const st = S.st, L = Object.entries(st.own).filter(([, o]) => o.o === w).map(([i, o]) => ({i:+i, o}));
+  const b = document.createElement('div'); b.className = 'gm-end ms-pop';
+  b.innerHTML = `<div class="gm-endc"><b>${gEsc(S.names[w] || '')}</b><p>เงินสด ${msFmt(st.p[w].cash)} ทรัพย์สินรวม ${msFmt(MS.worth(st, w))}</p><div class="ms-al">${L.length ? L.map(x => `<span style="--gc:${MS_T[x.i].g != null ? MS_GRP[MS_T[x.i].g].c : '#8E88A0'}"><b>${MS_T[x.i].n}</b><small>${MS_T[x.i].t === 'city' ? MS_LV[x.o.lv] : MS_T[x.i].t === 'air' ? 'สนามบิน' : 'สาธารณูปโภค'}</small></span>`).join('') : '<p>ยังไม่มีที่ดิน</p>'}</div><button type="button" class="gm-btn" data-x>ปิด</button></div>`;
+  gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+}
+function msActions(body){
+  const st_ = S.st, A = body.querySelector('#msAct'), me = msCanAct(), w = st_.turn, P = st_.p[w];
+  if (st_.winner != null) { A.innerHTML = ''; return; }
+  if (!me) { A.innerHTML = `<p class="ms-wait">${S.mode === 'online' ? `รอ ${gEsc(S.names[w] || 'เพื่อน')} เล่น` : `${gEsc(S.names[w] || 'บอท')} กำลังคิด...`}</p>`; return; }
+  if (st_.phase === 'roll') {
+    A.innerHTML = `<button type="button" class="ms-roll" data-roll>${msDie(5)}<b>${st_.again ? 'ทอยอีกครั้ง (เลขคู่)' : P.jail ? 'ทอยหาเลขคู่' : 'ทอยลูกเต๋า'}</b></button>${P.jail && P.cash >= MS_FINE ? `<button type="button" class="gm-btn" data-pay>จ่ายค่าปรับ ${msFmt(MS_FINE)}</button>` : ''}`;
+    A.querySelector('[data-roll]').onclick = () => { const ns = MS.roll(S.st, w, S.names); if (ns) { A.innerHTML = ''; commit(ns); } };
+    const pb = A.querySelector('[data-pay]'); if (pb) pb.onclick = () => { const ns = MS.payJail(S.st, w, S.names); if (ns) commit(ns); };
+  } else if (st_.phase === 'buy' || st_.phase === 'build') {
+    const {i, cost} = st_.pend, can = P.cash >= cost, o = st_.own[i];
+    A.innerHTML = `<div class="ms-offer">${msDeed(i, st_)}<div class="ms-ob">${st_.phase === 'build' ? `<p>สร้าง <b>${MS_LV[o.lv + 1]}</b> ค่าเช่าขึ้นเป็น ${msFmt(MS_T[i].p * .14 * MS_MUL[o.lv + 1])}</p>` : ''}<button type="button" class="gm-btn main" data-y ${can ? '' : 'disabled'}>${st_.phase === 'buy' ? 'ซื้อ' : 'สร้าง'} ${msFmt(cost)}</button><button type="button" class="gm-btn" data-n>${st_.phase === 'buy' ? 'ไม่ซื้อ' : 'ข้ามไปก่อน'}</button>${can ? '' : '<small>เงินไม่พอ</small>'}</div></div>`;
+    A.querySelector('[data-y]').onclick = () => { const ns = MS.decide(S.st, w, true, S.names); if (ns) commit(ns); };
+    A.querySelector('[data-n]').onclick = () => { const ns = MS.decide(S.st, w, false, S.names); if (ns) commit(ns); };
+  }
+}
+const MS_FL = {
+  VN:'<rect width="30" height="20" fill="#DA251D"/><path d="M15 4l1.8 5.3h5.5l-4.5 3.3 1.7 5.3-4.5-3.3-4.5 3.3 1.7-5.3-4.5-3.3h5.5z" fill="#FF0"/>',
+  PH:'<rect width="30" height="10" fill="#0038A8"/><rect y="10" width="30" height="10" fill="#CE1126"/><path d="M0 0l14 10L0 20z" fill="#fff"/><circle cx="5" cy="10" r="2.2" fill="#FCD116"/>',
+  TH:'<rect width="30" height="20" fill="#A51931"/><rect y="3.3" width="30" height="13.4" fill="#F4F5F8"/><rect y="6.7" width="30" height="6.6" fill="#2D2A4A"/>',
+  SG:'<rect width="30" height="10" fill="#EF3340"/><rect y="10" width="30" height="10" fill="#fff"/><circle cx="7" cy="5" r="3.2" fill="#fff"/><circle cx="8.3" cy="5" r="3" fill="#EF3340"/>',
+  TW:'<rect width="30" height="20" fill="#FE0000"/><rect width="15" height="10" fill="#000095"/><circle cx="7.5" cy="5" r="2.6" fill="#fff"/>',
+  KR:'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5" fill="#003478"/><path d="M10 10a5 5 0 0 1 10 0a2.5 2.5 0 0 1-5 0a2.5 2.5 0 0 0-5 0z" fill="#C60C30"/><path d="M4 4l3 2M23 14l3 2M4 16l3-2M23 6l3-2" stroke="#000" stroke-width="1.4"/>',
+  HK:'<rect width="30" height="20" fill="#DE2910"/><g fill="#fff">' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="15" cy="6.8" rx="1.6" ry="3.2" transform="rotate(${a} 15 10)"/>`).join('') + '</g>',
+  JP:'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/>',
+  AE:'<rect width="30" height="20" fill="#000"/><rect width="30" height="13.3" fill="#fff"/><rect width="30" height="6.7" fill="#00732F"/><rect width="8" height="20" fill="#FF0000"/>',
+  TR:'<rect width="30" height="20" fill="#E30A17"/><circle cx="12" cy="10" r="5" fill="#fff"/><circle cx="13.3" cy="10" r="4" fill="#E30A17"/><circle cx="18.5" cy="10" r="1.6" fill="#fff"/>',
+  IT:'<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/>',
+  CZ:'<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#D7141A"/><path d="M0 0l15 10L0 20z" fill="#11457E"/>',
+  FR:'<rect width="10" height="20" fill="#002395"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ED2939"/>',
+  GB:'<rect width="30" height="20" fill="#012169"/><path d="M0 0l30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0l30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#C8102E" stroke-width="3.4"/>',
+  US:'<rect width="30" height="20" fill="#fff"/>' + [0, 2, 4, 6, 8, 10, 12].map(k => `<rect y="${k * 1.54}" width="30" height="1.54" fill="#B22234"/>`).join('') + '<rect width="13" height="10.8" fill="#3C3B6E"/>',
+  AU:'<rect width="30" height="20" fill="#012169"/><path d="M0 0l12 8M12 0L0 8" stroke="#fff" stroke-width="2"/><path d="M6 0v8M0 4h12" stroke="#fff" stroke-width="2.6"/><path d="M6 0v8M0 4h12" stroke="#C8102E" stroke-width="1.4"/><g fill="#fff"><circle cx="6" cy="15" r="2"/><circle cx="23" cy="5" r="1"/><circle cx="20" cy="10" r="1"/><circle cx="26" cy="9" r="1"/><circle cx="23" cy="16" r="1.2"/></g>',
+};
+const msFlag = c => `<svg viewBox="0 0 30 20" class="ms-fl"><defs><clipPath id="msfc"><rect width="30" height="20" rx="3"/></clipPath></defs><g clip-path="url(#msfc)">${MS_FL[c] || ''}</g><rect width="30" height="20" rx="3" fill="none" stroke="#0002"/></svg>`;
+function msIcon(){
+  return `<svg viewBox="0 0 120 90" class="ms-icon"><defs><linearGradient id="msig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED8FF"/><stop offset="1" stop-color="#5FB0F0"/></linearGradient></defs>
+    <path d="M60 12l50 26-50 26-50-26z" fill="#FFF3D6" stroke="#E7B95A" stroke-width="2.4"/><path d="M10 38v8l50 26 50-26v-8L60 64z" fill="#E7B95A"/>
+    <path d="M60 22l31 16-31 16-31-16z" fill="url(#msig)"/><circle cx="60" cy="38" r="9" fill="#8FE0B0" opacity=".8"/>
+    <g transform="translate(34 22)"><rect x="-5" y="-14" width="10" height="16" rx="2" fill="#E86FB0"/><path d="M-6-14l6-6 6 6z" fill="#C94C84"/></g>
+    <g transform="translate(86 24)"><rect x="-4" y="-22" width="8" height="24" rx="2" fill="#3E5FD6"/><circle cy="-24" r="2.4" fill="#FFD25E"/></g>
+    <g transform="translate(74 54) rotate(-12)"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#fff" stroke="#E6D3DC" stroke-width="1.6"/><circle r="2.2" fill="#E5484D"/></g>
+    <g transform="translate(44 56) rotate(10)"><rect x="-8" y="-8" width="16" height="16" rx="4" fill="#fff" stroke="#E6D3DC" stroke-width="1.6"/><circle cx="-3.5" cy="-3.5" r="1.8" fill="#3B2340"/><circle cx="3.5" cy="3.5" r="1.8" fill="#3B2340"/></g></svg>`;
+}
+function msRank(){
+  const st = S.st, L = st.p.map((p, w) => ({w, v:p.out ? -1 : MS.worth(st, w)})).sort((a, b) => b.v - a.v);
+  return `<ol class="ms-rank">${L.map((x, k) => `<li class="${k ? '' : 'ms-top'}" style="--pc:${MS_PC[x.w].b}"><span>${k + 1}</span><b>${gEsc(S.names[x.w] || '')}</b><em>${x.v < 0 ? 'ล้มละลาย' : msFmt(x.v)}</em></li>`).join('')}</ol>`;
+}
+
+function msBotSay(fx){
+  if (!S || S.mode !== 'bot' || Math.random() > .5) return; const pick = a => a[Math.floor(Math.random() * a.length)];
+  if (fx.w !== 0) setTimeout(() => showSay(fx.w, pick(['แพงจัง!', 'ฮือ เงินหมดแล้ว', 'ขอลดหน่อยได้ไหม', 'จำไว้นะ!'])), 700);
+  else if (fx.to !== 0) setTimeout(() => showSay(fx.to, pick(['ขอบคุณที่มาพักนะ', 'มาบ่อยๆ นะ', 'รวยแล้วเรา', 'ค่าห้องรวมอาหารเช้าจ้า'])), 700);
+}
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -533,10 +849,20 @@ const HELP = {
       'ดูตัวเลข "โอกาสเจอขบวนป่วน" ใต้กองไพ่ ขึ้นสีแดงเมื่อไหร่ ระวังให้ดี'],
     cards:[[{k:'boom'}, 'ขบวนป่วน', 'จั่วโดนต้องแก้เหตุ ไม่งั้นตกรอบ'], [{k:'fix'}, 'แก้เหตุ', 'ชีวิตสำรอง ใช้อัตโนมัติตอนจั่วโดน'], [{k:'see'}, 'ดู CCTV', 'แอบดูไพ่ 3 ใบบนกอง'], [{k:'skip'}, 'พักเบรก', 'จบตาไม่ต้องจั่ว'], [{k:'atk'}, 'ส่งต่อ', 'จบตาไม่ต้องจั่ว คนถัดไปเล่น 2 ตา'], [{k:'shuf'}, 'สับราง', 'สับกองไพ่ใหม่'], [{k:'fav'}, 'ยืมไพ่', 'สุ่มเอาไพ่เพื่อน 1 ใบ'], [{k:'chr', c:0}, 'การ์ดตัวละคร', 'จับคู่ 2 ใบตัวเดียวกัน ขโมยไพ่เพื่อน 1 ใบ']],
     tip:'รู้จาก CCTV ว่าใบบนคือขบวนป่วน ให้ใช้พักเบรก ส่งต่อ หรือสับราง หนีไป'},
+  ms:{t:'วิธีเล่นเศรษฐีรอบโลก', goal:'มีทรัพย์สินรวมมากที่สุดเมื่อครบ 25 รอบ หรือเป็นคนสุดท้ายที่ไม่ล้มละลาย', steps:[
+      'ทุกคนเริ่มที่ช่องเริ่มต้น มีเงิน ฿12,000 ผ่านช่องเริ่มต้นแต่ละครั้งรับ ฿1,500',
+      'ตาของเรากดทอยลูกเต๋า 2 ลูก ตัวเราจะเดินตามแต้ม ทอยได้เลขคู่ได้ทอยอีกครั้ง แต่เลขคู่ 3 ครั้งติดโดนจับไปติดด่าน',
+      'ตกเมืองที่ยังไม่มีเจ้าของ ซื้อได้เลย ถ้าตกเมืองของเพื่อนต้องจ่ายค่าเช่า',
+      'กลับมาตกเมืองของตัวเอง สร้างบ้าน โรงแรม จนถึงแลนด์มาร์กได้ ยิ่งสร้างค่าเช่ายิ่งแพง',
+      'ซื้อเมืองครบทั้งกลุ่มสีเดียวกัน ค่าเช่าที่ดินเปล่าคูณ 2',
+      'เงินติดลบเมื่อไหร่ล้มละลาย ที่ดินทั้งหมดคืนธนาคาร',
+      'แตะช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนด้านบนดูว่าเพื่อนมีที่ไหนบ้าง'],
+    cards:[[{t:'air'}, 'สนามบิน', 'มีหลายแห่งค่าเช่ายิ่งแรง ฿400 ถึง ฿3,200'], [{t:'util'}, 'โรงไฟฟ้า / ประปา', 'ค่าเช่าตามแต้มเต๋าคนที่ตก'], [{t:'chance'}, 'การ์ดโชค', 'สุ่มดีบ้างร้ายบ้าง อาจได้บินไปที่อื่น'], [{t:'chest'}, 'กล่องสมบัติ', 'ส่วนใหญ่ได้เงิน มีจ่ายบ้างนิดหน่อย'], [{t:'jail'}, 'ติดด่าน ตม.', 'ทอยให้ได้เลขคู่ จ่ายค่าปรับ ฿500 หรือใช้บัตรผ่าน'], [{t:'tax'}, 'ภาษีเดินทาง', 'จ่าย ฿1,500 ให้ธนาคาร']],
+    tip:'ช่วงแรกซื้อให้เยอะ แต่เหลือเงินติดตัวไว้บ้าง เมืองกลุ่มสีส้มกับแดงคนตกบ่อยเพราะอยู่หลังด่าน ตม.'},
 };
 function openHelp(k){
   const H = HELP[k]; if (!H || !gRoot) return;
-  const art = c => k === 'pc' ? svgCard(c) : svgBm(c);
+  const art = c => k === 'pc' ? svgCard(c) : k === 'ms' ? `<span class="ms-hpic">${MS_IC[c.t]}</span>` : svgBm(c);
   const b = document.createElement('div'); b.className = 'gm-end hp-wrap';
   b.innerHTML = `<div class="gm-endc hp-c"><b>${H.t}</b><p class="hp-goal">เป้าหมาย: ${H.goal}</p>
     <ol class="hp-steps">${H.steps.map(t => `<li>${gEsc(t)}</li>`).join('')}</ol>
@@ -558,6 +884,7 @@ const GAMES = {
   ck:{t:'หมากฮอส', s:'กติกาไทย กินได้ต้องกิน', n:2, icon:() => svgChecker(0, true)},
   mk:{t:'หมากรุกไทย', s:'ตัวหมากน่ารักทุกตัว', n:2, icon:() => svgMakruk('K', 1)},
   bm:{t:'ขบวนป่วน', s:'2 ถึง 5 คน จั่วให้รอด อย่าเจอขบวนป่วน!', n:5, icon:() => `<div class="gh-fan">${[{k:'fix'},{k:'boom'},{k:'see'}].map((c, i) => `<i style="--i:${i}">${svgBm(c)}</i>`).join('')}</div>`},
+  ms:{t:'เศรษฐีรอบโลก', s:'2 ถึง 4 คน ทอยเต๋า ซื้อเมืองดังทั่วโลก', n:4, icon:() => msIcon()},
   pc:{t:'ไพ่ชมพู', s:'2 ถึง 5 คน เหลือใบเดียวตะโกนชมพู!', n:5, icon:() => `<div class="gh-fan">${[{c:0,v:7},{c:1,v:'T'},{c:-1,v:'W'}].map((c, i) => `<i style="--i:${i}">${svgCard(c)}</i>`).join('')}</div>`},
 };
 let G = null, gRoot = null, S = null, botTimer = null, unsub = null;
@@ -587,13 +914,13 @@ function openRpgGame(){
 }
 function menu(k){
   const g = GAMES[k], body = gShell(g.t, g.s, hub);
-  const multi = k === 'pc' || k === 'bm';
+  const multi = k === 'pc' || k === 'bm' || k === 'ms';
   const lv = multi ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  const bots = multi ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${[1,2,3,4].map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
+  const bots = multi ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${(k === 'ms' ? [1,2,3] : [1,2,3,4]).map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
   body.innerHTML = `<div class="gm-hero">${k === 'ck' ? `<div class="ck-hero th-${ckPref().th}">${svgCheckerSet(0, false, ckPref().set)}${svgCheckerSet(1, true, ckPref().set)}</div>` : g.icon()}</div>${HELP[k] ? '<button type="button" class="gm-help" data-help>วิธีเล่น</button>' : ''}${k === 'ck' ? '<button type="button" class="gm-help" data-lk>แต่งกระดานและตัวหมาก</button>' : ''}
     <section class="gm-mode"><h3>เล่นกับบอท</h3>${lv}${bots}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
     ${!multi ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
-    <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${multi ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
+    <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${multi ? (k === 'ms' ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 4 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน') : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
   const hb = body.querySelector('[data-help]'); if (hb) hb.onclick = () => openHelp(k);
   const lk = body.querySelector('[data-lk]'); if (lk) lk.onclick = () => { gSfx('tap'); lookPicker(() => menu(k)); };
   let level = 1, nb = 3;
@@ -606,24 +933,25 @@ function menu(k){
     else joinForm(); });
 }
 function startLocal(k, mode, o){
-  const names = (k === 'pc' || k === 'bm') ? [myName()].concat(['น้องชมพู','น้องฟ้า','น้องเหลือง','น้องเขียว'].slice(0, o.nb)) : mode === 'bot' ? [myName(), 'บอท' + ['ง่าย','กลาง','เก่ง'][o.level]] : ['ฝั่งชมพู', 'ฝั่งฟ้า'];
+  const names = (k === 'pc' || k === 'bm' || k === 'ms') ? [myName()].concat(['น้องชมพู','น้องฟ้า','น้องเหลือง','น้องเขียว'].slice(0, o.nb)) : mode === 'bot' ? [myName(), 'บอท' + ['ง่าย','กลาง','เก่ง'][o.level]] : ['ฝั่งชมพู', 'ฝั่งฟ้า'];
   S = {k, mode, me:0, names, level:o.level || 0, st:newState(k, names.length), sel:null};
   play();
 }
-function newState(k, n){ return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : PC.init(n); }
-function play(){ if (!S) return; if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else boardView(); }
+function newState(k, n){ return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : k === 'ms' ? MS.init(n) : PC.init(n); }
+function play(){ if (!S) return; if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else if (S.k === 'ms') msView(); else boardView(); }
 function actor(){ const s = S.st; return S.k === 'bm' && s.place ? s.place.who : s.turn; }
-function isBotTurn(){ return S && S.mode === 'bot' && S.st.winner == null && ((S.k === 'pc' || S.k === 'bm') ? actor() !== 0 : S.st.turn === 1); }
+function isBotTurn(){ return S && S.mode === 'bot' && S.st.winner == null && ((S.k === 'pc' || S.k === 'bm' || S.k === 'ms') ? actor() !== 0 : S.st.turn === 1); }
 function scheduleBot(){
   clearTimeout(botTimer); if (!isBotTurn()) return;
   botTimer = setTimeout(() => {
     if (!isBotTurn()) return;
     if (S.k === 'bm') { const w = actor(), b = BM.bot(S.st, w); let ns = b.a === 'put' ? BM.putBack(S.st, w, b.pos) : b.a === 'play' ? BM.play(S.st, w, b.ids, b.target) : BM.draw(S.st, w); if (!ns) ns = BM.draw(S.st, w); if (ns) commit(ns); return; }
+    if (S.k === 'ms') { const w = S.st.turn, b = MS.bot(S.st, w); let ns = b.a === 'pay' ? MS.payJail(S.st, w, S.names) : b.a === 'decide' ? MS.decide(S.st, w, b.yes, S.names) : MS.roll(S.st, w, S.names); if (!ns) ns = MS.roll(S.st, w, S.names) || MS.decide(S.st, w, false, S.names); if (ns) commit(ns); return; }
     if (S.k === 'pc') { const w = S.st.turn, b = PC.bot(S.st, w); const ns = b.a === 'play' ? PC.play(S.st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(S.st, w) : PC.pass(S.st, w); if (ns) commit(ns); return; }
     const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
     let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
     commit(E.apply(S.st, m));
-  }, S.k === 'pc' || S.k === 'bm' ? 1000 : 550);
+  }, S.k === 'ms' ? Math.max(900, (S.msDelay || 0) + 700) : S.k === 'pc' || S.k === 'bm' ? 1000 : 550);
 }
 function commit(ns){
   if (S.mode === 'online') { pushState(ns); return; }
@@ -716,18 +1044,18 @@ function tapSq(q){
 }
 function endPop(){
   if (!gRoot || gRoot.querySelector('.gm-end')) return;
-  const w = S.st.winner, iWin = S.mode === 'local' ? null : ((S.k === 'pc' || S.k === 'bm') ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
+  const w = S.st.winner, iWin = S.mode === 'local' ? null : ((S.k === 'pc' || S.k === 'bm' || S.k === 'ms') ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
   const title = w === 'draw' ? 'เสมอกัน' : S.mode === 'local' ? `ฝั่ง${w ? 'ฟ้า' : 'ชมพู'}ชนะ!` : iWin ? 'ชนะแล้ว เก่งมาก!' : `${S.names[w] || 'เพื่อน'} ชนะ`;
   if (iWin || S.mode === 'local') { try { confettiBurst(); } catch(e){} gSfx('win'); } else gSfx('pop');
   if (iWin) { try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), w = JSON.parse(localStorage.getItem('dutyRpgWin') || 'null'); localStorage.setItem('dutyRpgWin', JSON.stringify({d:k, n:(w && w.d === k ? w.n : 0) + 1})); } catch(e){} }
   const box = document.createElement('div'); box.className = 'gm-end';
-  box.innerHTML = `<div class="gm-endc">${S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}
+  box.innerHTML = `<div class="gm-endc">${S.k === 'ms' ? `<span class="ms-endtk">${msToken(w)}</span>` : S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}${S.k === 'ms' ? '<small class="ms-rk">นับทรัพย์สินรวม เงินสด ที่ดิน และตึก</small>' + msRank() : ''}
     <button type="button" class="gm-btn main" data-again>${S.mode === 'online' ? (S.host ? 'เล่นอีกตา' : 'รอเจ้าของห้องเริ่มตาใหม่') : 'เล่นอีกตา'}</button><button type="button" class="gm-btn" data-out>กลับหน้าเกม</button></div>`;
   setTimeout(() => { if (gRoot) gRoot.appendChild(box); }, 700);
   box.querySelector('[data-out]').onclick = () => hub();
   box.querySelector('[data-again]').onclick = () => {
     if (S.mode === 'online') { if (S.host) restartOnline(); return; }
-    box.remove(); S.st = newState(S.k, S.names.length); S.sel = null; S.bmSeq = null; S.animSeq = null; const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; play(); };
+    box.remove(); S.st = newState(S.k, S.names.length); S.sel = null; S.bmSeq = null; S.animSeq = null; S.msShown = null; const MW = gRoot.querySelector('.ms-wrap'); if (MW) MW.remove(); const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; play(); };
 }
 /* ---------- ไพ่ชมพู ---------- */
 function cardsView(){
@@ -1018,7 +1346,7 @@ function waitRoom(d){
   body.innerHTML = `<div class="gw-code"><small>รหัสห้อง</small><b>${S.room}</b><span>ส่งรหัสหรือลิงก์นี้ให้เพื่อน</span></div>
     <div class="gw-share"><a class="gm-btn line" href="https://line.me/R/share?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">ส่งทาง LINE</a><button type="button" class="gm-btn" data-copy>คัดลอกลิงก์</button></div>
     <h3 class="gw-h">ผู้เล่นในห้อง ${d.uids.length}/${d.max}</h3>
-    <div class="gw-seats">${Array.from({length:d.max}, (_, i) => `<div class="gw-seat${d.names[i] ? ' on' : ''}"><span>${d.names[i] ? (k === 'pc' ? svgCard({c:i % 4, v:i + 1}) : k === 'bm' ? svgBm({k:['fix','see','atk','skip','shuf'][i]}) : k === 'ck' ? svgChecker(i, false) : svgMakruk('K', i)) : ''}</span><b>${d.names[i] ? gEsc(d.names[i]) + (i === 0 ? ' (เจ้าของห้อง)' : '') : 'ว่าง'}</b></div>`).join('')}</div>
+    <div class="gw-seats">${Array.from({length:d.max}, (_, i) => `<div class="gw-seat${d.names[i] ? ' on' : ''}"><span>${d.names[i] ? (k === 'ms' ? msToken(i) : k === 'pc' ? svgCard({c:i % 4, v:i + 1}) : k === 'bm' ? svgBm({k:['fix','see','atk','skip','shuf'][i]}) : k === 'ck' ? svgChecker(i, false) : svgMakruk('K', i)) : ''}</span><b>${d.names[i] ? gEsc(d.names[i]) + (i === 0 ? ' (เจ้าของห้อง)' : '') : 'ว่าง'}</b></div>`).join('')}</div>
     ${S.host ? `<button type="button" class="gm-btn main" data-start${enough ? '' : ' disabled'}>${enough ? 'เริ่มเกม' : 'รอเพื่อนเข้าห้อง...'}</button>` : '<p class="gm-note">รอเจ้าของห้องกดเริ่มเกม</p>'}`;
   body.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(link); gToast('คัดลอกลิงก์แล้ว'); } catch(e) { prompt('คัดลอกลิงก์นี้', link); } };
   const sb = body.querySelector('[data-start]'); if (sb) sb.onclick = async () => {
@@ -1287,6 +1615,146 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ck-sets span{display:flex}.ck-look .ck-sets span svg{width:36px!important;height:36px!important}.ck-look .ck-ths span{flex:none}
 .ck-look .gm-endc{max-height:88vh;overflow-y:auto}.ck-look .gm-btn{width:100%;margin-top:12px}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+`;
+  const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();
+(function(){
+  const css = `
+.gh-ms .gh-art{background:linear-gradient(160deg,#DFF3FF,#FFF3D6)}
+.ms-icon{width:100%;height:100%;display:block}
+.gm-hero .ms-icon{width:180px;height:135px;margin:0 auto}
+.ms-wrap{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.ms-pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ms-pl{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:6px 10px 6px 6px;border-radius:16px;border:2px solid #fff;background:#fff;box-shadow:0 2px 8px #3B234014;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s}
+.ms-pl.on{border-color:var(--pd);box-shadow:0 0 0 3px color-mix(in srgb,var(--pb,var(--pc)) 45%,transparent),0 6px 16px #3B234024;transform:translateY(-2px)}
+.ms-pl.out{filter:grayscale(1);opacity:.5}
+.ms-av{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,var(--pc));display:grid;place-items:center;overflow:hidden}
+.ms-av .ms-tk-svg{width:46px;height:46px;margin-top:6px}
+.ms-pn{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.ms-pn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-pn em{font-style:normal;font-weight:800;font-size:15px;color:var(--pd);font-variant-numeric:tabular-nums}
+.ms-pn small{font-size:11px;color:#8A7590}
+.ms-float{position:absolute;right:10px;top:4px;font-weight:900;font-size:15px;pointer-events:none;animation:msUp 1.4s ease-out forwards;text-shadow:0 1px 0 #fff,0 0 6px #fff}
+.ms-float.g{color:#1F9A55}.ms-float.r{color:#D63A44}
+@keyframes msUp{0%{opacity:0;transform:translateY(8px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1.15)}30%{transform:scale(1)}100%{opacity:0;transform:translateY(-26px)}}
+.ms-hud{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:#7A1F48}
+.ms-vw{border:1.5px solid #F3C7D9;background:#fff;color:#7A1F48;border-radius:999px;padding:5px 12px;font:700 12.5px inherit;cursor:pointer}
+.ms-stage{position:relative;margin:0 -10px;perspective:1000px;perspective-origin:50% 0%}
+.ms-board{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:2px;aspect-ratio:1;padding:5px;border-radius:20px;
+  background:linear-gradient(145deg,#BFE6FB,#D7F0FF 40%,#C6EBD9);box-shadow:inset 0 0 0 3px #fff,0 4px 0 #9DCDE6;transform-origin:50% 55%;transition:transform .7s cubic-bezier(.3,1.2,.4,1),box-shadow .7s}
+.ms-stage.d3{padding-bottom:2px;margin-top:-10px;margin-bottom:0}
+.ms-stage.d3 .ms-board{transform:rotateX(30deg) scale(.95);box-shadow:inset 0 0 0 3px #fff,0 10px 0 #8CBFD9,0 26px 30px #3B234030}
+.ms-mid{grid-row:2/9;grid-column:2/9;position:relative;border-radius:14px;overflow:hidden;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 50%,#FFFFFFcc 0 28%,transparent 29%),radial-gradient(#ffffff70 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(160deg,#8FD3FF,#B9E8C9)}
+.ms-mid::before{content:'';position:absolute;width:62%;aspect-ratio:1;border-radius:50%;border:2px dashed #ffffffb0;animation:msSpin 40s linear infinite}
+@keyframes msSpin{to{transform:rotate(360deg)}}
+.ms-logo{position:relative;text-align:center;line-height:1;transform:translateY(-34%)}
+.ms-logo b{display:block;font:900 clamp(20px,7vw,34px) var(--head,inherit);color:#E0699B;-webkit-text-stroke:1.5px #fff;paint-order:stroke;text-shadow:0 3px 0 #B03C72}
+.ms-logo span{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:#3E5FD6;color:#fff;font:800 clamp(11px,3.2vw,14px) inherit;letter-spacing:.06em}
+.ms-tile{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 1px;border-radius:7px;background:#fff;overflow:hidden;cursor:pointer;line-height:1.05;text-align:center;box-shadow:0 1.5px 0 #0000001a}
+.ms-tile b{display:block;width:100%;font-weight:800;font-size:clamp(6.2px,1.75vw,10px);color:#3B2340;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:-.02em}
+.ms-tile small{font-size:clamp(5.6px,1.45vw,8.5px);color:#8A7590;font-weight:700;white-space:nowrap}
+.ms-fl{width:52%;height:auto;flex:none;margin-top:3px;filter:drop-shadow(0 1px 0 #0002)}
+.ms-ic{width:54%;display:block}.ms-ic svg{width:100%;height:auto;display:block}
+.ms-band{position:absolute;background:var(--gc)}
+.ms-tile.s-b .ms-band{left:0;right:0;top:0;height:17%}.ms-tile.s-t .ms-band{left:0;right:0;bottom:0;height:17%}
+.ms-tile.s-l .ms-band{top:0;bottom:0;right:0;width:17%}.ms-tile.s-r .ms-band{top:0;bottom:0;left:0;width:17%}
+.ms-tile.owned{background:color-mix(in srgb,var(--oc) 34%,#fff);box-shadow:inset 0 0 0 2px var(--od),0 1.5px 0 #0000001a}
+.ms-tile.owned small{color:var(--od)}
+.ms-flag{position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:var(--od);box-shadow:0 0 0 1.5px #fff}
+.ms-tile.s-b .ms-flag{top:auto;bottom:2px}
+.ms-bds{position:absolute;right:1px;bottom:1px;display:flex;gap:0;align-items:flex-end}
+.ms-tile.s-t .ms-bds{bottom:auto;top:1px}
+.ms-bd{width:clamp(8px,2.6vw,13px);height:auto;filter:drop-shadow(0 1px 0 #0003)}.ms-bd.sm{width:clamp(6px,2vw,10px)}
+.ms-bd.lm{width:clamp(10px,3.2vw,16px);animation:msGlow 2s ease-in-out infinite}
+@keyframes msGlow{50%{filter:drop-shadow(0 0 3px #FFE36E) drop-shadow(0 1px 0 #0003)}}
+.ms-tile.t-start{background:linear-gradient(135deg,#FFE3EE,#fff)}.ms-tile.t-start b{color:#D63A44;font-size:clamp(8px,2.3vw,12px)}
+.ms-tile.t-jail{background:linear-gradient(135deg,#ECE8F3,#fff)}.ms-tile.t-free{background:linear-gradient(135deg,#E2F7EB,#fff)}.ms-tile.t-gojail{background:linear-gradient(135deg,#E1E8FF,#fff)}
+.ms-tile.t-chance{background:#F5EEFF}.ms-tile.t-chest{background:#FFF4E6}
+.ms-tile.flash{animation:msFlash .9s ease-out}
+@keyframes msFlash{0%{box-shadow:inset 0 0 0 0 var(--fl)}25%{box-shadow:inset 0 0 0 4px var(--fl),0 0 14px var(--fl);transform:scale(1.12);z-index:3}100%{transform:none}}
+.ms-tks{position:absolute;inset:5px;pointer-events:none;transform-style:preserve-3d}
+.ms-tk{position:absolute;width:10.5%;aspect-ratio:1;transform:translate(calc(-50% + (var(--k,0) - (var(--nk,1) - 1) / 2) * 6px),calc(-58% + (var(--k,0) - (var(--nk,1) - 1) / 2) * 2px));transition:left .16s ease-out,top .16s ease-out;transform-style:preserve-3d;z-index:2}
+.ms-tki{width:100%;height:100%;transform-origin:50% 100%;transition:transform .7s}
+.ms-stage.d3 .ms-tki{transform:rotateX(-30deg) scale(1.12)}
+.ms-tk-svg{width:100%;height:100%;display:block;overflow:visible}
+.ms-tk.turn::before{content:'';position:absolute;left:18%;right:18%;bottom:2%;height:14%;border-radius:50%;background:#FFE36E;box-shadow:0 0 10px 3px #FFE36Eaa;animation:msPulse 1s ease-in-out infinite}
+@keyframes msPulse{50%{transform:scale(1.3);opacity:.6}}
+.ms-tk.turn{z-index:4}
+.ms-tk.hop .ms-tk-svg{animation:msHop .17s ease-out}
+@keyframes msHop{50%{transform:translateY(-22%) scale(1.05,.95)}}
+.ms-tk.jump .ms-tk-svg{animation:msJump .6s ease-in-out}
+@keyframes msJump{0%{transform:none}40%{transform:translateY(-120%) rotate(200deg) scale(.7);opacity:.4}60%{opacity:.4}100%{transform:none}}
+.ms-tk.out{opacity:0}
+.ms-ovl{position:absolute;left:0;right:0;top:55%;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transform:translateY(-4%)}
+.ms-stage.d3 .ms-ovl{transform:translateY(-12%)}
+.ms-dice{display:flex;gap:10px;align-items:center;min-height:46px;position:relative}
+.ms-die{width:42px;height:42px;filter:drop-shadow(0 4px 0 #0002)}
+.ms-dice.roll .ms-die{animation:msRoll .6s cubic-bezier(.2,1.4,.4,1)}
+.ms-dice.roll .ms-die:nth-child(2){animation-delay:.06s}
+@keyframes msRoll{0%{transform:translateY(-60px) rotate(-260deg) scale(.4);opacity:0}60%{transform:translateY(4px) rotate(10deg) scale(1.1);opacity:1}100%{transform:none}}
+.ms-dbl{position:absolute;left:50%;top:-18px;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;background:#FFD25E;color:#7A4A00;font-size:11px;font-weight:900;animation:gmPop .5s .4s both}
+.ms-bub{max-width:78%;min-height:28px;text-align:center}
+.ms-bub span{display:inline-block;padding:6px 12px;border-radius:14px;background:#fffffff2;color:#3B2340;font-size:12px;font-weight:700;line-height:1.35;box-shadow:0 4px 12px #3B234022}
+.ms-bub.ms-bpop span{animation:gmPop .4s cubic-bezier(.3,1.5,.5,1)}
+.ms-fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.ms-coin{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFF6B0,#F2B705);box-shadow:0 0 0 1px #C78A10;animation:msCoin .9s ease-out forwards}
+@keyframes msCoin{0%{transform:rotate(var(--a)) translateY(0) scale(.3)}60%{opacity:1}100%{transform:rotate(var(--a)) translateY(-46px) scale(1);opacity:0}}
+.ms-act{min-height:56px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.ms-roll{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:12px 16px;border-radius:20px;border:none;cursor:pointer;color:#fff;font:800 18px var(--head,inherit);
+  background:linear-gradient(135deg,#F48BB4,#E0699B);box-shadow:0 5px 0 #B03C72,0 10px 22px #E0699B55;animation:msBreath 1.6s ease-in-out infinite}
+.ms-roll .ms-die{width:34px;height:34px;animation:msWob 1.6s ease-in-out infinite}
+.ms-roll:active{transform:translateY(3px);box-shadow:0 2px 0 #B03C72}
+@keyframes msBreath{50%{box-shadow:0 5px 0 #B03C72,0 10px 30px #E0699B99}}
+@keyframes msWob{50%{transform:rotate(-14deg)}}
+.ms-act .gm-btn{margin-top:0}
+.ms-wait{margin:0;text-align:center;padding:14px;border-radius:16px;background:#ffffffb0;color:#8A7590;font-weight:700;font-size:14px}
+.ms-offer{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;animation:gmPop .4s cubic-bezier(.3,1.5,.5,1)}
+.ms-ob{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.ms-ob p{margin:0;font-size:12.5px;line-height:1.4}
+.ms-ob small{text-align:center;color:#D63A44;font-weight:700}
+.ms-ob .gm-btn[disabled]{opacity:.45;pointer-events:none}
+.ms-deed{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 12px #3B23401f;text-align:left;font-size:12px}
+.ms-deed header{background:var(--gc);color:#fff;padding:8px 10px;text-shadow:0 1px 0 #0003}
+.ms-deed header small{display:block;font-size:11px;color:#fff!important;font-weight:700}
+.ms-deed header b{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:900;margin:0;color:#fff}
+.ms-deed header .ms-fl{width:24px;margin:0}
+.ms-deed table{width:100%;border-collapse:collapse}
+.ms-deed td{padding:3px 10px;border-top:1px solid #F3E6EC}
+.ms-deed td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.ms-deed tr.cur td{background:#FFF4C6}
+.ms-deed td.nt{font-size:10.5px;color:#8A7590;text-align:left!important;font-weight:400!important}
+.ms-deed p{margin:0;padding:8px 10px;line-height:1.45}
+.ms-deed .ow{border-top:1px solid #F3E6EC;font-weight:700}
+.ms-pop .gm-endc{text-align:left}.ms-pop .gm-endc>b{text-align:center}.ms-pop .gm-endc>p{text-align:center;margin:4px 0 10px;font-size:13px}
+.ms-al{display:flex;flex-wrap:wrap;gap:6px}
+.ms-al span{display:flex;flex-direction:column;padding:5px 9px;border-radius:10px;background:#fff;border-left:5px solid var(--gc);box-shadow:0 1px 4px #0001}
+.ms-al span b{font-size:13px;margin:0;color:#3B2340;display:block}.ms-al small{font-size:10.5px;color:#8A7590}
+.ms-log{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#8A7590}
+.ms-log span{padding:4px 10px;border-radius:10px;background:#ffffff90}
+.ms-log span.new{color:#3B2340;background:#fff;font-weight:600}
+.ms-cardpop{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#3B234040;cursor:pointer;animation:gmIn .25s both;transition:opacity .4s}
+.ms-cardpop.bye{opacity:0}
+.ms-cpc{width:min(240px,70vw);padding:20px 16px;border-radius:22px;text-align:center;background:linear-gradient(160deg,#F3EAFF,#fff);border:4px solid #B48BF0;box-shadow:0 20px 40px #0004;animation:msFlip .6s cubic-bezier(.3,1.3,.5,1) both}
+.ms-cardpop.chest .ms-cpc{background:linear-gradient(160deg,#FFF0DC,#fff);border-color:#E0A870}
+.ms-cpc span{display:block;width:64px;margin:0 auto 6px}.ms-cpc span svg{width:100%;display:block}
+.ms-cpc small{display:block;font-weight:800;color:#8A63D2;font-size:12px}.ms-cardpop.chest .ms-cpc small{color:#B9733D}
+.ms-cpc em{display:block;margin-top:10px;font-style:normal;font-size:11px;color:#A898AE}
+.ms-cpc b{display:block;margin-top:6px;font-size:16px;line-height:1.45;color:#3B2340}
+@keyframes msFlip{0%{transform:perspective(600px) rotateY(180deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.ms-endtk{display:block;width:96px;height:96px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#FFE3EE);overflow:hidden}
+.ms-endtk .ms-tk-svg{width:110px;height:110px;margin:0 -7px}
+.ms-rank{list-style:none;padding:0;margin:8px 0 4px;display:flex;flex-direction:column;gap:5px;text-align:left}
+.ms-rank li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#FAF5F8;font-size:13px}
+.ms-rank li.ms-top{background:linear-gradient(90deg,#FFF4C6,#fff);box-shadow:inset 0 0 0 1.5px #F2CC2E}
+.ms-rank li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--pc);font-weight:900;font-size:12px;flex:none}
+.ms-rank li b{flex:1;font-size:13px!important;margin:0!important;color:#3B2340!important;font-family:inherit!important;text-align:left}
+.ms-rank li em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.ms-rk{display:block;color:#8A7590;font-size:12px}
+.ms-hpic{display:block;width:44px;height:44px;flex:none}.ms-hpic svg{width:100%;height:100%}
+.gw-seat .ms-tk-svg{width:44px;height:44px}
+@media (min-width:480px){.ms-stage{margin:0}}
+@media (prefers-reduced-motion: reduce){.ms-mid::before,.ms-roll,.ms-roll .ms-die,.ms-tk.turn::before,.ms-bd.lm{animation:none}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

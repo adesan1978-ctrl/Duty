@@ -1,4 +1,4 @@
-/* เกมกระดาน หมากฮอส หมากรุกไทย ไพ่ชมพู เล่นกับบอทหรือออนไลน์ โหลดเมื่อเปิดใช้ */
+/* เกมกระดาน หมากฮอส หมากรุกไทย ไพ่ชมพู ขบวนป่วน เล่นกับบอทหรือออนไลน์ โหลดเมื่อเปิดใช้ */
 (function(){
 /* ---------- ภาพตัวหมากและไพ่ ---------- */
 const TEAM = [
@@ -251,6 +251,122 @@ const PC = {
     return {a:'play', id:ok[0].id, color:best < 0 ? 0 : best};
   },
 };
+/* ---------- ขบวนป่วน: เกมไพ่หลบเหตุขัดข้อง ---------- */
+const BM_KIND = {
+  boom:{t:'ขบวนป่วน!', s:'จั่วได้ต้องแก้เหตุ ไม่งั้นตกรอบ', bg:'#3B2340', dk:'#1E1222', fg:'#FFE36E'},
+  fix:{t:'แก้เหตุ', s:'กู้ขบวนป่วนได้ 1 ครั้ง', bg:'#7FD3A8', dk:'#2E9663', fg:'#fff'},
+  atk:{t:'ส่งต่อ', s:'จบตาไม่ต้องจั่ว คนถัดไปเล่น 2 ตา', bg:'#FF8FA8', dk:'#C93F62', fg:'#fff'},
+  skip:{t:'พักเบรก', s:'จบตานี้ไม่ต้องจั่ว', bg:'#8EC5F2', dk:'#3E82C9', fg:'#fff'},
+  see:{t:'ดู CCTV', s:'แอบดูไพ่ 3 ใบบนกอง', bg:'#C9B5F5', dk:'#7556C9', fg:'#fff'},
+  shuf:{t:'สับราง', s:'สับกองไพ่ใหม่', bg:'#FFD66E', dk:'#C79310', fg:'#5A3A00'},
+  fav:{t:'ยืมไพ่', s:'สุ่มเอาไพ่เพื่อน 1 ใบ', bg:'#F7A1C4', dk:'#C94C84', fg:'#fff'},
+};
+const BM_CHAR = [{n:'น้องชมพู', c:'#F9A8C9', d:'#E0699B'}, {n:'น้องฟ้า', c:'#9CCBF5', d:'#4E93D9'}, {n:'น้องเหลือง', c:'#FFE08A', d:'#D9A21C'}, {n:'น้องเขียว', c:'#A9E5C2', d:'#3BA36B'}, {n:'น้องม่วง', c:'#D2C2F7', d:'#8466D6'}];
+function bmIcon(k){
+  if (k === 'boom') return `<g transform="translate(50 70)"><path d="M-22 -14 h44 a10 10 0 0 1 10 10 v18 a10 10 0 0 1 -10 10 h-44 a10 10 0 0 1 -10 -10 v-18 a10 10 0 0 1 10 -10z" fill="#F9A8C9" stroke="#fff" stroke-width="2"/><rect x="-18" y="-8" width="36" height="10" rx="4" fill="#BFE6FF"/><path d="M-10 -3 l4 3 m0 -3 l-4 3 M6 -3 l4 3 m0 -3 l-4 3" stroke="#3B2340" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="0" cy="9" rx="4" ry="3" fill="#3B2340"/><g class="bm-smk"><circle cx="-14" cy="-26" r="7" fill="#9B90A8"/><circle cx="-4" cy="-34" r="9" fill="#B8AFC4"/><circle cx="10" cy="-28" r="7" fill="#9B90A8"/></g><path d="M22 -20 l6 -10 l-1 8 l7 -3 l-6 10" fill="#FFE36E" stroke="#FF8A4C"/></g>`;
+  if (k === 'fix') return `<g transform="translate(50 70)"><circle r="26" fill="#fff"/><path d="M-12 12 l18 -18 a9 9 0 1 1 6 6 l-18 18 a4 4 0 0 1 -6 -6z" fill="#2E9663"/><circle cx="9" cy="-9" r="4" fill="#fff"/><path d="M-20 -14 l5 5 m0 -5 l-5 5" stroke="#FFD25E" stroke-width="2.4" stroke-linecap="round"/></g>`;
+  if (k === 'atk') return `<g transform="translate(50 70)"><circle r="26" fill="#fff"/><path d="M-14 0 h22 m-8 -9 l9 9 l-9 9" stroke="#C93F62" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="0" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#C93F62">x2</text></g>`;
+  if (k === 'skip') return `<g transform="translate(50 70)"><circle r="26" fill="#fff"/><path d="M-12 -8 h18 v10 a9 9 0 0 1 -18 0z" fill="#3E82C9"/><path d="M6 -4 h4 a4 4 0 0 1 0 8 h-4" stroke="#3E82C9" stroke-width="3" fill="none"/><path d="M-7 -14 q2 -4 0 -8 M0 -14 q2 -4 0 -8" stroke="#8EC5F2" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-16 12 h26" stroke="#3E82C9" stroke-width="3" stroke-linecap="round"/></g>`;
+  if (k === 'see') return `<g transform="translate(50 70)"><circle r="26" fill="#fff"/><rect x="-16" y="-10" width="26" height="18" rx="5" fill="#7556C9"/><circle cx="-3" cy="-1" r="5" fill="#fff"/><circle cx="-3" cy="-1" r="2.4" fill="#3B2340" class="bm-eye"/><path d="M10 -6 l8 -5 v18 l-8 -5z" fill="#7556C9"/><path d="M-3 8 v8 M-10 16 h14" stroke="#7556C9" stroke-width="3" stroke-linecap="round"/></g>`;
+  if (k === 'shuf') return `<g transform="translate(50 70)"><circle r="26" fill="#fff"/><path d="M-16 -8 h8 q8 0 12 8 q4 8 12 8 h4 M-16 8 h8 q8 0 12 -8 q4 -8 12 -8 h4" stroke="#C79310" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M16 -12 l5 4 l-5 4 M16 4 l5 4 l-5 4" stroke="#C79310" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+  if (k === 'fav') return `<g transform="translate(50 70)"><circle r="26" fill="#fff"/><rect x="-16" y="-12" width="16" height="22" rx="3" fill="#F7A1C4" stroke="#C94C84" stroke-width="2" transform="rotate(-12)"/><path d="M2 6 q8 -14 16 -4 l-4 1 M18 2 l-1 -5" stroke="#C94C84" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 14 q6 4 12 0" stroke="#C94C84" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
+  return '';
+}
+function svgBm(card){
+  if (!card) return `<svg viewBox="0 0 100 146" class="gc-svg"><rect x="1" y="1" width="98" height="144" rx="11" fill="#fff"/><rect x="5" y="5" width="90" height="136" rx="8" fill="#3B2340"/><g opacity=".25">${Array.from({length:7}, (_, i) => `<path d="M5 ${16 + i * 20} h90" stroke="#FFE36E" stroke-width="2" stroke-dasharray="6 6"/>`).join('')}</g><circle cx="50" cy="66" r="30" fill="#FFE36E"/><text x="50" y="62" text-anchor="middle" font-size="13" font-weight="900" fill="#3B2340">ขบวน</text><text x="50" y="80" text-anchor="middle" font-size="13" font-weight="900" fill="#3B2340">ป่วน</text><text x="50" y="122" text-anchor="middle" font-size="10" font-weight="700" fill="#FFE36E">PINK LINE</text></svg>`;
+  if (card.k === 'chr') { const C = BM_CHAR[card.c];
+    return `<svg viewBox="0 0 100 146" class="gc-svg"><rect x="1" y="1" width="98" height="144" rx="11" fill="#fff"/><rect x="5" y="5" width="90" height="136" rx="8" fill="${C.c}"/><g opacity=".25">${[0,1,2].map(i => `<circle cx="${20 + i * 30}" cy="${20 + (i % 2) * 106}" r="9" fill="#fff"/>`).join('')}</g>
+      <g transform="translate(18 34) scale(1)"><rect x="0" y="0" width="64" height="58" rx="22" fill="#fff" stroke="${C.d}" stroke-width="3"/><rect x="9" y="9" width="46" height="18" rx="8" fill="${C.c}"/>${face(32, 18, 1, card.c === 2 ? 'wink' : card.c === 4 ? 'sleep' : '')}<circle cx="16" cy="48" r="4" fill="#FFE7A8" stroke="${C.d}"/><circle cx="48" cy="48" r="4" fill="#FFE7A8" stroke="${C.d}"/></g>
+      <text x="50" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="${C.d}" stroke="#fff" stroke-width="3" paint-order="stroke">${C.n}</text><text x="50" y="130" text-anchor="middle" font-size="8.5" fill="#3B2340">จับคู่ 2 ใบ ขโมยไพ่</text></svg>`; }
+  const K = BM_KIND[card.k];
+  return `<svg viewBox="0 0 100 146" class="gc-svg"><rect x="1" y="1" width="98" height="144" rx="11" fill="#fff"/><rect x="5" y="5" width="90" height="136" rx="8" fill="${K.bg}"/>
+    ${card.k === 'boom' ? `<g class="bm-flash" opacity=".35">${Array.from({length:12}, (_, i) => `<path d="M50 70 L${50 + Math.cos(i * Math.PI / 6) * 80} ${70 + Math.sin(i * Math.PI / 6) * 80}" stroke="#FFE36E" stroke-width="5"/>`).join('')}</g>` : ''}
+    ${bmIcon(card.k)}
+    <text x="50" y="26" text-anchor="middle" font-size="14" font-weight="900" fill="${K.fg}" stroke="${K.dk}" stroke-width="3" paint-order="stroke">${K.t}</text>
+    <foreignObject x="9" y="104" width="82" height="34"><div xmlns="http://www.w3.org/1999/xhtml" style="font:600 8.5px/1.25 system-ui,sans-serif;color:${card.k === 'boom' ? '#FFE36E' : '#3B2340'};text-align:center;background:${card.k === 'boom' ? 'transparent' : '#ffffffcc'};border-radius:6px;padding:2px 3px">${K.s}</div></foreignObject></svg>`;
+}
+const BM = {
+  init(n){
+    let id = 0; const mk = (k, c) => ({id:id++, k, c});
+    const base = []; const add = (k, m) => { for (let i = 0; i < m; i++) base.push(mk(k)); };
+    const x = n >= 4 ? 2 : 0;
+    add('atk', 4 + x); add('skip', 4 + x); add('see', 5 + x); add('shuf', 4 + x / 2); add('fav', 4 + x / 2);
+    for (let c = 0; c < 5; c++) for (let i = 0; i < 4 + x; i++) base.push(mk('chr', c));
+    BM.mix(base);
+    const hands = Array.from({length:n}, () => base.splice(0, 6).concat(mk('fix')));
+    for (let i = 0; i < Math.min(2, 6 - n); i++) base.push(mk('fix'));
+    for (let i = 0; i < n - 1; i++) base.push(mk('boom'));
+    BM.mix(base);
+    return {n, deck:base, pile:[], hands, alive:Array(n).fill(true), turn:0, left:1, winner:null, seq:0, place:null, last:{t:'start'}};
+  },
+  mix(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  clone: s => JSON.parse(JSON.stringify(s)),
+  nextAlive(s, from){ let i = from; for (let k = 0; k < s.n; k++) { i = (i + 1) % s.n; if (s.alive[i]) return i; } return from; },
+  endTurn(s){ s.left--; if (s.left <= 0) { s.turn = BM.nextAlive(s, s.turn); s.left = 1; } },
+  bombs: s => s.deck.filter(c => c.k === 'boom').length,
+  play(s0, who, ids, target){
+    if (s0.winner != null || s0.turn !== who || s0.place) return null;
+    const s = BM.clone(s0), h = s.hands[who], cards = ids.map(id => h.find(c => c.id === id));
+    if (cards.some(c => !c)) return null;
+    const take = () => cards.forEach(c => { h.splice(h.findIndex(x => x.id === c.id), 1); s.pile.push(c); });
+    s.seq++;
+    if (cards.length === 2) {
+      if (cards[0].k !== 'chr' || cards[1].k !== 'chr' || cards[0].c !== cards[1].c) return null;
+      if (target == null || target === who || !s.alive[target] || !s.hands[target].length) return null;
+      take(); const th = s.hands[target], got = th.splice(Math.floor(Math.random() * th.length), 1)[0]; h.push(got);
+      s.last = {t:'steal', who, to:target}; return s;
+    }
+    const c = cards[0]; if (!c || c.k === 'chr' || c.k === 'fix' || c.k === 'boom') return null;
+    if (c.k === 'fav') { if (target == null || target === who || !s.alive[target] || !s.hands[target].length) return null; take(); const th = s.hands[target], got = th.splice(Math.floor(Math.random() * th.length), 1)[0]; h.push(got); s.last = {t:'fav', who, to:target}; return s; }
+    take();
+    if (c.k === 'see') s.last = {t:'see', who, top:s.deck.slice(0, 3).map(x => x.id)};
+    else if (c.k === 'shuf') { BM.mix(s.deck); s.last = {t:'shuf', who}; }
+    else if (c.k === 'skip') { s.last = {t:'skip', who}; BM.endTurn(s); }
+    else if (c.k === 'atk') { const extra = s.left > 1 ? s.left : 0; s.turn = BM.nextAlive(s, who); s.left = extra + 2; s.last = {t:'atk', who, to:s.turn}; }
+    return s;
+  },
+  draw(s0, who){
+    if (s0.winner != null || s0.turn !== who || s0.place) return null;
+    const s = BM.clone(s0), c = s.deck.shift(); s.seq++;
+    if (!c) { BM.endTurn(s); return s; }
+    if (c.k !== 'boom') { s.hands[who].push(c); s.last = {t:'draw', who}; BM.endTurn(s); return s; }
+    const h = s.hands[who], fi = h.findIndex(x => x.k === 'fix');
+    if (fi >= 0) { s.pile.push(h.splice(fi, 1)[0]); s.place = {who, card:c}; s.last = {t:'fixed', who}; return s; }
+    s.alive[who] = false; s.pile.push(c); s.pile.push(...h.splice(0)); s.last = {t:'out', who};
+    const al = s.alive.map((a, i) => a ? i : -1).filter(i => i >= 0);
+    if (al.length === 1) { s.winner = al[0]; return s; }
+    s.turn = BM.nextAlive(s, who); s.left = 1; return s;
+  },
+  putBack(s0, who, pos){
+    if (!s0.place || s0.place.who !== who) return null;
+    const s = BM.clone(s0), c = s.place.card; s.place = null; s.seq++;
+    const at = pos === 'rand' ? Math.floor(Math.random() * (s.deck.length + 1)) : pos === 'bottom' ? s.deck.length : Math.min(+pos, s.deck.length);
+    s.deck.splice(at, 0, c); s.last = {t:'put', who}; BM.endTurn(s); return s;
+  },
+  bot(s, who){
+    if (s.place && s.place.who === who) return {a:'put', pos:Math.random() < .6 ? '0' : Math.random() < .5 ? '1' : 'rand'};
+    const h = s.hands[who], risk = BM.bombs(s) / Math.max(1, s.deck.length), has = k => h.find(c => c.k === k);
+    const knowTop = s.last && s.last.t === 'see' && s.last.who === who ? s.deck[0] : null;
+    const others = s.alive.map((a, i) => a && i !== who && s.hands[i].length ? i : -1).filter(i => i >= 0);
+    const rich = others.sort((a, b) => s.hands[b].length - s.hands[a].length)[0];
+    if (knowTop && knowTop.k === 'boom') { const c = has('atk') || has('skip') || has('shuf'); if (c) return {a:'play', ids:[c.id]}; }
+    if (!knowTop && risk > .18 && has('see') && Math.random() < .7) return {a:'play', ids:[has('see').id]};
+    if (risk > .28 && !has('fix')) { const c = has('atk') || has('skip'); if (c) return {a:'play', ids:[c.id]}; }
+    if (rich != null && Math.random() < .35) {
+      const pairs = {}; h.filter(c => c.k === 'chr').forEach(c => (pairs[c.c] = pairs[c.c] || []).push(c));
+      const p = Object.values(pairs).find(v => v.length >= 2); if (p) return {a:'play', ids:[p[0].id, p[1].id], target:rich};
+      if (has('fav')) return {a:'play', ids:[has('fav').id], target:rich};
+    }
+    return {a:'draw'};
+  },
+};
+/* ประโยคชม แซว */
+const SAYS = {
+  'ชม':['เก่งมาก!','เทพจริง','ขอคารวะ','สวยงาม','ฉลาดเกิน','เล่นดีมากเพื่อน'],
+  'แซว':['จั่วเบาๆ นะ','ใจสั่นยัง','หน้าซีดเลย 555','ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ','อย่าไว้ใจใคร','ไปพักก่อนไหม','โชคช่วยแท้ๆ'],
+  'ทั่วไป':['สวัสดีจ้า','ตาใครเนี่ย','รอแป๊บนะ','อีกตาเดียว','ขอบคุณที่เล่นด้วย','บายจ้า'],
+};
+const BOT_SAY = {out:['บาย...','ไม่น้าาา','จำไว้นะ'], fixed:['รอดหวุดหวิด','ใจหายหมด','ฮึ่ย เกือบไป'], atk:['ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ'], steal:['เฮ้ย คืนมา!','ไม่นะ ไพ่ฉัน'], win:['เก่งมาก!','ขอคารวะ'], lose:['จั่วเบาๆ นะ','หน้าซีดเลย 555']};
 /* ---------- หน้าจอเกม ---------- */
 const gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gSfx = n => { try { sfx(n); } catch(e){} };
@@ -260,6 +376,7 @@ function myName(){ try { const p = ALL[st.id]; return String(p ? p[1] : 'ฉั�
 const GAMES = {
   ck:{t:'หมากฮอส', s:'กติกาไทย กินได้ต้องกิน', n:2, icon:() => svgChecker(0, true)},
   mk:{t:'หมากรุกไทย', s:'ตัวหมากน่ารักทุกตัว', n:2, icon:() => svgMakruk('K', 1)},
+  bm:{t:'ขบวนป่วน', s:'2 ถึง 5 คน จั่วให้รอด อย่าเจอขบวนป่วน!', n:5, icon:() => `<div class="gh-fan">${[{k:'fix'},{k:'boom'},{k:'see'}].map((c, i) => `<i style="--i:${i}">${svgBm(c)}</i>`).join('')}</div>`},
   pc:{t:'ไพ่ชมพู', s:'2 ถึง 5 คน เหลือใบเดียวตะโกนชมพู!', n:5, icon:() => `<div class="gh-fan">${[{c:0,v:7},{c:1,v:'T'},{c:-1,v:'W'}].map((c, i) => `<i style="--i:${i}">${svgCard(c)}</i>`).join('')}</div>`},
 };
 let G = null, gRoot = null, S = null, botTimer = null, unsub = null;
@@ -282,12 +399,13 @@ function hub(){
 }
 function menu(k){
   const g = GAMES[k], body = gShell(g.t, g.s, hub);
-  const lv = k === 'pc' ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  const bots = k === 'pc' ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${[1,2,3,4].map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
+  const multi = k === 'pc' || k === 'bm';
+  const lv = multi ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const bots = multi ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${[1,2,3,4].map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
   body.innerHTML = `<div class="gm-hero">${g.icon()}</div>
     <section class="gm-mode"><h3>เล่นกับบอท</h3>${lv}${bots}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
-    ${k !== 'pc' ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
-    <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${k === 'pc' ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
+    ${!multi ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
+    <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${multi ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
   let level = 1, nb = 3;
   body.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; body.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
   body.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { nb = +b.dataset.nb; body.querySelectorAll('[data-nb]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
@@ -298,21 +416,24 @@ function menu(k){
     else joinForm(); });
 }
 function startLocal(k, mode, o){
-  const names = k === 'pc' ? [myName()].concat(['น้องชมพู','น้องฟ้า','น้องเหลือง','น้องเขียว'].slice(0, o.nb)) : mode === 'bot' ? [myName(), 'บอท' + ['ง่าย','กลาง','เก่ง'][o.level]] : ['ฝั่งชมพู', 'ฝั่งฟ้า'];
-  S = {k, mode, me:0, names, level:o.level || 0, st:k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : PC.init(names.length), sel:null};
+  const names = (k === 'pc' || k === 'bm') ? [myName()].concat(['น้องชมพู','น้องฟ้า','น้องเหลือง','น้องเขียว'].slice(0, o.nb)) : mode === 'bot' ? [myName(), 'บอท' + ['ง่าย','กลาง','เก่ง'][o.level]] : ['ฝั่งชมพู', 'ฝั่งฟ้า'];
+  S = {k, mode, me:0, names, level:o.level || 0, st:newState(k, names.length), sel:null};
   play();
 }
-function play(){ if (!S) return; if (S.k === 'pc') cardsView(); else boardView(); }
-function isBotTurn(){ return S && S.mode === 'bot' && S.st.winner == null && (S.k === 'pc' ? S.st.turn !== 0 : S.st.turn === 1); }
+function newState(k, n){ return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : PC.init(n); }
+function play(){ if (!S) return; if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else boardView(); }
+function actor(){ const s = S.st; return S.k === 'bm' && s.place ? s.place.who : s.turn; }
+function isBotTurn(){ return S && S.mode === 'bot' && S.st.winner == null && ((S.k === 'pc' || S.k === 'bm') ? actor() !== 0 : S.st.turn === 1); }
 function scheduleBot(){
   clearTimeout(botTimer); if (!isBotTurn()) return;
   botTimer = setTimeout(() => {
     if (!isBotTurn()) return;
+    if (S.k === 'bm') { const w = actor(), b = BM.bot(S.st, w); let ns = b.a === 'put' ? BM.putBack(S.st, w, b.pos) : b.a === 'play' ? BM.play(S.st, w, b.ids, b.target) : BM.draw(S.st, w); if (!ns) ns = BM.draw(S.st, w); if (ns) commit(ns); return; }
     if (S.k === 'pc') { const w = S.st.turn, b = PC.bot(S.st, w); const ns = b.a === 'play' ? PC.play(S.st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(S.st, w) : PC.pass(S.st, w); if (ns) commit(ns); return; }
     const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
     let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
     commit(E.apply(S.st, m));
-  }, S.k === 'pc' ? 900 : 550);
+  }, S.k === 'pc' || S.k === 'bm' ? 1000 : 550);
 }
 function commit(ns){
   if (S.mode === 'online') { pushState(ns); return; }
@@ -358,11 +479,12 @@ function boardView(){
   const bar = (side, el) => { const nm = S.names[side] || (side ? 'ฝั่งฟ้า' : 'ฝั่งชมพู'), left = st_.b.filter(p => p && p.s === side).length, turn = st_.turn === side && st_.winner == null;
     el.innerHTML = `<span class="gb-av">${k === 'ck' ? svgChecker(side, false) : svgMakruk('K', side)}</span><span><b>${gEsc(nm)}</b><small>${k === 'ck' ? 'เหลือ ' + left + ' ตัว' : (st_.check && st_.turn === side ? 'โดนรุก!' : 'หมาก ' + left + ' ตัว')}</small></span>${turn ? '<em>ตานี้</em>' : ''}`; el.classList.toggle('turn', turn); };
   const meSide = S.mode === 'online' ? S.me : 0;
-  bar(1 - meSide, body.querySelector('#gbTop')); bar(meSide, body.querySelector('#gbBot'));
+  body.querySelector('#gbTop').dataset.seat = 1 - meSide; body.querySelector('#gbBot').dataset.seat = meSide; bar(1 - meSide, body.querySelector('#gbTop')); bar(meSide, body.querySelector('#gbBot'));
   const msg = body.querySelector('#gbMsg');
   msg.textContent = st_.winner != null ? '' : isBotTurn() ? 'บอทกำลังคิด...' : S.mode === 'online' && st_.turn !== S.me ? `รอ ${S.names[st_.turn] || 'เพื่อน'} เดิน` : k === 'ck' && ms[0] && ms[0].caps.length ? 'มีตัวให้กิน ต้องกินนะ' : k === 'mk' && st_.check ? 'ขุนโดนรุก หนีให้ทัน' : S.mode === 'local' ? `ตา${st_.turn ? 'ฝั่งฟ้า' : 'ฝั่งชมพู'}เดิน` : 'ตาของคุณ แตะหมากแล้วแตะช่องที่จะเดิน';
   const acts = body.querySelector('#gbActs');
   acts.innerHTML = st_.winner == null && S.mode === 'online' && (S.k === 'ck' || S.k === 'mk') ? '<button type="button" class="gm-btn sm" data-resign>ยอมแพ้</button>' : st_.winner == null && S.mode !== 'online' ? '<button type="button" class="gm-btn sm" data-new>เริ่มใหม่</button>' : '';
+  if (S.mode !== 'local') { acts.insertAdjacentHTML('beforeend', '<button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>'); acts.querySelector('[data-say]').onclick = sayMenu; }
   const rs = acts.querySelector('[data-resign]'); if (rs) rs.onclick = () => { if (confirm('ยอมแพ้ใช่ไหม')) commit(Object.assign({}, S.st, {winner:1 - S.me, resign:true})); };
   const nw = acts.querySelector('[data-new]'); if (nw) nw.onclick = () => { if (confirm('เริ่มเกมใหม่ใช่ไหม')) { S.st = k === 'ck' ? CK.init() : MK.init(); S.sel = null; S.animSeq = null; gRoot.querySelector('#gbP').innerHTML = ''; play(); } };
   if (st_.winner != null) endPop(); else scheduleBot();
@@ -378,26 +500,26 @@ function tapSq(q){
 }
 function endPop(){
   if (!gRoot || gRoot.querySelector('.gm-end')) return;
-  const w = S.st.winner, iWin = S.mode === 'local' ? null : (S.k === 'pc' ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
+  const w = S.st.winner, iWin = S.mode === 'local' ? null : ((S.k === 'pc' || S.k === 'bm') ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
   const title = w === 'draw' ? 'เสมอกัน' : S.mode === 'local' ? `ฝั่ง${w ? 'ฟ้า' : 'ชมพู'}ชนะ!` : iWin ? 'ชนะแล้ว เก่งมาก!' : `${S.names[w] || 'เพื่อน'} ชนะ`;
   if (iWin || S.mode === 'local') { try { confettiBurst(); } catch(e){} gSfx('win'); } else gSfx('pop');
   const box = document.createElement('div'); box.className = 'gm-end';
-  box.innerHTML = `<div class="gm-endc">${S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}
+  box.innerHTML = `<div class="gm-endc">${S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}
     <button type="button" class="gm-btn main" data-again>${S.mode === 'online' ? (S.host ? 'เล่นอีกตา' : 'รอเจ้าของห้องเริ่มตาใหม่') : 'เล่นอีกตา'}</button><button type="button" class="gm-btn" data-out>กลับหน้าเกม</button></div>`;
   setTimeout(() => { if (gRoot) gRoot.appendChild(box); }, 700);
   box.querySelector('[data-out]').onclick = () => hub();
   box.querySelector('[data-again]').onclick = () => {
     if (S.mode === 'online') { if (S.host) restartOnline(); return; }
-    box.remove(); S.st = S.k === 'ck' ? CK.init() : S.k === 'mk' ? MK.init() : PC.init(S.names.length); S.sel = null; S.animSeq = null; const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; play(); };
+    box.remove(); S.st = newState(S.k, S.names.length); S.sel = null; S.bmSeq = null; S.animSeq = null; const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; play(); };
 }
 /* ---------- ไพ่ชมพู ---------- */
 function cardsView(){
   const st_ = S.st, me = S.me, body0 = gRoot && gRoot.querySelector('.pc-table');
   const body = body0 ? gRoot.querySelector('.gm-body') : gShell('ไพ่ชมพู', S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.st.winner == null && !confirm('ออกจากเกมนี้ใช่ไหม')) return; hub(); });
-  if (!body0) body.innerHTML = `<div class="pc-table"><div class="pc-opps" id="pcOpp"></div><div class="pc-mid"><button type="button" class="pc-deck" id="pcDeck" aria-label="จั่วไพ่">${svgCardBack()}<span id="pcDeckN"></span></button><div class="pc-pile" id="pcPile"></div><div class="pc-dir" id="pcDir"></div></div><p class="pc-msg" id="pcMsg"></p><div class="pc-hand" id="pcHand"></div><div class="pc-acts" id="pcActs"></div></div>`;
+  if (!body0) body.innerHTML = `<div class="pc-table"><div class="pc-opps" id="pcOpp"></div><div class="pc-mid"><button type="button" class="pc-deck" id="pcDeck" aria-label="จั่วไพ่">${svgCardBack()}<span id="pcDeckN"></span></button><div class="pc-pile" id="pcPile"></div><div class="pc-dir" id="pcDir"></div></div><p class="pc-msg" id="pcMsg"></p><div class="pc-hand" id="pcHand" data-seat="${S.me}"></div><div class="pc-acts" id="pcActs"></div></div>`;
   // คู่แข่ง
   const order = []; for (let k = 1; k < st_.n; k++) order.push((me + k) % st_.n);
-  body.querySelector('#pcOpp').innerHTML = order.map(i => `<div class="pc-op${st_.turn === i && st_.winner == null ? ' turn' : ''}"><span class="pc-oc">${svgCardBack()}<b>${st_.hands[i].length}</b></span><small>${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))}</small>${st_.hands[i].length === 1 ? '<em>ชมพู!</em>' : ''}</div>`).join('');
+  body.querySelector('#pcOpp').innerHTML = order.map(i => `<div class="pc-op${st_.turn === i && st_.winner == null ? ' turn' : ''}" data-seat="${i}"><span class="pc-oc">${svgCardBack()}<b>${st_.hands[i].length}</b></span><small>${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))}</small>${st_.hands[i].length === 1 ? '<em>ชมพู!</em>' : ''}</div>`).join('');
   // กลางโต๊ะ
   const top = st_.pile[st_.pile.length - 1], pile = body.querySelector('#pcPile');
   if (pile.dataset.seq !== String(st_.seq)) {
@@ -424,7 +546,8 @@ function cardsView(){
   deck.classList.toggle('ok', myTurn && !st_.drew);
   deck.onclick = () => { if (!myTurn || st_.drew) return; const ns = PC.drawOne(S.st, me); if (ns) { gSfx('tap'); commit(ns); } };
   const acts = body.querySelector('#pcActs');
-  acts.innerHTML = myTurn && st_.drew ? '<button type="button" class="gm-btn sm" data-pass>ไม่ลง ผ่าน</button>' : '';
+  acts.innerHTML = (myTurn && st_.drew ? '<button type="button" class="gm-btn sm" data-pass>ไม่ลง ผ่าน</button>' : '') + '<button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>';
+  acts.querySelector('[data-say]').onclick = sayMenu;
   const ps = acts.querySelector('[data-pass]'); if (ps) ps.onclick = () => { const ns = PC.pass(S.st, me); if (ns) commit(ns); };
   const who = st_.turn, nm = S.names[who] || 'ผู้เล่น';
   body.querySelector('#pcMsg').textContent = st_.winner != null ? '' : myTurn ? (st_.drew ? 'จั่วได้ใบที่ลงได้ จะลงเลยหรือผ่านก็ได้' : hand.some(c => PC.canPlay(st_, c)) ? 'ตาของคุณ เลือกไพ่ที่ยกขึ้นมา' : 'ไม่มีไพ่ลงได้ แตะกองไพ่เพื่อจั่ว') : `ตาของ ${nm}`;
@@ -440,6 +563,136 @@ function pickColor(cb){
   b.innerHTML = `<div class="gm-endc"><b>เลือกสีต่อไป</b><div class="pc-cols">${CARD_COL.map((c, i) => `<button type="button" data-col="${i}" style="background:${c.bg};color:#3B2340">${c.n}</button>`).join('')}</div></div>`;
   gRoot.appendChild(b);
   b.querySelectorAll('[data-col]').forEach(x => x.onclick = () => { b.remove(); cb(+x.dataset.col); });
+}
+/* ---------- หน้าจอขบวนป่วน ---------- */
+function bmView(){
+  const s = S.st, me = S.me;
+  let body = gRoot && gRoot.querySelector('.bm-table') ? gRoot.querySelector('.gm-body') : null;
+  if (!body) {
+    body = gShell('ขบวนป่วน', S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.st.winner == null && !confirm('ออกจากเกมนี้ใช่ไหม')) return; hub(); });
+    body.innerHTML = `<div class="bm-table"><div class="pc-opps" id="bmOpp"></div>
+      <div class="bm-mid"><div class="bm-deck" id="bmDeck"><span class="bm-stack">${svgBm(null)}</span><b id="bmN"></b><small id="bmRisk"></small></div><div class="pc-pile" id="bmPile"></div></div>
+      <p class="bm-ev" id="bmEv"></p><p class="pc-msg" id="bmMsg"></p>
+      <div class="bm-me" data-seat="${me}"><div class="pc-hand bm-hand" id="bmHand"></div></div>
+      <div class="bm-acts" id="bmActs"></div></div>`;
+  }
+  const alive = s.alive, nm = i => S.names[i] || 'ผู้เล่น ' + (i + 1);
+  const order = []; for (let k = 1; k < s.n; k++) order.push((me + k) % s.n);
+  body.querySelector('#bmOpp').innerHTML = order.map(i => `<div class="pc-op${s.turn === i && s.winner == null ? ' turn' : ''}${alive[i] ? '' : ' out'}" data-seat="${i}"><span class="pc-oc">${svgBm(null)}<b>${s.hands[i].length}</b></span><small>${gEsc(nm(i))}</small>${!alive[i] ? '<em class="x">ตกรอบ</em>' : s.turn === i && s.left > 1 ? `<em>x${s.left}</em>` : ''}</div>`).join('');
+  body.querySelector('#bmN').textContent = s.deck.length + ' ใบ';
+  const risk = s.deck.length ? Math.round(BM.bombs(s) / s.deck.length * 100) : 0;
+  const rk = body.querySelector('#bmRisk'); rk.textContent = `โอกาสเจอขบวนป่วน ${risk}%`; rk.className = risk >= 30 ? 'hot' : risk >= 15 ? 'warm' : '';
+  const pile = body.querySelector('#bmPile');
+  if (pile.dataset.seq !== String(s.seq) && s.pile.length) { pile.dataset.seq = s.seq; const top = s.pile[s.pile.length - 1]; const el = document.createElement('div'); el.className = 'pc-top'; el.style.setProperty('--r', ((s.seq * 37) % 20 - 10) + 'deg'); el.innerHTML = svgBm(top); pile.appendChild(el); while (pile.children.length > 3) pile.firstElementChild.remove(); }
+  // เหตุการณ์ล่าสุด
+  const L = s.last || {}, ev = body.querySelector('#bmEv'), who = L.who != null ? (L.who === me ? 'คุณ' : nm(L.who)) : '';
+  ev.textContent = {start:'เริ่มเกม ระวังขบวนป่วนในกองไพ่!', draw:`${who} จั่วไพ่ รอดไป`, see:`${who} แอบดู CCTV`, shuf:`${who} สับรางใหม่ กองไพ่เปลี่ยนหมด`, skip:`${who} พักเบรก ไม่จั่ว`, atk:`${who} ส่งต่อให้ ${L.to === me ? 'คุณ' : nm(L.to)} เล่น 2 ตา`, fav:`${who} ยืมไพ่จาก ${L.to === me ? 'คุณ' : nm(L.to)}`, steal:`${who} จับคู่ขโมยไพ่จาก ${L.to === me ? 'คุณ' : nm(L.to)}`, fixed:`${who} จั่วได้ขบวนป่วน แต่แก้เหตุทัน!`, put:`${who} แอบซ่อนขบวนป่วนกลับเข้ากอง`, out:`${who} จั่วได้ขบวนป่วน ตกรอบ!`}[L.t] || '';
+  if (S.bmSeq !== s.seq) { const fresh = S.bmSeq != null; S.bmSeq = s.seq;
+    if (fresh) { if (L.t === 'out' || L.t === 'fixed') bmBoom(L.t === 'fixed', L.who === me); else if (L.t === 'shuf') gSfx('tap'); else gSfx('pop'); }
+    if (fresh && S.mode === 'bot') botReact(L);
+    if (L.t === 'see' && L.who === me && fresh) bmPeek(s.deck.slice(0, 3));
+  }
+  // มือเรา
+  const myTurn = s.turn === me && s.winner == null && !s.place && alive[me];
+  const hand = s.hands[me] || [], sel = S.bmSel || (S.bmSel = []);
+  S.bmSel = sel.filter(id => hand.some(c => c.id === id));
+  const had = S.handIds || new Set(); let ni = 0;
+  const hd = body.querySelector('#bmHand');
+  hd.innerHTML = hand.map(c => { const nw = !had.has(c.id); return `<button type="button" class="pc-c bm-c${S.bmSel.includes(c.id) ? ' sel' : ''}${nw ? ' new' : ''}" data-bid="${c.id}" style="--i:${nw ? ni++ : 0};--n:${hand.length}" aria-label="${c.k === 'chr' ? BM_CHAR[c.c].n : BM_KIND[c.k].t}">${svgBm(c)}</button>`; }).join('');
+  S.handIds = new Set(hand.map(c => c.id));
+  hd.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => { const id = +b.dataset.bid, c = hand.find(x => x.id === id);
+    if (!myTurn) { bmInfo(c); return; }
+    if (c.k === 'fix' || c.k === 'boom') { bmInfo(c); return; }
+    if (c.k === 'chr') { const i = S.bmSel.indexOf(id); if (i >= 0) S.bmSel.splice(i, 1); else { S.bmSel = S.bmSel.filter(x => { const y = hand.find(z => z.id === x); return y && y.k === 'chr' && y.c === c.c; }).slice(-1); S.bmSel.push(id); } }
+    else S.bmSel = S.bmSel[0] === id ? [] : [id];
+    gSfx('tap'); bmView(); });
+  // ปุ่ม
+  const acts = body.querySelector('#bmActs'), selC = S.bmSel.map(id => hand.find(c => c.id === id));
+  let btn = '';
+  if (s.place && s.place.who === me) btn = '';
+  else if (myTurn) {
+    if (selC.length === 1 && selC[0].k !== 'chr') btn += `<button type="button" class="gm-btn main" data-use>ใช้การ์ด ${BM_KIND[selC[0].k].t}</button>`;
+    else if (selC.length === 2) btn += `<button type="button" class="gm-btn main" data-use>จับคู่ ${BM_CHAR[selC[0].c].n} ขโมยไพ่</button>`;
+    else if (selC.length === 1) btn += `<p class="bm-tip">เลือก ${BM_CHAR[selC[0].c].n} อีก 1 ใบ เพื่อจับคู่</p>`;
+    btn += `<button type="button" class="gm-btn bm-draw" data-draw>จั่วไพ่ จบตา${s.left > 1 ? ` (เหลือ ${s.left} ตา)` : ''}</button>`;
+  }
+  btn += `<button type="button" class="bm-say" data-say aria-label="ส่งคำชมหรือคำแซว"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>`;
+  acts.innerHTML = btn;
+  const use = acts.querySelector('[data-use]'); if (use) use.onclick = () => {
+    const ids = S.bmSel.slice(), c0 = selC[0], needT = ids.length === 2 || c0.k === 'fav';
+    const go = t => { const ns = BM.play(S.st, me, ids, t); S.bmSel = []; if (ns) commit(ns); else gToast('ใช้การ์ดนี้ไม่ได้'); };
+    if (needT) pickTarget(go); else go();
+  };
+  const dr = acts.querySelector('[data-draw]'); if (dr) dr.onclick = () => { S.bmSel = []; const ns = BM.draw(S.st, me); if (ns) commit(ns); };
+  acts.querySelector('[data-say]').onclick = sayMenu;
+  if (s.place && s.place.who === me && !gRoot.querySelector('.bm-put')) setTimeout(bmPut, 1300);
+  body.querySelector('#bmMsg').textContent = s.winner != null ? '' : !alive[me] ? 'คุณตกรอบแล้ว ดูเพื่อนเล่นต่อได้' : s.place ? (s.place.who === me ? 'เลือกที่ซ่อนขบวนป่วน' : `${nm(s.place.who)} กำลังซ่อนขบวนป่วน`) : myTurn ? 'ตาของคุณ ใช้การ์ดก่อนก็ได้ แล้วจั่ว 1 ใบเพื่อจบตา' : `ตาของ ${nm(s.turn)}`;
+  if (s.winner != null) endPop(); else scheduleBot();
+}
+function bmInfo(c){ const t = c.k === 'chr' ? BM_CHAR[c.c].n + ' จับคู่ 2 ใบเหมือนกันเพื่อขโมยไพ่เพื่อน' : BM_KIND[c.k].t + ': ' + BM_KIND[c.k].s + (c.k === 'fix' ? ' ใช้เองอัตโนมัติตอนจั่วได้ขบวนป่วน' : ''); gToast(t); }
+function bmBoom(saved, mine){
+  const b = document.createElement('div'); b.className = 'bm-boom' + (saved ? ' ok' : '');
+  b.innerHTML = `<div class="bm-bc">${svgBm({k:saved ? 'fix' : 'boom'})}</div><b>${saved ? 'แก้เหตุทัน!' : 'ขบวนป่วน!'}</b>`;
+  document.body.appendChild(b); gVib(saved ? [40, 40, 40] : [200, 80, 200]); gSfx(saved ? 'win' : 'pop');
+  if (!saved && gRoot) { gRoot.classList.add('bm-shake'); setTimeout(() => gRoot && gRoot.classList.remove('bm-shake'), 600); }
+  setTimeout(() => b.remove(), 1700);
+}
+function bmPeek(cards){
+  const b = document.createElement('div'); b.className = 'gm-end';
+  b.innerHTML = `<div class="gm-endc"><b>ภาพจาก CCTV</b><small>ไพ่ 3 ใบบนกอง ใบซ้ายคือใบที่จะจั่วต่อไป</small><div class="bm-peek">${cards.length ? cards.map((c, i) => `<i style="--i:${i}">${svgBm(c)}</i>`).join('') : '<p>กองไพ่หมดแล้ว</p>'}</div><button type="button" class="gm-btn main" data-ok>จำไว้แล้ว</button></div>`;
+  gRoot.appendChild(b); b.querySelector('[data-ok]').onclick = () => b.remove();
+}
+function bmPut(){
+  if (!S || !S.st.place || S.st.place.who !== S.me) return;
+  const n = S.st.deck.length, b = document.createElement('div'); b.className = 'gm-end bm-put';
+  const opts = [['0', 'บนสุด (คนถัดไปจั่วเลย)'], ['1', 'ใบที่ 2'], ['2', 'ใบที่ 3'], ['bottom', 'ล่างสุด'], ['rand', 'สุ่มที่ไหนก็ได้']].filter(([v]) => !/^\d$/.test(v) || +v <= n);
+  b.innerHTML = `<div class="gm-endc">${svgBm({k:'boom'})}<b>ซ่อนขบวนป่วนกลับเข้ากอง</b><small>คนอื่นไม่เห็นว่าคุณซ่อนไว้ตรงไหน</small><div class="bm-opts">${opts.map(([v, t]) => `<button type="button" class="gm-btn" data-pos="${v}">${t}</button>`).join('')}</div></div>`;
+  gRoot.appendChild(b);
+  b.querySelectorAll('[data-pos]').forEach(x => x.onclick = () => { b.remove(); const ns = BM.putBack(S.st, S.me, x.dataset.pos); if (ns) commit(ns); });
+}
+function pickTarget(cb){
+  const s = S.st, ok = s.alive.map((a, i) => a && i !== S.me && s.hands[i].length ? i : -1).filter(i => i >= 0);
+  if (!ok.length) { gToast('ไม่มีใครมีไพ่ให้เอา'); return; }
+  const b = document.createElement('div'); b.className = 'gm-end';
+  b.innerHTML = `<div class="gm-endc"><b>เลือกเพื่อน</b><div class="bm-opts">${ok.map(i => `<button type="button" class="gm-btn" data-t="${i}">${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))} (${s.hands[i].length} ใบ)</button>`).join('')}<button type="button" class="gm-btn" data-x>ยกเลิก</button></div></div>`;
+  gRoot.appendChild(b);
+  b.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { b.remove(); cb(+x.dataset.t); });
+  b.querySelector('[data-x]').onclick = () => b.remove();
+}
+/* ---------- ประโยคชม แซว ---------- */
+function sayMenu(){
+  if (!gRoot || gRoot.querySelector('.say-sheet')) return;
+  const b = document.createElement('div'); b.className = 'gm-end say-sheet';
+  b.innerHTML = `<div class="gm-endc say-c"><b>ส่งคำพูด</b>${Object.entries(SAYS).map(([g, L]) => `<h4>${g}</h4><div class="say-chips">${L.map(t => `<button type="button" data-st="${gEsc(t)}">${gEsc(t)}</button>`).join('')}</div>`).join('')}<button type="button" class="gm-btn" data-x>ปิด</button></div>`;
+  gRoot.appendChild(b);
+  b.onclick = e => { if (e.target === b) b.remove(); };
+  b.querySelector('[data-x]').onclick = () => b.remove();
+  b.querySelectorAll('[data-st]').forEach(x => x.onclick = () => { b.remove(); doSay(x.dataset.st); });
+}
+let sayAt = 0;
+function doSay(t){
+  if (Date.now() - sayAt < 1500) { gToast('รอแป๊บนึงค่อยส่งใหม่นะ'); return; } sayAt = Date.now();
+  showSay(S.me, t);
+  if (S.mode === 'online' && fb) { S.saySeq = Date.now(); fb.X.updateDoc(S.ref, {say:{seq:S.saySeq, i:S.me, t}}).catch(() => {}); }
+  else if (S.mode === 'bot' && Math.random() < .6) { const n = S.names.length, w = 1 + Math.floor(Math.random() * (n - 1)), pool = /เก่ง|เทพ|คารวะ|สวย|ฉลาด|ดีมาก/.test(t) ? ['ขอบคุณจ้า','เขินเลย','ก็แค่โชค'] : /สวัสดี|บาย|ขอบคุณที่เล่น/.test(t) ? ['สวัสดีจ้า','เล่นกันต่อ!'] : ['เดี๋ยวเจอดี','ใจเย็นๆ','ฮึ่ยยย','ไม่กลัวหรอก']; setTimeout(() => showSay(w, pool[Math.floor(Math.random() * pool.length)]), 1200); }
+}
+function showSay(seat, t){
+  if (!gRoot) return;
+  let host = gRoot.querySelector(`[data-seat="${seat}"]`);
+  if (!host) host = gRoot.querySelector('.gm-body');
+  const r = host.getBoundingClientRect(), b = document.createElement('div'); b.className = 'say-bub';
+  b.textContent = t; b.style.left = Math.max(70, Math.min(window.innerWidth - 70, r.left + r.width / 2)) + 'px'; b.style.top = Math.max(70, r.top) + 'px';
+  document.body.appendChild(b); gSfx('tap'); setTimeout(() => b.remove(), 2800);
+}
+function botReact(L){
+  if (!S || S.mode !== 'bot' || Math.random() > .55) return;
+  const n = S.names.length, pick = a => a[Math.floor(Math.random() * a.length)];
+  let w = null, t = null;
+  if (L.t === 'out' && L.who !== 0) { w = L.who; t = pick(BOT_SAY.out); }
+  else if (L.t === 'fixed' && L.who !== 0) { w = L.who; t = pick(BOT_SAY.fixed); }
+  else if ((L.t === 'atk' || L.t === 'steal' || L.t === 'fav') && L.to != null && L.to !== 0) { w = L.to; t = pick(L.t === 'atk' ? BOT_SAY.atk : BOT_SAY.steal); }
+  else if (L.t === 'out' && L.who === 0) { w = 1 + Math.floor(Math.random() * (n - 1)); t = pick(BOT_SAY.lose); }
+  if (w != null && t) setTimeout(() => showSay(w, t), 900);
 }
 /* ---------- ออนไลน์ด้วย Firebase ---------- */
 const FB_CONFIG = {apiKey:'AIzaSyD8S3pdhGmhB2PrT7kZKeXIdxoNbMKG0YE', authDomain:'duty-games.firebaseapp.com', projectId:'duty-games', storageBucket:'duty-games.firebasestorage.app', messagingSenderId:'121839324257', appId:'1:121839324257:web:5550b8c708d92322316e20'};
@@ -496,12 +749,14 @@ async function joinRoom(code){
 function enterRoom(code){
   if (unsub) { unsub(); unsub = null; }
   const {X, db, uid} = fb, ref = X.doc(db, 'rooms', code);
-  S = {mode:'online', room:code, ref, me:-1, names:[], host:false, st:null, k:null, ver:0};
+  S = {mode:'online', room:code, ref, me:-1, names:[], host:false, st:null, k:null, ver:0, saySeq:undefined};
   unsub = X.onSnapshot(ref, snap => {
     if (!S || S.room !== code) return;
     if (!snap.exists()) { gToast('เจ้าของห้องปิดห้องแล้ว'); hub(); return; }
     const d = snap.data(); S.k = d.type; S.names = d.names; S.me = d.uids.indexOf(uid); S.host = d.host === uid; S.ver = d.ver; S.uids = d.uids;
     if (S.me < 0) { gToast('ไม่ได้อยู่ในห้องนี้'); hub(); return; }
+    if (S.saySeq === undefined) S.saySeq = d.say ? d.say.seq : null;
+    else if (d.say && d.say.seq !== S.saySeq) { S.saySeq = d.say.seq; if (d.say.i !== S.me) setTimeout(() => showSay(d.say.i, d.say.t), 50); }
     if (d.status === 'wait' || !d.st) { S.st = null; waitRoom(d); return; }
     const ns = JSON.parse(d.st);
     if (S.st && S.st.winner != null && ns.winner == null) { const e = gRoot && gRoot.querySelector('.gm-end'); if (e) e.remove(); if (gRoot) { const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; } S.animSeq = null; }
@@ -516,12 +771,12 @@ function waitRoom(d){
   body.innerHTML = `<div class="gw-code"><small>รหัสห้อง</small><b>${S.room}</b><span>ส่งรหัสหรือลิงก์นี้ให้เพื่อน</span></div>
     <div class="gw-share"><a class="gm-btn line" href="https://line.me/R/share?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">ส่งทาง LINE</a><button type="button" class="gm-btn" data-copy>คัดลอกลิงก์</button></div>
     <h3 class="gw-h">ผู้เล่นในห้อง ${d.uids.length}/${d.max}</h3>
-    <div class="gw-seats">${Array.from({length:d.max}, (_, i) => `<div class="gw-seat${d.names[i] ? ' on' : ''}"><span>${d.names[i] ? (k === 'pc' ? svgCard({c:i % 4, v:i + 1}) : k === 'ck' ? svgChecker(i, false) : svgMakruk('K', i)) : ''}</span><b>${d.names[i] ? gEsc(d.names[i]) + (i === 0 ? ' (เจ้าของห้อง)' : '') : 'ว่าง'}</b></div>`).join('')}</div>
+    <div class="gw-seats">${Array.from({length:d.max}, (_, i) => `<div class="gw-seat${d.names[i] ? ' on' : ''}"><span>${d.names[i] ? (k === 'pc' ? svgCard({c:i % 4, v:i + 1}) : k === 'bm' ? svgBm({k:['fix','see','atk','skip','shuf'][i]}) : k === 'ck' ? svgChecker(i, false) : svgMakruk('K', i)) : ''}</span><b>${d.names[i] ? gEsc(d.names[i]) + (i === 0 ? ' (เจ้าของห้อง)' : '') : 'ว่าง'}</b></div>`).join('')}</div>
     ${S.host ? `<button type="button" class="gm-btn main" data-start${enough ? '' : ' disabled'}>${enough ? 'เริ่มเกม' : 'รอเพื่อนเข้าห้อง...'}</button>` : '<p class="gm-note">รอเจ้าของห้องกดเริ่มเกม</p>'}`;
   body.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(link); gToast('คัดลอกลิงก์แล้ว'); } catch(e) { prompt('คัดลอกลิงก์นี้', link); } };
   const sb = body.querySelector('[data-start]'); if (sb) sb.onclick = async () => {
     if (d.uids.length < 2) return; sb.disabled = true;
-    const st0 = k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : PC.init(d.uids.length);
+    const st0 = newState(k, d.uids.length);
     try { await fb.X.updateDoc(S.ref, {status:'play', st:JSON.stringify(st0), ver:(d.ver || 0) + 1}); } catch(e) { netErr(e); sb.disabled = false; }
   };
 }
@@ -538,7 +793,7 @@ async function pushState(ns){
   } catch(e) { if (e.message === 'stale') gToast('ตานี้มีคนเดินไปก่อนแล้ว'); else netErr(e); }
 }
 async function restartOnline(){
-  const st0 = S.k === 'ck' ? CK.init() : S.k === 'mk' ? MK.init() : PC.init(S.names.length);
+  const st0 = newState(S.k, S.names.length);
   try { await fb.X.updateDoc(S.ref, {st:JSON.stringify(st0), ver:S.ver + 1}); } catch(e) { netErr(e); }
 }
 window.openGames = function(join){ if (join) joinRoom(String(join).toUpperCase()); else hub(); };
@@ -665,6 +920,44 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pc-shout small{display:inline-block;margin-top:6px;font:700 15px var(--head,inherit);background:#fff;color:#7A1F48;border-radius:99px;padding:4px 12px}
 @keyframes pcShout{0%{transform:translate(-50%,-50%) scale(.2) rotate(-20deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15) rotate(4deg);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-60%) scale(1);opacity:0}}
 .pc-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pc-cols button{padding:18px 6px;border-radius:16px;border:3px solid #fff;box-shadow:0 0 0 1.5px #E8C8D6;font:800 16px var(--head,inherit);cursor:pointer}
+
+/* ขบวนป่วน */
+.bm-table{display:flex;flex-direction:column;gap:8px;min-height:calc(100vh - 110px)}
+.pc-op.out{opacity:.45;filter:grayscale(.8)}.pc-op em.x{background:#6B5566}
+.bm-mid{display:flex;align-items:center;justify-content:center;gap:26px;padding:14px 0 26px;border-radius:24px;background:radial-gradient(#fff,#F4EEFA)}
+.bm-deck{position:relative;width:82px;text-align:center}
+.bm-stack{display:block;filter:drop-shadow(3px 3px 0 #C9B5D9) drop-shadow(6px 6px 0 #E3D7EC)}.bm-stack .gc-svg{width:100%;display:block}
+.bm-deck b{display:block;margin-top:6px;font:700 13px var(--head,inherit);color:#3B2340}
+.bm-deck small{position:absolute;left:50%;transform:translateX(-50%);bottom:-24px;white-space:nowrap;font:700 11.5px var(--head,inherit);color:#2E7A55;background:#E1F7EA;border-radius:99px;padding:2px 8px}
+.bm-deck small.warm{color:#7A5200;background:#FFF1C9}.bm-deck small.hot{color:#fff;background:#E0475F;animation:gmBob 1s ease-in-out infinite}
+.bm-ev{text-align:center;font:600 14px var(--head,inherit);color:#3B2340;background:#fff;border:1.5px solid #F0DCE5;border-radius:14px;padding:8px 10px;margin:0}
+.bm-hand{padding-top:30px;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.bm-hand .bm-c{width:86px;margin-left:-22px;scroll-snap-align:start}.bm-hand .bm-c:first-child{margin-left:auto}.bm-hand .bm-c:last-child{margin-right:auto}
+.bm-c.sel{transform:translateY(-24px)!important}.bm-c.sel .gc-svg{filter:drop-shadow(0 0 0 3px #E0699B) drop-shadow(0 0 8px #FF7FA8)!important}
+.bm-acts{display:grid;gap:8px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom))}
+.bm-acts .gm-btn{margin:0}.bm-draw{font-size:17px!important;padding:16px!important;background:#3B2340!important;color:#FFE36E!important;border-color:#1E1222!important;box-shadow:0 4px 0 #1E1222!important}
+.bm-tip{text-align:center;margin:0;font:600 13.5px var(--head,inherit);color:#7A1F48}
+.bm-say{justify-self:end;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;border:1.5px solid #F3C7D9;background:#fff;color:#B0296F;font:700 14px var(--head,inherit);cursor:pointer;box-shadow:0 3px 0 #F3C7D9}
+.bm-say svg{width:18px;height:18px}
+.gb-acts .bm-say,.pc-acts .bm-say{margin:8px 6px 0}
+.bm-boom{position:fixed;inset:0;z-index:9700;display:grid;place-items:center;align-content:center;gap:10px;pointer-events:none;background:radial-gradient(#FFE36E99,#E0475F55 40%,transparent 70%);animation:bmBoom 1.7s ease both}
+.bm-boom.ok{background:radial-gradient(#A9E5C299,#2E966344 40%,transparent 70%)}
+.bm-bc{width:150px;animation:bmCard 1.7s cubic-bezier(.3,1.5,.5,1) both}.bm-bc .gc-svg{width:100%;display:block;filter:drop-shadow(0 10px 20px #0005)}
+.bm-boom b{font:900 40px var(--head,inherit);color:#fff;-webkit-text-stroke:2px #3B2340;text-shadow:0 5px 0 #3B2340}
+@keyframes bmBoom{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes bmCard{0%{transform:scale(.2) rotate(-30deg)}30%{transform:scale(1.15) rotate(6deg)}45%{transform:scale(1) rotate(-3deg)}100%{transform:scale(1)}}
+.gm-root.bm-shake{animation:bmShake .6s}
+@keyframes bmShake{0%,100%{transform:none}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,2px)}80%{transform:translate(4px,-2px)}}
+.bm-smk{animation:gmBob 1.2s ease-in-out infinite}.bm-eye{animation:bmLook 2.4s ease-in-out infinite}@keyframes bmLook{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+.bm-peek{display:flex;justify-content:center;gap:6px;margin:12px 0}.bm-peek i{width:30%;animation:pcLand .4s ease both;animation-delay:calc(var(--i) * 120ms)}.bm-peek .gc-svg{width:100%;display:block}
+.bm-opts{display:grid;gap:6px;margin-top:10px}.bm-opts .gm-btn{margin:0}
+.gm-endc .gc-svg{max-width:90px}
+.say-c{max-height:80vh;overflow-y:auto;text-align:left}.say-c b{text-align:center}.say-c h4{margin:12px 0 6px;font:700 13px var(--head,inherit);color:#7B6475}
+.say-chips{display:flex;flex-wrap:wrap;gap:6px}.say-chips button{padding:9px 13px;border-radius:99px;border:1.5px solid #F3C7D9;background:#FFF4F8;color:#7A1F48;font:600 14px var(--head,inherit);cursor:pointer}
+.say-bub{position:fixed;z-index:9800;transform:translate(-50%,-100%);max-width:200px;background:#fff;color:#3B2340;font:700 14.5px var(--head,inherit);padding:8px 14px;border-radius:18px;border:2px solid #E0699B;box-shadow:0 6px 16px #0003;pointer-events:none;animation:sayIn 2.8s ease both;white-space:nowrap}
+.say-bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#E0699B;border-bottom:0}
+@keyframes sayIn{0%{opacity:0;transform:translate(-50%,-80%) scale(.6)}12%{opacity:1;transform:translate(-50%,-105%) scale(1.05)}20%{transform:translate(-50%,-100%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-115%)}}
+
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

@@ -422,7 +422,7 @@ function fxShiftKind(){
   } catch(e) { return ''; }
 }
 
-let fxRoot = null, fxTab = 'tarot';
+let fxRoot = null, fxTab = 'home';
 function fxClose(){ if (fxRoot) { fxRoot.classList.add('out'); const r = fxRoot; setTimeout(() => r.remove(), 260); fxRoot = null; } document.documentElement.classList.remove('fx-lock'); }
 function openFortune(tab){
   if (tab) fxTab = tab;
@@ -610,6 +610,7 @@ function todayView(body){
     <h3>ดวงรายเรื่อง</h3>
     <div class="fx-cats">${cats.map(([k, n], i) => { const pool = FX_DAILY[k][sc[i]]; return `<div class="fx-cat"><header><b>${n}</b>${stars5(stars[i])}</header><p>${fxEsc(pool[Math.floor(r() * pool.length)])}</p></div>`; }).join('')}</div>
     <div class="fx-lucky"><div><small>เลขมงคล</small><b>${lucky.join(' ')}</b></div><div><small>ทิศมงคล</small><b>${FX_DIR[T[3]]}</b></div></div>
+    ${week7(b)}
     <p class="fx-note">สีเสื้อตามทักษาของวัน${FX_DAY[td]} ดวงรายเรื่องคิดจากดาวประจำวันกับวันเกิดของเรา ทายเพื่อความสนุกและเป็นกำลังใจ</p>
     <button type="button" class="fx-link" data-edit>แก้วันเกิด</button></section>`;
   body.querySelector('[data-edit]').onclick = () => birthForm(body, 'today');
@@ -695,13 +696,20 @@ function tarotHome(body){
   body.querySelector('.fx-lib').onclick = () => { fxSfx('tap'); library(body); };
 }
 let fxQ = '';
+const QCHIPS = {
+  yesno:['เดือนนี้ควรลาพักร้อนไหม','ควรรับ OT วันนี้ไหม','เขาชอบเราไหม','ควรซื้อของชิ้นนี้ไหม','งานที่ยื่นไปจะผ่านไหม','ควรย้ายที่ทำงานไหม'],
+  love:['เขาคิดยังไงกับเรา','ความรักครั้งนี้จะไปรอดไหม','คนที่ใช่จะมาเมื่อไหร่','ควรสารภาพรักไหม'],
+  any:['งานช่วงนี้จะเป็นยังไง','การเงินปีหน้า','ควรเปลี่ยนงานไหม','ความสัมพันธ์กับเพื่อนร่วมงาน','สุขภาพช่วงนี้'],
+};
 function askQ(body, k){
   const S = SPREADS[k];
   body.innerHTML = `<section class="fx-room">${tellerBox()}</section><section class="fx-ask"><h2>${S.t}</h2>
     <textarea id="fxQ" maxlength="120" rows="2" placeholder="${k === 'yesno' ? 'เช่น เดือนนี้ควรลาพักร้อนไหม' : k === 'love' ? 'เช่น เขาคิดยังไงกับเรา' : 'เช่น ควรย้ายงานไหม'}"></textarea>
+    <div class="fx-chips">${(QCHIPS[k] || QCHIPS.any).map(q => `<button type="button" data-q="${fxEsc(q)}">${fxEsc(q)}</button>`).join('')}</div>
     <button type="button" class="fx-btn main" data-go>ตั้งจิตแล้ว สับไพ่เลย</button><button type="button" class="fx-link" data-skip>ไม่พิมพ์ ขอถามในใจ</button></section>`;
   say(body, k === 'yesno' ? 'ถามเป็นคำถามที่ตอบว่าใช่หรือไม่ใช่นะจ๊ะ ยิ่งชัดยิ่งแม่น' : 'พิมพ์เรื่องที่อยากรู้ หรือจะเก็บไว้ในใจก็ได้จ้ะ');
   const go = () => { fxQ = (body.querySelector('#fxQ').value || '').trim(); fxSfx('tap'); shuffleStage(body, k); };
+  body.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { body.querySelector('#fxQ').value = b.dataset.q; fxSfx('tap'); body.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('on', x === b)); });
   body.querySelector('[data-go]').onclick = go; body.querySelector('[data-skip]').onclick = () => { body.querySelector('#fxQ').value = ''; go(); };
 }
 function shuffleStage(body, k){
@@ -736,13 +744,16 @@ function fanStage(body, k){
   });
 }
 /* ---------- เปิดไพ่ทีละใบ พร้อมแม่หมอเล่า ---------- */
-function reading(body, k, cards, instant){
+function reading(body, k, cards, instant, fromLog){
   const S = SPREADS[k], YN = k === 'yesno' ? yesNo(cards[0]) : null;
+  if (!fromLog && !instant) { fxLog({t:'tarot', k, q:S.q ? fxQ : '', cards:cards.map(x => [x.c.id, x.rev ? 1 : 0])}); fxStreakHit(); }
+  const newAlb = fromLog ? 0 : fxAlbumAdd(cards);
   body.innerHTML = `<section class="fx-room sm">${tellerBox()}</section><section class="fx-read"><h2>${S.t}</h2>${fxQ && S.q ? `<p class="fx-qq">“${fxEsc(fxQ)}”</p>` : ''}
     ${YN ? `<div class="fx-yn ${YN.c}" id="fxYN"><b>${YN.a}</b></div>` : ''}
     <div class="fx-row n${cards.length}${k === 'celtic' ? ' celtic' : ''}">${cards.map((x, i) => `<div class="fx-cell" style="--k:${i}"><span class="fx-pos">${S.pos[i]}</span><button type="button" class="fx-cbtn" data-zoom="${i}" aria-label="ดู ${fxEsc(x.c.th)} ใบใหญ่">${cardHTML(x, cards.length === 1)}<i class="fx-burst"></i></button></div>`).join('')}</div>
     <div class="fx-mean" id="fxMean"></div>
-    <div class="fx-acts"><button type="button" class="fx-btn" data-again>${S.seed ? 'กลับไปเลือกแบบอื่น' : 'เปิดไพ่ใหม่อีกครั้ง'}</button>${S.seed ? '' : '<button type="button" class="fx-link" data-home>เลือกการเปิดไพ่แบบอื่น</button>'}</div></section>`;
+    ${newAlb ? `<p class="fx-albnew">ไพ่ใหม่เข้าอัลบั้ม ${newAlb} ใบ</p>` : ''}
+    <div class="fx-acts">${shareBtn()}<button type="button" class="fx-btn" data-again>${S.seed ? 'กลับไปเลือกแบบอื่น' : 'เปิดไพ่ใหม่อีกครั้ง'}</button>${S.seed ? '' : '<button type="button" class="fx-link" data-home>เลือกการเปิดไพ่แบบอื่น</button>'}</div></section>`;
   const els = [...body.querySelectorAll('.fx-card')], mean = body.querySelector('#fxMean');
   const show = () => {
     mean.innerHTML = (YN ? `<article class="fx-m fx-sum on"><header><b>คำตอบของแม่หมอ</b></header><p>${YN.t}</p></article>` : '') + cards.map((x, i) => `<article class="fx-m" style="--d:${i * 110}ms">
@@ -761,7 +772,9 @@ function reading(body, k, cards, instant){
   body.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => { if (!b.querySelector('.fx-card.open')) return; zoom(cards[+b.dataset.zoom]); });
   body.querySelector('[data-again]').onclick = () => { fxSfx('tap'); if (S.seed) tarotHome(body); else if (S.q) askQ(body, k); else shuffleStage(body, k); };
   const hb = body.querySelector('[data-home]'); if (hb) hb.onclick = () => { fxSfx('tap'); tarotHome(body); };
+  body.querySelector('[data-share]').onclick = () => shareCard({title:S.t, sub:fxQ && S.q ? '“' + fxQ + '”' : '', cards, lines:(YN ? ['คำตอบ: ' + YN.a + ' ' + YN.t.replace(/^คำตอบคือ \S+ /, '')] : []).concat(cards.slice(0, 5).map((x, i) => `${S.pos[i]}: ${x.c.th}${x.rev ? ' (กลับหัว)' : ''} ${(x.rev ? x.c.kr : x.c.ku)}`)).concat(cards.length > 1 ? [spreadSummary(cards)[0]] : [x0adv(cards)])});
 }
+const x0adv = cards => 'คำแนะนำ: ' + cards[0].c.adv;
 /* ---------- ดวงคู่ ---------- */
 const ZOO_TRI = [[0, 4, 8], [1, 5, 9], [2, 6, 10], [3, 7, 11]];
 const ELEM_OK = {'ไฟ':['ไฟ', 'ลม'], 'ลม':['ลม', 'ไฟ'], 'ดิน':['ดิน', 'น้ำ'], 'น้ำ':['น้ำ', 'ดิน']};
@@ -821,10 +834,12 @@ function coupleResult(body, me, p){
       <div><small>เลขชีวิต</small><b>${R.la} กับ ${R.lb}</b><span>${FX_NUM[R.la][0]} กับ ${FX_NUM[R.lb][0]}</span><p>${R.ln >= 16 ? 'จังหวะชีวิตตรงกัน เข้าใจกันง่าย' : 'จังหวะต่างกัน คนหนึ่งเร่ง อีกคนช่วยเบรก'}</p></div>
     </div>
     <article class="fx-m fx-sum on"><header><b>คำแนะนำจากแม่หมอ</b></header><p>${tip}</p></article>
-    <div class="fx-acts"><button type="button" class="fx-btn" data-back>ดูคู่อื่น</button></div>
+    <div class="fx-acts">${shareBtn()}<button type="button" class="fx-btn" data-back>ดูคู่อื่น</button></div>
     <p class="fx-note">ดวงคู่ทายจากทักษา ราศี ปีนักษัตร และเลขชีวิต เพื่อความสนุกเท่านั้น</p></section>`;
   fxSfx('win'); try { confettiBurst(); } catch(e){}
   body.querySelector('[data-back]').onclick = () => { fxSfx('tap'); coupleView(body); };
+  fxLog({t:'cpl', n:p.n, s:t});
+  body.querySelector('[data-share]').onclick = () => shareCard({title:'ดวงคู่ ' + lvl[0], sub:'คุณ กับ ' + p.n, big:t + '%', lines:[lvl[1], 'ตามทักษา: ' + R.hp[1], 'ราศี ' + R.ra[0] + ' กับ ' + R.rb[0] + ' · ปี' + FX_ZOO[R.za][0] + ' กับ ปี' + FX_ZOO[R.zb][0], 'แม่หมอแนะนำ: ' + tip]});
 }
 /* ---------- เปลี่ยนแท็บ เพิ่มดวงคู่ ---------- */
 function openFortune(tab){
@@ -949,6 +964,203 @@ function openFortune(tab){
   const on = fxRoot.querySelector('.fx-tabs .on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
   const body = fxRoot.querySelector('#fxBody');
   if (fxTab === 'tarot') tarotHome(body); else if (!fxBirth()) birthForm(body, fxTab); else if (fxTab === 'today') todayView(body); else if (fxTab === 'couple') coupleView(body); else if (fxTab === 'days') goodDays(body); else if (fxTab === 'num') numberView(body); else baseView(body);
+}
+/* ---------- เซียมซี 28 ใบ (แต่งใหม่ แนวคนทำงานกะ) [ระดับ, คำกลอน, งาน, เงิน, ความรัก, สุขภาพ] ---------- */
+const SIAMSI = [
+  ['ดีมาก','ฟ้าเปิดทางสว่าง ลมพัดหนุนหลัง','งานที่ทำมานานเริ่มเห็นผล มีคนชมต่อหน้า','มีเงินพิเศษเข้า อาจเป็นค่าโอทีหรือของขวัญ','คนที่คิดถึงก็คิดถึงเราอยู่','แข็งแรงดี นอนพอจะสดชื่นทั้งกะ'],
+  ['ดี','น้ำค่อยไหลเย็น ไปถึงทะเลได้','ทำตามขั้นตอนไปเรื่อยๆ ไม่มีสะดุด','รายรับรายจ่ายสมดุล เก็บได้นิดหน่อย','ความรักอบอุ่น ไม่หวือหวาแต่มั่นคง','ดื่มน้ำให้มากขึ้น จะสดชื่น'],
+  ['กลาง','ฝนตั้งเค้า อย่าเพิ่งออกเรือ','รอจังหวะก่อนเสนอเรื่องใหญ่','ชะลอการซื้อของแพงไว้ก่อน','คุยกันให้ชัดเจน จะไม่เข้าใจผิด','พักสายตาบ้าง อย่าเล่นมือถือดึก'],
+  ['ดีมาก','ดอกบัวพ้นน้ำ บานรับแสงเช้า','มีโอกาสใหม่เข้ามา รีบคว้าไว้','การเงินเปิด มีลาภจากคนรู้จัก','คนโสดมีคนเข้ามาทัก คนมีคู่หวานขึ้น','พลังเต็ม เหมาะเริ่มออกกำลังกาย'],
+  ['ระวัง','ทางมีหินขวาง เดินช้าๆ จะปลอดภัย','ตรวจงานซ้ำอีกรอบ อย่ามั่นใจเกินไป','ระวังของหาย เก็บกระเป๋าให้ดี','อย่าพูดตอนอารมณ์ไม่ดี','ระวังลื่นหกล้ม เดินบนชานชาลาช้าๆ'],
+  ['ดี','นกบินกลับรัง มีที่พักใจ','เพื่อนร่วมงานช่วยเหลือดี งานเบาลง','ได้คืนเงินที่เคยให้ยืม','ครอบครัวเป็นกำลังใจ','กินข้าวตรงเวลาแล้วจะดีขึ้น'],
+  ['ดีมาก','ทองคำในทราย มีคนมองเห็น','หัวหน้าเห็นฝีมือ มีเกณฑ์ได้รับมอบหมายงานสำคัญ','โชคดีเรื่องเงิน เสี่ยงโชคเล็กๆ ได้','เสน่ห์แรง มีคนแอบชอบ','ร่างกายฟื้นตัวเร็ว'],
+  ['กลาง','เดือนครึ่งดวง รอวันเต็ม','งานต้องใช้ความอดทน อีกไม่นานจะดีขึ้น','ใช้จ่ายตามแผน อย่าตามใจตัวเอง','ใจเย็นๆ ความรักต้องใช้เวลา','ระวังเหนื่อยสะสมจากกะดึก'],
+  ['ดี','ต้นไม้ผลิใบ หลังฝนแรก','เรื่องที่ค้างคาจะคลี่คลาย','มีรายได้เสริมจากความถนัด','คืนดีกับคนที่เคยงอนกัน','อาการเจ็บเล็กๆ จะหายไว'],
+  ['ระวัง','ลมแรงพัดเทียน ต้องป้องเปลวไฟ','อย่ารับปากงานเกินตัว','ระวังโดนยืมเงินแล้วไม่ได้คืน','มีมือที่สามมาป่วน อย่าใจอ่อน','ระวังเป็นหวัด พกเสื้อกันหนาวในขบวน'],
+  ['ดีมาก','รถไฟออกตรงเวลา ถึงปลายทางราบรื่น','ทุกอย่างเป็นไปตามแผน เหมาะเริ่มโปรเจกต์ใหม่','เก็บเงินได้ตามเป้า','ความสัมพันธ์ไปต่อได้สวย','สุขภาพแข็งแรง ไม่มีอะไรน่าห่วง'],
+  ['ดี','แสงตะเกียงในคืนมืด','มีคนคอยช่วยในยามคับขัน','การเงินพอใช้ ไม่ขัดสน','คนรักเข้าใจเรามากขึ้น','นอนให้ครบ 7 ชั่วโมง จะดีมาก'],
+  ['กลาง','ปลาว่ายทวนน้ำ เหนื่อยแต่ไปได้','งานหนักกว่าปกติ แต่จะผ่านไปได้','มีรายจ่ายฉุกเฉินเล็กน้อย','อย่าคาดหวังมาก จะไม่ผิดหวัง','ยืดเส้นยืดสายบ่อยๆ ระหว่างพัก'],
+  ['ดีมาก','มังกรได้แก้ว พลังเพิ่มเป็นทวีคูณ','มีเกณฑ์เลื่อนขั้นหรือได้รับคำชม','โชคลาภก้อนใหญ่','คนโสดเจอคนถูกใจ','พลังล้นเหลือ'],
+  ['ระวัง','สะพานไม้เก่า ข้ามทีละก้าว','ทำงานตามขั้นตอนเคร่งครัด ห้ามข้ามขั้น','อย่าเพิ่งลงทุนอะไรช่วงนี้','ระวังคำพูดทำร้ายใจคนที่รัก','ไปตรวจสุขภาพประจำปีได้แล้ว'],
+  ['ดี','ข้าวออกรวงเต็มทุ่ง','ผลงานที่ทำไว้ได้รับการยอมรับ','มีเงินเก็บงอกเงย','ความรักเติบโตอย่างมั่นคง','กินผักผลไม้ให้มากขึ้น'],
+  ['กลาง','เมฆบังจันทร์ชั่วคราว','มีข่าวลือในที่ทำงาน อย่าไปสนใจ','การเงินทรงตัว','ให้เวลาอีกฝ่ายได้คิด','ลดกาแฟลงหน่อย'],
+  ['ดีมาก','ประตูทองเปิดต้อนรับ','มีผู้ใหญ่เมตตา ยื่นเรื่องอะไรผ่านง่าย','ได้ของรางวัลหรือโบนัส','มีข่าวดีเรื่องความรัก','สดชื่นแจ่มใส'],
+  ['ดี','เรือใบได้ลมดี','ทีมงานร่วมมือกันดีมาก','เก็บออมได้เพิ่ม','ไปเที่ยวด้วยกันจะสนิทขึ้น','ออกไปรับแดดเช้าบ้าง'],
+  ['ระวัง','ไฟใกล้ฟาง อย่าวางไว้ด้วยกัน','เลี่ยงการโต้เถียงกับเพื่อนร่วมงาน','ระวังซื้อของออนไลน์แล้วโดนหลอก','หึงหวงมากไปจะทะเลาะกัน','ระวังอาหารไม่สะอาด'],
+  ['ดี','ผึ้งเก็บน้ำหวานทีละหยด','ขยันต่อเนื่องจะเห็นผลชัด','ออมทีละนิดแล้วจะเห็นก้อนใหญ่','ความรักสร้างจากเรื่องเล็กๆ','ออกกำลังกายสม่ำเสมอดีมาก'],
+  ['กลาง','ทางแยกสองสาย เลือกด้วยใจ','มีเรื่องให้ตัดสินใจ ถามคนที่ไว้ใจก่อน','ระวังจ่ายเพราะเกรงใจ','ถามใจตัวเองให้ชัด','นอนไม่ค่อยหลับ ลองฟังเพลงเบาๆ'],
+  ['ดีมาก','ดวงอาทิตย์ขึ้นทางทิศตะวันออก','งานรุ่ง มีชื่อเสียงดี','รายได้เพิ่มจากหลายทาง','ความรักสดใสเหมือนเริ่มต้นใหม่','แข็งแรงสดชื่นทุกวัน'],
+  ['ดี','ระฆังดังกังวาน ข่าวดีมาถึง','จะได้ข่าวดีเรื่องงานเร็วๆ นี้','มีคนชวนทำสิ่งที่ได้เงิน','คนไกลส่งข่าวมา','ดูแลคอ อย่าตะโกนมาก'],
+  ['ระวัง','กระจกร้าว อย่ากดแรง','ตรวจอุปกรณ์ก่อนใช้ทุกครั้ง','อย่าค้ำประกันให้ใคร','อย่าเอาเรื่องเก่ามาพูด','ระวังเจ็บหลังจากยกของหนัก'],
+  ['ดี','ดอกไม้บานรับน้ำค้าง','มีเพื่อนใหม่ในที่ทำงานที่ช่วยกันได้','การเงินเริ่มคล่อง','มีคนเอาใจใส่','ผิวพรรณสดใส'],
+  ['กลาง','เดินในหมอก ใช้ไฟฉายนำทาง','งานยังไม่ชัดเจน ถามให้แน่ใจก่อนทำ','เก็บใบเสร็จไว้ให้ดี','อย่าเดาใจกัน คุยกันตรงๆ','ระวังปวดหัวจากการพักผ่อนน้อย'],
+  ['ดีมาก','ดาวเต็มฟ้า ทุกดวงส่องแสง','ทุกเรื่องที่ตั้งใจสำเร็จ','มั่งมีศรีสุข','รักสมหวัง','สุขภาพแข็งแรงทั้งกายและใจ'],
+];
+/* ---------- รอบ 4: หน้าแรก เซียมซี แชร์รูป สมุดดวง อัลบั้ม ดวงจันทร์ เสียง ---------- */
+/* ---- สมุดบันทึก + อัลบั้ม ---- */
+function fxLog(e){ const L = fxGet('dutyFxLog', []); L.unshift(Object.assign({ts:Date.now()}, e)); fxSet('dutyFxLog', L.slice(0, 80)); }
+function fxAlbumAdd(cards){ const A = new Set(fxGet('dutyFxAlbum', [])); let nw = 0; cards.forEach(x => { if (!A.has(x.c.id)) { A.add(x.c.id); nw++; } }); fxSet('dutyFxAlbum', [...A]); return nw; }
+function fxStreak(){ const s = fxGet('dutyFxStreak', {d:'', n:0}); return s.d === fxDk(fxToday()) || s.d === fxDk(new Date(fxToday().getTime() - 864e5)) ? s.n : 0; }
+function fxStreakHit(){ const t = fxDk(fxToday()), y = fxDk(new Date(fxToday().getTime() - 864e5)), s = fxGet('dutyFxStreak', {d:'', n:0}); if (s.d === t) return; fxSet('dutyFxStreak', {d:t, n:s.d === y ? s.n + 1 : 1}); }
+/* ---- ดวงจันทร์ข้างขึ้นข้างแรม ---- */
+function moonInfo(d){
+  const syn = 29.530588853, age = (((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % syn + syn) % syn;
+  const half = syn / 2, wax = age < half, k = Math.min(15, Math.max(1, Math.round((wax ? age : age - half) / half * 15) || 1));
+  return {age, frac:age / syn, wax, txt:(wax ? 'ข้างขึ้น ' : 'ข้างแรม ') + k + ' ค่ำ', full:Math.abs(age - half) < 1.2, nw:age < 1.2 || age > syn - 1.2};
+}
+function moonSvg(m){
+  const f = m.frac, lit = Math.cos(f * 2 * Math.PI), r = 20, x = Math.abs(lit) * r, sweep = f < .5 ? 1 : 0;
+  const path = `M24 4 A20 20 0 0 ${sweep} 24 44 A${x.toFixed(2)} 20 0 0 ${lit > 0 ? 1 - sweep : sweep} 24 4z`;
+  return `<svg viewBox="0 0 48 48" class="fx-moon"><circle cx="24" cy="24" r="20" fill="#3B2C5E"/><path d="${path}" fill="#FFF3C4"/><circle cx="24" cy="24" r="22" fill="none" stroke="#FFF3C455" stroke-width="2"/></svg>`;
+}
+/* ---- เสียงบรรยากาศ ---- */
+let amb = null;
+function ambToggle(on){
+  if (!on) { if (amb) { try { amb.g.gain.setTargetAtTime(0, amb.ac.currentTime, .4); setTimeout(() => { try { amb.ac.close(); } catch(e){} amb = null; }, 900); } catch(e) { amb = null; } } return; }
+  if (amb) return;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(g);
+    [220, 277.18, 329.63, 440].forEach((f, i) => { const o = ac.createOscillator(), og = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+      o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f / 2; og.gain.value = .05; l.frequency.value = .07 + i * .03; lg.gain.value = .04; l.connect(lg); lg.connect(og.gain); o.connect(og); og.connect(lp); o.start(); l.start(); });
+    g.gain.setTargetAtTime(.5, ac.currentTime, 1.5); amb = {ac, g};
+    const chime = () => { if (!amb) return; const o = ac.createOscillator(), cg = ac.createGain(); o.type = 'sine'; o.frequency.value = [880, 1046, 1318, 1568][Math.floor(Math.random() * 4)]; cg.gain.setValueAtTime(.0001, ac.currentTime); cg.gain.exponentialRampToValueAtTime(.05, ac.currentTime + .02); cg.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + 2.4); o.connect(cg); cg.connect(g); o.start(); o.stop(ac.currentTime + 2.5); setTimeout(chime, 3500 + Math.random() * 5000); };
+    setTimeout(chime, 2000);
+  } catch(e) { amb = null; }
+}
+/* ---- แชร์เป็นรูป ---- */
+function svgImg(svg){ return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.startsWith('<svg') && !svg.includes('xmlns=') ? svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"') : svg); }); }
+function wrapLines(ctx, text, maxW){
+  const seg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? [...new Intl.Segmenter('th', {granularity:'word'}).segment(text)].map(s => s.segment) : text.split(/(\s+)/);
+  const L = []; let cur = '';
+  seg.forEach(w => { if (ctx.measureText(cur + w).width > maxW && cur) { L.push(cur.trim()); cur = w.trimStart(); } else cur += w; }); if (cur.trim()) L.push(cur.trim()); return L;
+}
+async function shareCard(o){
+  /* o = {title, sub, cards:[{c,rev}], big, lines:[], tag} */
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2A1A4E'); gr.addColorStop(.6, '#160E2E'); gr.addColorStop(1, '#0B0718'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 140; i++) { x.globalAlpha = .3 + (i % 5) * .12; x.fillStyle = '#fff'; x.beginPath(); x.arc((i * 397) % W, (i * 613) % H, (i % 3) + 1, 0, 7); x.fill(); } x.globalAlpha = 1;
+  x.strokeStyle = '#E9C77B'; x.lineWidth = 4; x.strokeRect(36, 36, W - 72, H - 72); x.strokeStyle = '#E9C77B66'; x.lineWidth = 2; x.strokeRect(52, 52, W - 104, H - 104);
+  const F = "'Prompt','Noto Sans Thai','Sarabun',system-ui,sans-serif";
+  x.textAlign = 'center'; x.fillStyle = '#F7E3AE'; x.font = `700 34px ${F}`; x.fillText('หอดูดวงสายสีชมพู', W / 2, 130);
+  x.fillStyle = '#FFFFFF'; x.font = `800 64px ${F}`; x.fillText(o.title, W / 2, 215);
+  if (o.sub) { x.fillStyle = '#FFD9EC'; x.font = `italic 500 36px ${F}`; wrapLines(x, o.sub, W - 200).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, 275 + i * 46)); }
+  let y = o.sub ? 360 : 300;
+  if (o.cards && o.cards.length) {
+    const n = Math.min(o.cards.length, 5), cw = n === 1 ? 380 : n <= 3 ? 270 : 180, ch = cw * 1.7, gap = 24, tot = n * cw + (n - 1) * gap;
+    for (let i = 0; i < n; i++) { const c = o.cards[i]; try { const im = await svgImg(cardFace(c.c)); const cx = (W - tot) / 2 + i * (cw + gap);
+      x.save(); x.shadowColor = '#E9C77B'; x.shadowBlur = 30; if (c.rev) { x.translate(cx + cw / 2, y + ch / 2); x.rotate(Math.PI); x.drawImage(im, -cw / 2, -ch / 2, cw, ch); } else x.drawImage(im, cx, y, cw, ch); x.restore(); } catch(e){} }
+    y += ch + 50;
+  } else if (o.big) { x.fillStyle = '#FFE36E'; x.font = `900 150px ${F}`; x.fillText(o.big, W / 2, y + 130); y += 200; }
+  x.textAlign = 'left'; x.font = `500 38px ${F}`;
+  (o.lines || []).forEach((t, i) => { if (y > H - 170) return; x.fillStyle = i === 0 ? '#F7E3AE' : '#EDE6FF'; x.font = `${i === 0 ? 700 : 500} ${i === 0 ? 42 : 36}px ${F}`;
+    wrapLines(x, t, W - 200).forEach(l => { if (y > H - 170) return; x.fillText(l, 100, y); y += i === 0 ? 56 : 50; }); y += 14; });
+  x.textAlign = 'center'; x.fillStyle = '#CFC4EA'; x.font = `500 28px ${F}`; x.fillText((o.tag || 'ทายเพื่อความสนุก') + ' · แอป Duty ของฉัน', W / 2, H - 90);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], 'duang.png', {type:'image/png'});
+  try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:o.title}); return; } } catch(e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(blob), z = document.createElement('div'); z.className = 'fx-zoom fx-shareview';
+  z.innerHTML = `<img src="${u}" alt="${fxEsc(o.title)}"><p>กดค้างที่รูปเพื่อบันทึก แล้วส่งเข้า LINE ได้เลย</p><a class="fx-btn main" href="${u}" download="duang.png">บันทึกรูป</a><small>แตะที่ว่างเพื่อปิด</small>`;
+  document.body.appendChild(z); z.onclick = e => { if (e.target === z || e.target.tagName === 'SMALL') { z.remove(); URL.revokeObjectURL(u); } };
+}
+const shareBtn = () => `<button type="button" class="fx-btn share" data-share><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>แชร์เป็นรูป</button>`;
+/* ---- เซียมซี ---- */
+function tubeSvg(n){
+  return `<svg viewBox="0 0 160 220" class="fx-tube"><defs><linearGradient id="tbg" x1="0" x2="1"><stop offset="0" stop-color="#8E1E28"/><stop offset=".45" stop-color="#E5323F"/><stop offset="1" stop-color="#8E1E28"/></linearGradient></defs>
+    <g class="fx-sticks">${Array.from({length:14}, (_, i) => `<rect x="${44 + i * 5}" y="${18 + (i * 7) % 22}" width="5" height="120" rx="2" fill="${i % 3 ? '#E9C77B' : '#F7E3AE'}" stroke="#B58A3A" stroke-width=".6" transform="rotate(${(i - 7) * 1.6} 80 150)"/>`).join('')}</g>
+    ${n ? `<g class="fx-out"><rect x="74" y="-30" width="12" height="130" rx="4" fill="#FFF3C4" stroke="#B58A3A"/><rect x="72" y="-34" width="16" height="22" rx="4" fill="#E5323F"/><text x="80" y="-18" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${n}</text></g>` : ''}
+    <path d="M34 70 H126 L118 206 Q80 216 42 206z" fill="url(#tbg)" stroke="#5A0F16" stroke-width="2"/><ellipse cx="80" cy="70" rx="46" ry="10" fill="#5A0F16"/>
+    <rect x="44" y="112" width="72" height="52" rx="8" fill="#E9C77B"/><text x="80" y="146" text-anchor="middle" font-size="22" font-weight="900" fill="#8E1E28">เซียมซี</text>
+    <path d="M40 92 H120 M42 186 H118" stroke="#E9C77B" stroke-width="3"/></svg>`;
+}
+function siamsiView(body){
+  const last = fxGet('dutySiamsi', null), today = last && last.d === fxDk(fxToday());
+  body.innerHTML = `<section class="fx-ss2"><div class="fx-shrine"><div class="fx-incense"><i></i><i></i><i></i></div><div class="fx-tubebox" id="fxTube">${tubeSvg(0)}</div></div>
+    <h2>เสี่ยงเซียมซี</h2><p class="fx-lead">ตั้งจิตอธิษฐานถึงเรื่องที่อยากรู้ แล้ว<b>เขย่ามือถือ</b> หรือกดปุ่มเขย่า</p>
+    <button type="button" class="fx-btn main big" id="fxShake">เขย่าเซียมซี</button>
+    ${today ? `<button type="button" class="fx-link" data-last>ดูใบที่ได้วันนี้ (เบอร์ ${last.n})</button>` : ''}
+    <p class="fx-note">วันละกี่ครั้งก็ได้ แต่ใบแรกของวันถือว่าแม่นที่สุดนะ</p></section>`;
+  let busy = false, shakes = 0;
+  const go = () => {
+    if (busy) return; busy = true; window.removeEventListener('devicemotion', mot); const tb = body.querySelector('#fxTube'); tb.classList.add('shake'); body.querySelector('#fxShake').disabled = true;
+    let k = 0; const tick = setInterval(() => { fxSfx('tap'); try { navigator.vibrate && navigator.vibrate(30); } catch(e){} if (++k > 10) clearInterval(tick); }, 150);
+    const n = 1 + Math.floor(fxRnd() * 28);
+    setTimeout(() => { tb.classList.remove('shake'); tb.innerHTML = tubeSvg(n); tb.classList.add('out'); fxSfx('pop'); }, 1800);
+    setTimeout(() => { if (!today) fxSet('dutySiamsi', {d:fxDk(fxToday()), n}); fxLog({t:'ss', n}); fxStreakHit(); siamsiSlip(body, n); }, 3000);
+  };
+  const mot = e => { const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return; const m = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0); if (m > 32) { shakes++; if (shakes > 3) go(); } };
+  body.querySelector('#fxShake').onclick = async () => { try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch(e){} go(); };
+  window.addEventListener('devicemotion', mot);
+  const lb = body.querySelector('[data-last]'); if (lb) lb.onclick = () => siamsiSlip(body, last.n);
+}
+function siamsiSlip(body, n){
+  const S = SIAMSI[n - 1], lv = {'ดีมาก':'vg', 'ดี':'g', 'กลาง':'m', 'ระวัง':'b'}[S[0]];
+  body.innerHTML = `<section class="fx-slip ${lv}"><div class="fx-paper"><div class="fx-pn">ใบที่ ${n}</div><div class="fx-pl">${S[0]}</div><p class="fx-poem">“${S[1]}”</p>
+    <dl>${[['การงาน', S[2]], ['การเงิน', S[3]], ['ความรัก', S[4]], ['สุขภาพ', S[5]]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>
+    <div class="fx-acts">${shareBtn()}<button type="button" class="fx-btn" data-again>เสี่ยงใหม่</button></div></section>`;
+  fxSfx('win'); if (lv === 'vg') try { confettiBurst(); } catch(e){}
+  body.querySelector('[data-again]').onclick = () => { fxSfx('tap'); siamsiView(body); };
+  body.querySelector('[data-share]').onclick = () => shareCard({title:`เซียมซีใบที่ ${n}`, big:S[0], lines:[`“${S[1]}”`, 'การงาน: ' + S[2], 'การเงิน: ' + S[3], 'ความรัก: ' + S[4], 'สุขภาพ: ' + S[5]]});
+}
+/* ---- สมุดดวง + อัลบั้ม ---- */
+let bookTab = 'log';
+function bookView(body){
+  const L = fxGet('dutyFxLog', []), A = new Set(fxGet('dutyFxAlbum', []));
+  body.innerHTML = `<section class="fx-book"><div class="fx-seg"><button type="button" data-b="log" class="${bookTab === 'log' ? 'on' : ''}">สมุดบันทึกดวง</button><button type="button" data-b="alb" class="${bookTab === 'alb' ? 'on' : ''}">อัลบั้มไพ่ ${A.size}/78</button></div>
+    ${bookTab === 'log' ? (L.length ? `<div class="fx-logs">${L.map((e, i) => { const d = new Date(e.ts), when = `${d.getDate()} ${FX_TH_S[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`;
+        const t = e.t === 'tarot' ? (SPREADS[e.k] ? SPREADS[e.k].t : 'ไพ่ยิปซี') : e.t === 'ss' ? `เซียมซีใบที่ ${e.n}` : e.t === 'cpl' ? `ดวงคู่กับ ${e.n} (${e.s}%)` : '';
+        const sub = e.t === 'tarot' ? e.cards.map(c => DECK[c[0]].th + (c[1] ? ' (กลับหัว)' : '')).join(', ') : e.t === 'ss' ? SIAMSI[e.n - 1][0] + ' ' + SIAMSI[e.n - 1][1] : '';
+        return `<button type="button" class="fx-log" data-l="${i}"><span class="ic ${e.t}"></span><span><b>${fxEsc(t)}</b>${e.q ? `<i>“${fxEsc(e.q)}”</i>` : ''}<small>${fxEsc(sub)}</small></span><em>${when}</em></button>`; }).join('')}</div>`
+        : '<p class="fx-note">ยังไม่มีบันทึก เปิดไพ่หรือเสี่ยงเซียมซีแล้วจะเก็บไว้ที่นี่</p>')
+    : `<div class="fx-prog"><i style="width:${A.size / 78 * 100}%"></i></div><p class="fx-note">เปิดเจอไพ่ใบไหน ใบนั้นจะปลดล็อกในอัลบั้ม สะสมให้ครบ 78 ใบ</p>
+      <div class="fx-alb">${DECK.map(c => `<button type="button" class="fx-ac${A.has(c.id) ? '' : ' lock'}" data-c="${c.id}">${A.has(c.id) ? cardFace(c) : cardBack()}</button>`).join('')}</div>`}</section>`;
+  body.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { bookTab = b.dataset.b; fxSfx('tap'); bookView(body); });
+  body.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const e = L[+b.dataset.l]; fxSfx('tap');
+    if (e.t === 'tarot' && SPREADS[e.k]) { fxQ = e.q || ''; reading(body, e.k, e.cards.map(c => ({c:DECK[c[0]], rev:!!c[1]})), true, true); }
+    else if (e.t === 'ss') siamsiSlip(body, e.n); });
+  body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = DECK[+b.dataset.c]; if (!A.has(c.id)) { fxSfx('no'); return; } zoom({c, rev:false}); });
+}
+/* ---- กราฟดวง 7 วัน ---- */
+function week7(b){
+  const t0 = fxToday(), D = Array.from({length:7}, (_, i) => { const dt = new Date(t0); dt.setDate(t0.getDate() + i); return {dt, ...fxDayScore(b, dt), sh:fxShiftOf(dt)}; });
+  return `<h3>ดวง 7 วันข้างหน้า</h3><div class="fx-w7">${D.map((x, i) => `<div class="${x.house === 7 ? 'bad' : [2, 3, 6].includes(x.house) ? 'good' : ''}${i === 0 ? ' td' : ''}"><span class="v">${x.overall}</span><i style="--h:${x.overall}%"></i><b>${i === 0 ? 'วันนี้' : ['อา','จ','อ','พ','พฤ','ศ','ส'][x.dt.getDay()]}</b><small>${x.dt.getDate()}</small><em>${x.sh ? (x.sh.k === 'R' ? 'หยุด' : x.sh.k === 'L' ? 'AL' : SH_TXT[x.sh.k] && x.sh.k !== 'W' ? SH_TXT[x.sh.k].replace('กะ', '') : fxEsc(x.sh.code)) : ''}</em></div>`).join('')}</div>`;
+}
+/* ---- หน้าแรก ---- */
+function fxHome(body){
+  const b = fxBirth(), nm = (() => { try { return String((ALL[st.id] || [])[1] || '').replace(/\s*\(TAS\)$/, '').trim().split(/\s+/)[0].replace(/^(นาย|นางสาว|นาง)/, ''); } catch(e) { return ''; } })();
+  const mo = moonInfo(new Date()), h = new Date().getHours(), hi = h < 11 ? 'อรุณสวัสดิ์' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนค่ำ';
+  const dayDone = fxGet('dutyTarotSeed_day', '') === fxDk(fxToday()), dc = dayDone ? seededPick('day')[0] : null;
+  const S = b ? fxDayScore(b, fxToday()) : null, T = taksa(fxToday().getDay()), A = fxGet('dutyFxAlbum', []).length, stk = fxStreak();
+  body.innerHTML = `<section class="fx-home"><div class="fx-hello"><div><small>${hi}</small><b>${fxEsc(nm || 'คุณ')}</b><span>${moonSvg(mo)}คืนนี้${mo.txt}${mo.full ? ' จันทร์เต็มดวง' : ''}</span></div>${stk ? `<em class="fx-stk"><b>${stk}</b>วันติด</em>` : ''}</div>
+    <div class="fx-hcards"><button type="button" class="fx-hc tarot" data-go="day"><div class="fx-hcc${dayDone ? ' open' : ''}">${dayDone ? cardFace(dc.c) : cardBack()}</div><div><small>ไพ่ประจำวัน</small><b>${dayDone ? fxEsc(dc.c.th) : 'ยังไม่ได้เปิด'}</b><span>${dayDone ? fxEsc((dc.rev ? dc.c.kr : dc.c.ku).split(' ').slice(0, 3).join(' ')) : 'แตะเพื่อเปิดไพ่ของวันนี้'}</span></div></button>
+      ${S ? `<button type="button" class="fx-hc score" data-tab="today"><div class="fx-hring" style="--p:${S.overall}"><b>${S.overall}</b></div><div><small>ดวงวันนี้</small><b>${S.house === 7 ? 'ใจเย็นๆ วันนี้' : 'เด่นเรื่อง' + TAKSA_HM[S.house].split(' ')[0]}</b><span>สีมงคล <i style="background:${FX_COL[T[3]][1]}"></i>${FX_COL[T[3]][0]} · เลี่ยง${FX_COL[T[7]][0]}</span></div></button>`
+        : `<button type="button" class="fx-hc score" data-tab="today"><div class="fx-hring" style="--p:0"><b>?</b></div><div><small>ดวงวันนี้</small><b>ใส่วันเกิดก่อนนะ</b><span>จะได้ดูดวงรายวัน วันดี และดวงคู่</span></div></button>`}</div>
+    <div class="fx-tiles">${[['tarot', 'ไพ่ยิปซี', '8 แบบการวางไพ่', 't1'], ['siamsi', 'เซียมซี', 'เขย่ามือถือเสี่ยงทาย', 't2'], ['couple', 'ดวงคู่', 'เพื่อน แฟน คู่หูในกะ', 't3'], ['days', 'วันดี', 'ปฏิทินดวงคู่กับกะ', 't4'], ['num', 'เบอร์ ชื่อ', 'มงคลไหม ดูเลย', 't5'], ['book', 'สมุดดวง', `อัลบั้มไพ่ ${A}/78`, 't6']].map(([k, t, s, c]) => `<button type="button" class="fx-tile ${c}" data-tab="${k}"><i></i><b>${t}</b><small>${s}</small></button>`).join('')}</div>
+    <p class="fx-note">ทุกอย่างทายเพื่อความสนุกและเป็นกำลังใจ เรื่องงานยังยึดตามกฎและขั้นตอนเหมือนเดิมนะ</p></section>`;
+  body.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { fxSfx('tap'); openFortune(x.dataset.tab); });
+  body.querySelector('[data-go="day"]').onclick = () => { fxSfx('tap'); fxTab = 'tarot'; openFortune('tarot'); const bd = fxRoot.querySelector('#fxBody'); if (dayDone) reading(bd, 'day', seededPick('day'), true); else shuffleStage(bd, 'day'); };
+}
+/* ---- โครงหน้าใหม่: แท็บ ดวงจันทร์ ดาวตก เสียง ---- */
+function openFortune(tab){
+  if (tab) fxTab = tab;
+  if (!fxRoot) {
+    fxRoot = document.createElement('div'); fxRoot.className = 'fx-root'; fxRoot.setAttribute('role', 'dialog'); fxRoot.setAttribute('aria-modal', 'true'); fxRoot.setAttribute('aria-label', 'ดูดวง');
+    document.body.appendChild(fxRoot); document.documentElement.classList.add('fx-lock');
+  }
+  const mo = moonInfo(new Date()), sndOn = fxGet('dutyFxSnd', false);
+  fxRoot.innerHTML = `<div class="fx-sky" aria-hidden="true">${Array.from({length:46}, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:-${(i * .37) % 4}s;transform:scale(${.5 + (i % 5) * .2})"></i>`).join('')}${[0, 1, 2].map(i => `<s class="fx-shoot" style="--d:${i * 4.3 + 1}s;--x:${20 + i * 27}%"></s>`).join('')}<div class="fx-bigmoon">${moonSvg(mo)}</div></div>
+    <header class="fx-top"><button type="button" class="fx-x" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div><b>หอดูดวงสายสีชมพู</b><small>${fxEsc(fxThDate(fxToday()))} · ${mo.txt}</small></div><button type="button" class="fx-snd${sndOn ? ' on' : ''}" aria-label="เสียงบรรยากาศ" aria-pressed="${sndOn}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${sndOn ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button></header>
+    <nav class="fx-tabs sc" role="tablist">${[['home','หน้าแรก'],['tarot','ไพ่ยิปซี'],['siamsi','เซียมซี'],['couple','ดวงคู่'],['days','วันดี'],['num','เบอร์ ชื่อ'],['today','ดวงวันนี้'],['base','พื้นดวง'],['book','สมุดดวง']].map(([k, n]) => `<button type="button" role="tab" data-fxt="${k}" aria-selected="${fxTab === k}" class="${fxTab === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
+    <main class="fx-body" id="fxBody"></main>`;
+  fxRoot.querySelector('.fx-x').onclick = () => { fxSfx('tap'); ambToggle(false); fxClose(); };
+  fxRoot.querySelector('.fx-snd').onclick = () => { const on = !fxGet('dutyFxSnd', false); fxSet('dutyFxSnd', on); ambToggle(on); openFortune(fxTab); };
+  if (sndOn) ambToggle(true);
+  fxRoot.querySelectorAll('[data-fxt]').forEach(b => b.onclick = () => { fxSfx('tap'); openFortune(b.dataset.fxt); });
+  const on = fxRoot.querySelector('.fx-tabs .on'); if (on) { const nv = on.parentNode; nv.scrollLeft = on.offsetLeft - nv.clientWidth / 2 + on.clientWidth / 2; }
+  const body = fxRoot.querySelector('#fxBody'); fxRoot.scrollTop = 0;
+  const needB = ['today', 'couple', 'days', 'num', 'base'];
+  if (fxTab === 'home') fxHome(body); else if (fxTab === 'tarot') tarotHome(body); else if (fxTab === 'siamsi') siamsiView(body); else if (fxTab === 'book') bookView(body);
+  else if (needB.includes(fxTab) && !fxBirth()) birthForm(body, fxTab); else if (fxTab === 'today') todayView(body); else if (fxTab === 'couple') coupleView(body); else if (fxTab === 'days') goodDays(body); else if (fxTab === 'num') numberView(body); else baseView(body);
 }
 })();
 /* ---------- หน้าตา ---------- */
@@ -1214,4 +1426,62 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-chars .h2,.fx-chars .h3,.fx-chars .h6{border-color:#E9C77B88;background:#E9C77B1f}.fx-chars .h7{border-color:#FF8FA8aa;background:#FF8FA824}.fx-chars .h7 b{color:#FF9CB0}
 `;
   const s = document.createElement('style'); s.id = 'fxCss3'; s.textContent = css; document.head.appendChild(s);
+})();
+(function(){
+  if (document.getElementById('fxCss4')) return;
+  const css = `
+.fx-top{display:flex;align-items:center}.fx-top>div{flex:1}
+.fx-snd{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid #E9C77B55;background:#ffffff10;color:#F7E3AE;display:grid;place-items:center;cursor:pointer}.fx-snd svg{width:22px;height:22px}.fx-snd.on{background:linear-gradient(135deg,#E9C77B,#C99A4A);color:#2A1A06}
+.fx-bigmoon{position:absolute;right:5%;top:42%;width:64px;opacity:.55;filter:drop-shadow(0 0 22px #FFF3C488);animation:fxBob 8s ease-in-out infinite}.fx-moon{width:100%;display:block}
+.fx-shoot{position:absolute;top:8%;left:var(--x);width:120px;height:2px;background:linear-gradient(90deg,#fff,transparent);border-radius:2px;opacity:0;transform:rotate(-24deg);animation:fxShoot 13s linear infinite;animation-delay:var(--d);text-decoration:none}
+@keyframes fxShoot{0%,88%{opacity:0;transform:translate(0,0) rotate(-24deg)}90%{opacity:1}96%{opacity:0;transform:translate(-260px,120px) rotate(-24deg)}100%{opacity:0}}
+.fx-home{display:flex;flex-direction:column;gap:12px}
+.fx-hello{display:flex;align-items:center;justify-content:space-between;padding:4px 2px}.fx-hello small{color:#CFC4EA;font-size:13px}.fx-hello b{display:block;font:800 26px var(--head,inherit);background:linear-gradient(90deg,#FFD9EC,#F7E3AE);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fx-hello span{display:flex;align-items:center;gap:6px;font-size:13px;color:#F7E3AE}.fx-hello span .fx-moon{width:20px}
+.fx-stk{display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:11px;color:#FFD9EC;background:#ffffff10;border:1px solid #FF8FB866;border-radius:16px;padding:6px 12px}.fx-stk b{font-size:22px;color:#FF9CC6}
+.fx-hcards{display:grid;gap:10px}
+.fx-hc{display:flex;align-items:center;gap:14px;text-align:left;border-radius:22px;padding:12px 14px;border:1px solid #E9C77B55;background:linear-gradient(135deg,#ffffff16,#ffffff06);color:#F4EEFF;cursor:pointer}
+.fx-hc small{display:block;color:#CFC4EA;font-size:12px}.fx-hc b{display:block;font:800 17px var(--head,inherit);color:#F7E3AE;margin:2px 0}.fx-hc span{display:flex;align-items:center;gap:5px;font-size:13px;color:#EDE6FF}.fx-hc span i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.fx-hcc{width:64px;flex:none;border-radius:8px;overflow:hidden;box-shadow:0 0 18px #E9C77B55;animation:fxBob 4s ease-in-out infinite}.fx-hcc svg{width:100%;display:block}.fx-hcc:not(.open){animation:fxBob 4s ease-in-out infinite,fxPulseG 2s ease-in-out infinite}
+@keyframes fxPulseG{50%{box-shadow:0 0 30px #E9C77Bcc}}
+.fx-hring{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#FF9CC6 calc(var(--p) * 1%),#ffffff18 0);position:relative}.fx-hring:before{content:"";position:absolute;inset:6px;border-radius:50%;background:#1E1238}.fx-hring b{position:relative;margin:0!important;font-size:20px!important}
+.fx-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fx-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:18px;padding:14px 4px 10px;border:1px solid #E9C77B44;background:#ffffff0b;color:#F4EEFF;cursor:pointer;overflow:hidden}
+.fx-tile i{width:38px;height:38px;border-radius:12px;margin-bottom:4px;box-shadow:0 4px 12px #0006}.fx-tile b{font:800 14.5px var(--head,inherit)}.fx-tile small{font-size:10.5px;color:#CFC4EA;text-align:center}
+.fx-tile.t1 i{background:linear-gradient(135deg,#C8A7FF,#6C4AB8)}.fx-tile.t2 i{background:linear-gradient(135deg,#FF8A8A,#B3262F)}.fx-tile.t3 i{background:linear-gradient(135deg,#FFB3D4,#E5508C)}.fx-tile.t4 i{background:linear-gradient(135deg,#F7E3AE,#C99A4A)}.fx-tile.t5 i{background:linear-gradient(135deg,#9BF0BB,#2EA66B)}.fx-tile.t6 i{background:linear-gradient(135deg,#9FCFF2,#3E7CC9)}
+.fx-tile i{position:relative}.fx-tile i:after{content:"";position:absolute;inset:9px;border-radius:6px;border:2px solid #fff9}
+.fx-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-2px 0 12px}.fx-chips button{border:1px solid #E9C77B55;background:#ffffff0d;color:#F4EEFF;border-radius:99px;padding:7px 12px;font-size:13px;cursor:pointer}.fx-chips button.on{background:linear-gradient(90deg,#FF8FB8,#C8A7FF);color:#2A1A4E;border-color:transparent}
+.fx-albnew{text-align:center;color:#9BF0BB;font-weight:700;animation:fxBubPop .5s both}
+.fx-btn.share{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,#06C755,#04A846);border-color:transparent;color:#fff}.fx-btn.share svg{width:20px;height:20px}
+.fx-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.fx-shareview{flex-direction:column;gap:10px;padding:20px}.fx-shareview img{max-width:88vw;max-height:62vh;border-radius:14px;box-shadow:0 10px 40px #000a}.fx-shareview p{color:#fff;margin:0}.fx-shareview a{text-decoration:none}
+.fx-ss2{text-align:center}.fx-shrine{position:relative;height:250px;margin:6px 0;display:flex;justify-content:center;align-items:flex-end;background:radial-gradient(60% 70% at 50% 100%,#B3262F55,transparent 70%)}
+.fx-tubebox{width:170px}.fx-tube{width:100%;overflow:visible;display:block}
+.fx-tubebox.shake .fx-tube{animation:fxShk .15s linear infinite;transform-origin:50% 90%}
+@keyframes fxShk{0%{transform:rotate(-14deg)}50%{transform:rotate(14deg) translateY(-6px)}100%{transform:rotate(-14deg)}}
+.fx-tubebox.shake .fx-sticks{animation:fxRat .12s linear infinite}@keyframes fxRat{50%{transform:translateY(-5px)}}
+.fx-out{animation:fxOut .9s cubic-bezier(.2,1.4,.4,1) both}@keyframes fxOut{from{transform:translateY(90px)}}
+.fx-incense{position:absolute;left:calc(50% - 120px);bottom:10px;display:flex;gap:6px}.fx-incense i{width:3px;height:70px;background:linear-gradient(#FF8A3D 0 6px,#8E6B4A 6px);position:relative}.fx-incense i:before{content:"";position:absolute;left:-10px;top:-50px;width:24px;height:50px;background:radial-gradient(ellipse at 50% 100%,#ffffff55,transparent 70%);filter:blur(4px);animation:fxSmoke 3s ease-in-out infinite}.fx-incense i:nth-child(2):before{animation-delay:-1s}.fx-incense i:nth-child(3):before{animation-delay:-2s}
+@keyframes fxSmoke{0%{transform:translateY(10px) scaleX(.6);opacity:0}40%{opacity:.8}100%{transform:translateY(-30px) translateX(8px) scaleX(1.4);opacity:0}}
+.fx-btn.big{width:100%;font-size:18px;padding:16px}
+.fx-slip{text-align:center}.fx-paper{position:relative;margin:8px auto 14px;max-width:420px;padding:22px 20px 18px;border-radius:6px;background:linear-gradient(180deg,#FFF6E0,#FBE7B8);color:#5A2A14;box-shadow:0 10px 30px #000a;text-align:left;animation:fxUnroll .8s cubic-bezier(.2,1,.3,1) both;transform-origin:50% 0}
+.fx-paper:before{content:"";position:absolute;inset:8px;border:2px solid #C9A04A;border-radius:4px;pointer-events:none}
+@keyframes fxUnroll{from{transform:scaleY(.05);opacity:0}}
+.fx-pn{font:900 15px var(--head,inherit);color:#B3262F;text-align:center}.fx-pl{width:max-content;margin:6px auto;padding:4px 18px;border-radius:99px;font:900 22px var(--head,inherit);color:#fff;background:#C99A4A}
+.fx-slip.vg .fx-pl{background:linear-gradient(90deg,#E5323F,#FF8A3D)}.fx-slip.g .fx-pl{background:#2EA66B}.fx-slip.b .fx-pl{background:#6E6A7E}
+.fx-poem{text-align:center;font:700 18px var(--head,inherit);margin:10px 0 14px;color:#8E1E28}
+.fx-paper dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:0}.fx-paper dt{font-weight:800;color:#B3262F}.fx-paper dd{margin:0;line-height:1.5}
+.fx-book .fx-seg{margin-top:0}
+.fx-logs{display:flex;flex-direction:column;gap:6px}.fx-log{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid #E9C77B33;background:#ffffff0a;color:#F4EEFF;border-radius:14px;padding:10px;cursor:pointer}
+.fx-log .ic{width:34px;height:34px;flex:none;border-radius:10px;background:linear-gradient(135deg,#C8A7FF,#6C4AB8)}.fx-log .ic.ss{background:linear-gradient(135deg,#FF8A8A,#B3262F)}.fx-log .ic.cpl{background:linear-gradient(135deg,#FFB3D4,#E5508C)}
+.fx-log>span:nth-child(2){flex:1;min-width:0}.fx-log b{display:block;font-size:14px}.fx-log i{display:block;font-size:12px;color:#FFD9EC}.fx-log small{display:block;font-size:11.5px;color:#CFC4EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-log em{font-style:normal;font-size:11px;color:#CFC4EA;flex:none}
+.fx-prog{height:10px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:4px 0}.fx-prog i{display:block;height:100%;background:linear-gradient(90deg,#E9C77B,#FF9CC6)}
+.fx-alb{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.fx-ac{border:0;padding:0;background:none;border-radius:5px;overflow:hidden;cursor:pointer}.fx-ac svg{width:100%;display:block}.fx-ac.lock{filter:grayscale(1) brightness(.45);opacity:.6}
+.fx-w7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:170px;padding:8px 6px;border-radius:16px;background:#ffffff0a;border:1px solid #E9C77B33;margin-bottom:10px}
+.fx-w7 div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}.fx-w7 i{width:70%;height:calc(var(--h) * .9);border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#C8A7FF,#6C4AB8);animation:fxGrow .8s cubic-bezier(.2,1,.3,1) both}
+.fx-w7 .good i{background:linear-gradient(180deg,#F7E3AE,#C99A4A)}.fx-w7 .bad i{background:linear-gradient(180deg,#9A8FB0,#5A4E74)}.fx-w7 .td i{box-shadow:0 0 12px #FF9CC6}
+@keyframes fxGrow{from{height:0}}
+.fx-w7 .v{font-size:11px;font-weight:800;color:#F7E3AE}.fx-w7 b{font-size:12px}.fx-w7 small{font-size:10px;color:#CFC4EA}.fx-w7 em{font-style:normal;font-size:9px;color:#9BF0BB;white-space:nowrap}
+`;
+  const s = document.createElement('style'); s.id = 'fxCss4'; s.textContent = css; document.head.appendChild(s);
 })();

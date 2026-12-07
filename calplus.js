@@ -459,14 +459,14 @@ window.cpTiles = function(p){
     ['pal', 'หยุดตรงกับเพื่อน', sub.pal || '', '#FFE8F1'],
     ...(d0().getDay() === 5 ? [['time', 'เช็คเวลาเข้างาน', 'วันศุกร์ เช็คขาดลามาสาย', '#E6F6EE']] : []),
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
-    ['fx', 'ดูดวง ไพ่ยิปซี', 'เปิดไพ่ประจำวัน', '#EFE7FF'],
+    ['fx', 'ดูดวง ไพ่ยิปซี', fxPending() ? 'ไพ่วันนี้ยังไม่เปิด' : 'เซียมซี ดวงคู่ วันดี', '#EFE7FF'],
     ['gm', 'เกมกระดาน', 'หมากฮอส หมากรุก ไพ่ชมพู', '#FFF1DC'],
     ...(otxOn() ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : k === 'gm' ? GMI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : k === 'gm' ? GMI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}${k === 'fx' && fxPending() ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -780,6 +780,7 @@ if (typeof window.start === 'function') {
 }
 
 
+function fxPending(){ try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return localStorage.getItem("dutyTarotSeed_day") !== JSON.stringify(k) && localStorage.getItem("dutyTarotDay") !== JSON.stringify(k); } catch(e) { return false; } }
 /* ---------- 14. หอดูดวง ไพ่ยิปซี (โหลด fortune.js ตอนเปิด) ---------- */
 const FXI = '<svg viewBox="0 0 48 48"><rect x="9" y="8" width="20" height="32" rx="4" fill="#3B1E55" stroke="#E9C77B" stroke-width="2" transform="rotate(-10 19 24)"/><rect x="19" y="8" width="20" height="32" rx="4" fill="#2A1F4E" stroke="#E9C77B" stroke-width="2" transform="rotate(8 29 24)"/><path d="M30 16l1.6 4.4 4.4 1.6-4.4 1.6L30 28l-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#F7E3AE" transform="rotate(8 29 24)"/></svg>';
 let fxLoading = null;

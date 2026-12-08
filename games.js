@@ -3159,7 +3159,7 @@ async function dcLunge(p, z, tz){ const a = dcZoneEl(p, 'mon', z), card = a && a
   card.style.setProperty('--dx', (T.left + T.width / 2 - A.left - A.width / 2) * .78 + 'px'); card.style.setProperty('--dy', (T.top + T.height / 2 - A.top - A.height / 2) * .78 + 'px');
   card.classList.add('lunge'); dcSnd('atk'); await new Promise(r => setTimeout(r, 420));
   dcHitFx(el, T.left + T.width / 2, T.top + T.height / 2); dcSnd('hit');
-  const tf = tgt.querySelector('.dc-fig'); if (tf) { tf.classList.remove('ouch'); void tf.offsetWidth; tf.classList.add('ouch'); }
+  const tf = tgt.querySelector('.dc-fig'); if (tf) { tf.classList.remove('ouch'); void tf.offsetWidth; tf.classList.add('ouch'); dcOuchFx(tf); }
   await new Promise(r => setTimeout(r, 480)); card.classList.remove('lunge'); }
 /* เอฟเฟกต์ท่าโจมตีตามธาตุ */
 function dcHitFx(el, x, y){ const f = document.createElement('div'); f.className = 'dc-hfx el-' + el; f.style.left = x + 'px'; f.style.top = y + 'px';
@@ -3631,6 +3631,40 @@ function dcMonArt(A, el){
   const glowEye = (x, y, r, c) => `<g class="dc-eye"><circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${c || e}" opacity=".3"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.15}" fill="${c || e}"/><circle cx="${x - r * .3}" cy="${y - r * .35}" r="${r * .38}" fill="#fff"/></g>`;
   const cuteEye = (x, y, r) => `<g class="dc-eye"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="#2A1830"/><circle cx="${x + r * .3}" cy="${y - r * .4}" r="${r * .42}" fill="#fff"/><circle cx="${x - r * .35}" cy="${y + r * .45}" r="${r * .2}" fill="#fff"/></g>`;
   const D = {
+    unicorn:() => { const R = ['#FF8FB8', '#FFB58A', '#FFE36E', '#8FE0B0', '#9ED8FF', '#C9A2FF'];
+      return `<defs>${rg('f', [[0, '#FFFFFF'], [.6, '#F4EEFF'], [1, b]], '40%', '30%')}${lg('h', [[0, '#FFF6C8'], [.5, '#FFD23F'], [1, '#C99A00']], 1, 0)}</defs>${shadow(22)}
+      <g class="dc-tail" style="transform-origin:22px 40px">${R.map((c, i) => `<path d="M22 40c-8 2-14 10-14 20" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round" transform="translate(${i * .9 - 2} ${i * .6})"/>`).join('')}</g>
+      <path d="M28 54v9M34 55v8M50 55v8M56 54v9" stroke="#E8E0F5" stroke-width="5" stroke-linecap="round"/><path d="M26 62h5M32 62h5M48 62h5M54 62h5" stroke="${U('h')}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M22 46c0-8 8-12 20-12s20 4 20 12s-8 12-20 12s-20-4-20-12z" fill="${U('f')}" stroke="#B8A8D8" stroke-width=".9"/>
+      <path d="M50 40c2-10 4-18 10-22l8 2c4 4 4 10 2 14l-6 2l-8 10z" fill="${U('f')}" stroke="#B8A8D8" stroke-width=".9"/>
+      <path d="M62 16c6-2 12 2 12 8c0 4-2 8-6 8c-4 0-6-2-8-2z" fill="${U('f')}" stroke="#B8A8D8" stroke-width=".9"/><ellipse cx="72" cy="27" rx="1.6" ry="1.2" fill="#C9A2D8"/>
+      <g class="dc-pulse"><path d="M64 15l4-15l2 15z" fill="${U('h')}" stroke="#C99A00" stroke-width=".6"/><path d="M65 11l4-1M65.6 7l3.4-1" stroke="#fff" stroke-width=".7" opacity=".8"/><circle cx="66" cy="2" r="3" fill="#FFF6C8" opacity=".6"/></g>
+      <path d="M60 14l-2-6l5 4z" fill="${U('f')}" stroke="#B8A8D8" stroke-width=".7"/>
+      ${R.map((c, i) => `<path class="dc-band" style="animation-delay:${-i * .12}s" d="M${60 - i * 1.6} ${15 + i * 2.4}c-6 ${2 + i} -10 ${6 + i} -12 ${12 + i}" stroke="${c}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`).join('')}
+      ${cuteEye(66, 22, 2.2)}<ellipse cx="68" cy="27" rx="2" ry="1.1" fill="#FF8FB1" opacity=".6"/><path d="M28 42q14 -4 26 0" stroke="#fff" stroke-width="1.6" opacity=".55" fill="none" stroke-linecap="round"/>
+      <g class="dc-emb">${[[16, 20], [36, 18], [78, 40]].map(([x, y], i) => `<path style="animation-delay:${i * .5}s" d="M${x} ${y - 3}l.9 2.1l2.1.9l-2.1.9l-.9 2.1l-.9-2.1l-2.1-.9l2.1-.9z" fill="#FFE36E"/>`).join('')}</g>`; },
+    naga:() => { const head = (x, y, s, d) => `<g class="dc-nagah" style="--d:${d}s;transform-origin:${x}px ${y + 30}px">
+        <path d="M${x} ${y + 30}c-4-10-2-20 0-26" stroke="${U('s')}" stroke-width="${7 * s}" fill="none" stroke-linecap="round"/><path d="M${x + 1.4} ${y + 28}c-3-8-2-16 0-22" stroke="#B8F0D2" stroke-width="${2.4 * s}" fill="none" stroke-dasharray="2 1.4" opacity=".8"/>
+        <path d="M${x - 7 * s} ${y + 2}c0-6 3-9 7-9s7 3 7 9c0 4-3 7-7 8c-4-1-7-4-7-8z" fill="${U('s')}" stroke="#062E22" stroke-width=".8"/>
+        <path d="M${x - 6 * s} ${y - 4}l${2 * s}-${9 * s}l${2 * s} ${4 * s}l${2 * s}-${7 * s}l${2 * s} ${7 * s}l${2 * s}-${4 * s}l${2 * s} ${9 * s}z" fill="#FFD23F" stroke="#B8860B" stroke-width=".6"/><circle cx="${x}" cy="${y - 6}" r="${1.2 * s}" fill="#E5484D"/>
+        <ellipse cx="${x - 2.6 * s}" cy="${y + 1}" rx="${1.4 * s}" ry="${1.8 * s}" fill="#FFE36E"/><ellipse cx="${x + 2.6 * s}" cy="${y + 1}" rx="${1.4 * s}" ry="${1.8 * s}" fill="#FFE36E"/><path d="M${x - 2.6 * s} ${y}v2M${x + 2.6 * s} ${y}v2" stroke="#062E22" stroke-width=".8"/>
+        <path class="dc-spjaw" style="transform-origin:${x}px ${y + 5}px" d="M${x - 4 * s} ${y + 5}q${4 * s} ${4 * s} ${8 * s} 0" fill="#7A1A2A" stroke="#062E22" stroke-width=".6"/><path d="M${x - 2.6 * s} ${y + 5.4}l.6 1.8l.6-1.6M${x + 1.4 * s} ${y + 5.4}l.6 1.6l.6-1.8" fill="#fff"/></g>`;
+      return `<defs>${lg('s', [[0, '#8FF0C8'], [.5, a], [1, b]], 1, 1)}</defs>${shadow(26)}
+      <path d="M14 58c0-8 12-12 28-12s28 4 28 12s-12 6-28 6s-28 2-28-6z" fill="${U('s')}" stroke="#062E22" stroke-width="1"/><path d="M22 56c6 3 34 3 40 0" stroke="#B8F0D2" stroke-width="2" fill="none" stroke-dasharray="3 2" opacity=".8"/>
+      <path d="M24 52c0-6 8-9 18-9s18 3 18 9" stroke="${U('s')}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M66 58c6 0 10-4 10-10c2 4 0 10-4 12z" fill="${U('s')}" stroke="#062E22" stroke-width=".8"/>
+      ${head(26, 16, .9, -.4)}${head(58, 16, .9, -.8)}${head(42, 6, 1.1, 0)}
+      <g class="dc-pulse"><circle cx="42" cy="50" r="3" fill="#7EE8FF" stroke="#fff" stroke-width=".7"/></g>`; },
+    garuda:() => { const wing = sd => { const m = sd === 'l' ? -1 : 1; return `<g class="dc-spwing ${sd}" style="transform-origin:42px 30px">${[2, 1, 0].map(k => `<path d="M42 30C${42 + m * (14 + k * 4)} ${14 - k * 4} ${42 + m * (32 + k * 4)} ${6 + k * 2} ${42 + m * (40 - k * 3)} ${10 + k * 12}c${-m * 4} 2 ${-m * 6} 5 ${-m * 7} 8c${-m * 3} -1 ${-m * 6} 1 ${-m * 8} 4c${-m * 6} 0 ${-m * 14} 4 ${-m * 20} 8z" fill="${k === 0 ? '#FFD23F' : k === 1 ? a : b}" stroke="#5A0A10" stroke-width=".7" opacity="${1 - k * .08}"/>`).join('')}</g>`; };
+      return `<defs>${lg('r', [[0, '#FF8A7A'], [.5, a], [1, b]])}${lg('g', [[0, '#FFF6C8'], [.5, '#FFD23F'], [1, '#B8860B']])}</defs>${shadow(22)}
+      ${wing('l')}${wing('r')}
+      <path d="M34 62l2-10M50 62l-2-10" stroke="${U('g')}" stroke-width="4" stroke-linecap="round"/><path d="M31 63l3-3l3 3M47 63l3-3l3 3" stroke="#5A0A10" stroke-width="1.2" fill="none"/>
+      <path d="M32 30c-2 8-2 16 0 24h20c2-8 2-16 0-24c-3-2-6-3-10-3s-7 1-10 3z" fill="${U('r')}" stroke="#5A0A10" stroke-width="1"/>
+      <path d="M33 34h18l-2 6H35zM36 44h12" stroke="${U('g')}" stroke-width="2" fill="none"/><path d="M42 34l3 3l-3 3l-3-3z" fill="#7EE8FF" stroke="#FFD23F" stroke-width=".6"/>
+      <path d="M30 34c-4 4-6 10-5 14M54 34c4 4 6 10 5 14" stroke="${U('r')}" stroke-width="4.6" fill="none" stroke-linecap="round"/><circle cx="25" cy="49" r="2.6" fill="${U('g')}"/><circle cx="59" cy="49" r="2.6" fill="${U('g')}"/>
+      <path d="M32 20c0-7 4-11 10-11s10 4 10 11c0 5-4 8-10 9c-6-1-10-4-10-9z" fill="${U('r')}" stroke="#5A0A10" stroke-width="1"/>
+      <path d="M39 21q3-1 6 0q1 4-2 8q-1-3-4-4z" fill="${U('g')}" stroke="#8A5A00" stroke-width=".6"/>
+      <path d="M34 17l5 2M50 17l-5 2" stroke="#2A0408" stroke-width="1.6" stroke-linecap="round"/>${glowEye(37.5, 20, 1.6, '#FFE36E')}${glowEye(46.5, 20, 1.6, '#FFE36E')}
+      <path d="M34 12l8-16l8 16z" fill="${U('g')}" stroke="#8A5A00" stroke-width=".8"/><path d="M36 9h12M37.4 5h9.2M39 1h6" stroke="#8A5A00" stroke-width=".6"/><circle cx="42" cy="-6" r="1.6" fill="#E5484D"/><path d="M32 12q10 4 20 0" stroke="${U('g')}" stroke-width="2.4" fill="none"/>`; },
     penguin:() => `<defs>${rg('p', [[0, '#6A7AB8'], [.6, a], [1, b]], '40%', '25%')}${rg('w', [[0, '#FFFFFF'], [1, '#D8E6F5']], '45%', '35%')}</defs>${shadow(16)}
       <path d="M33 60q-2 3 3 3h5l-1-4zM51 60q2 3-3 3h-5l1-4z" fill="#FFA43D" stroke="#B8600A" stroke-width=".7"/>
       <g class="dc-flip" style="transform-origin:28px 36px"><path d="M28 34c-6 4-10 12-10 18c4 0 8-4 10-8z" fill="${U('p')}" stroke="#0A1028" stroke-width=".8"/></g>
@@ -4473,6 +4507,13 @@ function dc3dDefs(){ if (document.getElementById('dc3dF')) return; const s = doc
     <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/>
     <feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".32"/></filter></defs>`;
   document.body.appendChild(s); }
+
+/* อนุภาคตอนโดนตีในสนาม ตามชนิดตัวละคร */
+function dcOuchFx(f){ const r = f.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .45, k = (f.className.match(/k-(\w+)/) || [])[1] || '';
+  if (/robot|golem|knight|train/.test(k)) { for (let i = 0; i < 16; i++) { const a = dcR(0, 6.283), v = dcR(2, 6); dcPAdd({ty:'spark', x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 2, g:.3, dr:.96, life:dcR(14, 26), sz:1.4, c:['#FFF6C8', '#FFD23F', '#FF8A1F'][i % 3], add:1, floor:r.bottom - 8}); } if (k === 'train') for (let i = 0; i < 5; i++) dcPAdd({ty:'smoke', x:x + dcR(-10, 10), y:r.top + 10, vx:dcR(-.6, .6), vy:dcR(-1.4, -.6), life:40, sz:8, gr:.5, c:'rgba(120,120,130,.5)'}); }
+  else if (/slime|jelly/.test(k)) { for (let i = 0; i < 14; i++) dcPAdd({ty:'drop', x, y, vx:dcR(-4, 4), vy:dcR(-6, -2), g:.3, life:30, sz:dcR(1.6, 2.6), c:k === 'slime' ? 'rgba(140,230,140,.9)' : 'rgba(200,190,255,.9)', floor:r.bottom - 8}); }
+  else if (/ghost|wisp/.test(k)) { for (let i = 0; i < 6; i++) dcPAdd({ty:'mist', x:x + dcR(-12, 12), y:y + dcR(-10, 10), vx:dcR(-1, 1), vy:dcR(-1, 0), life:34, sz:10, gr:.6, c:'rgba(230,240,255,.6)'}); }
+  else for (let i = 0; i < 8; i++) { const a = dcR(0, 6.283); dcPAdd({ty:'spark', x, y, vx:Math.cos(a) * 4, vy:Math.sin(a) * 4, dr:.9, life:12, sz:1.6, c:'#fff', add:1}); } }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6441,6 +6482,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcBreath{50%{transform:scale(.985,1.03)}}
 .dc-btA .dc-btf>svg{filter:url(#dc3dF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}
 .dc-btT .dc-btf>svg{filter:url(#dc3dF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
+
+.dc-nagah{animation:dcNaga 2.2s ease-in-out var(--d) infinite alternate}@keyframes dcNaga{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+/* ท่าโดนตีเฉพาะแบบ */
+.dc-fig.ouch.k-slime .dc-fart,.dc-fig.ouch.k-jelly .dc-fart{animation:dcOuchSl .6s}@keyframes dcOuchSl{0%{filter:brightness(2.5)}20%{transform:scale(1.35,.55)}45%{transform:scale(.8,1.3)}70%{transform:scale(1.1,.92)}100%{transform:none}}
+.dc-fig.ouch.k-ghost .dc-fart{animation:dcOuchGh .7s}@keyframes dcOuchGh{0%{opacity:1;filter:brightness(3)}30%{opacity:0;transform:translateX(-14px) scale(.8)}60%{opacity:0;transform:translateX(12px)}100%{opacity:1;transform:none}}
+.dc-fig.ouch.k-robot .dc-fart,.dc-fig.ouch.k-golem .dc-fart,.dc-fig.ouch.k-knight .dc-fart,.dc-fig.ouch.k-train .dc-fart{animation:dcOuchMt .55s steps(1,end)}
+@keyframes dcOuchMt{0%{filter:brightness(3) saturate(0)}15%{transform:translate(-4px,1px) rotate(-3deg)}30%{transform:translate(4px,-1px) rotate(3deg);filter:brightness(1.6)}45%{transform:translate(-3px,0)}60%{transform:translate(2px,0);filter:none}100%{transform:none}}
+.dc-fig.ouch.k-bat .dc-fart,.dc-fig.ouch.k-eagle .dc-fart,.dc-fig.ouch.k-garuda .dc-fart,.dc-fig.ouch.k-wisp .dc-fart{animation:dcOuchFl .6s}@keyframes dcOuchFl{0%{filter:brightness(3)}30%{transform:translateY(-16px) rotate(-12deg)}60%{transform:translateY(4px) rotate(6deg)}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

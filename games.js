@@ -2673,13 +2673,13 @@ const DC_CARDS = {
   r02:{k:'r', n:'หลุมพราง', r:'R', on:'summon', fx:'kill_summon', fxt:'เมื่อคู่ต่อสู้อัญเชิญมอนสเตอร์ ATK 1500 ขึ้นไป ทำลายตัวนั้น', art:{s:'pit'}},
   r01:{k:'r', n:'กำแพงกระจก', r:'SR', on:'attack', fx:'kill_attacker', fxt:'เมื่อโดนโจมตี ทำลายมอนสเตอร์ที่โจมตีมา', art:{s:'mirror'}},
 };
-const DC_IDS = Object.keys(DC_CARDS).filter(id => !DC_CARDS[id].fu);
+let DC_IDS = Object.keys(DC_CARDS).filter(id => !DC_CARDS[id].fu);
 const DC_FUSION = {fire:'u01', water:'u02', wind:'u03', light:'u04', dark:'u05'};
 const dcTrib = lv => lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
 
 /* ---------- รูปการ์ด ---------- */
 let dcU = 0;
-function dcMonArt(A, el){
+function dcMonArtOld(A, el){
   const u = 'dm' + (++dcU), a = A.a, b = A.b, e = A.e || '#FFE36E';
   const eyes = (x1, x2, y, r) => `<g class="dc-eye"><circle cx="${x1}" cy="${y}" r="${r * 1.8}" fill="${e}" opacity=".35"/><circle cx="${x2}" cy="${y}" r="${r * 1.8}" fill="${e}" opacity=".35"/><circle cx="${x1}" cy="${y}" r="${r}" fill="${e}"/><circle cx="${x2}" cy="${y}" r="${r}" fill="${e}"/></g>`;
   const grad = `<defs><radialGradient id="g${u}" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>`;
@@ -2747,7 +2747,8 @@ function dcCard(id, inst){
   const u = 'dc' + (++dcU), mon = c.k === 'm', E = mon ? DC_EL[c.el] : null;
   const fr = c.r === 'FU' ? ['#C9B2F5', '#5A3E99'] : c.r === 'LR' ? ['#4A3290', '#140A30'] : mon ? [E.c, E.d] : c.k === 's' ? ['#3FBF9A', '#1F7A5E'] : ['#D9589A', '#7A1F5E'];
   const bg = mon ? E.bg : c.k === 's' ? ['#B8F0DA', '#2F9F7A'] : ['#F5B8D8', '#8A2E6E'];
-  const art = mon ? (c.art.epic ? dcEpicArt(c.art.epic, 'card') : c.side === 't' ? dcTrainArt(c.art) : dcMonArt(c.art, c.el)) : dcSpellArt(c.art.s);
+  const art = mon ? (c.art.epic ? dcEpicArt(c.art.epic, 'card') : c.side === 't' ? dcTrainFull(c, 'idle') : c.art.hero ? dcHeroArt(c.art.hero, 'idle') : dcMonArt(c.art, c.el)) : dcSpellArt(c.art.s);
+  if (c.alt) return dcCardAlt(c, art, inst, u);
   const atk = inst ? dcAtk(inst) : c.atk, up = inst && atk > c.atk;
   const rar = c.r === 'UR' || c.r === 'LR' ? `url(#h${u})` : c.r === 'SR' ? '#F2B21E' : c.r === 'R' ? '#C9D6E8' : '#fff';
   const stars = mon ? Array.from({length:c.lv}, (_, i) => `<path transform="translate(${89 - i * Math.min(8.6, 62 / c.lv)} 25.5) scale(${c.lv > 6 ? .36 : .4})" d="M0-10l3 6.5l7 1l-5 5l1.2 7L0 6l-6.2 3.5L-5 2.5l-5-5l7-1z" fill="#FFD23F" stroke="#A86B00" stroke-width="1.4"/>`).join('') : '';
@@ -2755,13 +2756,13 @@ function dcCard(id, inst){
     : `<rect x="6" y="19" width="${c.k === 's' ? 22 : 28}" height="12" rx="6" fill="${fr[1]}"/><text x="${c.k === 's' ? 17 : 20}" y="27.6" text-anchor="middle" font-size="7.6" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${c.k === 's' ? 'เวท' : 'กับดัก'}</text>`;
   const bot = mon ? `<rect x="5" y="122" width="90" height="18" rx="5" fill="#fff" opacity=".96"/><text x="8" y="133.6" font-size="5.2" font-weight="900" fill="#B04040" font-family="system-ui,sans-serif">ATK</text><text x="33" y="135.2" text-anchor="middle" font-size="11" font-weight="900" fill="${up ? '#E5484D' : '#3B2340'}" font-family="system-ui,sans-serif">${atk}</text><path d="M50 125v12" stroke="#E5D6E0"/><text x="53" y="133.6" font-size="5.2" font-weight="900" fill="#3F6FB0" font-family="system-ui,sans-serif">DEF</text><text x="78" y="135.2" text-anchor="middle" font-size="11" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${c.def}</text>`
     : '';
-  const txt = c.fxt ? `<foreignObject x="7" y="${mon ? 96 : 96}" width="86" height="${mon ? 25 : 42}"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct${c.fxt.length > (mon ? 30 : 60) ? ' sm' : ''}">${c.fxt}</div></foreignObject>` : (mon ? `<foreignObject x="7" y="96" width="86" height="25"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct dim">${c.side === 't' ? 'ทีมน้องรถไฟ' : c.side === 'b' ? 'ทีมสัตว์เทพ' : c.side === 'f' ? 'ร่างรวม ได้จากการ์ดรวมร่าง' : 'ทีมมอนสเตอร์'} ธาตุ${E.n} ${dcTrib(c.lv) && !c.fu ? 'ต้องสังเวย ' + dcTrib(c.lv) + ' ตัว' : ''}</div></foreignObject>` : '');
+  const txt = c.fxt ? `<foreignObject x="7" y="${mon ? 96 : 96}" width="86" height="${mon ? 25 : 42}"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct${c.fxt.length > (mon ? 30 : 60) ? ' sm' : ''}">${c.fxt}</div></foreignObject>` : (mon ? `<foreignObject x="7" y="96" width="86" height="25"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct dim">${c.side === 't' ? 'ทีมน้องรถไฟ' : c.side === 'b' ? 'ทีมสัตว์เทพ' : c.side === 'f' ? 'ร่างรวม ได้จากการ์ดรวมร่าง' : c.side === 'h' ? 'ทีมผู้กล้า' : 'ทีมมอนสเตอร์'} ธาตุ${E.n} ${dcTrib(c.lv) && !c.fu ? 'ต้องสังเวย ' + dcTrib(c.lv) + ' ตัว' : ''}</div></foreignObject>` : '');
   return `<svg viewBox="0 0 100 146" class="dc-svg r-${c.r}"><defs><linearGradient id="f${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fr[0]}"/><stop offset="1" stop-color="${fr[1]}"/></linearGradient>
     <radialGradient id="b${u}" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient>
     <linearGradient id="h${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8FB8"/><stop offset=".25" stop-color="#FFE36E"/><stop offset=".5" stop-color="#8FE0B0"/><stop offset=".75" stop-color="#8EC5F2"/><stop offset="1" stop-color="#C9B2F5"/></linearGradient>
     <clipPath id="c${u}"><rect x="8" y="33" width="84" height="62" rx="4"/></clipPath></defs>
     <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#f${u})" stroke="${c.r === 'UR' || c.r === 'LR' ? '#FFD23F' : rar}" stroke-width="3"/>${c.r === 'UR' || c.r === 'LR' ? `<rect class="dc-holo" x="1.5" y="1.5" width="97" height="143" rx="9" fill="none" stroke="url(#h${u})" stroke-width="3"/>` : ''}${c.r === 'LR' ? `<rect x="3.5" y="3.5" width="93" height="139" rx="7.5" fill="none" stroke="#FFD23F" stroke-width="1" stroke-dasharray="2 2" class="dc-lrb"/><g fill="#FFD23F" stroke="#A86B00" stroke-width=".6">${[[4,4,0],[96,4,90],[96,142,180],[4,142,270]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0h9l-2 2h-5v5l-2 2z"/>`).join('')}</g><rect x="36" y="140" width="28" height="7" rx="3.5" fill="#FFD23F" stroke="#A86B00" stroke-width=".6"/><text x="50" y="145.4" text-anchor="middle" font-size="5.2" font-weight="900" fill="#7A4A00" font-family="system-ui,sans-serif">ตำนานสูงสุด</text>` : ''}
-    <rect x="6" y="5" width="88" height="13" rx="4" fill="#fff" opacity=".95"/><text x="50" y="14.6" text-anchor="middle" font-size="${c.n.length > 17 ? 6.4 : c.n.length > 13 ? 7.4 : 8.6}" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${c.n}</text>
+    ${dcFrameDeco(c, u)}<rect x="6" y="5" width="88" height="13" rx="4" fill="#fff" opacity=".95"/><text x="50" y="14.6" text-anchor="middle" font-size="${c.n.length > 17 ? 6.4 : c.n.length > 13 ? 7.4 : 8.6}" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${c.n}</text>
     ${badge}${stars}
     <rect x="8" y="33" width="84" height="62" rx="4" fill="url(#b${u})"/><g clip-path="url(#c${u})"><svg x="8" y="31" width="84" height="66" viewBox="0 0 84 66">${art}</svg>${c.r === 'LR' ? `<g class="dc-lrsp">${[[16,40],[76,46],[24,84],[70,80],[50,38]].map(([x, y], i) => `<path style="animation-delay:${i * .4}s" d="M${x} ${y - 4}l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2-2.8l-2.8-1.2l2.8-1.2z" fill="#fff"/>`).join('')}</g>` : ''}${c.r === 'UR' || c.r === 'SR' || c.r === 'LR' ? `<rect class="dc-shine" x="-40" y="20" width="24" height="90" fill="#fff" opacity=".35" transform="rotate(25 50 60)"/>` : ''}</g>
     <rect x="8" y="33" width="84" height="62" rx="4" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/>
@@ -2967,7 +2968,7 @@ function dcMyDeck(){ const d = dcGet('dutyDcDeck', null), col = dcCol(); if (Arr
 function dcDeckOk(d, col){ const cnt = {}; for (const id of d) { if (!DC_CARDS[id]) return false; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > 3 || cnt[id] > (col[id] || 0)) return false; } return d.length === DC_DECK; }
 /* เด็คบอทตามระดับ */
 function dcBotDeck(lv){
-  const pool = lv === 0 ? ['m14','m01','m02','m03','m04','b01','b02','b03','m05','m06','s01','s02','r03'] : lv === 1 ? ['m01','m02','m03','m04','m05','m06','m07','m11','m12','b04','b05','b06','b07','f01','s01','s02','s04','s05','r03','r04','r02'] : ['m03','m05','m07','m11','m12','m08','m13','m09','m10','b08','b09','b10','b11','f01','s02','s03','s05','s06','s08','r01','r02','r04'];
+  const pool = lv === 0 ? ['m14','m01','m02','m03','m04','b01','b02','b03','h01','h02','m05','m06','s01','s02','r03'] : lv === 1 ? ['m01','m02','m03','m04','m05','m06','m07','m11','m12','b04','b05','b06','b07','h03','h04','h05','h06','f01','s01','s02','s04','s05','r03','r04','r02'] : ['m03','m05','m07','m11','m12','m08','m13','m09','m10','b08','b09','b10','b11','h07','h08','f01','s02','s03','s05','s06','s08','r01','r02','r04'];
   const d = []; while (d.length < DC_DECK) { const id = pool[Math.floor(Math.random() * pool.length)]; if (d.filter(x => x === id).length < (DC_CARDS[id].lv >= 7 ? 1 : 2)) d.push(id); } return d;
 }
 /* ---------- โหมดเนื้อเรื่อง: ไล่ล้มบอสตามสถานีสายสีชมพู ---------- */
@@ -3102,8 +3103,9 @@ function dcBind(B, H, myTurn){
 }
 function dcClear(){ S.dcMode = null; S.dcSel = null; const sh = gRoot && gRoot.querySelector('#dcSh'); if (sh) { sh.innerHTML = ''; sh.classList.remove('on'); } }
 function dcSheet(html){ const sh = gRoot.querySelector('#dcSh'); sh.innerHTML = `<div class="dc-shc">${html}<button type="button" class="dc-shx" data-shx aria-label="ปิด">ปิด</button></div>`; sh.classList.add('on'); sh.querySelector('[data-shx]').onclick = () => { dcClear(); dcRender(S.dcD || S.st); }; sh.onclick = e => { if (e.target === sh) { dcClear(); dcRender(S.dcD || S.st); } }; return sh; }
-function dcSheetInfo(id, note, inst){ const c = DC_CARDS[id]; dcSheet(`<div class="dc-shrow"><span class="dc-big">${dcCard(id, inst)}</span><div class="dc-shtx"><b>${gEsc(c.n)}</b><small>${dcDesc(c)}</small>${note ? `<em>${gEsc(note)}</em>` : ''}</div></div>`); }
-function dcDesc(c){ if (c.k === 'm') { const E = DC_EL[c.el], need = dcTrib(c.lv); return `มอนสเตอร์ธาตุ${E.n} ${c.lv} ดาว ATK ${c.atk} DEF ${c.def}<br>${need ? `ต้องสังเวยมอนสเตอร์ของเรา ${need} ตัวก่อนอัญเชิญ<br>` : ''}ชนะทางธาตุ${DC_EL[DC_BEAT[c.el]].n} ได้พลังเพิ่ม 300${c.fxt ? '<br>พิเศษ: ' + gEsc(c.fxt) : ''}`; }
+function dcSheetInfo(id, note, inst){ const c = DC_CARDS[id]; const sh = dcSheet(`<div class="dc-shrow"><span class="dc-big" data-insp>${dcCard(id, inst)}</span><div class="dc-shtx"><b>${gEsc(c.n)}</b><small>${dcDesc(c)}</small>${note ? `<em>${gEsc(note)}</em>` : ''}<div class="dc-shb"><button type="button" class="dc-btn" data-insp>ดูการ์ด 3 มิติ</button></div></div></div>`); sh.querySelectorAll('[data-insp]').forEach(x => x.onclick = () => dcInspect(id)); }
+function dcDesc(c){ const lo = dcLore(c.id); return dcDesc0(c) + (lo ? '<br><i class="dc-lore">' + gEsc(lo) + '</i>' : ''); }
+function dcDesc0(c){ if (c.k === 'm') { const E = DC_EL[c.el], need = dcTrib(c.lv); return `มอนสเตอร์ธาตุ${E.n} ${c.lv} ดาว ATK ${c.atk} DEF ${c.def}<br>${need ? `ต้องสังเวยมอนสเตอร์ของเรา ${need} ตัวก่อนอัญเชิญ<br>` : ''}ชนะทางธาตุ${DC_EL[DC_BEAT[c.el]].n} ได้พลังเพิ่ม 300${c.fxt ? '<br>พิเศษ: ' + gEsc(c.fxt) : ''}`; }
   return (c.k === 's' ? 'การ์ดเวท ใช้แล้วได้ผลทันที: ' : 'การ์ดกับดัก คว่ำไว้ก่อน แล้วทำงานเอง: ') + gEsc(c.fxt); }
 function dcSheetHand(c, myTurn){
   const k = DC_CARDS[c.id], st = S.st, me = S.me, ok = myTurn && dcHandOk(st, c); let btn = '', why = '';
@@ -3112,7 +3114,8 @@ function dcSheetHand(c, myTurn){
     else btn = need ? `<button type="button" class="dc-btn main" data-trib>สังเวย ${need} ตัว แล้วอัญเชิญ</button>` : '<button type="button" class="dc-btn main" data-sum="atk">อัญเชิญ ท่าโจมตี</button><button type="button" class="dc-btn" data-sum="def">อัญเชิญ ท่าตั้งรับ</button>'; }
   else if (k.k === 'r') { if (!ok) why = 'ช่องกับดักเต็มแล้ว'; else btn = '<button type="button" class="dc-btn main" data-set>คว่ำกับดักไว้</button>'; }
   else { if (!ok) why = k.fx === 'kill' ? 'ฝั่งตรงข้ามยังไม่มีมอนสเตอร์' : k.fx === 'clear_trap' ? 'คู่ต่อสู้ไม่มีกับดักให้ทำลาย' : k.fx === 'revive' ? 'ยังไม่มีมอนสเตอร์ในสุสาน หรือช่องเต็ม' : 'ยังใช้ไม่ได้ตอนนี้'; else btn = '<button type="button" class="dc-btn main" data-use>ใช้การ์ดนี้</button>'; }
-  const sh = dcSheet(`<div class="dc-shrow"><span class="dc-big">${dcCard(c.id)}</span><div class="dc-shtx"><b>${gEsc(k.n)}</b><small>${dcDesc(k)}</small>${why ? `<em>${why}</em>` : ''}<div class="dc-shb">${btn}</div></div></div>`);
+  const sh = dcSheet(`<div class="dc-shrow"><span class="dc-big" data-insp>${dcCard(c.id)}</span><div class="dc-shtx"><b>${gEsc(k.n)}</b><small>${dcDesc(k)}</small>${why ? `<em>${why}</em>` : ''}<div class="dc-shb">${btn}</div></div></div>`);
+  sh.querySelectorAll('[data-insp]').forEach(x => x.onclick = () => dcInspect(c.id));
   sh.querySelectorAll('[data-sum]').forEach(b => b.onclick = () => { const ns = DC.summon(S.st, me, c.u, b.dataset.sum, []); dcClear(); if (ns) commit(ns); });
   const tb = sh.querySelector('[data-trib]'); if (tb) tb.onclick = () => { S.dcMode = {m:'trib', u:c.u, need:dcTrib(k.lv), picked:[]}; sh.innerHTML = ''; sh.classList.remove('on'); dcRender(S.dcD || st); };
   const sb = sh.querySelector('[data-set]'); if (sb) sb.onclick = () => { const ns = DC.setTrap(S.st, me, c.u); dcClear(); if (ns) commit(ns); };
@@ -3232,7 +3235,7 @@ function dcStageIntro(i){
   b.querySelector('[data-go]').onclick = () => { b.remove(); gSfx('tap'); dcStartStage(i); };
 }
 const DC_ODDS = [['LR', .015], ['UR', .05], ['SR', .14], ['R', .32], ['N', 1]];
-function dcRoll(minR){ const r = Math.random(); let rar = DC_ODDS.find(([k, p]) => r < p)[0]; if (minR && rar === 'N') rar = 'R'; const L = DC_IDS.filter(id => DC_CARDS[id].r === rar); return L[Math.floor(Math.random() * L.length)]; }
+function dcRoll(minR){ const r = Math.random(); let rar = DC_ODDS.find(([k, p]) => r < p)[0]; if (minR && rar === 'N') rar = 'R'; const L = DC_PACK().filter(id => DC_CARDS[id].r === rar); const id = L[Math.floor(Math.random() * L.length)]; return DC_CARDS[id].k === 'm' && Math.random() < .05 && DC_CARDS[id + '_a'] ? id + '_a' : id; }
 function dcPackShop(){
   const b = dcPop(`<b class="dc-pt">เปิดซองการ์ด</b><div class="dc-pack">${dcPackSvg()}</div><p class="dc-coin">${pcCoinSvg()} มี ${dcCoin()} เหรียญ</p><p class="dc-note">ซองละ 100 เหรียญ ได้ 5 ใบ การันตีหายากขึ้นไป 1 ใบ<br>ได้เหรียญจากการดวลชนะและโหมดเนื้อเรื่อง</p><div class="dc-shb"><button type="button" class="dc-btn main" data-open ${dcCoin() < 100 ? 'disabled' : ''}>เปิดซอง 100 เหรียญ</button><button type="button" class="dc-btn" data-x>ปิด</button></div>`, 'dc-packp');
   b.querySelector('[data-open]').onclick = () => { if (dcCoin() < 100) { gToast('เหรียญยังไม่พอ ไปดวลหาเหรียญก่อนนะ'); return; } dcAddCoin(-100); b.remove(); dcOpenPack(); };
@@ -3243,14 +3246,14 @@ function dcOpenPack(){
   const col = dcCol(); got.forEach(id => col[id] = (col[id] || 0) + 1); dcPut('dutyDcCol', col);
   const b = dcPop(`<b class="dc-pt">แตะการ์ดเพื่อเปิด!</b><div class="dc-open">${dcPackSvg()}</div><div class="dc-got">${got.map((id, i) => `<button type="button" class="dc-gc r-${DC_CARDS[id].r}" style="--i:${i}" data-i="${i}"><span class="bk">${dcBack()}</span><span class="fr">${dcCard(id)}</span></button>`).join('')}</div><div class="dc-shb"><button type="button" class="dc-btn" data-all>เปิดทั้งหมด</button><button type="button" class="dc-btn main" data-x>เก็บเข้าสมุด</button></div>`, 'dc-openp');
   dcSnd('spell'); setTimeout(() => b.classList.add('torn'), 900);
-  const flip = x => { if (x.classList.contains('flip')) return; x.classList.add('flip'); const r = x.className.match(/r-(\w+)/)[1]; dcSnd(r === 'UR' || r === 'LR' ? 'boss' : r === 'SR' ? 'win' : 'draw'); if (r === 'LR') { dcBanner('ตำนานสูงสุด!!', 'lr', 1400); pcConfetti(); } if (r === 'UR' || r === 'SR' || r === 'LR') dcFloat(x, r === 'LR' ? 'ตำนานสูงสุด!' : r === 'UR' ? 'ตำนาน!' : 'หายากมาก!', r === 'SR' ? 'sr' : 'ur'); };
+  const flip = x => { if (x.classList.contains('flip')) { dcInspect(got[+x.dataset.i]); return; } if (got[+x.dataset.i].endsWith('_a')) setTimeout(() => dcBanner('ลายพิเศษ!!', 'lr', 1300), 300); x.classList.add('flip'); const r = x.className.match(/r-(\w+)/)[1]; dcSnd(r === 'UR' || r === 'LR' ? 'boss' : r === 'SR' ? 'win' : 'draw'); if (r === 'LR') { dcBanner('ตำนานสูงสุด!!', 'lr', 1400); pcConfetti(); } if (r === 'UR' || r === 'SR' || r === 'LR') dcFloat(x, r === 'LR' ? 'ตำนานสูงสุด!' : r === 'UR' ? 'ตำนาน!' : 'หายากมาก!', r === 'SR' ? 'sr' : 'ur'); };
   b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => flip(x));
   b.querySelector('[data-all]').onclick = () => b.querySelectorAll('[data-i]').forEach((x, i) => setTimeout(() => flip(x), i * 220));
 }
 function dcBook(){
   const col = dcCol(), own = DC_IDS.filter(id => col[id]).length;
-  dcPop(`<b class="dc-pt">สมุดสะสมการ์ด</b><p class="dc-note">สะสมแล้ว ${own}/${DC_IDS.length} แบบ แตะการ์ดเพื่อดูรายละเอียด</p><div class="dc-book">${DC_IDS.map(id => col[id] ? `<button type="button" data-id="${id}"><span>${dcCard(id)}</span><em>x${col[id]}</em></button>` : `<button type="button" class="no"><span>${dcBack()}</span><em>???</em></button>`).join('')}</div><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-bookp')
-    .querySelectorAll('[data-id]').forEach(x => x.onclick = () => { const c = DC_CARDS[x.dataset.id]; const p = dcPop(`<span class="dc-introc">${dcCard(x.dataset.id)}</span><b class="dc-pt">${gEsc(c.n)}</b><p class="dc-note">${dcDesc(c)}<br>ระดับ ${DC_RAR[c.r].n}</p><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-intro'); });
+  dcPop(`<b class="dc-pt">สมุดสะสมการ์ด</b><p class="dc-note">สะสมแล้ว ${own}/${DC_IDS.length} แบบ ลายพิเศษ ${DC_ALTS.filter(id => col[id]).length} ใบ แตะการ์ดเพื่อดูแบบ 3 มิติ</p><div class="dc-book">${DC_IDS.concat(DC_ALTS.filter(id => col[id])).map(id => col[id] ? `<button type="button" data-id="${id}"><span>${dcCard(id)}</span><em>x${col[id]}</em></button>` : `<button type="button" class="no"><span>${dcBack()}</span><em>???</em></button>`).join('')}</div><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-bookp')
+    .querySelectorAll('[data-id]').forEach(x => x.onclick = () => dcInspect(x.dataset.id));
 }
 function dcDeckBuilder(){
   const col = dcCol(); let deck = dcMyDeck();
@@ -3259,7 +3262,7 @@ function dcDeckBuilder(){
     const mons = deck.filter(id => DC_CARDS[id].k === 'm').length;
     b.querySelector('.gm-endc').innerHTML = `<b class="dc-pt">จัดเด็ค ${deck.length}/${DC_DECK} ใบ</b><p class="dc-note">มอนสเตอร์ ${mons} เวท ${deck.filter(id => DC_CARDS[id].k === 's').length} กับดัก ${deck.filter(id => DC_CARDS[id].k === 'r').length} ใส่ได้แบบละไม่เกิน 3 ใบ แนะนำมอนสเตอร์ 12 ใบขึ้นไป</p>
       <div class="dc-dk">${sorted.map((id, i) => `<button type="button" data-rm="${id}" title="เอาออก"><span>${dcCard(id)}</span></button>`).join('') || '<p class="dc-note">ยังไม่มีการ์ดในเด็ค</p>'}</div>
-      <h4 class="dc-h4">การ์ดที่มี แตะเพื่อใส่เด็ค</h4><div class="dc-book">${DC_IDS.filter(id => col[id]).map(id => { const left = Math.min(3, col[id]) - (cnt[id] || 0); return `<button type="button" data-add="${id}" class="${left <= 0 ? 'no' : ''}"><span>${dcCard(id)}</span><em>${cnt[id] || 0}/${Math.min(3, col[id])}</em></button>`; }).join('')}</div>
+      <h4 class="dc-h4">การ์ดที่มี แตะเพื่อใส่เด็ค</h4><div class="dc-book">${DC_IDS.concat(DC_ALTS).filter(id => col[id]).map(id => { const left = Math.min(3, col[id]) - (cnt[id] || 0); return `<button type="button" data-add="${id}" class="${left <= 0 ? 'no' : ''}"><span>${dcCard(id)}</span><em>${cnt[id] || 0}/${Math.min(3, col[id])}</em></button>`; }).join('')}</div>
       <div class="dc-shb"><button type="button" class="dc-btn main" data-save ${deck.length === DC_DECK ? '' : 'disabled'}>บันทึกเด็ค</button><button type="button" class="dc-btn" data-reset>เด็คเริ่มต้น</button><button type="button" class="dc-btn" data-x>ปิด</button></div>`;
     b.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { const i = deck.indexOf(x.dataset.rm); if (i >= 0) deck.splice(i, 1); gSfx('tap'); draw(); });
     b.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { const id = x.dataset.add, n = deck.filter(y => y === id).length; if (deck.length >= DC_DECK) { gToast('เด็คเต็ม 20 ใบแล้ว เอาใบอื่นออกก่อน'); return; } if (n >= Math.min(3, col[id])) { gToast('ใส่ใบนี้ครบแล้ว'); return; } deck.push(id); gSfx('pop'); draw(); });
@@ -3457,7 +3460,7 @@ const DC_SKILL = {
   b08:'ไฟจิ้งจอกเก้าหาง', b09:'รุ้งศักดิ์สิทธิ์', b10:'อสนีนาคา', b11:'ปีกครุฑพิฆาต',
   x01:'ลมหายใจคริสตัลชมพู', x02:'ดาบจักรพรรดิทองคำ', x03:'ปีกเพลิงอรุณรุ่ง', x04:'อเวจีราชันย์',
 };
-const dcSkillName = id => 'ท่า ' + (DC_SKILL[id] || 'โจมตี');
+const dcSkillName = id => { const c = DC_CARDS[id]; return 'ท่า ' + (DC_SKILL[id] || (c && DC_SKILL[c.base]) || 'โจมตี'); };
 /* คัตอินแบบเกมการ์ด: แถบเฉียงกลางจอ ภาพตัวละครพุ่งเข้ามา ชื่อท่าขึ้นใหญ่ */
 function dcCutIn(id, p, title, sub, big){ return new Promise(res => {
   const c = DC_CARDS[id]; if (!c || c.k !== 'm') { res(); return; } const E = DC_EL[c.el], me = p === S.me, b = document.createElement('div');
@@ -3506,9 +3509,9 @@ async function dcBattle(o){
     dcCharge(PA, EA.c); fA.animate([{transform:'none'}, {transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`, filter:`drop-shadow(0 0 16px ${EA.c}) brightness(1.3)`}], {duration:420, fill:'forwards', easing:'ease-in'});
     await wait(ult ? 650 : 420);
     /* ท่าโจมตี */
-    if (ult && DC_ULT_FX[o.id]) await DC_ULT_FX[o.id](b, PA, PT, EA, fA, o);
+    const uk = DC_ULT_FX[o.id] ? o.id : A.base; if (ult && DC_ULT_FX[uk]) await DC_ULT_FX[uk](b, PA, PT, EA, fA, o);
     else if (ult) { dcFlashScreen(EA.l, 180); await dcBeam(A.el, PA, PT); }
-    else if (A.side === 'm' && !['knight', 'golem', 'wolf', 'crab'].includes(A.art.m) && A.lv >= 2) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 16}px,${uy * 16}px) scale(.95,1.06)`}, {transform:'none'}], {duration:380, fill:'forwards'}); dcSnd('atk'); await dcProjectile(A.el, PA, PT, A.lv >= 5); }
+    else if (A.art.ranged || (A.side === 'm' && !['knight', 'golem', 'wolf', 'crab'].includes(A.art.m) && A.lv >= 2)) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 16}px,${uy * 16}px) scale(.95,1.06)`}, {transform:'none'}], {duration:380, fill:'forwards'}); dcSnd('atk'); await dcProjectile(A.el, PA, PT, A.lv >= 5); }
     else { dcSpeedLines((PA.x + PT.x) / 2, (PA.y + PT.y) / 2, Math.atan2(dy, dx)); dcGhosts(fA, PA.x, PA.y, dx, dy, EA.c); dcSnd('atk');
       const k = o.out === 'lose' || o.out === 'bounce' || o.out === 'block' ? .62 : .8;
       await fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${dx * .45}px,${dy * .45 - 40}px) scale(1.15) rotate(${ux * 12}deg)`, offset:.55}, {transform:`translate(${dx * k}px,${dy * k}px) scale(1.25,1.08) rotate(${ux * 16}deg)`}], {duration:330, fill:'forwards', easing:'cubic-bezier(.5,0,.9,.5)'}).finished.catch(() => {}); }
@@ -3596,6 +3599,293 @@ function dcTrapAsk(){
   const go = ti => { b.remove(); const ns = DC.respond(S.st, me, ti); if (ns) commit(ns); };
   b.querySelectorAll('[data-ti]').forEach(x => x.onclick = () => go(+x.dataset.ti)); b.querySelector('[data-no]').onclick = () => go(-1);
 }
+/* ===== ดวลการ์ด: รูปตัวละครชุดใหม่ ละเอียดขึ้น ===== */
+/* มอนสเตอร์รุ่นแรกวาดใหม่ทั้งหมด มีแสงเงา ลายผิว และชิ้นส่วนที่ขยับได้ */
+function dcMonArt(A, el){
+  const u = 'dn' + (++dcU), a = A.a, b = A.b, e = A.e || '#FFE36E';
+  const lg = (id, s, x2, y2) => `<linearGradient id="${id}${u}" x1="0" y1="0" x2="${x2 == null ? 0 : x2}" y2="${y2 == null ? 1 : y2}">${s.map(([o, c, op]) => `<stop offset="${o}" stop-color="${c}"${op != null ? ` stop-opacity="${op}"` : ''}/>`).join('')}</linearGradient>`;
+  const rg = (id, s, cx, cy) => `<radialGradient id="${id}${u}" cx="${cx || '40%'}" cy="${cy || '30%'}" r="75%">${s.map(([o, c, op]) => `<stop offset="${o}" stop-color="${c}"${op != null ? ` stop-opacity="${op}"` : ''}/>`).join('')}</radialGradient>`;
+  const U = id => `url(#${id}${u})`;
+  const shadow = (w) => `<ellipse cx="42" cy="63" rx="${w || 20}" ry="3" fill="#000" opacity=".28"/>`;
+  const glowEye = (x, y, r, c) => `<g class="dc-eye"><circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${c || e}" opacity=".3"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.15}" fill="${c || e}"/><circle cx="${x - r * .3}" cy="${y - r * .35}" r="${r * .38}" fill="#fff"/></g>`;
+  const cuteEye = (x, y, r) => `<g class="dc-eye"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="#2A1830"/><circle cx="${x + r * .3}" cy="${y - r * .4}" r="${r * .42}" fill="#fff"/><circle cx="${x - r * .35}" cy="${y + r * .45}" r="${r * .2}" fill="#fff"/></g>`;
+  const D = {
+    wisp:() => `<defs>${rg('o', [[0, '#FFE36E'], [.6, '#FF8A3D'], [1, '#C9301A']], '50%', '70%')}${rg('i', [[0, '#fff'], [.5, '#FFF3B0'], [1, '#FFB547']], '50%', '65%')}</defs>${shadow(12)}
+      <g class="dc-flk" style="transform-origin:42px 62px"><path d="M42 62c-14 0-20-10-17-20c3-8 9-11 9-21c6 4 7 11 7 11c2-9 9-14 9-23c10 9 16 19 15 32c-1 13-9 21-23 21z" fill="${U('o')}"/>
+      <path d="M42 60c-8 0-12-6-10-12c2-5 5-6 5-12c4 4 5 8 5 8c1-4 4-7 5-10c5 6 7 11 6 16c0 6-4 10-11 10z" fill="${U('i')}"/></g>
+      ${cuteEye(37.5, 49, 2.2)}${cuteEye(46.5, 49, 2.2)}<ellipse cx="34" cy="53" rx="2.4" ry="1.4" fill="#FF6B8B" opacity=".6"/><ellipse cx="50" cy="53" rx="2.4" ry="1.4" fill="#FF6B8B" opacity=".6"/><path d="M39.5 54q2.5 2.4 5 0" stroke="#7A2B0A" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <g class="dc-emb">${[[22, 40], [64, 36], [28, 22], [60, 18]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#FFD23F" style="animation-delay:${i * .35}s"/>`).join('')}</g>`,
+    bat:() => `<defs>${rg('bd', [[0, '#8A6AD0'], [1, a]])}${lg('w', [[0, '#6A4AB0'], [1, b]])}</defs>${shadow(14)}
+      <g class="dc-bwl" style="transform-origin:34px 34px"><path d="M34 34C26 20 12 14 2 18c4 2 6 6 5 10c4-3 8-2 9 2c3-4 7-4 9 0c2-3 5-3 9-1z" fill="${U('w')}" stroke="#1E1040" stroke-width=".8"/><path d="M34 34L7 28M34 34L16 30M34 34L25 30" stroke="#B48BF0" stroke-width=".7" opacity=".7"/></g>
+      <g class="dc-bwr" style="transform-origin:50px 34px"><path d="M50 34C58 20 72 14 82 18c-4 2-6 6-5 10c-4-3-8-2-9 2c-3-4-7-4-9 0c-2-3-5-3-9-1z" fill="${U('w')}" stroke="#1E1040" stroke-width=".8"/><path d="M50 34L77 28M50 34L68 30M50 34L59 30" stroke="#B48BF0" stroke-width=".7" opacity=".7"/></g>
+      <path d="M33 26l-3-11l8 7M51 26l3-11l-8 7" fill="${a}" stroke="#1E1040" stroke-width=".8"/><path d="M33 23l-1-5l3 3M51 23l1-5l-3 3" fill="#FF8FB8"/>
+      <ellipse cx="42" cy="38" rx="11.5" ry="13" fill="${U('bd')}" stroke="#1E1040" stroke-width="1"/><ellipse cx="42" cy="43" rx="7" ry="7" fill="#B49AE8" opacity=".55"/><path d="M38 44l1 1.6M42 45l0 1.8M46 44l-1 1.6" stroke="#5A3E99" stroke-width=".8"/>
+      ${glowEye(37.5, 34, 2.2)}${glowEye(46.5, 34, 2.2)}<path d="M38.6 40.5q3.4 2.2 6.8 0" stroke="#1E1040" stroke-width="1" fill="none"/><path d="M39.5 40.6l.9 2.4l.9-2.2M43.7 40.6l.9 2.2l.9-2.4" fill="#fff"/>
+      <path d="M38 51l-1 4M46 51l1 4" stroke="#1E1040" stroke-width="1.6" stroke-linecap="round"/>`,
+    slime:() => `<defs>${rg('s', [[0, '#E6FFD9'], [.35, a], [1, b]], '38%', '28%')}</defs>${shadow(26)}
+      <path d="M12 58c0-18 12-34 30-34s30 16 30 34c0 5-8 7-30 7s-30-2-30-7z" fill="${U('s')}" stroke="${b}" stroke-width="1.2"/>
+      <circle cx="56" cy="46" r="3" fill="#fff" opacity=".35"/><circle cx="26" cy="52" r="2" fill="#fff" opacity=".35"/><circle cx="60" cy="54" r="1.6" fill="#fff" opacity=".3"/>
+      <ellipse cx="30" cy="34" rx="8" ry="4.4" fill="#fff" opacity=".65" transform="rotate(-25 30 34)"/><circle cx="38" cy="30" r="1.8" fill="#fff" opacity=".7"/>
+      <path class="dc-drip" d="M64 58c0 5 2 9 0 9s-3-5-2-9z" fill="${a}"/>
+      ${cuteEye(34, 46, 3)}${cuteEye(50, 46, 3)}<ellipse cx="29" cy="52" rx="3" ry="1.6" fill="#FF8FB1" opacity=".5"/><ellipse cx="55" cy="52" rx="3" ry="1.6" fill="#FF8FB1" opacity=".5"/><path d="M37 53q5 4 10 0" stroke="${b}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M42 24c-2-6 0-10 4-12c-1 4 1 7 3 8" fill="${a}" stroke="${b}" stroke-width="1"/>`,
+    wolf:() => `<defs>${lg('f', [[0, '#A87A6A'], [1, b]])}${lg('m', [[0, '#FFE36E'], [.4, '#FF8A3D'], [1, '#C9301A']])}</defs>${shadow(20)}
+      <g class="dc-flk" style="transform-origin:42px 60px"><path d="M14 62c2-14 4-24 10-34l4 10l6-12l4 10l4-12l4 12l4-10l6 12l4-10c6 10 8 20 10 34z" fill="${U('m')}" opacity=".95"/></g>
+      <path d="M26 24l4-14l8 12zM58 24l-4-14l-8 12z" fill="${U('f')}" stroke="#2A140E" stroke-width=".9"/><path d="M28.6 20l1.6-6l3.4 5zM55.4 20l-1.6-6l-3.4 5z" fill="#FF8FB8"/>
+      <path d="M24 26c4-6 10-8 18-8s14 2 18 8l-4 18c-2 8-7 14-14 14s-12-6-14-14z" fill="${U('f')}" stroke="#2A140E" stroke-width="1"/>
+      <path d="M34 40c2 8 4 12 8 12s6-4 8-12c-4 2-12 2-16 0z" fill="#E8D2C0"/><path d="M26 30l6 4M58 30l-6 4" stroke="#2A140E" stroke-width="2" stroke-linecap="round"/>
+      ${glowEye(34, 34, 2.2, '#FFE36E')}${glowEye(50, 34, 2.2, '#FFE36E')}<path d="M39 42h6l-3 3z" fill="#1A0A06"/><path d="M42 45v3M38 49q4 3 8 0" stroke="#1A0A06" stroke-width="1.2" fill="none"/><path d="M38.6 49l1 2.6l1-2.2M43.4 49.4l1 2.2l1-2.6" fill="#fff"/>
+      <path d="M24 26l-4 4l5 1M60 26l4 4l-5 1" fill="${U('f')}"/>`,
+    ghost:() => `<defs>${rg('g', [[0, '#ffffff', .98], [.6, a, .9], [1, b, .85]], '45%', '30%')}</defs>${shadow(16)}
+      <g class="dc-ghw"><path d="M22 60V36c0-13 9-21 20-21s20 8 20 21v24l-5-5l-5 6l-5-6l-5 6l-5-6l-5 6l-5-6z" fill="${U('g')}" stroke="${b}" stroke-width="1"/></g>
+      <path d="M22 40c-6 2-10 6-10 10c4-2 7-2 10-1M62 40c6 2 10 6 10 10c-4-2-7-2-10-1" fill="${U('g')}" stroke="${b}" stroke-width=".8"/>
+      <g class="dc-swirl"><path d="M6 24q14-10 26-2M54 16q14-8 26 4M8 54q10-6 14 0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".75" stroke-linecap="round"/></g>
+      <ellipse cx="35" cy="34" rx="3.4" ry="4.6" fill="#0E2A1E"/><ellipse cx="49" cy="34" rx="3.4" ry="4.6" fill="#0E2A1E"/>${glowEye(35, 35, 1.4, '#7CF2A8')}${glowEye(49, 35, 1.4, '#7CF2A8')}<ellipse cx="42" cy="45" rx="3.4" ry="4" fill="#0E2A1E"/>`,
+    knight:() => `<defs>${lg('ar', [[0, '#8A7AA8'], [1, '#2E2448']])}${lg('bn', [[0, '#FFFFFF'], [1, '#C9C2B0']])}${lg('bl', [[0, '#fff'], [1, '#9FB6D8']], 1, 0)}</defs>${shadow(22)}
+      <g class="dc-glint"><path d="M64 4l4 4v40h-6V8z" fill="${U('bl')}" stroke="#fff" stroke-width=".6"/><path d="M58 48h14l-2 3H60z" fill="#C9A227"/><rect x="63.6" y="51" width="2.8" height="8" fill="#5B3A1E"/></g>
+      <path d="M14 62c2-12 10-20 28-20s26 8 28 20z" fill="${U('ar')}" stroke="#120826" stroke-width="1"/><path d="M14 46c-2-6 2-10 8-10l6 8zM70 46c2-6-2-10-8-10l-6 8z" fill="${U('ar')}" stroke="#120826" stroke-width=".9"/><path d="M42 44v18M30 50l12 4l12-4" stroke="#B48BF0" stroke-width="1.2" fill="none"/>
+      <path d="M27 30c0-12 7-18 15-18s15 6 15 18v8c0 6-7 9-15 9s-15-3-15-9z" fill="${U('bn')}" stroke="#4A3A5A" stroke-width="1"/>
+      <path d="M25 26c2-10 9-16 17-16s15 6 17 16l-2 6H27z" fill="${U('ar')}" stroke="#120826" stroke-width="1"/><path d="M27 29h30v5H27z" fill="#120826"/>${glowEye(35, 31.5, 1.6, '#FF3B4A')}${glowEye(49, 31.5, 1.6, '#FF3B4A')}
+      <path d="M34 42h16M36 42v3M40 42v3M44 42v3M48 42v3" stroke="#4A3A5A" stroke-width="1.2"/><path class="dc-plume" d="M42 10c-2-6 2-10 8-10c-3 2-4 5-3 8" fill="#E5484D"/>
+      <path d="M16 40c0-6 6-8 10-6l-2 16c-6 0-8-4-8-10z" fill="#5B4A8A" stroke="#120826" stroke-width=".8"/>`,
+    golem:() => `<defs>${lg('r', [[0, '#B8AEA2'], [1, b]])}${rg('c', [[0, '#fff'], [.4, '#7EE8FF'], [1, '#1F6FB0']], '50%', '50%')}</defs>${shadow(26)}
+      <path d="M8 34c0-6 6-8 10-6l4 22c-2 6-12 6-14 0z" fill="${U('r')}" stroke="#3A332D" stroke-width="1"/><path d="M76 34c0-6-6-8-10-6l-4 22c2 6 12 6 14 0z" fill="${U('r')}" stroke="#3A332D" stroke-width="1"/>
+      <path d="M8 50c0-4 4-6 8-6s8 2 8 6s-4 8-8 8s-8-4-8-8zM60 50c0-4 4-6 8-6s8 2 8 6s-4 8-8 8s-8-4-8-8z" fill="${b}" stroke="#3A332D" stroke-width="1" class="dc-pump"/>
+      <path d="M22 26l6-4h28l6 4v28l-6 6H28l-6-6z" fill="${U('r')}" stroke="#3A332D" stroke-width="1.2"/><path d="M28 30l6 6l-3 7M56 48l-6-2l-2 7M50 28l-4 5" stroke="#3A332D" stroke-width="1.1" fill="none"/>
+      <path d="M26 24c4-4 10-2 12 0M48 24c4-2 8-2 10 2" stroke="#6FBF5A" stroke-width="3" stroke-linecap="round"/>
+      <path d="M31 8h22l3 6v10l-4 4H32l-4-4V14z" fill="${U('r')}" stroke="#3A332D" stroke-width="1.1"/>${glowEye(36.5, 17, 2, '#7EE8FF')}${glowEye(47.5, 17, 2, '#7EE8FF')}
+      <g class="dc-pulse"><circle cx="42" cy="40" r="11" fill="#7EE8FF" opacity=".25"/><path d="M42 33l6 7l-6 7l-6-7z" fill="${U('c')}" stroke="#fff" stroke-width=".8"/></g>
+      <path d="M33 48l5 3M51 48l-5 3M42 52v4" stroke="#7EE8FF" stroke-width="1.2" opacity=".8"/>`,
+    jelly:() => `<defs>${rg('j', [[0, '#ffffff', .95], [.5, a, .85], [1, b, .9]], '45%', '25%')}</defs>${shadow(16)}
+      <g class="dc-tent">${[24, 32, 40, 48, 56].map((x, i) => `<path d="M${x + 2} 38q${i % 2 ? 6 : -6} 8 0 14t0 12" stroke="${a}" stroke-width="${i === 2 ? 3 : 2.2}" fill="none" stroke-linecap="round" opacity=".85" style="animation-delay:${i * .15}s"/>`).join('')}</g>
+      <path d="M18 38c0-15 11-24 24-24s24 9 24 24c-4 4-8-2-12 1c-4 3-8-2-12 1c-4-3-8 2-12-1c-4-3-8 3-12-1z" fill="${U('j')}" stroke="${b}" stroke-width="1"/>
+      <path d="M26 32q16-10 32 0" stroke="#fff" stroke-width="1.2" fill="none" opacity=".6"/>${[[30, 30], [42, 26], [54, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#B5F1FF"/>`).join('')}
+      <ellipse cx="32" cy="22" rx="7" ry="3" fill="#fff" opacity=".6" transform="rotate(-15 32 22)"/>${cuteEye(36, 33, 2.2)}${cuteEye(48, 33, 2.2)}<path d="M40 37q2 1.6 4 0" stroke="#1E2A5A" stroke-width="1" fill="none"/>`,
+    mask:() => `<defs>${lg('m', [[0, '#FF6B6B'], [.5, a], [1, b]])}${lg('h', [[0, '#F2E6D2'], [1, '#6E5A46']], 1, 1)}${lg('fl', [[0, '#C9A2FF'], [1, '#4E2C94', 0]], 0, 0)}</defs>
+      <g class="dc-flk" style="transform-origin:42px 60px" opacity=".8"><path d="M12 62c-2-16 6-22 4-34c6 8 6 14 10 14c-2-10 4-20 2-30c8 10 8 22 10 26M72 62c2-16-6-22-4-34c-6 8-6 14-10 14c2-10-4-20-2-30c-8 10-8 22-10 26" fill="#8A5CD8" opacity=".6"/></g>
+      <path d="M24 18C18 12 16 4 18 0c4 6 8 8 12 10zM60 18c6-6 8-14 6-18c-4 6-8 8-12 10z" fill="${U('h')}" stroke="#3A2A1A" stroke-width=".8"/>
+      <path d="M22 20c4-6 12-9 20-9s16 3 20 9c3 14-1 30-8 37c-4 4-8 6-12 6s-8-2-12-6c-7-7-11-23-8-37z" fill="${U('m')}" stroke="#3B1030" stroke-width="1.2"/>
+      <path d="M30 18q12-6 24 0M28 24q14 4 28 0" stroke="#FFD23F" stroke-width="1.2" fill="none" opacity=".85"/><path d="M42 14v8M36 50q6 3 12 0" stroke="#FFD23F" stroke-width="1"/>
+      <path d="M27 32l12 4l-2 5l-11-3zM57 32l-12 4l2 5l11-3z" fill="#120826"/>${glowEye(33, 36, 1.8, '#FFE36E')}${glowEye(51, 36, 1.8, '#FFE36E')}
+      <path d="M31 47q11 9 22 0q-11 5-22 0z" fill="#120826"/><path d="M35 48.6l2 3.4l2-2.6l2 2.8l2-2.8l2 2.6l2-3.4" fill="#fff"/><circle cx="42" cy="26" r="2.4" fill="#7EE8FF" stroke="#FFD23F" stroke-width=".8" class="dc-pulse"/>`,
+    eagle:() => `<defs>${lg('w', [[0, a], [1, b]])}${lg('h', [[0, '#fff'], [1, '#D8DCE8']])}</defs>
+      <g class="dc-bwl" style="transform-origin:36px 34px"><path d="M36 34L2 14c4 12 8 18 16 22c-6 2-12 2-16 0c8 8 18 10 28 8z" fill="${U('w')}" stroke="#121E3A" stroke-width=".8"/><path d="M34 35L8 20M33 37L10 30M32 39L14 38" stroke="#9FB6FF" stroke-width=".7" opacity=".8"/></g>
+      <g class="dc-bwr" style="transform-origin:48px 34px"><path d="M48 34L82 14c-4 12-8 18-16 22c6 2 12 2 16 0c-8 8-18 10-28 8z" fill="${U('w')}" stroke="#121E3A" stroke-width=".8"/><path d="M50 35L76 20M51 37L74 30M52 39L70 38" stroke="#9FB6FF" stroke-width=".7" opacity=".8"/></g>
+      <path d="M33 34c-2 12 2 24 9 28c7-4 11-16 9-28c-4-4-14-4-18 0z" fill="${U('w')}" stroke="#121E3A" stroke-width="1"/><path d="M36 42l6 3l6-3M36 48l6 3l6-3" stroke="#9FB6FF" stroke-width=".8" fill="none"/>
+      <path d="M34 24c0-6 4-10 8-10s8 4 8 10s-4 10-8 10s-8-4-8-10z" fill="${U('h')}" stroke="#8A90A8" stroke-width=".8"/><path d="M40 26l2 0l5 3l-5 3l-2-1z" fill="#FFC93C" stroke="#B87A00" stroke-width=".6"/>
+      <path d="M36 21l4 2M48 21l-4 2" stroke="#121E3A" stroke-width="1.6" stroke-linecap="round"/>${glowEye(38.4, 24, 1.3, '#FFC93C')}${glowEye(45.6, 24, 1.3, '#FFC93C')}
+      <path class="dc-zapb" d="M62 6l-6 10h6l-6 10" stroke="#FFE36E" stroke-width="2.4" fill="none" stroke-linejoin="round"/>`,
+    crab:() => `<defs>${rg('c', [[0, '#FFF0B0'], [.5, a], [1, b]], '40%', '30%')}</defs>${shadow(24)}
+      <path d="M22 54l-10 8M28 56l-6 9M62 54l10 8M56 56l6 9" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/>
+      <g class="dc-clawl" style="transform-origin:22px 42px"><path d="M22 42c-12-2-18-14-12-22c2 8 8 8 10 4c2 6-2 10 2 18z" fill="${U('c')}" stroke="${b}" stroke-width="1"/><path d="M12 22c4-4 10-4 12 2" stroke="${b}" stroke-width="1" fill="none"/></g>
+      <g class="dc-clawr" style="transform-origin:62px 42px"><path d="M62 42c12-2 18-14 12-22c-2 8-8 8-10 4c-2 6 2 10-2 18z" fill="${U('c')}" stroke="${b}" stroke-width="1"/><path d="M72 22c-4-4-10-4-12 2" stroke="${b}" stroke-width="1" fill="none"/></g>
+      <ellipse cx="42" cy="46" rx="22" ry="14" fill="${U('c')}" stroke="${b}" stroke-width="1.2"/><path d="M26 44q16-10 32 0M30 50q12-6 24 0" stroke="${b}" stroke-width="1" fill="none" opacity=".6"/><circle cx="42" cy="42" r="3" fill="#E5484D" stroke="#fff" stroke-width=".8"/>
+      <path d="M36 34v-8M48 34v-8" stroke="${b}" stroke-width="2"/>${cuteEye(36, 24, 2.6)}${cuteEye(48, 24, 2.6)}<ellipse cx="33" cy="40" rx="7" ry="3" fill="#fff" opacity=".45"/><path d="M38 52q4 2 8 0" stroke="${b}" stroke-width="1.2" fill="none"/>`,
+    mage:() => `<defs>${lg('r', [[0, a], [1, b]])}${rg('o', [[0, '#fff'], [.5, '#C9A2FF'], [1, '#6A3FB8']], '50%', '50%')}</defs>${shadow(22)}
+      <path d="M42 4L18 62h48z" fill="${U('r')}" stroke="#0A0418" stroke-width="1"/>${[[30, 40], [50, 32], [40, 52], [56, 50], [28, 56]].map(([x, y]) => `<path d="M${x} ${y - 2}l.7 1.4l1.4.6l-1.4.6l-.7 1.4l-.7-1.4l-1.4-.6l1.4-.6z" fill="#FFE36E" opacity=".9"/>`).join('')}
+      <path d="M42 16c-8 0-12 6-12 14s4 12 12 12s12-4 12-12s-4-14-12-14z" fill="#05020D"/>${glowEye(37, 30, 2, '#C9A2FF')}${glowEye(47, 30, 2, '#C9A2FF')}
+      <path d="M26 54q16 6 32 0" stroke="#FFD23F" stroke-width="1.6" fill="none"/><path d="M68 64V22" stroke="#8C6A3E" stroke-width="3" stroke-linecap="round"/>
+      <g class="dc-orbr" style="transform-origin:68px 18px"><circle cx="68" cy="18" r="12" fill="none" stroke="#C9A2FF" stroke-width="1" stroke-dasharray="3 3"/></g><circle cx="68" cy="18" r="6" fill="${U('o')}" class="dc-pulse"/>`,
+    dragon:() => `<defs>${lg('s', [[0, '#ffffff', .25], [.15, a], [1, b]], .3, 1)}${lg('w', [[0, a], [1, b]], 1, 1)}${lg('h', [[0, '#F2E6D2'], [1, '#7A6A56']])}${rg('mo', [[0, '#fff'], [.4, e], [1, b]], '50%', '40%')}</defs>
+      <g class="dc-bwl" style="transform-origin:32px 32px"><path d="M32 32L2 6c2 14 4 24 14 32c-8 2-14 0-16-2c6 10 18 14 30 10z" fill="${U('w')}" stroke="#05020D" stroke-width=".9"/><path d="M30 33L6 12M28 35L10 26M27 38L6 36" stroke="${e}" stroke-width=".6" opacity=".5"/></g>
+      <g class="dc-bwr" style="transform-origin:52px 32px"><path d="M52 32L82 6c-2 14-4 24-14 32c8 2 14 0 16-2c-6 10-18 14-30 10z" fill="${U('w')}" stroke="#05020D" stroke-width=".9"/><path d="M54 33L78 12M56 35L74 26M57 38L78 36" stroke="${e}" stroke-width=".6" opacity=".5"/></g>
+      <path d="M27 17l-7-13l12 8M57 17l7-13l-12 8" fill="${U('h')}" stroke="#3A2A1A" stroke-width=".7"/><path d="M24 24l-8-2l7 6M60 24l8-2l-7 6" fill="${U('h')}"/>
+      <path d="M25 20c4-7 10-9 17-9s13 2 17 9c4 9 2 19-4 25l-4 14H33l-4-14c-6-6-8-16-4-25z" fill="${U('s')}" stroke="#05020D" stroke-width="1.1"/>
+      <path d="M34 22l8 3l8-3M32 28l10 3l10-3" stroke="#05020D" stroke-width=".8" fill="none" opacity=".5"/><path d="M27 31l9 3M57 31l-9 3" stroke="#05020D" stroke-width="2.2" stroke-linecap="round"/>
+      ${glowEye(35, 35, 2.4)}${glowEye(49, 35, 2.4)}<path d="M30 47l12 18l12-18c-6 4-18 4-24 0z" fill="${U('mo')}"/><path d="M33 48l2 5l2-4l2 5l2-4l2 5l2-4l2 5l2-5" fill="#fff"/>
+      <g class="dc-smoke2"><circle cx="38" cy="42" r="1.4" fill="#fff" opacity=".5"/><circle cx="46" cy="42" r="1.4" fill="#fff" opacity=".5"/></g>`,
+  };
+  /* ทีมสัตว์เทพใช้รูปเดิมจากชุดแรก */
+  return (A.under || '') + (D[A.m] ? D[A.m]() : dcMonArtOld(A, el)) + (A.over || '');
+}
+
+/* ---------- น้องรถไฟแต่ละตัวมีของประจำตัว ---------- */
+const DC_KIT = {
+  t01:{back:'<path d="M62 46l8-26" stroke="#8C6A3E" stroke-width="3" stroke-linecap="round"/><path class="dc-flk" style="transform-origin:70px 20px" d="M70 22c-5 0-7-4-5-8c1-3 4-4 4-8c3 3 6 6 6 10c0 4-2 6-5 6z" fill="#FF8A3D"/><path d="M70 20c-2 0-3-2-2-3c1-2 2-2 2-4c2 2 3 3 3 5s-1 2-3 2z" fill="#FFE36E"/>'},
+  t02:{front:'<g class="dc-emb">' + [[16, 44], [68, 40], [20, 20], [66, 16]].map(([x, y], i) => `<path style="animation-delay:${i * .3}s" d="M${x} ${y - 4}c2 3 3 5 3 6a3 3 0 0 1-6 0c0-1 1-3 3-6z" fill="#9ED8FF" stroke="#fff" stroke-width=".6"/>`).join('') + '</g>'},
+  t03:{back:'<g class="dc-spinp" style="transform-origin:42px 6px"><path d="M42 6l-14-3l14 1zM42 6l14 3l-14-1z" fill="#8FE0B0" stroke="#2E9663" stroke-width=".6"/></g><path d="M42 6v6" stroke="#2E9663" stroke-width="1.4"/>'},
+  t04:{back:'<g class="dc-rays" style="transform-origin:42px 30px">' + Array.from({length:12}, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${(42 + Math.cos(a) * 26).toFixed(1)} ${(30 + Math.sin(a) * 26).toFixed(1)}L${(42 + Math.cos(a) * 31).toFixed(1)} ${(30 + Math.sin(a) * 31).toFixed(1)}" stroke="#FFE36E" stroke-width="2.6" stroke-linecap="round"/>`; }).join('') + '</g>'},
+  t05:{front:'<path d="M66 30v6" stroke="#8C6A3E" stroke-width="1.2"/><rect x="62" y="36" width="8" height="11" rx="3" fill="#FFE36E" stroke="#C9541A" stroke-width="1"/><circle cx="66" cy="41.5" r="6" fill="#FFE36E" opacity=".35" class="dc-pulse"/>'},
+  t06:{back:'<path d="M8 50c10-6 30-30 46-32c4 0 2 4-2 8c-14 12-32 26-44 24z" fill="#FFD66E" stroke="#C99A1E" stroke-width="1"/><path d="M14 46c10-6 26-20 36-24" stroke="#E5484D" stroke-width="1.6"/>'},
+  t07:{back:'<g class="dc-wl" style="transform-origin:26px 34px"><ellipse cx="14" cy="30" rx="13" ry="4" fill="#CDEBFF" stroke="#3F7FB8" stroke-width=".8" transform="rotate(-20 14 30)"/></g><g class="dc-wr" style="transform-origin:58px 34px"><ellipse cx="70" cy="30" rx="13" ry="4" fill="#CDEBFF" stroke="#3F7FB8" stroke-width=".8" transform="rotate(20 70 30)"/></g>'},
+  t08:{front:'<path d="M60 52c6 0 10-4 12-10" stroke="#E5484D" stroke-width="3.4" fill="none" stroke-linecap="round"/><rect x="69" y="36" width="5" height="8" rx="1.4" fill="#C9C2D8" transform="rotate(20 71 40)"/><g class="dc-emb"><circle cx="76" cy="32" r="1.6" fill="#9ED8FF"/><circle cx="79" cy="28" r="1.3" fill="#9ED8FF" style="animation-delay:.3s"/></g>'},
+  t09:{front:'<path d="M14 58V30" stroke="#8C6A3E" stroke-width="1.8"/><path class="dc-flagw" d="M14 30l14 4l-14 5z" fill="#E5484D"/><circle cx="64" cy="48" r="3.4" fill="#C9C2D8" stroke="#6A7A90" stroke-width=".8"/><path d="M64 44.6v-5" stroke="#E5484D" stroke-width="1.2"/>'},
+  t10:{back:'<path d="M18 22l-10 10h8l-8 12M66 22l10 10h-8l8 12" stroke="#FFE36E" stroke-width="2.6" fill="none" stroke-linejoin="round" class="dc-zapb"/>'},
+  t11:{back:'<rect x="36" y="0" width="12" height="10" rx="2" fill="#4A4250" stroke="#2A2430" stroke-width=".8"/><g class="dc-steam">' + [0, 1, 2].map(i => `<circle cx="${42 + (i - 1) * 4}" cy="${-2 - i * 3}" r="${3 + i}" fill="#fff" opacity=".7" style="animation-delay:${i * .4}s"/>`).join('') + '</g>'},
+  t14:{back:'<path d="M14 24l4-10l4 10zM62 24l4-10l4 10zM38 6l4-8l4 8z" fill="#CDEBFF" stroke="#fff" stroke-width=".8"/>', front:'<g class="dc-emb">' + [[12, 40], [72, 46], [70, 18]].map(([x, y], i) => `<path style="animation-delay:${i * .4}s" d="M${x} ${y - 3}v6M${x - 3} ${y}h6M${x - 2} ${y - 2}l4 4M${x + 2} ${y - 2}l-4 4" stroke="#fff" stroke-width="1"/>`).join('') + '</g>'},
+  t12:{back:'<g class="dc-wl" style="transform-origin:28px 34px"><path d="M28 34C18 26 8 24 2 26c6 2 8 4 6 8c6-2 10 0 10 4c4-4 8-4 10-4z" fill="#fff" stroke="#E3D6FF" stroke-width=".8"/></g><g class="dc-wr" style="transform-origin:56px 34px"><path d="M56 34C66 26 76 24 82 26c-6 2-8 4-6 8c-6-2-10 0-10 4c-4-4-8-4-10-4z" fill="#fff" stroke="#E3D6FF" stroke-width=".8"/></g>'},
+  t13:{back:'<path class="dc-cape" style="transform-origin:42px 40px" d="M24 40c-4 10-6 18-8 24h52c-2-6-4-14-8-24z" fill="#E5484D" stroke="#FFD23F" stroke-width="1"/>', front:'<path d="M68 60V24" stroke="#FFD23F" stroke-width="2.4"/><circle cx="68" cy="22" r="4" fill="#E5484D" stroke="#FFD23F" stroke-width="1.4" class="dc-pulse"/>'},
+};
+function dcTrainFull(c, mood){
+  const A = c.art, K = DC_KIT[c.base || c.id] || DC_KIT[c.kit] || {}, M = mood === 'atk' ? {e:'open', m:'grin', ang:1} : mood === 'hurt' ? {e:'closed', m:'open', tear:1, cry:1} : mood === 'win' ? {e:'happy', m:'grin'} : {e:c.lv >= 7 ? 'happy' : 'open', m:c.lv >= 5 ? 'grin' : 'smile'};
+  const ch = pcChibi(PC_MYCOL[A.col] || PC_MYCOL[0], M, {sz:60, fit:A.fit, cls:'dc-chf md-' + (mood || 'idle')}).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const fx = {fire:'<path d="M16 60c-4-10 2-16 2-24c4 4 4 8 4 8c2-6 6-8 6-14c6 6 8 14 6 22" fill="#FF8A3D" opacity=".5"/><path d="M68 60c4-10-2-16-2-24c-4 4-4 8-4 8c-2-6-6-8-6-14c-6 6-8 14-6 22" fill="#FF8A3D" opacity=".5"/>',
+    fire2:'<g class="dc-flk" style="transform-origin:42px 64px"><path d="M6 64c-4-16 4-26 6-40c6 6 6 12 6 12c4-10 10-14 10-24c10 10 14 24 10 40M78 64c4-16-4-26-6-40c-6 6-6 12-6 12c-4-10-10-14-10-24c-10 10-14 24-10 40" fill="#FF6B3D" opacity=".5"/></g>',
+    holy:'<circle cx="42" cy="34" r="34" fill="#FFF3B0" opacity=".35" class="dc-pulse"/>', aura:`<circle cx="42" cy="36" r="32" fill="${(DC_EL[c.el] || DC_EL.light).c}" opacity=".28" class="dc-pulse"/>`}[A.fx] || '';
+  return `${fx}${K.back || ''}<svg x="12" y="2" width="60" height="69" viewBox="-34 -38 68 78" overflow="visible">${ch}</svg>${K.front || ''}`;
+}
+function dcTrainArt(A){ const c = Object.values(DC_CARDS).find(x => x.art === A) || {art:A, lv:3}; return dcTrainFull(c, 'idle'); }
+/* ===== ดวลการ์ด: การ์ดชุดใหม่ ทีมผู้กล้า วิวัฒนาการ ลายพิเศษ และเรื่องราว ===== */
+/* ---------- รูปทีมผู้กล้า: ตัวละครคนแบบจิบิ ---------- */
+function dcHeroArt(H, mood){
+  const u = 'hr' + (++dcU), sk = H.skin || '#FFE0C8', hr = H.hair, o1 = H.o1, o2 = H.o2, ey = H.eye || '#3B2340';
+  const ang = mood === 'atk', hurt = mood === 'hurt', win = mood === 'win';
+  const eyes = hurt ? `<path d="M33 25q3 2.4 6 0M45 25q3 2.4 6 0" stroke="#3B2340" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M34 28q-1 5 0 8M50 28q1 5 0 8" stroke="#7EC8F0" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : win ? `<path d="M33 26q3-3.4 6 0M45 26q3-3.4 6 0" stroke="#3B2340" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : `<g class="dc-eye"><ellipse cx="36" cy="25.5" rx="2.8" ry="3.6" fill="${ey}"/><ellipse cx="48" cy="25.5" rx="2.8" ry="3.6" fill="${ey}"/><circle cx="37" cy="24" r="1.1" fill="#fff"/><circle cx="49" cy="24" r="1.1" fill="#fff"/><circle cx="35.4" cy="27" r=".5" fill="#fff"/><circle cx="47.4" cy="27" r=".5" fill="#fff"/></g>${ang ? '<path d="M32 20.5l6 2M52 20.5l-6 2" stroke="#3B2340" stroke-width="1.6" stroke-linecap="round"/>' : ''}`;
+  const mouth = hurt ? '<ellipse cx="42" cy="32.6" rx="2" ry="2.4" fill="#7A2340"/>' : ang || win ? '<path d="M38.6 31q3.4 4 6.8 0z" fill="#7A2340"/>' : '<path d="M39.6 31.4q2.4 2 4.8 0" stroke="#7A2340" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  const hairBack = {long:`<path d="M27 22c-4 14-4 28 0 36h30c4-8 4-22 0-36z" fill="${hr}"/>`, pony:`<path class="dc-pony" style="transform-origin:56px 18px" d="M55 16c10 2 14 14 10 26c-2-8-6-12-12-14z" fill="${hr}"/>`, bob:`<path d="M27 22c-3 8-2 16 2 20h26c4-4 5-12 2-20z" fill="${hr}"/>`}[H.style] || '';
+  const hairFront = {spiky:`<path d="M27 22c-1-10 6-17 15-17s16 7 15 17l-4-5l-2 5l-4-7l-3 6l-3-7l-3 7l-3-6l-4 7l-2-5z" fill="${hr}"/>`,
+    long:`<path d="M28 22c0-10 6-16 14-16s14 6 14 16c-4-2-6-6-8-9c-2 4-8 7-14 8c-2 1-4 1-6 1z" fill="${hr}"/>`, bob:`<path d="M28 22c0-10 6-16 14-16s14 6 14 16l-6-4l-4 3l-4-4l-4 4l-4-3z" fill="${hr}"/>`,
+    pony:`<path d="M28 21c0-9 6-15 14-15s14 6 14 15c-3-3-7-5-10-9c-3 4-10 8-18 9z" fill="${hr}"/>`}[H.style] || '';
+  const hat = {wizard:`<path d="M24 16l18-16l18 16z" fill="${o1}" stroke="${o2}" stroke-width="1"/><path d="M22 16h40" stroke="${o2}" stroke-width="3" stroke-linecap="round"/><path d="M42 2l1 2l2 .6l-2 .8l-1 2l-1-2l-2-.8l2-.6z" fill="#FFE36E"/>`,
+    hood:`<path d="M24 26c0-14 8-22 18-22s18 8 18 22c-4-6-10-10-18-10s-14 4-18 10z" fill="${o1}" stroke="${o2}" stroke-width="1"/>`,
+    helm:`<path d="M26 22c0-11 7-17 16-17s16 6 16 17l-3 2H29z" fill="#C9C2D8" stroke="#5A5470" stroke-width="1"/><path d="M28 16h28" stroke="#5A5470" stroke-width="1.4"/><path class="dc-plume" d="M42 5c-2-6 4-9 10-8c-4 2-5 5-4 8" fill="${o2}"/>`,
+    crown:`<path d="M31 10l3-7l4 5l4-7l4 7l4-5l3 7z" fill="#FFD23F" stroke="#B8860B" stroke-width=".8"/><circle cx="42" cy="6" r="1.4" fill="#7EE8FF"/>`,
+    tiara:`<path d="M31 12q11-6 22 0" stroke="#FFD23F" stroke-width="2" fill="none"/><path d="M42 5l2 4l-2 3l-2-3z" fill="#FF8FB8" stroke="#FFD23F" stroke-width=".6"/>`,
+    band:`<path d="M27 17q15-5 30 0v4q-15-5-30 0z" fill="${o2}"/><path class="dc-band" d="M57 18q8-1 12-6M57 20q9 1 13-2" stroke="${o2}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}[H.hat] || '';
+  const weapon = {sword:`<g class="dc-swing" style="transform-origin:60px 48px"><path d="M60 48L70 14l3 1l-8 34z" fill="#E8F0FF" stroke="#8CA6C8" stroke-width=".7"/><path d="M56 47l9 3" stroke="#C9A227" stroke-width="2.4" stroke-linecap="round"/><path d="M60 50l-2 6" stroke="#5B3A1E" stroke-width="2.4" stroke-linecap="round"/></g>`,
+    bow:`<g class="dc-bowp"><path d="M18 20q-10 22 0 40" stroke="#8C5A2E" stroke-width="2.6" fill="none"/><path d="M18 20v40" stroke="#fff" stroke-width=".7"/><path d="M18 40h20" stroke="#C9C2B0" stroke-width="1.2"/><path d="M38 40l-4-2v4z" fill="#C9C2B0"/></g>`,
+    staff:`<path d="M64 62V20" stroke="#8C6A3E" stroke-width="2.6" stroke-linecap="round"/><circle cx="64" cy="18" r="5" fill="${H.orb || '#9ED8FF'}" stroke="#fff" stroke-width="1" class="dc-pulse"/><circle cx="64" cy="18" r="9" fill="${H.orb || '#9ED8FF'}" opacity=".3" class="dc-pulse"/>`,
+    daggers:`<g class="dc-swing" style="transform-origin:62px 46px"><path d="M62 46l8-10l2 1l-7 11z" fill="#C9C2D8"/></g><g class="dc-swing" style="transform-origin:22px 46px;animation-delay:-.4s"><path d="M22 46l-8-10l-2 1l7 11z" fill="#C9C2D8"/></g>`,
+    lance:`<path d="M66 62L74 4" stroke="#C9A227" stroke-width="2.4"/><path d="M74 4l-3 8l5 1z" fill="#E8F0FF" stroke="#8CA6C8" stroke-width=".6"/><path class="dc-flagw" d="M73 12l-10 3l9 4z" fill="#E5484D"/>`,
+    sshield:`<g class="dc-swing" style="transform-origin:60px 48px"><path d="M60 48L70 14l3 1l-8 34z" fill="#E8F0FF" stroke="#8CA6C8" stroke-width=".7"/><path d="M56 47l9 3" stroke="#C9A227" stroke-width="2.4" stroke-linecap="round"/></g><path d="M14 38c0-4 4-6 10-6s10 2 10 6c0 10-4 16-10 18c-6-2-10-8-10-18z" fill="${o1}" stroke="#FFD23F" stroke-width="1.4"/><path d="M24 36v16M18 42h12" stroke="#FFD23F" stroke-width="1.4"/>`}[H.weapon] || '';
+  const cape = H.cape ? `<path class="dc-cape" style="transform-origin:42px 38px" d="M30 38c-6 8-10 16-12 26h48c-2-10-6-18-12-26z" fill="${H.cape}"/>` : '';
+  const aura = H.fx ? `<circle cx="42" cy="34" r="32" fill="${H.fx}" opacity=".25" class="dc-pulse"/>` : '';
+  return `<defs><linearGradient id="o${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o1}"/><stop offset="1" stop-color="${o2}"/></linearGradient><radialGradient id="s${u}" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${sk}"/><stop offset="1" stop-color="#E8B89A"/></radialGradient></defs>
+    ${aura}<ellipse cx="42" cy="63" rx="16" ry="2.6" fill="#000" opacity=".25"/>${cape}${hairBack}
+    <path d="M36 57v5h5v-5zM43 57v5h5v-5z" fill="#4A3A5A"/><path d="M31 40c-3 6-3 14-2 19h26c1-5 1-13-2-19c-3-2-6-3-11-3s-8 1-11 3z" fill="url(#o${u})" stroke="${o2}" stroke-width=".8"/>
+    <path d="M38 40l4 5l4-5" stroke="#FFD23F" stroke-width="1.2" fill="none"/><path d="M31 48h22" stroke="#5B3A1E" stroke-width="2"/><rect x="40" y="46.6" width="4" height="3" rx=".6" fill="#FFD23F"/>
+    <ellipse cx="28" cy="48" rx="3.4" ry="5" fill="url(#o${u})" transform="rotate(14 28 48)"/><ellipse cx="56" cy="48" rx="3.4" ry="5" fill="url(#o${u})" transform="rotate(-14 56 48)"/><circle cx="27" cy="52" r="2.4" fill="${sk}"/><circle cx="57" cy="52" r="2.4" fill="${sk}"/>
+    <circle cx="42" cy="24" r="14" fill="url(#s${u})" stroke="#C98A6A" stroke-width=".6"/>${eyes}<ellipse cx="32.6" cy="29.4" rx="2.6" ry="1.5" fill="#FF8FB1" opacity=".55"/><ellipse cx="51.4" cy="29.4" rx="2.6" ry="1.5" fill="#FF8FB1" opacity=".55"/>${mouth}
+    ${hairFront}${hat}${weapon}`;
+}
+/* ---------- การ์ดใหม่ ---------- */
+Object.assign(DC_CARDS, {
+  h01:{k:'m', n:'นักดาบหนุ่ม', side:'h', el:'wind', lv:3, atk:1300, def:900, r:'N', art:{hero:{hair:'#7A4A2A', style:'spiky', o1:'#5DBB8A', o2:'#23704A', weapon:'sword', cape:'#23704A'}}},
+  h02:{k:'m', n:'นักบวชแสง', side:'h', el:'light', lv:3, atk:900, def:1200, r:'N', fx:'heal500', fxt:'ลงสนามแล้วฟื้นแต้มชีวิต 500', art:{hero:{hair:'#FFD66E', style:'long', o1:'#FFFFFF', o2:'#E8D8A0', weapon:'staff', hat:'tiara', orb:'#FFE36E', eye:'#3F7FD0'}, ranged:1}},
+  h03:{k:'m', n:'นักธนูป่า', side:'h', el:'wind', lv:4, atk:1500, def:1000, r:'R', art:{hero:{hair:'#4FC487', style:'pony', o1:'#8C6A3E', o2:'#4A3A1E', weapon:'bow', hat:'hood', eye:'#23704A'}, ranged:1}},
+  h04:{k:'m', n:'นักเวทน้ำแข็ง', side:'h', el:'water', lv:4, atk:1400, def:1300, r:'R', fx:'draw1', fxt:'ลงสนามแล้วจั่วการ์ด 1 ใบ', art:{hero:{hair:'#9ED8FF', style:'bob', o1:'#3F7FD0', o2:'#1F3F80', weapon:'staff', hat:'wizard', orb:'#CDEBFF', eye:'#1F6FB0'}, ranged:1}},
+  h05:{k:'m', n:'นินจาเงา', side:'h', el:'dark', lv:4, atk:1700, def:800, r:'R', fx:'pierce', fxt:'ตีทะลวง ตีตัวตั้งรับแล้วยังทำดาเมจส่วนต่าง', art:{hero:{hair:'#2A1830', style:'spiky', o1:'#4E2C94', o2:'#1A0B33', weapon:'daggers', hat:'band', eye:'#E5484D'}}},
+  h06:{k:'m', n:'อัศวินเพลิง', side:'h', el:'fire', lv:5, atk:2100, def:1700, r:'SR', art:{hero:{hair:'#C9301A', style:'spiky', o1:'#E5484D', o2:'#7A1020', weapon:'sshield', hat:'helm', cape:'#7A1020', fx:'#FF6B3D'}}},
+  h07:{k:'m', n:'ราชินีน้ำแข็ง', side:'h', el:'water', lv:7, atk:2700, def:2400, r:'UR', fx:'kill_low', fxt:'ลงสนามแล้วแช่แข็งทำลายมอนสเตอร์ศัตรูที่ ATK ต่ำสุด 1 ตัว', art:{hero:{hair:'#E8F6FF', style:'long', o1:'#9ED8FF', o2:'#3F7FD0', weapon:'staff', hat:'crown', orb:'#E8F6FF', cape:'#CDEBFF', fx:'#9ED8FF', eye:'#3F7FD0'}, ranged:1}},
+  h08:{k:'m', n:'จอมทัพมังกร', side:'h', el:'fire', lv:8, atk:3000, def:2500, r:'UR', fx:'burn800', fxt:'ลงสนามแล้วสั่งมังกรพ่นไฟใส่คู่ต่อสู้ 800', art:{hero:{hair:'#E5484D', style:'spiky', o1:'#FFD23F', o2:'#B8860B', weapon:'lance', hat:'crown', cape:'#C9301A', fx:'#FF8A3D', eye:'#C9301A'}}},
+  /* ร่างวิวัฒนาการ: ได้จากการอัปร่างในสมุดสะสม */
+  e01:{k:'m', n:'น้องเปลวเพลิง', side:'t', ev:1, kit:'e01', el:'fire', lv:5, atk:2100, def:1500, r:'SR', fx:'burn500', fxt:'ลงสนามแล้วพ่นไฟใส่คู่ต่อสู้ 500', art:{col:7, fit:'scarf', fx:'fire2'}},
+  e02:{k:'m', n:'เทพเพลิงชมพู', side:'t', ev:1, kit:'e02', el:'fire', lv:7, atk:2800, def:2100, r:'UR', fx:'burn800', fxt:'ลงสนามแล้วพ่นเพลิงศักดิ์สิทธิ์ใส่คู่ต่อสู้ 800', art:{col:0, fit:'crown', fx:'fire2'}},
+  e03:{k:'m', n:'น้องธาราใส', side:'t', ev:1, kit:'e03', el:'water', lv:5, atk:1900, def:2000, r:'SR', fx:'heal500', fxt:'ลงสนามแล้วฟื้นแต้มชีวิต 500', art:{col:1, fit:'glass', fx:'aura'}},
+  e04:{k:'m', n:'เทพธาราชมพู', side:'t', ev:1, kit:'e04', el:'water', lv:7, atk:2700, def:2500, r:'UR', fx:'kill_low', fxt:'ลงสนามแล้วซัดคลื่นทำลายมอนสเตอร์ศัตรูที่ ATK ต่ำสุด 1 ตัว', art:{col:0, fit:'tiara', fx:'aura'}},
+  e05:{k:'m', n:'น้องพายุหมุน', side:'t', ev:1, kit:'e05', el:'wind', lv:5, atk:2000, def:1600, r:'SR', fx:'draw1', fxt:'ลงสนามแล้วจั่วการ์ด 1 ใบ', art:{col:3, fit:'phone', fx:'aura'}},
+  e06:{k:'m', n:'เทพวายุชมพู', side:'t', ev:1, kit:'e06', el:'wind', lv:7, atk:2800, def:2200, r:'UR', fx:'pierce', fxt:'ตีทะลวง ตีตัวตั้งรับแล้วยังทำดาเมจส่วนต่าง', art:{col:0, fit:'halo', fx:'aura'}},
+  e07:{k:'m', n:'กระต่ายเทพจันทรา', side:'b', ev:1, el:'light', lv:7, atk:2700, def:2400, r:'UR', fx:'heal1000', fxt:'ลงสนามแล้วฟื้นแต้มชีวิต 1000', art:{m:'bunny', a:'#FFFFFF', b:'#E3D6FF', under:'<circle cx="62" cy="14" r="12" fill="#FFF3B0"/><circle cx="66" cy="11" r="10" fill="#7E5BC9" opacity=".0"/><circle class="dc-pulse" cx="62" cy="14" r="18" fill="#FFF3B0" opacity=".3"/>', over:'<path d="M31 10l3-6l4 4l4-6l4 6l4-4l3 6z" fill="#FFD23F" stroke="#B8860B" stroke-width=".8"/>'}},
+});
+const DC_EVO = {t01:{to:'e01', n:2, c:100}, e01:{to:'e02', n:2, c:200}, t02:{to:'e03', n:2, c:100}, e03:{to:'e04', n:2, c:200}, t03:{to:'e05', n:2, c:100}, e05:{to:'e06', n:2, c:200}, b03:{to:'e07', n:3, c:250}};
+Object.assign(DC_KIT, {
+  e01:{back:'<g class="dc-wl" style="transform-origin:26px 36px"><path class="dc-flk" d="M26 36C16 26 8 22 2 24c4 4 4 6 2 10c6 0 8 2 8 6c4-4 10-4 14-4z" fill="#FF8A3D"/></g><g class="dc-wr" style="transform-origin:58px 36px"><path class="dc-flk" d="M58 36C68 26 76 22 82 24c-4 4-4 6-2 10c-6 0-8 2-8 6c-4-4-10-4-14-4z" fill="#FF8A3D"/></g>'},
+  e02:{back:'<circle cx="42" cy="32" r="33" fill="#FFB547" opacity=".3" class="dc-pulse"/><g class="dc-wl" style="transform-origin:26px 36px"><path class="dc-flk" d="M26 36C14 22 4 16 0 18c4 4 4 8 1 12c8-1 9 2 9 6c6-4 12-2 16 0z M24 40C14 36 6 38 2 42c6 0 8 2 8 6c4-4 10-4 14-6z" fill="#FF6B3D"/></g><g class="dc-wr" style="transform-origin:58px 36px"><path class="dc-flk" d="M58 36C70 22 80 16 84 18c-4 4-4 8-1 12c-8-1-9 2-9 6c-6-4-12-2-16 0z M60 40C70 36 78 38 82 42c-6 0-8 2-8 6c-4-4-10-4-14-6z" fill="#FF6B3D"/></g><g class="dc-rays" style="transform-origin:42px 30px" opacity=".7">' + Array.from({length:8}, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(42 + Math.cos(a) * 28).toFixed(1)} ${(30 + Math.sin(a) * 28).toFixed(1)}L${(42 + Math.cos(a) * 34).toFixed(1)} ${(30 + Math.sin(a) * 34).toFixed(1)}" stroke="#FFE36E" stroke-width="3" stroke-linecap="round"/>`; }).join('') + '</g>'},
+  e03:{back:'<ellipse cx="42" cy="36" rx="34" ry="10" fill="none" stroke="#9ED8FF" stroke-width="2.4" class="dc-orbr" style="transform-origin:42px 36px"/><path d="M14 30l-8-6l2 10zM70 30l8-6l-2 10z" fill="#5CC2FF"/>'},
+  e04:{back:'<g class="dc-wl" style="transform-origin:26px 36px"><path d="M26 36C16 24 6 22 0 26c6 2 8 4 6 8c4-2 8 0 8 4c4-4 8-4 12-2z" fill="#5CC2FF" opacity=".85"/></g><g class="dc-wr" style="transform-origin:58px 36px"><path d="M58 36C68 24 78 22 84 26c-6 2-8 4-6 8c-4-2-8 0-8 4c-4-4-8-4-12-2z" fill="#5CC2FF" opacity=".85"/></g>', front:'<path d="M70 62V18" stroke="#FFD23F" stroke-width="2.2"/><path d="M64 22l6-8l6 8M70 14v8M64 22v-6M76 22v-6" stroke="#FFD23F" stroke-width="1.8" fill="none"/>'},
+  e05:{back:'<g class="dc-orbr" style="transform-origin:42px 40px"><path d="M10 40q32-20 64 0M14 48q28-14 56 0M18 56q24-10 48 0" stroke="#BFF5D6" stroke-width="2" fill="none" opacity=".8"/></g>'},
+  e06:{back:'<g class="dc-wl" style="transform-origin:26px 36px">' + [0, 1, 2].map(i => `<path d="M26 ${36 - i * 2}C${16 - i * 4} ${26 - i * 6} ${6 - i * 2} ${22 - i * 5} 0 ${24 - i * 5}c6 3 10 6 10 10c4-1 10 0 16 2z" fill="#fff" stroke="#BFF5D6" stroke-width=".6"/>`).join('') + '</g><g class="dc-wr" style="transform-origin:58px 36px">' + [0, 1, 2].map(i => `<path d="M58 ${36 - i * 2}C${68 + i * 4} ${26 - i * 6} ${78 + i * 2} ${22 - i * 5} 84 ${24 - i * 5}c-6 3-10 6-10 10c-4-1-10 0-16 2z" fill="#fff" stroke="#BFF5D6" stroke-width=".6"/>`).join('') + '</g>'},
+});
+/* ใส่รหัสให้การ์ดทุกใบ และสร้างการ์ดลายพิเศษ (ภาพเต็มใบ) ของมอนสเตอร์ทุกตัวที่ได้จากซอง */
+Object.keys(DC_CARDS).forEach(k => DC_CARDS[k].id = k);
+const DC_ALTS = [];
+Object.keys(DC_CARDS).forEach(k => { const c = DC_CARDS[k]; if (c.k === 'm' && !c.fu && !c.ev) { const a = Object.assign({}, c, {id:k + '_a', alt:1, base:k}); DC_CARDS[k + '_a'] = a; DC_ALTS.push(k + '_a'); } });
+DC_IDS = Object.keys(DC_CARDS).filter(id => !DC_CARDS[id].fu && !DC_CARDS[id].alt);
+const DC_PACK = () => DC_IDS.filter(id => !DC_CARDS[id].ev);
+Object.assign(DC_SKILL, {h01:'ดาบพายุหมุน', h02:'แสงแห่งการรักษา', h03:'ลูกธนูสายลม', h04:'หอกน้ำแข็งพันปี', h05:'มีดเงาไร้เสียง', h06:'ดาบเพลิงพิทักษ์', h07:'บัลลังก์น้ำแข็ง', h08:'ทัพมังกรผงาด',
+  e01:'ปีกเปลวเพลิง', e02:'เพลิงเทวาชมพู', e03:'วังวนธารา', e04:'ตรีศูลธาราชมพู', e05:'พายุหมุนติ้ว', e06:'ปีกวายุเทพ', e07:'แสงจันทร์ศักดิ์สิทธิ์'});
+/* ---------- เรื่องราวประจำตัว ---------- */
+const DC_LORE = {
+  t01:'น้องรถไฟตัวเล็กที่จุดไฟให้อุ่นทุกเช้า ฝันอยากเป็นหัวรถจักรเพลิงให้ได้สักวัน', t02:'ชอบเล่นน้ำที่สถานีสนามบินน้ำ ทุกคนบอกว่าน้องเย็นใจที่สุดในขบวน', t03:'ใบพัดบนหัวหมุนเร็วตามลม ยิ่งตื่นเต้นยิ่งหมุนไว',
+  t04:'ตื่นก่อนใครในดีโป้ คอยส่งแสงเช้าให้ทุกขบวนออกวิ่งตรงเวลา', t05:'ถือโคมไฟนำทางในอุโมงค์มืด ไม่เคยกลัวความมืดเลย', t06:'นักโต้คลื่นประจำขบวน ใส่แว่นดำเท่ ๆ ตลอดเวลา',
+  t07:'ผู้คุมใบพัดลม ช่วยระบายอากาศให้ผู้โดยสารรู้สึกสบาย', t08:'หน่วยดับเพลิงประจำสถานี พร้อมฉีดน้ำทุกเมื่อที่มีเหตุ', t09:'พนักงานเดินรถผู้ดูแลผู้โดยสารทุกสถานี ยิ้มแย้มและปลอดภัยไว้ก่อนเสมอ',
+  t10:'ขบวนด่วนที่เร็วที่สุดในสาย วิ่งผ่านแล้วเหลือแค่ประกายสายฟ้า', t11:'หัวรถจักรรุ่นเก๋า ควันพวยพุ่งเมื่อเร่งเครื่องเต็มกำลัง', t14:'มาจากแดนหิมะ ผ้าพันคอผืนนี้เป็นของขวัญจากเพื่อนรัก',
+  t12:'เทวดาผู้คุ้มครองรางรถไฟ ปรากฏตัวเมื่อขบวนตกอยู่ในอันตราย', t13:'ราชาแห่งขบวนชมพู ผู้นำทุกขบวนออกพิทักษ์สายสีชมพู',
+  m14:'ภูตไฟจิ๋วที่หลุดออกมาจากเตาเผา ชอบแกล้งไล่จุดไฟทุกที่', m01:'ค้างคาวที่อาศัยใต้สะพาน ส่งเสียงแหลมแกล้งผู้คนตอนกลางคืน', m02:'สไลม์ที่เกิดจากน้ำเสีย ตัวเหนียวหนึบและมีพิษอ่อน ๆ',
+  m03:'หมาป่าที่ขนกลายเป็นไฟเพราะกินถ่านหินของหัวรถจักร', m04:'วิญญาณที่ลอยตามลมพายุ ชอบหัวเราะเสียงหลอน ๆ', m05:'อัศวินโบราณที่กลับมาจากหลุมศพ ยังภักดีต่อเจ้านายปีศาจ',
+  m06:'กองหินที่มีชีวิตขึ้นมาเพราะพลังมืด หัวใจเป็นคริสตัลสีฟ้า', m07:'แมงกะพรุนที่ดูดพลังวิญญาณของสัตว์ทะเล เรืองแสงยามค่ำ', m11:'หน้ากากต้องสาปที่สิงร่างใครก็ตามที่สวมมัน',
+  m12:'นกอินทรีแห่งพายุ เสียงร้องของมันเรียกฟ้าผ่าได้', m08:'จอมเวทผู้หลงใหลความมืด ต้องการครอบครองสายสีชมพูทั้งสาย', m13:'ปูยักษ์ที่สะสมทองไว้ในกระดอง ยิ่งรวยยิ่งแข็งแกร่ง',
+  m09:'มังกรเพลิงแห่งนรก ลมหายใจของมันหลอมเหล็กได้ในพริบตา', m10:'มังกรแห่งพายุดำ ราชาเหนือมอนสเตอร์ทั้งปวงก่อนราชันย์ปีศาจจะตื่น',
+  b01:'เพนกวินจากขั้วโลก ชอบสไลด์บนน้ำแข็งและผ้าพันคอสีฟ้า', b02:'แมวนินจาที่ฝึกวิชาบนหลังคาสถานี เงียบเชียบแต่ขี้เล่น', b03:'กระต่ายที่แอบหยิบไม้กายสิทธิ์ของพ่อมดมาใช้',
+  b04:'นกฮูกผู้อ่านหนังสือครบทุกเล่มในห้องสมุดโบราณ', b05:'หมีนักสู้ที่ฝึกหมัดทุกวัน คาดผ้าแดงเป็นเครื่องหมายนักรบ', b06:'แพนด้ากังฟูจากภูเขาไผ่ เคลื่อนไหวช้าแต่ฝ่ามือหนักมาก',
+  b07:'เต่ายักษ์อายุพันปี บนกระดองมีภูเขาเล็ก ๆ ทั้งลูก', b08:'จิ้งจอกที่บำเพ็ญเพียรจนหางงอกครบเก้าหาง', b09:'ยูนิคอร์นที่เกิดจากสายรุ้งหลังฝนตก',
+  b10:'พญานาคผู้พิทักษ์แม่น้ำ สามเศียรเห็นได้ทุกทิศ', b11:'พญาครุฑผู้ครองท้องฟ้า เป็นคู่ปรับของนาคราชมาแต่โบราณ',
+  x01:'มังกรผู้พิทักษ์สายสีชมพู ปีกคริสตัลสะท้อนแสงได้ทุกสี', x02:'จักรพรรดิแห่งรางทองคำ ผู้ถือดาบที่ฟันความมืดได้ขาด', x03:'ฟีนิกซ์ที่เกิดใหม่ทุกรุ่งอรุณ ไม่มีวันดับสูญ',
+  x04:'ราชันย์แห่งความมืดผู้หลับใหลใต้มีนบุรี ต้นเหตุที่มอนสเตอร์บุกสายสีชมพู',
+  h01:'นักดาบฝึกหัดที่ฝันจะเป็นอัศวิน ฝึกฟันดาบกับลมทุกเช้า', h02:'นักบวชผู้อ่อนโยน พลังแสงของเธอรักษาบาดแผลได้ทุกชนิด', h03:'นักธนูแห่งป่าลึก ยิงแม่นจนลูกธนูผ่ารูเข็มได้',
+  h04:'นักเวทจากหอคอยน้ำแข็ง ขี้อายแต่เวทมนตร์แรงมาก', h05:'นินจาผู้ไร้เงา ไม่มีใครเคยเห็นหน้าจริงของเขา', h06:'อัศวินผู้สาบานจะปกป้องเมืองด้วยดาบเพลิง',
+  h07:'ราชินีแห่งดินแดนหิมะ ลมหายใจของเธอแช่แข็งศัตรูได้ทันที', h08:'แม่ทัพผู้ขี่มังกรนำทัพ ไม่เคยพ่ายแพ้ในสงครามใดเลย',
+  e01:'ร่างที่น้องจุดไฟฝึกจนไฟลุกท่วมตัว ปีกเปลวเพลิงงอกออกมาเป็นครั้งแรก', e02:'ร่างสุดท้ายของน้องจุดไฟ เพลิงสีชมพูศักดิ์สิทธิ์ที่ไม่มีวันมอด',
+  e03:'น้องหยดน้ำที่เติบโตจนควบคุมสายน้ำได้ทั้งสาย', e04:'ร่างเทพแห่งสายน้ำ ถือตรีศูลที่เรียกคลื่นยักษ์ได้',
+  e05:'น้องสายลมที่หมุนเร็วจนกลายเป็นพายุ', e06:'ร่างเทพแห่งสายลม ปีกขาวสามชั้นพาบินได้เร็วกว่าเสียง', e07:'กระต่ายที่ได้รับพรจากดวงจันทร์ จนกลายเป็นเทพเจ้า',
+  u01:'ร่างรวมแห่งไฟ แข็งแกร่งดั่งภูเขาไฟ', u02:'ร่างรวมแห่งน้ำ อสรพิษยักษ์แห่งท้องทะเล', u03:'ร่างรวมแห่งลม ครึ่งนกครึ่งสิงห์ทองคำ', u04:'ร่างรวมแห่งแสง อัศวินผู้ส่องสว่าง', u05:'ร่างรวมแห่งความมืด สัตว์ร้ายหลายหัว',
+  s01:'ยาที่ปรุงจากดอกไม้ข้างราง ดื่มแล้วสดชื่นทันที', s02:'ลูกไฟจากเตาหัวรถจักร ร้อนแรงไม่ปรานี', s04:'ถ่านหินชั้นดี เติมแล้วพลังพุ่งพรวด', s05:'จั่วการ์ดเร็วเหมือนขบวนด่วน',
+  s06:'เวทมนตร์โบราณที่เรียกเพื่อนกลับมาจากสุสาน', s07:'พายุที่กวาดล้างกับดักทุกชนิด', s08:'เมื่อทุกคนร่วมใจ พลังก็ทวีคูณ', s03:'สายฟ้าจากฟ้าที่เลือกเป้าหมายได้เอง', f01:'วงเวทโบราณที่หลอมสองร่างให้เป็นหนึ่ง',
+  r03:'โล่วิเศษที่สะท้อนการโจมตีกลับไป', r04:'ระเบิดที่ซ่อนไว้ใต้ราง ทำงานเมื่อเพื่อนถูกทำลาย', r02:'หลุมที่ขุดรอศัตรูตัวใหญ่', r01:'กำแพงกระจกที่ทำลายผู้โจมตีทุกตัว',
+};
+const dcLore = id => { const c = DC_CARDS[id]; return DC_LORE[id] || (c && DC_LORE[c.base]) || ''; };
+/* ===== ดวลการ์ด: กรอบพรีเมียม ลายพิเศษ ดูการ์ด 3 มิติ ฟอยล์ วิวัฒนาการ ===== */
+/* ภาพตัวละครบนสนามและในฉากต่อสู้ (รองรับน้องรถไฟมีของประจำตัว และทีมผู้กล้า) */
+function dcFigArt(c, mood){ const A = c.art;
+  if (A.epic) return `<svg viewBox="0 0 84 66" class="dc-mfig dc-epicf md-${mood || 'idle'}">${dcEpicArt(A.epic, 'fig')}</svg>`;
+  if (c.side === 't') return `<svg viewBox="0 -4 84 74" class="dc-mfig dc-trf md-${mood || 'idle'}" overflow="visible">${dcTrainFull(c, mood)}</svg>`;
+  if (A.hero) return `<svg viewBox="0 -2 84 68" class="dc-mfig md-${mood || 'idle'}" overflow="visible">${dcHeroArt(A.hero, mood)}</svg>`;
+  return `<svg viewBox="2 2 80 64" class="dc-mfig md-${mood || 'idle'}" overflow="visible">${dcMonArt(A, c.el)}</svg>`; }
+/* กรอบตามระดับ: วาดทับขอบการ์ด */
+function dcFrameDeco(c, u){
+  const corner = (col, dk) => [[5, 5, 0], [95, 5, 90], [95, 141, 180], [5, 141, 270]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0c6 0 10 2 12 6c-3-2-6-2-8 0c-1-3-2-5-4-6zM0 0c0 6 2 10 6 12c-2-3-2-6 0-8c-3-1-5-2-6-4z" fill="${col}" stroke="${dk}" stroke-width=".5"/></g>`).join('');
+  if (c.r === 'R') return `<rect x="4.5" y="4.5" width="91" height="137" rx="7" fill="none" stroke="#E8F0FF" stroke-width=".9" stroke-dasharray="1 2.4" opacity=".9"/>${[[7, 7], [93, 7], [93, 139], [7, 139]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#E8F0FF" stroke="#8CA6C8" stroke-width=".5"/>`).join('')}`;
+  if (c.r === 'SR') return `<rect x="4.5" y="4.5" width="91" height="137" rx="7" fill="none" stroke="#FFE88A" stroke-width="1" opacity=".95"/>${corner('#FFD23F', '#A86B00')}`;
+  if (c.r === 'UR') return `<rect x="4.5" y="4.5" width="91" height="137" rx="7" fill="none" stroke="#FFE88A" stroke-width="1"/>${corner('#FFD23F', '#A86B00')}<g>${[[50, 3.5], [50, 142.5]].map(([x, y]) => `<path d="M${x} ${y - 3}l3 3l-3 3l-3-3z" fill="#FF8FB8" stroke="#fff" stroke-width=".6"/>`).join('')}</g>`;
+  if (c.r === 'FU') return `<rect x="4.5" y="4.5" width="91" height="137" rx="7" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="4 2"/>${corner('#E3D6FF', '#7E5BC9')}`;
+  return '';
+}
+/* การ์ดลายพิเศษ: ภาพเต็มใบ */
+function dcCardAlt(c, art, inst, u0){
+  const u = 'al' + (++dcU), E = DC_EL[c.el], atk = inst ? dcAtk(inst) : c.atk;
+  return `<svg viewBox="0 0 100 146" class="dc-svg r-${c.r} alt"><defs><radialGradient id="b${u}" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="${E.bg[0]}"/><stop offset=".7" stop-color="${E.bg[1]}"/><stop offset="1" stop-color="#140A30"/></radialGradient>
+    <linearGradient id="h${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8FB8"/><stop offset=".25" stop-color="#FFE36E"/><stop offset=".5" stop-color="#8FE0B0"/><stop offset=".75" stop-color="#8EC5F2"/><stop offset="1" stop-color="#C9B2F5"/></linearGradient>
+    <linearGradient id="t${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient><clipPath id="c${u}"><rect x="3" y="3" width="94" height="140" rx="8"/></clipPath></defs>
+    <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#b${u})"/><g clip-path="url(#c${u})">
+    <g opacity=".35">${Array.from({length:10}, (_, i) => `<path d="M50 60L${50 + Math.cos(i * .63) * 90} ${60 + Math.sin(i * .63) * 90}" stroke="#fff" stroke-width="5"/>`).join('')}</g>
+    <svg x="-14" y="16" width="128" height="100" viewBox="0 0 84 66" overflow="visible">${art}</svg><rect x="0" y="96" width="100" height="50" fill="url(#t${u})"/><rect class="dc-shine" x="-40" y="20" width="24" height="90" fill="#fff" opacity=".35" transform="rotate(25 50 60)"/>
+    <g class="dc-lrsp">${[[14, 30], [84, 40], [20, 86], [80, 90], [50, 24]].map(([x, y], i) => `<path style="animation-delay:${i * .35}s" d="M${x} ${y - 4}l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2-2.8l-2.8-1.2l2.8-1.2z" fill="#fff"/>`).join('')}</g></g>
+    <rect class="dc-holo" x="1.5" y="1.5" width="97" height="143" rx="9" fill="none" stroke="url(#h${u})" stroke-width="3"/>
+    <rect x="22" y="6" width="56" height="12" rx="6" fill="#000a"/><text x="50" y="14.4" text-anchor="middle" font-size="${c.n.length > 14 ? 5.2 : c.n.length > 10 ? 6 : 7.4}" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${c.n}</text>
+    <rect x="5" y="6" width="16" height="12" rx="6" fill="${E.c}" stroke="#fff" stroke-width="1"/><text x="13" y="14.4" text-anchor="middle" font-size="6.6" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${E.n}</text>
+    <rect x="80" y="6" width="15" height="12" rx="6" fill="#FFD23F"/><text x="87.5" y="14.4" text-anchor="middle" font-size="5.8" font-weight="900" fill="#7A4A00" font-family="system-ui,sans-serif">พิเศษ</text>
+    <g>${Array.from({length:c.lv}, (_, i) => `<path transform="translate(${50 - (c.lv - 1) * 3.6 + i * 7.2} 122) scale(.32)" d="M0-10l3 6.5l7 1l-5 5l1.2 7L0 6l-6.2 3.5L-5 2.5l-5-5l7-1z" fill="#FFD23F" stroke="#A86B00" stroke-width="1.4"/>`).join('')}</g>
+    <text x="6" y="137" font-size="4.6" font-weight="900" fill="#FF9A9A" font-family="system-ui,sans-serif">ATK</text><text x="33" y="138.4" text-anchor="middle" font-size="10.4" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${atk}</text>
+    <text x="54" y="137" font-size="4.6" font-weight="900" fill="#9EC5FF" font-family="system-ui,sans-serif">DEF</text><text x="80" y="138.4" text-anchor="middle" font-size="10.4" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${c.def}</text></svg>`;
+}
+/* ---------- ดูการ์ด 3 มิติ: ลากหมุน ฟอยล์ตามนิ้ว พลิกดูหลัง เรียกตัวละคร ---------- */
+function dcInspect(id){
+  const c = DC_CARDS[id]; if (!c) return; const col = dcCol(), have = col[id] || 0, evo = DC_EVO[c.base || id] && !c.alt ? DC_EVO[id] : null;
+  const b = document.createElement('div'); b.className = 'dc-insp';
+  b.innerHTML = `<i class="dc-inbg"></i><div class="dc-instage"><div class="dc-in3d"><div class="dc-inf">${dcCard(id)}<i class="dc-glare"></i></div><div class="dc-inb">${dcBack()}</div></div><div class="dc-inpop"></div></div>
+    <div class="dc-inpanel"><b>${gEsc(c.n)}</b><small>${DC_RAR[c.r] ? DC_RAR[c.r].n : ''}${c.alt ? ' ลายพิเศษ' : ''}${have ? ` มีอยู่ ${have} ใบ` : ''}</small><p class="dc-inlore">${gEsc(dcLore(id))}</p>${c.k === 'm' ? `<p class="dc-insk">${gEsc(dcSkillName(id))}</p>` : ''}
+    <div class="dc-shb">${c.k === 'm' ? '<button type="button" class="dc-btn main" data-call>เรียกตัวละครออกมา</button>' : ''}<button type="button" class="dc-btn" data-flip>พลิกดูด้านหลัง</button>${evo ? `<button type="button" class="dc-btn evo" data-evo>วิวัฒนาการ (${evo.n} ใบ + ${evo.c} เหรียญ)</button>` : ''}<button type="button" class="dc-btn ghost" data-x>ปิด</button></div><small class="dc-inhint">ลากนิ้วบนการ์ดเพื่อเอียงดูประกาย</small></div>`;
+  document.body.appendChild(b); dcSnd('spell');
+  const card = b.querySelector('.dc-in3d'), glare = b.querySelector('.dc-glare'), stg = b.querySelector('.dc-instage'); let flip = 0, rx = 0, ry = 0;
+  const apply = () => { card.style.transform = `rotateX(${rx}deg) rotateY(${ry + flip * 180}deg)`; glare.style.background = `radial-gradient(circle at ${50 + ry * 2.2}% ${50 - rx * 2.2}%,#ffffffaa,transparent 45%),linear-gradient(${110 + ry * 3}deg,transparent 30%,#FF8FB855 42%,#FFE36E55 50%,#8EC5F255 58%,transparent 70%)`; };
+  stg.onpointermove = e => { const R = stg.getBoundingClientRect(); ry = ((e.clientX - R.left) / R.width - .5) * 36; rx = -((e.clientY - R.top) / R.height - .5) * 30; apply(); };
+  stg.onpointerleave = () => { rx = 0; ry = 0; apply(); };
+  let t0 = 0; const idle = () => { if (!b.isConnected) return; if (Date.now() - t0 > 1200) { const t = Date.now() / 1000; rx = Math.sin(t * 1.1) * 6; ry = Math.cos(t * .8) * 10; apply(); } requestAnimationFrame(idle); }; stg.addEventListener('pointermove', () => t0 = Date.now()); idle();
+  const ori = e => { if (e.beta == null) return; t0 = Date.now(); rx = Math.max(-25, Math.min(25, (e.beta - 45) * .6)); ry = Math.max(-30, Math.min(30, e.gamma * .8)); apply(); };
+  window.addEventListener('deviceorientation', ori);
+  const close = () => { window.removeEventListener('deviceorientation', ori); b.remove(); };
+  b.querySelector('[data-x]').onclick = close; b.querySelector('.dc-inbg').onclick = close;
+  b.querySelector('[data-flip]').onclick = () => { flip = 1 - flip; apply(); dcSnd('set'); };
+  const cb = b.querySelector('[data-call]'); if (cb) cb.onclick = () => { const pop = b.querySelector('.dc-inpop'); pop.innerHTML = `<i class="dc-inpil"></i><span class="dc-inchar">${dcFigArt(c, 'win')}</span>`; pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on'); dcSnd(c.lv >= 7 ? 'boss' : 'summon'); };
+  const eb = b.querySelector('[data-evo]'); if (eb) eb.onclick = () => { const col2 = dcCol(); if ((col2[id] || 0) < evo.n) { gToast(`ต้องมีการ์ดใบนี้ ${evo.n} ใบ ตอนนี้มี ${col2[id] || 0} ใบ`); return; } if (dcCoin() < evo.c) { gToast(`เหรียญไม่พอ ต้องใช้ ${evo.c} เหรียญ`); return; }
+    col2[id] -= evo.n; if (col2[id] <= 0) delete col2[id]; col2[evo.to] = (col2[evo.to] || 0) + 1; dcPut('dutyDcCol', col2); dcAddCoin(-evo.c); close(); dcEvolveCine(id, evo.to); };
+}
+function dcEvolveCine(from, to){ const A = DC_CARDS[from], B = DC_CARDS[to], b = document.createElement('div'); b.className = 'dc-evo el-' + B.el;
+  b.innerHTML = `<i class="dc-bray"></i><span class="dc-evf">${dcFigArt(A, 'idle')}</span><span class="dc-evt">${dcFigArt(B, 'win')}</span><i class="dc-fflash"></i><div class="dc-btxt"><em class="dc-brar">วิวัฒนาการ!</em><b>${gEsc(A.n)} กลายร่างเป็น ${gEsc(B.n)}!</b><small>ATK ${B.atk}   ${DC_RAR[B.r].n}</small></div><button type="button" class="dc-btn main" data-ok>เยี่ยมเลย!</button>`;
+  document.body.appendChild(b); dcSnd('spell'); setTimeout(() => dcSnd('boss'), 1500); setTimeout(() => pcConfetti(), 1700);
+  b.querySelector('[data-ok]').onclick = () => { b.remove(); dcInspect(to); }; }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -5198,6 +5488,59 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-askl button{display:flex;flex-direction:column;align-items:center;gap:6px;border:none;background:none;cursor:pointer;color:#fff;font:inherit}
 .dc-askl span{width:96px;animation:dcAskG 1.2s ease-in-out infinite}.dc-askl b{padding:7px 14px;border-radius:999px;background:linear-gradient(135deg,#FF8FC8,#D9589A);font-size:14px;box-shadow:0 3px 0 #7A1F5E}
 @keyframes dcAskG{50%{filter:drop-shadow(0 0 12px #FF8FC8)}}
+/* ===== ท่ายืนเฉพาะตัว (ชิ้นส่วนที่ขยับได้) ===== */
+.dc-bwl{animation:dcBwl .5s ease-in-out infinite alternate}.dc-bwr{animation:dcBwr .5s ease-in-out infinite alternate}
+@keyframes dcBwl{to{transform:rotate(-14deg) scaleY(.92)}}@keyframes dcBwr{to{transform:rotate(14deg) scaleY(.92)}}
+.dc-fig.k-dragon .dc-bwl,.dc-fig.k-dragon .dc-bwr,.dc-fig.k-eagle .dc-bwl,.dc-fig.k-eagle .dc-bwr{animation-duration:1.2s}
+.dc-ghw{animation:dcGhw 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes dcGhw{50%{transform:skewX(-6deg) scaleY(1.04)}}
+.dc-swirl{animation:dcSwirl 3s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes dcSwirl{50%{transform:translateX(4px);opacity:.5}}
+.dc-glint{animation:dcGlintW 2.6s ease-in-out infinite}@keyframes dcGlintW{0%,80%,100%{filter:none}88%{filter:brightness(2) drop-shadow(0 0 4px #fff)}}
+.dc-plume{animation:dcPlume 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:0 100%}@keyframes dcPlume{50%{transform:rotate(10deg)}}
+.dc-pump{animation:dcPump 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes dcPump{50%{transform:translateY(-3px) scale(1.05)}}
+.dc-tent path{animation:dcTent 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes dcTent{50%{transform:skewX(8deg)}}
+.dc-clawl{animation:dcClawL 1.8s ease-in-out infinite}.dc-clawr{animation:dcClawR 1.8s ease-in-out infinite .3s}@keyframes dcClawL{0%,70%,100%{transform:none}80%{transform:rotate(-12deg)}}@keyframes dcClawR{0%,70%,100%{transform:none}80%{transform:rotate(12deg)}}
+.dc-orbr{animation:dcSpin 4s linear infinite}
+.dc-smoke2 circle{animation:dcEmb 1.6s ease-in infinite}.dc-drip{animation:dcDripA 2s ease-in infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes dcDripA{50%{transform:scaleY(1.3)}}
+.dc-zapb{animation:dcZapB 1.4s steps(2) infinite}@keyframes dcZapB{50%{opacity:.3}}
+.dc-spinp{animation:dcSpin .4s linear infinite}
+.dc-flagw{animation:dcFlag .8s ease-in-out infinite;transform-box:fill-box;transform-origin:0 50%}@keyframes dcFlag{50%{transform:scaleX(.8) skewY(6deg)}}
+.dc-steam circle{animation:dcSteam 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes dcSteam{0%{transform:translateY(0) scale(.6);opacity:.8}100%{transform:translateY(-10px) scale(1.4);opacity:0}}
+.dc-tails{animation:dcTails 2.2s ease-in-out infinite;transform-origin:42px 48px}@keyframes dcTails{50%{transform:rotate(4deg) scale(1.03)}}
+.dc-swing{animation:dcSwing 1.6s ease-in-out infinite}@keyframes dcSwing{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+.dc-bowp{animation:dcPump 1.6s ease-in-out infinite;transform-box:fill-box}
+.dc-pony{animation:dcPony 1.4s ease-in-out infinite}@keyframes dcPony{50%{transform:rotate(-8deg)}}
+.dc-band{animation:dcFlag .6s ease-in-out infinite;transform-box:fill-box;transform-origin:0 50%}
+.dc-fig .dc-trf{width:112%!important;margin:0 -6%}
+/* ===== การ์ดลายพิเศษ ===== */
+.dc-svg.alt{filter:drop-shadow(0 0 5px #FFD23F)}
+.dc-lore{display:block;margin-top:4px;font-style:normal;color:#7E5BC9;font-size:12px;line-height:1.5}
+/* ===== ดูการ์ด 3 มิติ ===== */
+.dc-insp{position:fixed;inset:0;z-index:9700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;animation:gmIn .25s both}
+.dc-inbg{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#4A3290,#0A0418 75%)}
+.dc-instage{position:relative;width:min(62vw,250px);aspect-ratio:100/146;perspective:900px;touch-action:none}
+.dc-in3d{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.3,1)}
+.dc-inf,.dc-inb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;overflow:hidden;filter:drop-shadow(0 20px 30px #000a)}
+.dc-inb{transform:rotateY(180deg)}
+.dc-glare{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;border-radius:12px}
+.dc-inpop{position:absolute;left:-30%;right:-30%;bottom:40%;height:120%;pointer-events:none;display:flex;justify-content:center;align-items:flex-end}
+.dc-inpop.on .dc-inchar{animation:dcInChar 1s cubic-bezier(.2,1.4,.4,1) both}
+.dc-inchar{width:80%;filter:drop-shadow(0 0 20px #fff8)}.dc-inchar svg{width:100%!important;height:auto!important;overflow:visible}
+@keyframes dcInChar{0%{transform:translateY(60%) scale(.2);opacity:0;filter:brightness(6)}60%{transform:translateY(-6%) scale(1.08);opacity:1}100%{transform:none}}
+.dc-inpil{position:absolute;bottom:0;width:60%;height:100%;background:linear-gradient(0deg,#FFF3B0cc,transparent);border-radius:50%;opacity:0}
+.dc-inpop.on .dc-inpil{animation:dcPil2 1s ease-out}@keyframes dcPil2{0%{opacity:0;transform:scaleY(.2)}30%{opacity:1}100%{opacity:0;transform:scaleY(1.2)}}
+.dc-inpanel{position:relative;width:min(92vw,400px);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff}
+.dc-inpanel>b{font:900 22px var(--head,inherit)}.dc-inpanel>small{color:#C9B2F5;font-weight:700}
+.dc-inlore{margin:4px 0;font-size:13.5px;line-height:1.55;color:#F3ECFF}.dc-insk{margin:0;font-weight:900;color:#FFE36E}
+.dc-inhint{color:#ffffff77;font-size:11px}
+.dc-btn.evo{background:linear-gradient(135deg,#FFE36E,#FF8FB8,#B48BF0);color:#3B2340;box-shadow:0 3px 0 #7A1F48}
+/* ===== วิวัฒนาการ ===== */
+.dc-evo{position:fixed;inset:0;z-index:9720;display:flex;align-items:center;justify-content:center;background:#05020D;overflow:hidden}.dc-evo .dc-btxt{left:6%;right:6%;padding:10px;border-radius:18px;background:#000b}
+.dc-evo .dc-bray{animation-delay:1.2s}
+.dc-evf,.dc-evt{position:absolute;left:50%;top:40%;width:min(70vw,300px);transform:translate(-50%,-50%)}.dc-evf svg,.dc-evt svg{width:100%!important;height:auto!important;overflow:visible}
+.dc-evf{animation:dcEvF 1.5s ease-in both}@keyframes dcEvF{0%{filter:none}40%{filter:brightness(0) drop-shadow(0 0 10px #fff)}70%{transform:translate(-50%,-50%) scale(1.1);filter:brightness(0) invert(1) drop-shadow(0 0 30px #fff)}100%{transform:translate(-50%,-50%) scale(1.3);opacity:0;filter:brightness(0) invert(1)}}
+.dc-evt{animation:dcEvT .9s cubic-bezier(.2,1.4,.4,1) 1.5s both;filter:drop-shadow(0 0 24px #FFE36E)}@keyframes dcEvT{0%{transform:translate(-50%,-50%) scale(.3);opacity:0;filter:brightness(6)}100%{transform:translate(-50%,-50%)}}
+.dc-evo .dc-fflash{animation-delay:1.45s}.dc-evo .dc-btxt{bottom:20%;animation-delay:1.9s}
+.dc-evo [data-ok]{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));animation:gmIn .4s 2.3s both}
 /* กลางสนาม */
 .dc-mid{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:2px 4px}
 .dc-mid p{margin:0;flex:1;min-width:0;font-size:11.5px;font-weight:700;color:#fff;text-align:center;line-height:1.35;padding:5px 10px;border-radius:12px;background:#140A30d9;box-shadow:0 0 0 1px #8C7BD066}.dc-mid p:empty{display:none}

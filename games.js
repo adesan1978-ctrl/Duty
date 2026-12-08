@@ -661,7 +661,7 @@ const MS = {
   },
 };
 /* ---------- เศรษฐีรอบโลก: หน้าจอ ---------- */
-const MS_PC = [{b:'#F9A8C9', d:'#C94C84', n:'ชมพู'}, {b:'#9CCBF5', d:'#3E7CC9', n:'ฟ้า'}, {b:'#FFD25E', d:'#C78A10', n:'เหลือง'}, {b:'#8FE0B0', d:'#2E9663', n:'เขียว'}];
+const MS_PC = [{b:'#8FE0B0', d:'#2E9663', n:'เขียว'}, {b:'#F9A8C9', d:'#C94C84', n:'ชมพู'}, {b:'#9CCBF5', d:'#3E7CC9', n:'ฟ้า'}, {b:'#FFD25E', d:'#C78A10', n:'เหลือง'}];
 const msRC = i => i === 0 ? [8, 8] : i < 8 ? [8, 8 - i] : i === 8 ? [8, 0] : i < 16 ? [16 - i, 0] : i === 16 ? [0, 0] : i < 24 ? [0, i - 16] : i === 24 ? [0, 8] : [i - 24, 8];
 const msSide = i => i % 8 === 0 ? 'cn' : i < 8 ? 'b' : i < 16 ? 'l' : i < 24 ? 't' : 'r';
 const MS_IC = {
@@ -699,13 +699,23 @@ function msView(){
   let body = gRoot && gRoot.querySelector('.ms-wrap') ? gRoot.querySelector('.gm-body') : null;
   if (!body) {
     body = gShell(GAMES.ms.t, S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.mode === 'online' && S.st && S.st.winner == null && !confirm('ออกจากเกมตอนนี้เลยไหม')) return; if (S && S.mode === 'online') leaveRoom(); else menu('ms'); });
-    body.innerHTML = `<div class="ms-wrap"><div class="ms-pls" id="msPl"></div>
-      <div class="ms-hud"><span id="msRd"></span><button type="button" class="ms-vw" id="msVw">${msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'}</button></div>
-      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div></div><div class="ms-tks" id="msTk"></div>
+    gRoot.classList.add('ms-fs');
+    body.innerHTML = `<div class="ms-wrap">
+      <div class="ms-bar"><button type="button" class="ms-ib ms-back" data-back aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ms-rd"><b id="msRd"></b>${S.mode === 'online' ? `<small>ห้อง ${gEsc(S.room || '')}</small>` : ''}</div>
+        <div class="ms-bbtn"><button type="button" class="ms-ib ms-vw" id="msVw">${msView3d ? '2D' : '3D'}</button>${S.mode !== 'local' ? '<button type="button" class="ms-ib" data-say aria-label="แซว"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg></button>' : ''}<button type="button" class="ms-ib" data-more aria-label="เมนู"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg></button></div></div>
+      <div class="ms-prow" id="msPT"></div>
+      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-cam" id="msCam"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div></div><div class="ms-tks" id="msTk"></div></div>
         <div class="ms-ovl"><div class="ms-dice" id="msDice"></div><div class="ms-bub" id="msBub"></div></div><div class="ms-fx" id="msFx"></div></div>
-      <div class="ms-act" id="msAct"></div><div class="ms-log" id="msLog"></div><div class="gb-acts" id="msActs"></div></div>`;
-    body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} body.querySelector('#msStage').classList.toggle('d3', msView3d); msRelayout(900); e.currentTarget.textContent = msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'; gSfx('tap'); };
+      <div class="ms-prow" id="msPB"></div>
+      <div class="ms-act" id="msAct"></div></div>`;
+    body.querySelector('[data-back]').onclick = () => gRoot.querySelector('.gm-x').click();
+    body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} msCam(null); body.querySelector('#msStage').classList.toggle('d3', msView3d); msRelayout(900); e.currentTarget.textContent = msView3d ? '2D' : '3D'; gSfx('tap'); };
+    const sb = body.querySelector('[data-say]'); if (sb) sb.onclick = sayMenu;
+    body.querySelector('[data-more]').onclick = msMore;
     S.msShown = {pos:st_.p.map(p => p.pos), seq:-1};
+    try { const ro = new ResizeObserver(() => msRelayout(0)); ro.observe(body.querySelector('#msStage')); ro.observe(body.querySelector('#msB')); } catch(e){}
+    setTimeout(() => msRelayout(700), 30);
   }
   const B = body.querySelector('#msB');
   /* ช่องกระดาน วาดใหม่ทุกครั้ง (เบา) */
@@ -719,12 +729,12 @@ function msView(){
     if (!el) { el = document.createElement('div'); el.className = 'ms-tk'; el.dataset.w = w; el.innerHTML = `<div class="ms-tki">${msToken(w)}</div>`; TK.appendChild(el); msPlace(el, S.msShown.pos[w], w); }
     el.classList.toggle('out', p.out); el.classList.toggle('turn', st_.turn === w && st_.winner == null); });
   /* ผู้เล่น */
-  const pl = body.querySelector('#msPl');
-  pl.innerHTML = st_.p.map((p, w) => { const n = Object.values(st_.own).filter(o => o.o === w).length;
-    return `<button type="button" class="ms-pl${st_.turn === w && st_.winner == null ? ' on' : ''}${p.out ? ' out' : ''}" data-pw="${w}" data-seat="${w}" style="--pc:${MS_PC[w].b};--pd:${MS_PC[w].d}"><span class="ms-av">${msToken(w)}</span><span class="ms-pn"><b>${gEsc(S.names[w] || 'ผู้เล่น ' + (w + 1))}</b><em data-cash="${w}">${p.out ? 'ล้มละลาย' : msFmt(p.cash)}</em><small>${n} ที่${p.jail ? ', ติดด่าน' : ''}${p.free ? ', บัตรผ่าน ' + p.free : ''}</small></span></button>`; }).join('');
-  pl.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => msAssets(+b.dataset.pw));
+  const chip = w => { if (w >= st_.n) return '<span class="ms-pl ghost"></span>'; const p = st_.p[w], n = Object.values(st_.own).filter(o => o.o === w).length;
+    return `<button type="button" class="ms-pl${st_.turn === w && st_.winner == null ? ' on' : ''}${p.out ? ' out' : ''}" data-pw="${w}" data-seat="${w}" style="--pc:${MS_PC[w].b};--pd:${MS_PC[w].d}"><span class="ms-av">${msToken(w)}</span><span class="ms-pn"><b>${gEsc(S.names[w] || 'ผู้เล่น ' + (w + 1))}</b><em data-cash="${w}">${p.out ? 'ล้มละลาย' : msFmt(p.cash)}</em><small>${n} ที่${p.jail ? ' ติดด่าน' : ''}${p.free ? ' บัตรผ่าน ' + p.free : ''}</small></span></button>`; };
+  body.querySelector('#msPT').innerHTML = chip(1) + chip(2); body.querySelector('#msPB').innerHTML = chip(0) + chip(3);
+  body.querySelectorAll('.ms-prow [data-pw]').forEach(b => b.onclick = () => msAssets(+b.dataset.pw));
   body.querySelector('#msRd').textContent = `รอบ ${Math.min(st_.round, st_.max)}/${st_.max}`;
-  body.querySelector('#msLog').innerHTML = st_.log.slice(0, 3).map((t, i) => `<span class="${i ? '' : 'new'}">${gEsc(t)}</span>`).join('');
+  { const ob = gRoot.querySelector('.ms-buy'); if (ob) ob.remove(); }
   /* แอนิเมชัน: ลูกเต๋า เดิน แล้วค่อยโชว์ผล */
   const newSeq = S.msShown.seq !== st_.seq; S.msShown.seq = st_.seq;
   let delay = 0;
@@ -732,7 +742,11 @@ function msView(){
     const w = st_.mv.w, el = TK.querySelector(`[data-w="${w}"]`), path = st_.mv.path;
     if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 650; }
     if (st_.mv.jump) { setTimeout(() => { el.classList.add('jump'); msPlace(el, path[path.length - 1], w); setTimeout(() => el.classList.remove('jump'), 600); }, delay); delay += 650; }
-    else { path.forEach((q, k) => setTimeout(() => { msPlace(el, q, w); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); gSfx('tap'); if (q === 0 && k < path.length) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, delay + k * 170)); delay += path.length * 170 + 120; }
+    else { const cam = msCamOn() && path.length > 1, from = S.msShown.pos[w], step = cam ? 210 : 170;
+      if (cam) { setTimeout(() => msCam(from, MS_ZOOM), Math.max(0, delay - 250)); delay += 250; }
+      path.forEach((q, k) => setTimeout(() => { msPlace(el, q, w); if (cam) msCam(q, MS_ZOOM); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); gSfx('tap'); if (q === 0 && k < path.length) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, delay + k * step));
+      delay += path.length * step + 120;
+      if (cam) { setTimeout(() => msCam(null), delay + 380); delay += 380; } }
     S.msShown.pos[w] = path[path.length - 1];
   } else if (newSeq && st_.dice[0] && !st_.mv) { msRollAnim(body, st_.dice); delay = 600; }
   st_.p.forEach((p, w) => { if (!(newSeq && st_.mv && st_.mv.w === w)) { const el = TK.querySelector(`[data-w="${w}"]`); if (el && S.msShown.pos[w] !== p.pos) { S.msShown.pos[w] = p.pos; msPlace(el, p.pos, w); } } });
@@ -749,15 +763,37 @@ function msView(){
       if (st_.bk != null) { gSfx('no'); gToast(`${S.names[st_.bk] || 'ผู้เล่น'} ล้มละลายแล้ว!`); }
     }
     msActions(body); }, delay);
-  const acts = body.querySelector('#msActs');
-  acts.innerHTML = S.mode !== 'online' && st_.winner == null ? '<button type="button" class="gm-btn sm" data-new>เริ่มใหม่</button>' : '';
-  if (S.mode !== 'local') { acts.insertAdjacentHTML('beforeend', '<button type="button" class="bm-say" data-say><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>แซว</button>'); acts.querySelector('[data-say]').onclick = sayMenu; }
-  const nb = acts.querySelector('[data-new]'); if (nb) nb.onclick = () => { if (confirm('เริ่มเกมใหม่ไหม')) { S.st = newState('ms', S.names.length); S.msShown = null; gRoot.querySelector('.ms-wrap').remove(); play(); } };
   if (st_.winner != null) setTimeout(endPop, delay + 900); else scheduleBot();
 }
 /* หาตำแหน่งช่องบนจอจริง (หลังเอียงกระดานแล้ว) เพื่อวางตัวเดินและแลนด์มาร์กแบบตั้งตรง ใช้ได้ทุกเบราว์เซอร์ */
-function msPt(i, fy){ const St = gRoot && gRoot.querySelector('#msStage'), t = St && St.querySelector(`.ms-tile[data-ti="${i}"]`); if (!t) return null; const r = t.getBoundingClientRect(), q = St.getBoundingClientRect();
-  return {x:r.left - q.left + r.width / 2, y:r.top - q.top + r.height * fy, w:r.width, row:msRC(i)[0]}; }
+function msPt(i, fy){ const C = gRoot && gRoot.querySelector('#msCam'), t = C && C.querySelector(`.ms-tile[data-ti="${i}"]`); if (!t) return null; const r = t.getBoundingClientRect(), q = C.getBoundingClientRect();
+  let z = 1; try { const tf = getComputedStyle(C).transform; if (tf && tf !== 'none') z = new DOMMatrix(tf).a || 1; } catch(e){}
+  return {x:(r.left - q.left + r.width / 2) / z, y:(r.top - q.top + r.height * fy) / z, w:r.width / z, row:msRC(i)[0]}; }
+/* กล้องซูมตามตัวเดิน */
+const MS_ZOOM = 1.75;
+const msCamOn = () => { try { return localStorage.getItem('dutyMsCam') !== '0'; } catch(e) { return true; } };
+function msCam(i, z){
+  const C = gRoot && gRoot.querySelector('#msCam'); if (!C) return;
+  if (i == null || !z || z <= 1) { C.style.transform = ''; C.classList.remove('zoom'); return; }
+  const P = msPt(i, .45); if (!P) return; const W = C.offsetWidth, H = C.offsetHeight;
+  /* ขอบกระดานจริงบนจอ (หลังเอียง) แปลงกลับเป็นพิกัดในกล้อง เพื่อไม่ให้เลื่อนเลยขอบกระดาน */
+  const Bd = C.querySelector('.ms-board'), br = Bd.getBoundingClientRect(), cr = C.getBoundingClientRect(); let z0 = 1; try { const tf = getComputedStyle(C).transform; if (tf && tf !== 'none') z0 = new DOMMatrix(tf).a || 1; } catch(e){}
+  const bx = (br.left - cr.left) / z0, by = (br.top - cr.top) / z0 - 30, bw = br.width / z0, bh = br.height / z0 + 30;
+  const fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
+  const tx = fit(W / 2 - P.x * z, W - (bx + bw) * z, -bx * z), ty = fit(H * .55 - P.y * z, H - (by + bh) * z, -by * z);
+  C.style.transform = `translate(${tx}px,${ty}px) scale(${z})`; C.classList.add('zoom');
+}
+function msMore(){
+  const st = S.st, b = document.createElement('div'); b.className = 'gm-end ms-pop';
+  b.innerHTML = `<div class="gm-endc ms-more"><b>เมนูเกม</b><div class="ms-hist"><small>เกิดอะไรขึ้นล่าสุด</small>${st.log.map((t, k) => `<span class="${k ? '' : 'new'}">${gEsc(t)}</span>`).join('') || '<span>ยังไม่มี</span>'}</div>
+    <label class="ms-sw"><input type="checkbox" data-cam ${msCamOn() ? 'checked' : ''}><span>กล้องซูมตามตัวเดิน</span></label>
+    <button type="button" class="gm-btn" data-help>วิธีเล่น</button>${S.mode !== 'online' && st.winner == null ? '<button type="button" class="gm-btn" data-new>เริ่มเกมใหม่</button>' : ''}<button type="button" class="gm-btn main" data-x>กลับไปเล่นต่อ</button></div>`;
+  gRoot.appendChild(b); gSfx('tap');
+  b.querySelector('[data-cam]').onchange = e => { try { localStorage.setItem('dutyMsCam', e.target.checked ? '1' : '0'); } catch(x){} };
+  b.querySelector('[data-help]').onclick = () => { b.remove(); openHelp('ms'); };
+  const nb = b.querySelector('[data-new]'); if (nb) nb.onclick = () => { if (confirm('เริ่มเกมใหม่ไหม')) { b.remove(); S.st = newState('ms', S.names.length); S.msShown = null; gRoot.querySelector('.ms-wrap').remove(); play(); } };
+  b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+}
 function msPlace(el, i, w){ el.dataset.at = i; const P = msPt(i, .56); if (!P) return; el.style.left = P.x + 'px'; el.style.top = P.y + 'px'; el.style.width = P.w + 'px'; el.style.zIndex = P.row * 10 + 6; }
 function msRelayout(ms){ const end = Date.now() + (ms || 0); const go = () => { if (!gRoot || !gRoot.querySelector('#msStage')) return;
     gRoot.querySelectorAll('.ms-tk').forEach(e => { if (e.dataset.at != null) msPlace(e, +e.dataset.at); }); msLmLayout();
@@ -797,11 +833,36 @@ function msActions(body){
     A.querySelector('[data-roll]').onclick = () => { const ns = MS.roll(S.st, w, S.names); if (ns) { A.innerHTML = ''; commit(ns); } };
     const pb = A.querySelector('[data-pay]'); if (pb) pb.onclick = () => { const ns = MS.payJail(S.st, w, S.names); if (ns) commit(ns); };
   } else if (st_.phase === 'buy' || st_.phase === 'build') {
-    const {i, cost} = st_.pend, can = P.cash >= cost, o = st_.own[i];
-    A.innerHTML = `<div class="ms-offer">${msDeed(i, st_)}<div class="ms-ob">${st_.phase === 'build' ? `<p>สร้าง <b>${MS_LV[o.lv + 1]}</b> ค่าเช่าขึ้นเป็น ${msFmt(MS_T[i].p * .14 * MS_MUL[o.lv + 1])}</p>` : ''}<button type="button" class="gm-btn main" data-y ${can ? '' : 'disabled'}>${st_.phase === 'buy' ? 'ซื้อ' : 'สร้าง'} ${msFmt(cost)}</button><button type="button" class="gm-btn" data-n>${st_.phase === 'buy' ? 'ไม่ซื้อ' : 'ข้ามไปก่อน'}</button>${can ? '' : '<small>เงินไม่พอ</small>'}</div></div>`;
-    A.querySelector('[data-y]').onclick = () => { const ns = MS.decide(S.st, w, true, S.names); if (ns) commit(ns); };
-    A.querySelector('[data-n]').onclick = () => { const ns = MS.decide(S.st, w, false, S.names); if (ns) commit(ns); };
+    A.innerHTML = `<p class="ms-wait me">เลือกเลยว่าจะ${st_.phase === 'buy' ? 'ซื้อ' : 'สร้าง'}ไหม</p>`;
+    msBuyCard(st_, w);
   }
+}
+function msRentRows(i, hiLv){
+  const T = MS_T[i];
+  if (T.t === 'city') { const ic = ['ที่ดิน', 'บ้าน 1', 'บ้าน 2', 'โรงแรม', 'แลนด์มาร์ก'];
+    return `<div class="ms-ladder">${MS_LV.map((l, k) => `<span class="${k === hiLv ? 'hi' : ''}"><i>${k ? msHouse(Math.min(k, 4), '#C94C84') : '<svg viewBox="0 0 16 16" class="ms-bd sm"><rect x="2" y="9" width="12" height="5" rx="1" fill="#B9825A"/></svg>'}</i><small>${ic[k]}</small><b>${msFmt(T.p * .14 * MS_MUL[k])}</b></span>`).join('')}</div>`; }
+  if (T.t === 'air') return `<div class="ms-ladder">${[1, 2, 3, 4].map(k => `<span class="${k === 1 ? 'hi' : ''}"><small>มี ${k} แห่ง</small><b>${msFmt(400 * Math.pow(2, k - 1))}</b></span>`).join('')}</div>`;
+  return '<div class="ms-ladder"><span class="hi"><small>มี 1 แห่ง</small><b>แต้มเต๋า x40</b></span><span><small>มีครบ 2 แห่ง</small><b>แต้มเต๋า x100</b></span></div>';
+}
+function msBuyCard(st, w){
+  const {i, cost} = st.pend, T = MS_T[i], P = st.p[w], o = st.own[i], can = P.cash >= cost, build = st.phase === 'build';
+  const gc = T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#7C8BC0' : '#E0A93A';
+  const grp = T.t === 'city' ? MS_T.map((x, j) => x.g === T.g ? j : -1).filter(j => j >= 0) : [];
+  const b = document.createElement('div'); b.className = 'ms-buy';
+  b.innerHTML = `<div class="ms-bc" style="--gc:${gc}">
+    <header><small>${build ? 'กลับมาที่เมืองของเรา' : T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบินนานาชาติ' : 'สาธารณูปโภค'}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b></header>
+    <div class="ms-bstage"><i class="ms-ray"></i><span class="ms-blm${build ? ' lv' + (o.lv + 1) : ''}">${msLmSvg(i)}</span><i class="ms-bpl"></i></div>
+    ${build ? `<p class="ms-bup">${MS_LV[o.lv]} <svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>${MS_LV[o.lv + 1]}</b></p>` : ''}
+    <div class="ms-bprice"><small>${build ? 'ค่าสร้าง' : 'ราคา'}</small><b>${msFmt(cost)}</b></div>
+    <p class="ms-bsub">${build ? `ค่าเช่าจาก ${msFmt(T.p * .14 * MS_MUL[o.lv])} ขึ้นเป็น <b>${msFmt(T.p * .14 * MS_MUL[o.lv + 1])}</b>` : 'ค่าเช่าที่เพื่อนต้องจ่ายเมื่อมาตก'}</p>
+    ${msRentRows(i, build ? o.lv + 1 : T.t === 'city' ? 0 : -1)}
+    ${grp.length ? `<div class="ms-grp"><small>กลุ่มเดียวกัน ซื้อครบได้ค่าเช่าคูณ 2</small>${grp.map(j => { const oo = st.own[j]; return `<span class="${j === i ? 'me' : ''}" style="${oo ? `--oc:${MS_PC[oo.o].b};--od:${MS_PC[oo.o].d}` : ''}">${MS_T[j].fl ? msFlag(MS_T[j].fl) : ''}${MS_T[j].n}<em>${j === i ? 'เมืองนี้' : oo ? gEsc(S.names[oo.o] || '') : 'ว่าง'}</em></span>`; }).join('')}</div>` : ''}
+    <p class="ms-bleft">${can ? `เหลือเงินหลัง${build ? 'สร้าง' : 'ซื้อ'} <b>${msFmt(P.cash - cost)}</b>` : `<b class="no">เงินไม่พอ</b> มีอยู่ ${msFmt(P.cash)}`}</p>
+    <div class="ms-bbt"><button type="button" class="gm-btn" data-n>${build ? 'ข้ามไปก่อน' : 'ไม่ซื้อ'}</button><button type="button" class="gm-btn main" data-y ${can ? '' : 'disabled'}>${build ? 'สร้างเลย' : 'ซื้อเลย'}</button></div></div>`;
+  gRoot.appendChild(b); gSfx('pop');
+  const go = y => { const ns = MS.decide(S.st, w, y, S.names); if (ns) { b.classList.add('bye'); commit(ns); } };
+  b.querySelector('[data-y]').onclick = () => go(true);
+  b.querySelector('[data-n]').onclick = () => go(false);
 }
 const MS_FL = {
   VN:'<rect width="30" height="20" fill="#DA251D"/><path d="M15 4l1.8 5.3h5.5l-4.5 3.3 1.7 5.3-4.5-3.3-4.5 3.3 1.7-5.3-4.5-3.3h5.5z" fill="#FF0"/>',
@@ -900,7 +961,7 @@ function msLms(B, st){
   const St = B.parentElement; let L = St.querySelector('.ms-lms');
   if (!L) {
     L = document.createElement('div'); L.className = 'ms-lms';
-    L.innerHTML = MS_T.map((T, i) => (T.t === 'city' || T.t === 'air' || T.t === 'util') ? `<div class="ms-lm t-${T.t}" data-ti="${i}"><div class="ms-lmi"><i class="ms-plinth"></i>${msLmSvg(i)}<i class="ms-spk"></i></div></div>` : '').join('');
+    L.innerHTML = MS_T.map((T, i) => (T.t === 'city' || T.t === 'air' || T.t === 'util') ? `<div class="ms-lm t-${T.t}" data-ti="${i}" style="--gc:${T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#7C8BC0' : '#E0A93A'}"><div class="ms-lmi"><i class="ms-plinth"></i>${msLmSvg(i)}<i class="ms-spk"></i></div><span class="ms-lbl"><b>${T.s || T.n}</b><small></small></span></div>` : '').join('');
     St.insertBefore(L, St.querySelector('.ms-tks'));
     L.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
   }
@@ -908,12 +969,15 @@ function msLms(B, st){
   L.querySelectorAll('.ms-lm').forEach(e => { const i = +e.dataset.ti, o = st.own[i];
     e.classList.toggle('owned', !!o); e.dataset.lv = o ? o.lv : '';
     if (o) { e.style.setProperty('--oc', MS_PC[o.o].b); e.style.setProperty('--od', MS_PC[o.o].d); }
-    e.classList.toggle('want', i === want); });
+    e.classList.toggle('want', i === want);
+    const T = MS_T[i], full = o && T.t === 'city' && MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o));
+    e.querySelector('.ms-lbl small').textContent = o ? (full && !o.lv ? 'ครบชุด x2' : T.t === 'city' && o.lv ? MS_LV[o.lv] : (S.names[o.o] || 'มีเจ้าของ')) : msFmt(T.p);
+    e.classList.toggle('set', !!full); });
   msLmLayout();
 }
 function msLmLayout(){
   const St = gRoot && gRoot.querySelector('#msStage'); if (!St) return; const d3 = St.classList.contains('d3');
-  St.querySelectorAll('.ms-lm').forEach(e => { const P = msPt(+e.dataset.ti, d3 ? .66 : .62); if (!P) return; const w = P.w * (d3 ? .86 : .62);
+  St.querySelectorAll('.ms-lm').forEach(e => { const P = msPt(+e.dataset.ti, d3 ? .58 : .62); if (!P) return; const w = P.w * (d3 ? .86 : .62);
     e.style.left = P.x + 'px'; e.style.top = P.y + 'px'; e.style.width = w + 'px'; e.style.height = w * 1.3 + 'px'; e.style.zIndex = P.row * 10 + 3; });
 }
 function msLmFx(i, k){ const e = gRoot && gRoot.querySelector(`.ms-lm[data-ti="${i}"]`); if (!e) return; e.classList.remove('rise', 'grow'); void e.offsetWidth; e.classList.add(k); setTimeout(() => e.classList.remove(k), 1200); }
@@ -992,7 +1056,7 @@ let G = null, gRoot = null, S = null, botTimer = null, unsub = null;
 function gClose(){ clearTimeout(botTimer); if (unsub) { unsub(); unsub = null; } if (gRoot) { gRoot.remove(); gRoot = null; } document.documentElement.classList.remove('gm-lock'); S = null; }
 function gShell(title, sub, back){
   if (!gRoot) { gRoot = document.createElement('div'); gRoot.className = 'gm-root'; gRoot.setAttribute('role', 'dialog'); gRoot.setAttribute('aria-modal', 'true'); document.body.appendChild(gRoot); document.documentElement.classList.add('gm-lock'); }
-  gRoot.setAttribute('aria-label', title);
+  gRoot.setAttribute('aria-label', title); gRoot.classList.remove('ms-fs');
   gRoot.innerHTML = `<header class="gm-top"><button type="button" class="gm-x" aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><b>${gEsc(title)}</b>${sub ? `<small>${gEsc(sub)}</small>` : ''}</div></header><main class="gm-body"></main>`;
   gRoot.querySelector('.gm-x').onclick = () => { gSfx('tap'); back ? back() : gClose(); };
   return gRoot.querySelector('.gm-body');
@@ -1890,7 +1954,106 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-dlm{position:absolute;right:10px;bottom:4px;width:46px;height:62px;filter:drop-shadow(0 3px 4px #0003)}.ms-dlm svg{width:100%;height:100%}
 .ms-offer .ms-dlm{animation:msWant 1.4s ease-in-out infinite;transform-origin:50% 100%}
 @media (prefers-reduced-motion: reduce){.ms-lm .ms-lmsvg,.ms-cloud,.ms-tile .ms-ic{animation:none!important}}
-@media (prefers-reduced-motion: reduce){.ms-mid::before,.ms-roll,.ms-roll .ms-die,.ms-tk.turn::before,.ms-bd.lm{animation:none}}
+
+/* ===== โหมดเต็มจอ ===== */
+.gm-root.ms-fs{overflow:hidden;padding-bottom:0}
+.gm-root.ms-fs .gm-top{display:none}
+.gm-root.ms-fs .gm-body{max-width:none;padding:0;margin:0;height:100%}
+.ms-fs .ms-wrap{height:100%;height:100dvh;display:flex;flex-direction:column;gap:0;padding:calc(6px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;max-width:760px;margin:0 auto}
+.ms-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;flex:none}
+.ms-ib{min-width:40px;height:40px;padding:0 10px;border-radius:14px;border:none;background:#fff;color:#7A1F48;box-shadow:0 2px 8px #3B234018;display:grid;place-items:center;font:800 14px inherit;cursor:pointer}
+.ms-ib svg{width:20px;height:20px}
+.ms-ib:active{transform:scale(.94)}
+.ms-bbtn{display:flex;gap:6px}
+.ms-rd{text-align:center;line-height:1.1;min-width:0}
+.ms-rd b{display:inline-block;padding:6px 14px;border-radius:999px;background:#fff;color:#7A1F48;font-size:14px;box-shadow:0 2px 8px #3B234018;white-space:nowrap}
+.ms-rd small{display:block;font-size:11px;color:#8A7590;margin-top:2px}
+.ms-prow{display:flex;justify-content:space-between;gap:8px;flex:none;margin:6px 0 0}
+.ms-prow .ms-pl{width:calc(50% - 4px);max-width:230px;padding:4px 10px 4px 4px;border-radius:18px}
+.ms-prow .ms-pl:last-child{flex-direction:row-reverse;text-align:right;padding:4px 4px 4px 10px}
+.ms-prow .ms-pl:last-child .ms-pn{align-items:flex-end}
+.ms-pl.ghost{visibility:hidden}
+.ms-prow .ms-av{width:38px;height:38px}
+.ms-prow .ms-pn b{font-size:12px}.ms-prow .ms-pn em{font-size:15px}.ms-prow .ms-pn small{font-size:10.5px}
+.ms-prow .ms-float{right:auto;left:50%;top:-6px}
+.ms-fs .ms-stage{isolation:isolate;flex:1;min-height:0;margin:0!important;padding:0!important;position:relative;container-type:size;perspective:none}
+.ms-cam{position:absolute;inset:0;display:grid;place-items:center;transform-origin:0 0;transition:transform .45s cubic-bezier(.3,.8,.3,1);perspective:1000px;perspective-origin:50% 0%;will-change:transform}
+.ms-fs .ms-board{width:min(96vw,52vh);width:min(100cqw - 4px,100cqh - 4px)}
+.ms-fs .ms-stage.d3 .ms-board{width:min(96vw,60vh);width:min(100cqw - 4px,(100cqh - 30px) * 1.16)}
+.ms-fs .ms-ovl{top:52%}
+.ms-fs .ms-act{flex:none;min-height:60px;margin-top:6px;justify-content:center}
+.ms-fs .ms-roll{padding:10px 16px}
+.ms-wait.me{color:#C94C84;background:#FFF0F6}
+/* ป้ายชื่อเมืองลอยใต้แลนด์มาร์ก */
+.ms-lbl{position:absolute;left:50%;top:100%;transform:translate(-50%,1px);display:none;flex-direction:column;align-items:center;padding:1px 5px 2px;border-radius:7px;background:#fffffff2;border-bottom:2.5px solid var(--gc);box-shadow:0 1px 3px #0002;white-space:nowrap;line-height:1.05;pointer-events:none}
+.ms-stage.d3 .ms-lbl{display:flex}
+.ms-lbl b{font-size:clamp(7px,2.1vw,10.5px);font-weight:800;color:#3B2340}
+.ms-lbl small{font-size:clamp(6px,1.75vw,9px);font-weight:700;color:#8A7590}
+.ms-lm.owned .ms-lbl{background:var(--oc)}.ms-lm.owned .ms-lbl small{color:#3B2340}
+.ms-lm.set .ms-lbl{box-shadow:0 0 0 1.5px #FFD25E,0 0 6px #FFD25E}
+.ms-stage.d3 .ms-tile.t-city .ms-tx,.ms-stage.d3 .ms-tile.t-air .ms-tx,.ms-stage.d3 .ms-tile.t-util .ms-tx{visibility:hidden}
+
+/* ขนาดกระดานคำนวณจากจอ ให้กระดานกับป้ายผู้เล่นอยู่ชิดกันตรงกลาง */
+.ms-fs .ms-wrap{position:relative;--bw:min(calc(100vw - 16px),740px,calc((100dvh - 250px) / .95 - 30px))}
+.ms-fs #msPT{margin-top:auto}.ms-fs .ms-act{margin-top:auto}
+.ms-fs #msPB{margin-bottom:4px}
+.ms-fs .ms-stage{flex:none;overflow:hidden;height:calc(var(--bw) + 8px);margin:6px auto 0!important;width:100%}
+.ms-fs .ms-stage.d3{height:calc(var(--bw) * .95 + 34px)}
+.ms-fs .ms-board,.ms-fs .ms-stage.d3 .ms-board{width:var(--bw)}
+.ms-fs .ms-stage.d3 .ms-cam{place-items:end center;padding-bottom:4px;box-sizing:border-box}
+@media (orientation:landscape) and (max-height:620px){
+  .ms-fs .ms-wrap{max-width:none;--bw:calc((100dvh - 66px - env(safe-area-inset-bottom)) / .95 - 34px)}
+  .ms-fs .ms-prow{position:absolute;flex-direction:column;gap:8px;width:min(210px,24vw);margin:0!important;top:calc(58px + env(safe-area-inset-top))}
+  .ms-fs #msPT{left:calc(8px + env(safe-area-inset-left))}.ms-fs #msPB{right:calc(8px + env(safe-area-inset-right))}
+  .ms-fs .ms-prow .ms-pl,.ms-fs .ms-prow .ms-pl:last-child{width:100%;flex-direction:row;text-align:left;padding:4px 10px 4px 4px}
+  .ms-fs .ms-prow .ms-pl:last-child .ms-pn{align-items:flex-start}
+  .ms-fs .ms-stage{margin:0 auto!important;width:calc(var(--bw) + 40px)}
+  .ms-fs .ms-act{position:absolute;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));width:min(230px,26vw);margin:0}
+}
+/* การ์ดซื้อเมืองใบใหญ่ */
+.ms-buy{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#2A163245;animation:gmIn .25s both}
+.ms-buy.bye{opacity:0;transition:opacity .2s}
+.ms-bc{width:min(350px,94vw);max-height:94%;overflow-y:auto;background:#fff;border-radius:28px;box-shadow:0 24px 60px #0005;animation:msCardIn .5s cubic-bezier(.3,1.4,.5,1) both;text-align:center;padding-bottom:14px}
+@keyframes msCardIn{0%{transform:translateY(50px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.ms-bc header{background:linear-gradient(160deg,var(--gc),color-mix(in srgb,var(--gc) 65%,#fff));color:#fff;padding:14px 16px 50px;text-shadow:0 1px 2px #0003}
+.ms-bc header small{display:block;font-size:12px;font-weight:700}
+.ms-bc header b{display:flex;align-items:center;justify-content:center;gap:8px;font-size:26px;font-weight:900;color:#fff;margin:2px 0 0}
+.ms-bc header .ms-fl{width:34px;margin:0}
+.ms-bstage{position:relative;height:150px;margin-top:-46px;display:grid;place-items:end center}
+.ms-ray{position:absolute;left:50%;top:46%;width:240px;height:240px;margin:-120px;border-radius:50%;background:repeating-conic-gradient(from 0deg,#FFE9A8 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:msSpin 16s linear infinite;opacity:.85}
+.ms-blm{position:relative;width:108px;height:144px;display:block;transform-origin:50% 100%;animation:msRise 1s cubic-bezier(.3,1.6,.5,1) both,msBlm 2.4s 1s ease-in-out infinite}
+.ms-blm svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 6px #0003)}
+.ms-blm.lv4 svg{filter:drop-shadow(0 0 6px #FFE36E) drop-shadow(0 0 14px #FFC93C)}
+@keyframes msBlm{50%{transform:translateY(-6px)}}
+.ms-bpl{position:absolute;bottom:-6px;left:50%;width:140px;height:24px;margin-left:-70px;border-radius:50%;background:radial-gradient(#0000002a,transparent 70%)}
+.ms-bup{margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:#8A7590}
+.ms-bup svg{width:18px;height:18px;color:var(--gc)}.ms-bup b{color:#3B2340}
+.ms-bprice{margin-top:8px}.ms-bprice small{display:block;font-size:12px;color:#8A7590}
+.ms-bprice b{font-size:32px;font-weight:900;color:#C94C84;font-variant-numeric:tabular-nums;line-height:1.1}
+.ms-bsub{margin:2px 14px 8px;font-size:12.5px;color:#8A7590}.ms-bsub b{color:#C94C84}
+.ms-ladder{display:flex;gap:4px;padding:0 10px;justify-content:center}
+.ms-ladder span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:12px;background:#FAF5F8}
+.ms-ladder span.hi{background:#FFF4C6;box-shadow:inset 0 0 0 1.5px #F2CC2E}
+.ms-ladder i{height:16px;display:flex;align-items:flex-end;justify-content:center}.ms-ladder i .ms-bd{width:12px}.ms-ladder i .ms-bd.sm{width:10px}.ms-ladder i .ms-bd.lm{width:13px}
+.ms-ladder small{font-size:10px;color:#8A7590;white-space:nowrap}
+.ms-ladder b{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:#3B2340}
+.ms-grp{margin:10px 12px 0;padding:8px;border-radius:14px;background:#F7F3FA;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ms-grp>small{width:100%;font-size:11px;color:#8A7590}
+.ms-grp span{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:10px;background:var(--oc,#fff);font-size:12.5px;font-weight:700;color:#3B2340;box-shadow:inset 0 0 0 1.5px var(--od,#E6D3DC)}
+.ms-grp span.me{box-shadow:inset 0 0 0 2px var(--gc)}
+.ms-grp .ms-fl{width:18px;margin:0}.ms-grp em{font-style:normal;font-size:10.5px;color:#6A5A70;font-weight:600}
+.ms-bleft{margin:10px 0 0;font-size:13px;color:#6A5A70}.ms-bleft .no{color:#D63A44}
+.ms-bbt{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:12px 14px 0}
+.ms-bbt .gm-btn{margin:0}.ms-bbt .gm-btn[disabled]{opacity:.45;pointer-events:none}
+/* เมนูเกม */
+.ms-more .ms-hist{display:flex;flex-direction:column;gap:4px;text-align:left;margin:8px 0 10px;max-height:38vh;overflow:auto}
+.ms-more .ms-hist small{font-size:11px;color:#8A7590}
+.ms-more .ms-hist span{font-size:12.5px;padding:5px 9px;border-radius:9px;background:#FAF5F8;line-height:1.4}
+.ms-more .ms-hist span.new{background:#FFF0F6;font-weight:700}
+.ms-sw{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;margin:4px 0 8px;cursor:pointer}
+.ms-sw input{width:20px;height:20px;accent-color:#E0699B}
+.ms-more .gm-btn{width:100%;margin-top:6px}
+@media (prefers-reduced-motion: reduce){.ms-blm,.ms-ray,.ms-mid::before,.ms-roll,.ms-roll .ms-die,.ms-tk.turn::before,.ms-bd.lm{animation:none}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

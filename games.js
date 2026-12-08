@@ -3509,6 +3509,7 @@ async function dcBattle(o){
   b.innerHTML = `<div class="dc-btbg">${dcStageHtml(A.el, T ? T.el : 'dark', ult)}</div><i class="dc-lbx t"></i><i class="dc-lbx b"></i>${dcHud(A, T, o, lpT)}
     <div class="dc-btT">${tgtHtml}</div><div class="dc-btA">${dcPlat(A)}<span class="dc-btf rise">${dcFigArt(A, 'atk')}</span></div>
     <b class="dc-btsk">${gEsc(o.ko ? 'ท่าปิดฉาก! ' : '')}${gEsc(dcSkillName(o.id))}</b><small class="dc-btskip">แตะเพื่อข้าม</small>`;
+  b.style.setProperty('--g1', DC_EL[A.el].c); b.style.setProperty('--g2', T ? DC_EL[T.el].c : '#FF8FB8');
   document.body.appendChild(b); b.onclick = () => { o.skip = 1; if (o.wk) o.wk(); };
   const fA = b.querySelector('.dc-btA .dc-btf'), fT = b.querySelector('.dc-btT .dc-btf'), boxA = b.querySelector('.dc-btA'), boxT = b.querySelector('.dc-btT');
   try {
@@ -6426,6 +6427,20 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-pcv{position:fixed;inset:0;width:100vw;height:100vh;z-index:9636;pointer-events:none}
 .dc-bt.dc-ifr{filter:invert(1) contrast(1.6) saturate(0)}.dc-bt.dc-ifr2{filter:grayscale(1) contrast(3) brightness(1.3)}
 .dc-btf>svg,.dc-godf>svg,.dc-inchar>svg,.dc-evf>svg,.dc-evt>svg{filter:url(#dc3dF)}
+
+/* ===== ตัวละครมีชีวิต: แสงเงา หายใจ กะพริบตา มองคู่ต่อสู้ ===== */
+.dc-fart>svg{filter:url(#dc3dF)}
+.dc-fart::before{content:'';position:absolute;left:18%;right:18%;bottom:-3%;height:12%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0004 60%,transparent);z-index:-1;animation:dcAO 2.2s ease-in-out infinite}
+.dc-fig.foe .dc-fart::before{animation-delay:-1.1s}
+@keyframes dcAO{50%{transform:scaleX(.9);opacity:.8}}
+.dc-eye{animation:dcBlink 4.6s infinite;transform-box:fill-box;transform-origin:50% 55%}
+@keyframes dcBlink{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}96%{transform:scaleY(1)}}
+.dc-zc:nth-child(2) .dc-eye,.dc-btT .dc-eye{animation-delay:-1.7s}.dc-zc:nth-child(3) .dc-eye{animation-delay:-3.1s}
+.dc-fig.mine .dc-eye,.dc-btA .dc-eye{translate:.7px -.7px}.dc-fig.foe .dc-eye,.dc-btT .dc-eye{translate:-.7px .6px}
+.dc-btf>svg{transform-origin:50% 92%;animation:dcBreath 2.4s ease-in-out infinite}
+@keyframes dcBreath{50%{transform:scale(.985,1.03)}}
+.dc-btA .dc-btf>svg{filter:url(#dc3dF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}
+.dc-btT .dc-btf>svg{filter:url(#dc3dF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

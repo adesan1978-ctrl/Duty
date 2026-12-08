@@ -2774,14 +2774,14 @@ function dcBack(){
     <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#k${u})" stroke="#C9A2FF" stroke-width="3"/><rect x="8" y="8" width="84" height="130" rx="6" fill="none" stroke="#C9A2FF" stroke-width="1" opacity=".6"/>
     <circle cx="50" cy="73" r="30" fill="none" stroke="#FFD23F" stroke-width="2"/><path d="M50 48l7 18h19l-15 11l6 19l-17-12l-17 12l6-19l-15-11h19z" fill="#FFD23F" opacity=".9"/><circle cx="50" cy="73" r="40" fill="#C9A2FF" opacity=".08"/></svg>`;
 }
-const dcAtk = m => { const c = DC_CARDS[m.id]; return Math.max(0, c.atk + (m.buff || 0)); };
+const dcAtk = m => { const c = DC_CARDS[m.id]; return Math.max(0, c.atk + (m.buff || 0) + (m.sb || 0)); };
 /* ===== ดวลการ์ด: กติกาและบอท =====
    แต้มชีวิต 4000 / มอนสเตอร์ 3 ช่อง / กับดัก 2 ช่อง / เริ่มถือ 4 ใบ / เทิร์นแรกของเกมห้ามโจมตีและไม่จั่ว
    อัญเชิญได้เทิร์นละ 1 ตัว ดาว 5-6 สังเวย 1 ดาว 7-8 สังเวย 2 / ธาตุชนะทาง +300 */
 const DC_LP = 4000, DC_DECK = 20;
 const DC = {
   cp: s => JSON.parse(JSON.stringify(s)),
-  init(o){ o = o || {}; const st = {k:'dc', n:2, seq:0, phase:'deck', ask:o.ask || [true, false], decks:[o.d0 || null, o.d1 || null], lv:o.lv == null ? 1 : o.lv, stage:o.stage == null ? null : o.stage, ev:null, uc:0};
+  init(o){ o = o || {}; const st = {k:'dc', n:2, seq:0, phase:'deck', ask:o.ask || [true, false], decks:[o.d0 || null, o.d1 || null], stars:[o.s0 || {}, o.s1 || {}], lv:o.lv == null ? 1 : o.lv, stage:o.stage == null ? null : o.stage, ev:null, uc:0};
     if (st.decks[0] && st.decks[1]) DC.start(st); return st; },
   shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
   start(st, first){
@@ -2803,7 +2803,8 @@ const DC = {
   free: (st, p) => st.mon[p].findIndex(x => !x),
   canAttackTurn: st => st.tn > 1,
   /* ค่าพลังตอนสู้ รวมธาตุชนะทาง */
-  eff(st, m, vs, useDef){ const c = DC_CARDS[m.id], base = useDef ? c.def : dcAtk(m); return base + (vs && DC_BEAT[c.el] === DC_CARDS[vs.id].el ? 300 : 0); },
+  sb(st, p, id){ const t = st.stars && st.stars[p]; return t && t[id] ? Math.min(5, t[id]) * 100 : 0; },
+  eff(st, m, vs, useDef){ const c = DC_CARDS[m.id], base = useDef ? c.def + (m.sb || 0) : dcAtk(m); return base + (vs && DC_BEAT[c.el] === DC_CARDS[vs.id].el ? 300 : 0); },
   /* ---------- ลงการ์ด ---------- */
   summon(st0, p, u, pos, trib){
     const st = DC.cp(st0); if (st.phase !== 'play' || st.turn !== p || st.did.sum) return null; if (st.resp) return null;
@@ -2812,7 +2813,7 @@ const DC = {
     if (trib.length !== need) return null;
     trib.forEach(z => { const m = st.mon[p][z]; st.mon[p][z] = null; st.gy[p].push(m.id); DC.push(st, {k:'trib', p, z, id:m.id}); });
     const z = DC.free(st, p); if (z < 0) return null;
-    const card = st.hand[p].splice(hi, 1)[0], m = {u:card.u, id:card.id, pos:pos === 'def' ? 'def' : 'atk', buff:0, hit:0, pc:1, nw:1};
+    const card = st.hand[p].splice(hi, 1)[0], m = {u:card.u, id:card.id, pos:pos === 'def' ? 'def' : 'atk', buff:0, hit:0, pc:1, nw:1, sb:DC.sb(st, p, card.id)};
     st.mon[p][z] = m; st.did.sum = 1; DC.push(st, {k:'summon', p, z, id:m.id, pos:m.pos, boss:c.lv >= 7});
     /* กับดักหลุมพรางของอีกฝ่าย */
     const q = 1 - p, ti = st.trap[q].findIndex(t => t && DC_CARDS[t.id].on === 'summon');
@@ -2866,7 +2867,7 @@ const DC = {
       st.mon[p][z1] = null; st.mon[p][z2] = null; st.gy[p].push(m1.id, m2.id); st.mon[p][z1] = {u:++st.uc, id:fid, pos:'atk', buff:0, hit:0, pc:1, nw:1};
       DC.push(st, {k:'fuse', p, zs:[z1, z2], mats:[m1.id, m2.id], z:z1, id:fid}); }
     if (f === 'revive') { let bi = -1; st.gy[p].forEach((x, i) => { if (DC_CARDS[x].k === 'm' && (bi < 0 || DC_CARDS[x].atk > DC_CARDS[st.gy[p][bi]].atk)) bi = i; });
-      const id2 = st.gy[p].splice(bi, 1)[0], z = DC.free(st, p); st.mon[p][z] = {u:++st.uc, id:id2, pos:'atk', buff:0, hit:0, pc:1, nw:1}; DC.push(st, {k:'summon', p, z, id:id2, pos:'atk', revive:1}); }
+      const id2 = st.gy[p].splice(bi, 1)[0], z = DC.free(st, p); st.mon[p][z] = {u:++st.uc, id:id2, pos:'atk', buff:0, hit:0, pc:1, nw:1, sb:DC.sb(st, p, id2)}; DC.push(st, {k:'summon', p, z, id:id2, pos:'atk', revive:1}); }
     DC.flush(st); return st;
   },
   flip(st0, p, z){ const st = DC.cp(st0), m = st.mon[p][z]; if (st.phase !== 'play' || st.turn !== p || !m || m.pc || m.hit) return null; m.pos = m.pos === 'atk' ? 'def' : 'atk'; m.pc = 1; DC.push(st, {k:'pos', p, z, pos:m.pos}); DC.flush(st); return st; },
@@ -2987,12 +2988,14 @@ const dcStory = () => dcGet('dutyDcStory', {clear:0});
 
 /* ---------- เริ่มเกม ---------- */
 function dcNew(o){ /* เรียกจาก newState */
-  const mode = o.mode; if (mode === 'online') return DC.init({lv:1, ask:[true, true]});
-  if (!o.fresh && S && S.dcStage != null) { const g = DC_STAGES[S.dcStage]; return DC.init({d0:dcMyDeck(), d1:g.deck.slice(), lv:g.lv, stage:S.dcStage}); }
-  return DC.init({d0:dcMyDeck(), d1:dcBotDeck(dcBuildLv), lv:dcBuildLv});
+  const mode = o.mode; if (mode === 'online') return dcTradeMode ? dcTradeInit() : DC.init({lv:1, ask:[true, true]});
+  const d0 = dcMyDeck(), s0 = dcStarsFor(d0);
+  if (!o.fresh && S && S.dcTower != null) return dcTowerInit(S.dcTower);
+  if (!o.fresh && S && S.dcStage != null) { const g = DC_STAGES[S.dcStage]; return DC.init({d0, s0, d1:g.deck.slice(), lv:g.lv, stage:S.dcStage}); }
+  return DC.init({d0, s0, d1:dcBotDeck(dcBuildLv), lv:dcBuildLv});
 }
 function dcStartStage(i){
-  const g = DC_STAGES[i]; S = {k:'dc', mode:'bot', me:0, names:[myName(), g.n], level:g.lv, dcStage:i, sel:null}; S.st = DC.init({d0:dcMyDeck(), d1:g.deck.slice(), lv:g.lv, stage:i}); play();
+  const g = DC_STAGES[i]; S = {k:'dc', mode:'bot', me:0, names:[myName(), g.n], level:g.lv, dcStage:i, sel:null}; const d0 = dcMyDeck(); S.st = DC.init({d0, s0:dcStarsFor(d0), d1:g.deck.slice(), lv:g.lv, stage:i}); play();
 }
 
 /* ---------- หน้าดวล ---------- */
@@ -3004,6 +3007,7 @@ function dcView(){
     S.dcD = null; S.dcSeen = -1; }
   if (st.phase !== 'over') { const oe = gRoot.querySelector('.dc-end'); if (oe) oe.remove(); }
   if (st.phase === 'deck') { S.dcD = null; S.dcSeen = -1; S.dcBusy = 0; dcDeckPhase(); return; }
+  if (st.phase === 'trade') { S.dcD = null; S.dcSeen = -1; S.dcBusy = 0; dcTradePhase(); return; }
   if (S.dcSeen === st.seq && !S.dcBusy) { dcRender(S.dcD || st); return; }
   if (S.dcBusy) { S.dcPending = 1; return; }
   const first = S.dcSeen === -1 || !S.dcD; S.dcSeen = st.seq;
@@ -3169,7 +3173,7 @@ function dcFigArt(c){ const A = c.art; if (A.epic) return `<svg viewBox="0 0 84 
 function dcFigure(m, p, isNew){ const c = DC_CARDS[m.id], E = DC_EL[c.el], atk = dcAtk(m);
   return `<span class="dc-zc dc-fig k-${c.art.epic || c.art.m || 'train'} ${m.pos}${m.hit ? ' hit' : ''}${p === S.me ? ' mine' : ' foe'}${c.lv >= 7 ? ' boss' : ''}${c.r === 'LR' ? ' lr' : ''}" data-el="${c.el}" style="--ec:${E.c};--ed:${E.d}"><i class="dc-pad"></i><i class="dc-aura"></i>
     <span class="dc-fart">${dcFigArt(c)}</span>${m.pos === 'def' ? '<i class="dc-shield"></i>' : ''}${isNew ? `<span class="dc-sumcard">${dcCard(m.id)}</span>` : ''}
-    <b class="dc-fst"><em class="a${m.pos === 'atk' ? ' on' : ''}${atk > c.atk ? ' up' : ''}">${atk}</em><em class="d${m.pos === 'def' ? ' on' : ''}">${c.def}</em></b><small class="dc-fnm">${gEsc(c.n)}</small></span>`; }
+    <b class="dc-fst"><em class="a${m.pos === 'atk' ? ' on' : ''}${atk > c.atk ? ' up' : ''}">${atk}</em><em class="d${m.pos === 'def' ? ' on' : ''}">${c.def + (m.sb || 0)}</em></b><small class="dc-fnm">${m.sb ? `<i class="dc-fstar">${'★'.repeat(m.sb / 100)}</i>` : ''}${gEsc(c.n)}</small></span>`; }
 
 async function dcFxAnim(e){ const z = dcZoneEl(e.p, 'mon', e.tz != null ? e.tz : 0), src = gRoot.querySelector(`[data-bar="${e.p}"]`);
   const c = DC_CARDS[e.id]; dcBanner(c.n + ' ใช้พลัง!', e.p === S.me ? 'me' : 'op', 800); await new Promise(r => setTimeout(r, 700)); }
@@ -3195,7 +3199,8 @@ function dcSnd(k){ if (!pcSndOk()) return; let ac; try { ac = sndCtx(); } catch(
 function dcEndPop(){
   if (!S || S.k !== 'dc' || gRoot.querySelector('.dc-end')) return; const st = S.st, win = st.winner === S.me; let coin = 0, extra = '';
   if (S.dcRewarded !== st.seq) { S.dcRewarded = st.seq;
-    if (S.dcStage != null) { const sd = dcStory(); if (win) { const first = sd.clear <= S.dcStage; coin = first ? 100 : 30; if (first) { sd.clear = S.dcStage + 1; dcPut('dutyDcStory', sd); const re = DC_STAGES[S.dcStage].re, col = dcCol(); col[re] = (col[re] || 0) + 1; dcPut('dutyDcCol', col); extra = `<div class="dc-endre"><small>ได้การ์ดรางวัล</small><span>${dcCard(re)}</span></div>`; } } }
+    if (S.dcTower != null) { const r = dcTowerReward(win); coin = r.coin; extra = r.extra; }
+    else if (S.dcStage != null) { const sd = dcStory(); if (win) { const first = sd.clear <= S.dcStage; coin = first ? 100 : 30; if (first) { sd.clear = S.dcStage + 1; dcPut('dutyDcStory', sd); const re = DC_STAGES[S.dcStage].re, col = dcCol(); col[re] = (col[re] || 0) + 1; dcPut('dutyDcCol', col); extra = `<div class="dc-endre"><small>ได้การ์ดรางวัล</small><span>${dcCard(re)}</span></div>`; } } }
     else if (S.mode === 'online') coin = win ? 80 : 20; else coin = win ? [30, 50, 80][st.lv] || 50 : 10;
     if (coin) dcAddCoin(coin); if (win && typeof pcRankAdd === 'function' && S.mode !== 'local') pcRankAdd(0); }
   dcSnd(win ? 'win' : 'lose'); if (win) setTimeout(pcConfetti, 200);
@@ -3204,10 +3209,10 @@ function dcEndPop(){
   b.innerHTML = `<div class="gm-endc dc-endc ${win ? 'win' : 'lose'}"><b class="dc-endt">${win ? 'ชนะการดวล!' : 'แพ้แล้ว...'}</b>${why ? `<small>${why}</small>` : ''}
     ${g ? `<div class="dc-say"><span>${dcCard(g.av)}</span><p>${gEsc(win ? g.lose : 'ฮ่า ๆ ยังอ่อนนัก กลับไปฝึกมาใหม่!')}</p></div>` : ''}${extra}
     ${coin ? `<p class="dc-coin">${pcCoinSvg()} ได้ ${coin} เหรียญการ์ด</p>` : ''}${g && g.fin && win ? '<p class="dc-fin">ปกป้องสายสีชมพูได้สำเร็จ! เคลียร์เนื้อเรื่องครบทุกด่านแล้ว</p>' : ''}
-    <div class="dc-shb"><button type="button" class="dc-btn main" data-again>${g && win && !g.fin ? 'ด่านต่อไป' : 'ดวลอีกครั้ง'}</button><button type="button" class="dc-btn" data-home>กลับหน้าเมนู</button></div></div>`;
+    <div class="dc-shb"><button type="button" class="dc-btn main" data-again>${S.dcTower != null ? (win ? 'ขึ้นชั้นต่อไป' : 'ท้าชั้นนี้อีกครั้ง') : g && win && !g.fin ? 'ด่านต่อไป' : 'ดวลอีกครั้ง'}</button><button type="button" class="dc-btn" data-home>กลับหน้าเมนู</button></div></div>`;
   gRoot.appendChild(b);
   b.querySelector('[data-home]').onclick = () => { b.remove(); dcMenuBack(); };
-  b.querySelector('[data-again]').onclick = () => { b.remove(); if (S.mode === 'online') { restartOnline(); return; } if (g) { const nx = win && !g.fin ? S.dcStage + 1 : S.dcStage; dcStageIntro(nx); return; } dcBuildLv = S.level == null ? 1 : S.level; S.st = dcNew({mode:'bot', fresh:1}); S.dcD = null; S.dcSeen = -1; play(); };
+  b.querySelector('[data-again]').onclick = () => { b.remove(); if (S.mode === 'online') { restartOnline(); return; } if (S.dcTower != null) { dcStartTower(dcTowerGet().fl); return; } if (g) { const nx = win && !g.fin ? S.dcStage + 1 : S.dcStage; dcStageIntro(nx); return; } dcBuildLv = S.level == null ? 1 : S.level; S.st = dcNew({mode:'bot', fresh:1}); S.dcD = null; S.dcSeen = -1; play(); };
 }
 
 /* ---------- ออนไลน์: ส่งเด็คก่อนเริ่ม ---------- */
@@ -3216,7 +3221,7 @@ async function dcDeckPhase(){
   const mine = st.decks && st.decks[me], both = st.decks && st.decks[0] && st.decks[1];
   B.innerHTML = `<div class="dc-wait"><span>${dcBack()}</span><b>${both ? 'กำลังสับการ์ด...' : mine ? 'ส่งเด็คแล้ว รอเพื่อนอีกคน' : 'กำลังส่งเด็คของคุณ...'}</b><small>ใช้เด็คที่จัดไว้ในหน้าเมนู</small></div>`;
   if (!mine && !S.dcDeckBusy && fb && S.ref) { S.dcDeckBusy = 1; const deck = dcMyDeck();
-    try { const {X, db} = fb; await X.runTransaction(db, async tx => { const s = await tx.get(S.ref); if (!s.exists()) return; const d = s.data(), cur = JSON.parse(d.st); if (cur.phase !== 'deck') return; cur.decks[me] = deck; tx.update(S.ref, {st:JSON.stringify(cur), ver:d.ver + 1}); }); } catch(e) { console.warn(e); }
+    try { const {X, db} = fb; await X.runTransaction(db, async tx => { const s = await tx.get(S.ref); if (!s.exists()) return; const d = s.data(), cur = JSON.parse(d.st); if (cur.phase !== 'deck') return; cur.decks[me] = deck; cur.stars = cur.stars || [{}, {}]; cur.stars[me] = dcStarsFor(deck); tx.update(S.ref, {st:JSON.stringify(cur), ver:d.ver + 1}); }); } catch(e) { console.warn(e); }
     setTimeout(() => { if (!S) return; S.dcDeckBusy = 0; dcDeckRetry(); }, 1500); }
   if (both && me === 0 && !S.dcStarting) { S.dcStarting = 1; const ns = DC.cp(st); DC.start(ns); pushState(ns); setTimeout(() => { if (!S) return; S.dcStarting = 0; dcDeckRetry(); }, 3000); }
 }
@@ -3254,7 +3259,7 @@ function dcOpenPack(){
 }
 function dcBook(){
   const col = dcCol(), own = DC_IDS.filter(id => col[id]).length;
-  dcPop(`<b class="dc-pt">สมุดสะสมการ์ด</b><p class="dc-note">สะสมแล้ว ${own}/${DC_IDS.length} แบบ ลายพิเศษ ${DC_ALTS.filter(id => col[id]).length} ใบ แตะการ์ดเพื่อดูแบบ 3 มิติ</p><div class="dc-book">${DC_IDS.concat(DC_ALTS.filter(id => col[id])).map(id => col[id] ? `<button type="button" data-id="${id}"><span>${dcCard(id)}</span><em>x${col[id]}</em></button>` : `<button type="button" class="no"><span>${dcBack()}</span><em>???</em></button>`).join('')}</div><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-bookp')
+  dcPop(`<b class="dc-pt">สมุดสะสมการ์ด</b><p class="dc-note">สะสมแล้ว ${own}/${DC_IDS.length} แบบ ลายพิเศษ ${DC_ALTS.filter(id => col[id]).length} ใบ แตะการ์ดเพื่อดูแบบ 3 มิติ</p><div class="dc-book">${DC_IDS.concat(DC_ALTS.filter(id => col[id])).map(id => col[id] ? `<button type="button" data-id="${id}"><span>${dcCard(id)}</span><em>x${col[id]}${dcStarOf(id) ? ' <b class="dc-bst">' + '★'.repeat(dcStarOf(id)) + '</b>' : ''}</em></button>` : `<button type="button" class="no"><span>${dcBack()}</span><em>???</em></button>`).join('')}</div><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-bookp')
     .querySelectorAll('[data-id]').forEach(x => x.onclick = () => dcInspect(x.dataset.id));
 }
 function dcDeckBuilder(){
@@ -3506,15 +3511,16 @@ async function dcBattle(o){
   document.body.appendChild(b); b.onclick = () => { o.skip = 1; if (o.wk) o.wk(); };
   const fA = b.querySelector('.dc-btA .dc-btf'), fT = b.querySelector('.dc-btT .dc-btf'), boxA = b.querySelector('.dc-btA'), boxT = b.querySelector('.dc-btT');
   try {
-    dcSnd('atk'); await wait(620);
+    dcSnd('atk'); dcSay(dcSkillName(o.id)); await wait(620);
     const PA = dcCenter(fA), PT = dcCenter(fT), dx = PT.x - PA.x, dy = PT.y - PA.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
     /* ชาร์จพลัง */
     dcCharge(PA, EA.c); fA.animate([{transform:'none'}, {transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`, filter:`drop-shadow(0 0 16px ${EA.c}) brightness(1.3)`}], {duration:420, fill:'forwards', easing:'ease-in'});
     await wait(ult ? 650 : 420);
     /* ท่าโจมตี */
     if (ult) { await dcGodCut(A, o); }
-    const uk = DC_ULT_FX[o.id] ? o.id : A.base; if (ult && DC_ULT_FX[uk]) await DC_ULT_FX[uk](b, PA, PT, EA, fA, o);
-    else if (A.lv >= 5) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:'translateY(-14px) scale(1.15)', filter:`drop-shadow(0 0 24px ${EA.c}) brightness(1.5)`}], {duration:400, fill:'forwards'}); await dcSpirit(A.el, PA, PT, o, DC_GOD[o.id] || DC_GOD[A.base], ult); }
+    const uk = DC_ULT_FX[o.id] ? o.id : A.base;
+    if (A.lv >= 5) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:'translateY(-14px) scale(1.15)', filter:`drop-shadow(0 0 24px ${EA.c}) brightness(1.5)`}], {duration:400, fill:'forwards'}); await dcSpirit(A.el, PA, PT, o, DC_GOD[o.id] || DC_GOD[A.base], ult); if (ult && DC_ULT_FX[uk]) await DC_ULT_FX[uk](b, PA, PT, EA, fA, o); }
+    else if (A.lv >= 3) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 10}px,${uy * 10}px) scale(1.06)`}, {transform:'none'}], {duration:420, fill:'forwards'}); await dcSpiritMini(A.el, PA, PT, o); }
     else if (ult) { dcFlashScreen(EA.l, 180); await dcBeam(A.el, PA, PT); }
     else if (A.art.ranged || (A.side === 'm' && !['knight', 'golem', 'wolf', 'crab'].includes(A.art.m) && A.lv >= 2)) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 16}px,${uy * 16}px) scale(.95,1.06)`}, {transform:'none'}], {duration:380, fill:'forwards'}); dcSnd('atk'); await dcProjectile(A.el, PA, PT, A.lv >= 5); }
     else { dcSpeedLines((PA.x + PT.x) / 2, (PA.y + PT.y) / 2, Math.atan2(dy, dx)); dcGhosts(fA, PA.x, PA.y, dx, dy, EA.c); dcSnd('atk');
@@ -3547,6 +3553,7 @@ function dcSwapMood(f, c, mood){ if (!f) return; if (c) { const html = dcFigArt(
 /* ใช้ฉากปะทะแทนการพุ่งบนสนาม */
 async function dcLunge(p, z, tz, out, id, ko, res, team){
   const D = S.dcD, a = D.mon[p][z], d = tz >= 0 ? D.mon[1 - p][tz] : null;
+  await dcDuelistCall(p, id || (a && a.id));
   if (out === 'trap') { await dcCutIn(id, p, 'สั่งโจมตี!', dcSkillName(id)); return; }
   await dcBattle({p, z, tz, out, id:id || (a && a.id), tid:d && d.id, dpos:d && d.pos, ko, res, team});
 }
@@ -3557,7 +3564,7 @@ const DC_ULT_FX = {
   /* หุ่นยนต์: เลเซอร์คู่ */
   n01: async (b, A, T) => { dcSnd('boss'); dcCharge(A, '#7EE8FF'); await dcW(300); const p1 = dcBeam('water', {x:A.x - 8, y:A.y}, T); await dcW(120); await dcBeam('light', {x:A.x + 8, y:A.y}, T); await p1; },
   /* ราชาสิงโต: คำรามคลื่นเสียงทอง */
-  n02: async (b, A, T, E, fA, o) => { dcSnd('boss'); for (let i = 0; i < 4; i++) { const r = document.createElement('div'); r.className = 'dc-roar'; r.style.left = A.x + 'px'; r.style.top = A.y + 'px'; r.style.setProperty('--dx', (T.x - A.x) + 'px'); r.style.setProperty('--dy', (T.y - A.y) + 'px'); document.body.appendChild(r); setTimeout(() => r.remove(), 700); await dcW(110); } await dcSpirit('light', A, T, o, DC_GOD.n02, 1); },
+  n02: async (b, A, T, E, fA, o) => { dcSnd('boss'); for (let i = 0; i < 4; i++) { const r = document.createElement('div'); r.className = 'dc-roar'; r.style.left = A.x + 'px'; r.style.top = A.y + 'px'; r.style.setProperty('--dx', (T.x - A.x) + 'px'); r.style.setProperty('--dy', (T.y - A.y) + 'px'); document.body.appendChild(r); setTimeout(() => r.remove(), 700); await dcW(110); } await dcW(300); },
   /* มังกรชมพู: ลมหายใจคริสตัล ลำแสงชมพูพร้อมเกล็ดคริสตัล */
   x01: async (b, A, T) => { dcSnd('boss'); const bm = dcBeam('light', A, T); document.querySelectorAll('.dc-beam').forEach(x => x.style.setProperty('--bc2', '#FF8FB8'));
     for (let i = 0; i < 14; i++) setTimeout(() => { const s = dcMk('dc-crys', `left:${A.x}px;top:${A.y}px`); s.animate([{transform:'translate(-50%,-50%) rotate(0) scale(.4)'}, {transform:`translate(calc(-50% + ${T.x - A.x + (Math.random() * 60 - 30)}px),calc(-50% + ${T.y - A.y + (Math.random() * 60 - 30)}px)) rotate(${Math.random() * 720}deg) scale(1.2)`, opacity:.2}], {duration:520, easing:'ease-in'}).finished.then(() => s.remove()); }, i * 40);
@@ -3917,7 +3924,7 @@ function dcInspect(id){
   const b = document.createElement('div'); b.className = 'dc-insp';
   b.innerHTML = `<i class="dc-inbg"></i><div class="dc-instage"><div class="dc-in3d"><div class="dc-inf">${dcCard(id)}<i class="dc-glare"></i></div><div class="dc-inb">${dcBack()}</div></div><div class="dc-inpop"></div></div>
     <div class="dc-inpanel"><b>${gEsc(c.n)}</b><small>${DC_RAR[c.r] ? DC_RAR[c.r].n : ''}${c.alt ? ' ลายพิเศษ' : ''}${have ? ` มีอยู่ ${have} ใบ` : ''}</small><p class="dc-inlore">${gEsc(dcLore(id))}</p>${c.k === 'm' ? `<p class="dc-insk">${gEsc(dcSkillName(id))}</p>` : ''}
-    <div class="dc-shb">${c.k === 'm' ? '<button type="button" class="dc-btn main" data-call>เรียกตัวละครออกมา</button>' : ''}<button type="button" class="dc-btn" data-flip>พลิกดูด้านหลัง</button>${evo ? `<button type="button" class="dc-btn evo" data-evo>วิวัฒนาการ (${evo.n} ใบ + ${evo.c} เหรียญ)</button>` : ''}<button type="button" class="dc-btn ghost" data-x>ปิด</button></div><small class="dc-inhint">ลากนิ้วบนการ์ดเพื่อเอียงดูประกาย</small></div>`;
+    <div class="dc-shb">${c.k === 'm' ? '<button type="button" class="dc-btn main" data-call>เรียกตัวละครออกมา</button>' : ''}<button type="button" class="dc-btn" data-flip>พลิกดูด้านหลัง</button>${c.k === 'm' && have && !c.fu ? `<button type="button" class="dc-btn star" data-star>${dcStarOf(id) >= 5 ? 'ดาวเต็ม ★★★★★' : `อัปดาว ${'★'.repeat(dcStarOf(id))}☆ (${dcStarOf(id) + 1} ใบ + ${dcStarCost(id)} เหรียญ)`}</button>` : ''}${evo ? `<button type="button" class="dc-btn evo" data-evo>วิวัฒนาการ (${evo.n} ใบ + ${evo.c} เหรียญ)</button>` : ''}<button type="button" class="dc-btn ghost" data-x>ปิด</button></div><small class="dc-inhint">ลากนิ้วบนการ์ดเพื่อเอียงดูประกาย</small></div>`;
   document.body.appendChild(b); dcSnd('spell');
   const card = b.querySelector('.dc-in3d'), glare = b.querySelector('.dc-glare'), stg = b.querySelector('.dc-instage'); let flip = 0, rx = 0, ry = 0;
   const apply = () => { card.style.transform = `rotateX(${rx}deg) rotateY(${ry + flip * 180}deg)`; glare.style.background = `radial-gradient(circle at ${50 + ry * 2.2}% ${50 - rx * 2.2}%,#ffffffaa,transparent 45%),linear-gradient(${110 + ry * 3}deg,transparent 30%,#FF8FB855 42%,#FFE36E55 50%,#8EC5F255 58%,transparent 70%)`; };
@@ -3930,6 +3937,7 @@ function dcInspect(id){
   b.querySelector('[data-x]').onclick = close; b.querySelector('.dc-inbg').onclick = close;
   b.querySelector('[data-flip]').onclick = () => { flip = 1 - flip; apply(); dcSnd('set'); };
   const cb = b.querySelector('[data-call]'); if (cb) cb.onclick = () => { const pop = b.querySelector('.dc-inpop'); pop.innerHTML = `<i class="dc-inpil"></i><span class="dc-inchar">${dcFigArt(c, 'win')}</span>`; pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on'); dcSnd(c.lv >= 7 ? 'boss' : 'summon'); };
+  const sbt = b.querySelector('[data-star]'); if (sbt) sbt.onclick = () => { if (dcStarUp(id)) { close(); dcStarCine(id); } };
   const eb = b.querySelector('[data-evo]'); if (eb) eb.onclick = () => { const col2 = dcCol(); if ((col2[id] || 0) < evo.n) { gToast(`ต้องมีการ์ดใบนี้ ${evo.n} ใบ ตอนนี้มี ${col2[id] || 0} ใบ`); return; } if (dcCoin() < evo.c) { gToast(`เหรียญไม่พอ ต้องใช้ ${evo.c} เหรียญ`); return; }
     col2[id] -= evo.n; if (col2[id] <= 0) delete col2[id]; col2[evo.to] = (col2[evo.to] || 0) + 1; dcPut('dutyDcCol', col2); dcAddCoin(-evo.c); close(); dcEvolveCine(id, evo.to); };
 }
@@ -4107,7 +4115,7 @@ async function dcSpirit(el, A, T, o, cus, god){
   const S = cus || DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth * 1.05, 560), skip = () => o && o.skip, sk = document.querySelector('.dc-btsk');
   const dk = document.createElement('div'); dk.className = 'dc-spdark'; dk.style.setProperty('--sc', S.b); document.body.appendChild(dk);
   const sp = document.createElement('div'); sp.className = 'dc-spirit k-' + S.k; sp.style.cssText = `width:${S.k === 'angel' ? W * 1.15 : S.k === 'lion' ? W * .7 : S.k === 'dragon' ? W * 1.3 : W * 1.1}px;--sc:${S.b};--sa:${S.a}`;
-  sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp);
+  sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp); dcSay(S.n);
   const lab = document.createElement('div'); lab.className = 'dc-splab'; lab.style.setProperty('--sc', S.b); lab.innerHTML = `<small>${god ? 'ปลดปล่อยวิญญาณเทพ' : 'ปลดปล่อยวิญญาณ'}</small><b>${gEsc(S.n)}</b>`; document.body.appendChild(lab);
   const sx = innerWidth / 2, sy = innerHeight * (S.k === 'angel' ? .36 : .42), ang = S.k === 'dragon' ? Math.atan2(T.y - sy, T.x - sx) : 0;
   const pos = (x, y, sc, r, op) => ({transform:`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r || 0}rad) scale(${sc})`, opacity:op == null ? 1 : op});
@@ -4152,6 +4160,19 @@ const DC_GOD = {
   b09:{k:'angel', n:'เทพยูนิคอร์นสายรุ้ง', a:'#FFFFFF', b:'#E0A8FF', c:'#7E5BC9'},
   u04:{k:'angel', n:'อัศวินเทพแห่งแสง', a:'#FFFBE0', b:'#FFC93C', c:'#8A6010'},
   n02:{k:'lion', n:'ราชสีห์สุริยเทพ', a:'#FFFBE0', b:'#FFB300', c:'#8A5000'},
+  m09:{k:'dragon', n:'มังกรเพลิงนรกันต์', a:'#FFE36E', b:'#FF4A1F', c:'#5A0A02', eye:'#FFE36E'},
+  m10:{k:'dragon', n:'มังกรอสนีทมิฬ', a:'#E8D8FF', b:'#7E3CFF', c:'#1A0638', eye:'#FFE36E'},
+  b10:{k:'dragon', n:'พญานาคราชวารี', a:'#E8FFF8', b:'#2FD0B0', c:'#0A4A5A', eye:'#FFD23F'},
+  b11:{k:'bird', n:'พญาครุฑทองคำ', a:'#FFF6C8', b:'#FFB300', c:'#8A3A00', eye:'#E5484D'},
+  x01:{k:'dragon', n:'มังกรชมพูผู้พิทักษ์', a:'#FFF0F6', b:'#FF7EB8', c:'#9A1F55', eye:'#FFE36E'},
+  x02:{k:'angel', n:'จักรพรรดิเทพทองคำ', a:'#FFFBE0', b:'#FFC000', c:'#7A4A00'},
+  x03:{k:'bird', n:'ฟีนิกซ์อรุณรุ่ง', a:'#FFF3A0', b:'#FF8A1F', c:'#A8160A'},
+  x04:{k:'dragon', n:'มังกรราชันย์อเวจี', a:'#FFD0D0', b:'#C0284A', c:'#1A0010', eye:'#FF3B4A'},
+  n01:{k:'angel', n:'เทพจักรกลพิทักษ์', a:'#F0FAFF', b:'#5CC8FF', c:'#2A4A8A'},
+  u01:{k:'dragon', n:'ไททันมังกรเพลิง', a:'#FFE8B0', b:'#FF6B3D', c:'#6A1004'},
+  u02:{k:'dragon', n:'เลวีอาธานแห่งห้วงลึก', a:'#D8F4FF', b:'#2F8FE0', c:'#06204A'},
+  u03:{k:'bird', n:'กริฟฟอนพายุคลั่ง', a:'#F0FFF6', b:'#4FC487', c:'#0E4A30'},
+  u05:{k:'dragon', n:'ไคเมร่าเงามืด', a:'#F0E0FF', b:'#9A5CE8', c:'#20083A', eye:'#7CF2A8'},
 };
 /* เสาแสงสวรรค์ถล่มลงมา */
 async function dcGodPillars(T, S, skip){ const L = [-70, 50, -20, 80, 0];
@@ -4161,8 +4182,116 @@ async function dcGodPillars(T, S, skip){ const L = [-70, 50, -20, 80, 0];
 function dcGodCut(c, o){ return new Promise(res => { if (o && o.skip) return res();
   const E = DC_EL[c.el], g = document.createElement('div'); g.className = 'dc-godc'; g.style.cssText = `--sc:${E.c};--sd:${E.d};--sl:${E.l}`;
   g.innerHTML = `<i class="dc-godbg"></i><i class="dc-godsl"></i><span class="dc-godf">${dcFigArt(c, 'atk')}</span><div class="dc-godt"><small>${'★'.repeat(Math.min(c.lv, 10))}</small><em>ท่าไม้ตายเทพ</em><b>${gEsc(dcSkillName(c.id))}</b><span>${gEsc(c.n)}</span></div>`;
-  document.body.appendChild(g); dcSnd('boss'); gVib([50, 30, 50, 30, 120]); const done = () => { g.classList.add('bye'); setTimeout(() => { g.remove(); res(); }, 260); };
+  document.body.appendChild(g); dcSnd('boss'); gVib([50, 30, 50, 30, 120]); dcSay('ท่าไม้ตายเทพ'); const done = () => { g.classList.add('bye'); setTimeout(() => { g.remove(); res(); }, 260); };
   const t = setTimeout(done, 1500); g.onclick = () => { clearTimeout(t); done(); }; }); }
+/* ===== ดวลการ์ด: นักดวล เสียงพากย์ อัปดาว แลกการ์ด หอคอย ===== */
+/* ---------- อัปดาวการ์ด ---------- */
+const dcStarMap = () => dcGet('dutyDcStar', {});
+const dcStarOf = id => Math.min(5, dcStarMap()[id] || 0);
+const dcStarCost = id => 40 * (dcStarOf(id) + 1);
+const dcDeckCnt = id => dcMyDeck().filter(x => x === id).length;
+function dcStarsFor(deck){ const m = dcStarMap(), o = {}; (deck || []).forEach(id => { if (m[id]) o[id] = Math.min(5, m[id]); }); return o; }
+function dcStarUp(id){ const k = dcStarOf(id); if (k >= 5) { gToast('การ์ดใบนี้ดาวเต็มแล้ว'); return false; }
+  const col = dcCol(), need = k + 1, spare = (col[id] || 0) - Math.max(1, dcDeckCnt(id)), cost = dcStarCost(id);
+  if (spare < need) { gToast(`ต้องมีการ์ดใบนี้เกินมา ${need} ใบ (ไม่นับใบที่ใส่เด็คไว้) ตอนนี้เกินมา ${Math.max(0, spare)} ใบ`); return false; }
+  if (dcCoin() < cost) { gToast(`เหรียญไม่พอ ต้องใช้ ${cost} เหรียญ`); return false; }
+  col[id] -= need; dcPut('dutyDcCol', col); dcAddCoin(-cost); const m = dcStarMap(); m[id] = k + 1; dcPut('dutyDcStar', m); return true; }
+function dcStarCine(id){ const c = DC_CARDS[id], n = dcStarOf(id), b = document.createElement('div'); b.className = 'dc-starup el-' + c.el;
+  b.innerHTML = `<i class="dc-bray"></i><span class="dc-sucard">${dcCard(id)}</span><div class="dc-sustars">${Array.from({length:5}, (_, i) => `<i class="${i < n ? 'on' : ''}${i === n - 1 ? ' new' : ''}">★</i>`).join('')}</div>
+    <div class="dc-btxt"><em class="dc-brar">อัปดาวสำเร็จ!</em><b>${gEsc(c.n)} ${n} ดาว</b><small>ลงสนามแล้ว ATK และ DEF เพิ่ม ${n * 100}</small></div><button type="button" class="dc-btn main" data-ok>เยี่ยมเลย!</button>`;
+  document.body.appendChild(b); dcSnd('boss'); setTimeout(() => { dcSnd('spell'); gVib([40, 20, 80]); }, 900); dcSay(`อัปดาว ${gEsc(c.n)} ${n} ดาว`, 1);
+  b.querySelector('[data-ok]').onclick = () => { b.remove(); dcBook(); }; }
+
+/* ---------- เสียงพากย์ ---------- */
+const dcVoiceOn = () => !!dcGet('dutyDcVoice', 1);
+function dcSay(t, now){ try { if (!dcVoiceOn() || !window.speechSynthesis || !pcSndOk()) return; const vs = speechSynthesis.getVoices(), th = vs.find(v => /^th/i.test(v.lang));
+  if (vs.length && !th) return; if (now) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/[!]/g, '')); u.lang = 'th-TH'; if (th) u.voice = th; u.rate = 1.12; u.pitch = 1.15; u.volume = 1; speechSynthesis.speak(u); } catch(e){} }
+
+/* ---------- นักดวลชี้สั่งโจมตี ---------- */
+function dcDuelistArt(p){ const me = S.me;
+  if (p === me) { const m = pcMe(); return pcChibi(PC_MYCOL[m.col] || PC_MYCOL[3], {e:'open', m:'grin', ang:1}, {sz:150, fit:m.fit}); }
+  if (S.dcStage != null) return dcFigArt(DC_CARDS[DC_STAGES[S.dcStage].av], 'atk');
+  if (S.dcTower != null && S.dcTower % 10 === 0) return dcFigArt(DC_CARDS[dcTowerBoss(S.dcTower)], 'atk');
+  return pcChibi(PC_MYCOL[S.mode === 'online' ? 1 : 4] || PC_MYCOL[0], {e:'open', m:'grin', ang:1}, {sz:150}); }
+function dcDuelistCall(p, id){ return new Promise(res => { const c = DC_CARDS[id]; if (!c) return res();
+  const lines = ['ไปเลย', 'จัดการมันเลย', 'โจมตี', 'ลุยเลย'], say = `${c.n}! ${lines[(id.length + (S.st.tn || 0)) % lines.length]}!`;
+  const b = document.createElement('div'); b.className = 'dc-duel ' + (p === S.me ? 'me' : 'op'); b.style.setProperty('--sc', DC_EL[c.el].c);
+  b.innerHTML = `<i class="dc-duelsl"></i><span class="dc-duelf">${dcDuelistArt(p)}<svg class="dc-duelhand" viewBox="0 0 60 30"><path d="M2 18h30l10-6h12q4 0 4 4t-4 4H44l-2 6H8q-6 0-6-8z" fill="#FFE0C8" stroke="#7A4A2A" stroke-width="1.6"/><path d="M44 14h14" stroke="#7A4A2A" stroke-width="1.4"/></svg></span>
+    <div class="dc-duelb"><small>${gEsc(p === S.me ? myName() : (S.names[p] || 'คู่ต่อสู้'))}</small><b>${gEsc(say)}</b></div>`;
+  document.body.appendChild(b); dcSnd('atk'); dcSay(say, 1);
+  const done = () => { b.classList.add('bye'); setTimeout(() => { b.remove(); res(); }, 200); }; const t = setTimeout(done, 950); b.onclick = () => { clearTimeout(t); done(); }; }); }
+
+/* ---------- วิญญาณขนาดเล็กสำหรับการ์ด 3-4 ดาว ---------- */
+async function dcSpiritMini(el, A, T, o){ const S = DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth, 520);
+  const sp = document.createElement('div'); sp.className = 'dc-spirit mini k-' + S.k; sp.style.cssText = `width:${S.k === 'lion' ? W * .38 : W * .62}px;--sc:${S.b};--sa:${S.a}`; sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp);
+  const ang = S.k === 'dragon' ? Math.atan2(T.y - A.y, T.x - A.x) : 0, pos = (x, y, sc, op) => ({transform:`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${ang}rad) scale(${sc})`, opacity:op});
+  const tr = setInterval(() => { const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 50);
+  try { dcSnd('atk'); await dcAn(sp, [pos(A.x, A.y, .2, 0), pos(A.x + (T.x - A.x) * .35, A.y + (T.y - A.y) * .35 - 50, .95, 1), pos(T.x, T.y, .8, .9)], {duration:o && o.skip ? 100 : 620, easing:'cubic-bezier(.4,0,.8,.5)', fill:'forwards'});
+  } finally { clearInterval(tr); const ex = document.createElement('div'); ex.className = 'dc-spexp mini'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:8}, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 800);
+    sp.animate([{opacity:.9}, {opacity:0}], {duration:180, fill:'forwards'}); setTimeout(() => sp.remove(), 200); } }
+
+/* ---------- หอคอยท้าทาย 50 ชั้น ---------- */
+const DC_TOWER_TOP = 50;
+const dcTowerGet = () => dcGet('dutyDcTower', {fl:1, best:0});
+const dcTowerBoss = fl => ['m09', 'b10', 'm10', 'b11', 'x04'][Math.max(0, Math.min(4, fl / 10 - 1))];
+const dcTowerLv = fl => fl <= 8 ? 0 : fl <= 22 ? 1 : 2;
+function dcTowerInit(fl){ const d0 = dcMyDeck(), d1 = dcBotDeck(dcTowerLv(fl)); if (fl % 10 === 0) { const bs = dcTowerBoss(fl); d1[0] = bs; d1[1] = bs; }
+  const st = Math.min(5, Math.floor((fl - 1) / 8)), s1 = {}; if (st) d1.forEach(id => { if (DC_CARDS[id] && DC_CARDS[id].k === 'm') s1[id] = st; });
+  return DC.init({d0, s0:dcStarsFor(d0), d1, s1, lv:dcTowerLv(fl)}); }
+function dcStartTower(fl){ fl = Math.max(1, Math.min(DC_TOWER_TOP, fl)); S = {k:'dc', mode:'bot', me:0, names:[myName(), fl % 10 === 0 ? `บอสชั้น ${fl}` : `ผู้พิทักษ์ชั้น ${fl}`], level:dcTowerLv(fl), dcTower:fl, sel:null}; S.st = dcTowerInit(fl); play(); }
+function dcTowerReward(win){ const fl = S.dcTower, t = dcTowerGet(); if (!win) return {coin:5, extra:''};
+  let coin = 20 + fl * 3, extra = ''; const first = fl > t.best;
+  if (first) { t.best = fl; if (fl % 10 === 0) { const pool = DC_PACK().filter(id => DC_CARDS[id].r === (fl >= 40 ? 'LR' : 'UR')), id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'x01', col = dcCol(); col[id] = (col[id] || 0) + 1; dcPut('dutyDcCol', col); coin += 100;
+    extra = `<div class="dc-endre"><small>รางวัลพิชิตบอสชั้น ${fl}</small><span>${dcCard(id)}</span></div>`; } }
+  t.fl = Math.min(DC_TOWER_TOP, Math.max(t.fl, fl + 1)); if (fl === DC_TOWER_TOP) t.done = 1; dcPut('dutyDcTower', t);
+  if (fl === DC_TOWER_TOP && first) extra += '<p class="dc-fin">พิชิตหอคอยครบ 50 ชั้นแล้ว! สุดยอดนักดวลแห่งสายสีชมพู</p>';
+  return {coin, extra}; }
+function dcTowerMap(){ const t = dcTowerGet(), cur = t.fl, top = Math.min(DC_TOWER_TOP, cur + 4), bot = Math.max(1, top - 7), rows = [];
+  for (let f = top; f >= bot; f--) { const boss = f % 10 === 0, done = f <= t.best, now = f === cur, lock = f > cur;
+    rows.push(`<button type="button" class="dc-tfl${boss ? ' boss' : ''}${done ? ' done' : ''}${now ? ' now' : ''}${lock ? ' lock' : ''}" data-fl="${f}" ${lock ? 'disabled' : ''}><b>ชั้น ${f}</b>${boss ? `<span class="dc-tbs">${dcFigArt(DC_CARDS[dcTowerBoss(f)], 'idle')}</span><em>บอส + การ์ด${f >= 40 ? ' LR' : ' UR'}</em>` : `<em>${done ? 'ผ่านแล้ว' : lock ? 'ยังล็อก' : '+' + (20 + f * 3) + ' เหรียญ'}</em>`}${f > 8 ? `<small>${'★'.repeat(Math.min(5, Math.floor((f - 1) / 8)))}</small>` : ''}</button>`); }
+  const b = dcPop(`<b class="dc-pt">หอคอยท้าทาย</b><p class="dc-note">ไต่ขึ้นไปให้ถึงชั้น 50 ยิ่งสูงศัตรูยิ่งแรงและมีดาวเพิ่ม ทุก 10 ชั้นเจอบอสพร้อมการ์ดรางวัล ชั้นสูงสุดที่ผ่าน ${t.best}</p>
+    <div class="dc-tower">${rows.join('')}</div><div class="dc-shb"><button type="button" class="dc-btn main" data-go>ขึ้นชั้น ${cur}</button><button type="button" class="dc-btn" data-x>ปิด</button></div>`, 'dc-towerp');
+  const go = f => { b.remove(); gSfx('tap'); dcStartTower(f); };
+  b.querySelector('[data-go]').onclick = () => go(cur); b.querySelectorAll('[data-fl]').forEach(x => x.onclick = () => go(+x.dataset.fl)); }
+
+/* ---------- แลกการ์ดกับเพื่อน ---------- */
+let dcTradeMode = 0;
+const dcTrId = () => Math.random().toString(36).slice(2, 9);
+function dcTradeInit(){ return {k:'dc', n:2, seq:0, phase:'trade', tr:{id:dcTrId(), o:[null, null], ok:[0, 0], ap:[0, 0]}, decks:[null, null], stars:[{}, {}], ask:[true, true], lv:1, stage:null, ev:null, uc:0}; }
+const dcSpare = id => (dcCol()[id] || 0) - dcDeckCnt(id);
+async function dcRoomTx(fn){ if (!fb || !S || !S.ref) return; try { const {X, db} = fb; await X.runTransaction(db, async tx => { const s = await tx.get(S.ref); if (!s.exists()) return; const d = s.data(), cur = JSON.parse(d.st); if (fn(cur) === false) return; tx.update(S.ref, {st:JSON.stringify(cur), ver:d.ver + 1}); }); } catch(e) { console.warn(e); gToast('ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง'); } }
+function dcTradePhase(){
+  const B = gRoot.querySelector('#dcB'); if (!B) return; gRoot.querySelector('#dcH').innerHTML = ''; const st = S.st, T = st.tr, me = S.me, op = 1 - me, both = T.o[0] && T.o[1];
+  if (both && T.ok[0] && T.ok[1] && !T.ap[me]) { const key = 'dutyDcTrDone', L = dcGet(key, []), k = T.id + ':' + me;
+    if (!L.includes(k) && S.dcTrAp !== k) { S.dcTrAp = k; const col = dcCol(); if ((col[T.o[me]] || 0) > 0) { col[T.o[me]]--; if (col[T.o[me]] <= 0) delete col[T.o[me]]; col[T.o[op]] = (col[T.o[op]] || 0) + 1; dcPut('dutyDcCol', col); L.push(k); dcPut(key, L.slice(-40)); dcTradeCine(T.o[me], T.o[op]); }
+      dcRoomTx(cur => { if (!cur.tr || cur.tr.id !== T.id) return false; cur.tr.ap[me] = 1; }); } }
+  const done = T.ap[0] && T.ap[1], slot = (id, mine) => id ? `<span class="dc-trc">${dcCard(id)}</span>` : `<span class="dc-tre"><i>${mine ? '+' : '?'}</i><b>${mine ? 'แตะเพื่อเลือกการ์ด' : 'รอเพื่อนเลือก'}</b></span>`;
+  B.innerHTML = `<div class="dc-trade"><b class="dc-trt">แลกการ์ดกับ ${gEsc(S.names[op] || 'เพื่อน')}</b>
+    <div class="dc-trrow"><div class="dc-trs"><small>การ์ดของคุณ</small><button type="button" data-pick ${T.ok[me] || done ? 'disabled' : ''}>${slot(T.o[me], 1)}</button>${T.ok[me] ? '<em>ยืนยันแล้ว</em>' : ''}</div>
+    <i class="dc-trar">⇄</i><div class="dc-trs"><small>การ์ดของ ${gEsc(S.names[op] || 'เพื่อน')}</small><div>${slot(T.o[op], 0)}</div>${T.ok[op] ? '<em>ยืนยันแล้ว</em>' : ''}</div></div>
+    ${done ? `<p class="dc-trok">แลกการ์ดสำเร็จ!</p><button type="button" class="dc-btn main" data-again>แลกใบอื่นต่อ</button>` : `<button type="button" class="dc-btn main" data-ok ${both && !T.ok[me] ? '' : 'disabled'}>${T.ok[me] ? 'รอเพื่อนกดยืนยัน...' : both ? 'ยืนยันแลกการ์ด' : 'เลือกการ์ดให้ครบทั้งสองฝั่งก่อน'}</button>`}
+    <small class="dc-trn">เลือกได้เฉพาะการ์ดที่มีเกินจากในเด็ค ถ้าใครเปลี่ยนการ์ด ทั้งสองฝั่งต้องกดยืนยันใหม่</small></div>`;
+  const pk = B.querySelector('[data-pick]'); if (pk) pk.onclick = dcTradePick;
+  const ok = B.querySelector('[data-ok]'); if (ok) ok.onclick = () => { if (dcSpare(T.o[me]) <= 0) { gToast('การ์ดใบนี้ไม่มีเหลือให้แลกแล้ว'); return; } ok.disabled = true; dcRoomTx(cur => { if (!cur.tr || !cur.tr.o[0] || !cur.tr.o[1]) return false; cur.tr.ok[me] = 1; }); };
+  const ag = B.querySelector('[data-again]'); if (ag) ag.onclick = () => dcRoomTx(cur => { if (!cur.tr || !(cur.tr.ap[0] && cur.tr.ap[1])) return false; cur.tr = {id:dcTrId(), o:[null, null], ok:[0, 0], ap:[0, 0]}; });
+}
+function dcTradePick(){ const col = dcCol(), ids = Object.keys(col).filter(id => DC_CARDS[id] && dcSpare(id) > 0);
+  const b = dcPop(`<b class="dc-pt">เลือกการ์ดที่จะแลก</b><p class="dc-note">${ids.length ? 'แสดงเฉพาะการ์ดที่มีเกินจากในเด็ค' : 'ยังไม่มีการ์ดเกินจากในเด็คเลย ลองเปิดซองหรือถอดการ์ดออกจากเด็คก่อน'}</p><div class="dc-book">${ids.map(id => `<button type="button" data-id="${id}"><span>${dcCard(id)}</span><em>เกิน ${dcSpare(id)}</em></button>`).join('')}</div><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-bookp');
+  b.querySelectorAll('[data-id]').forEach(x => x.onclick = () => { const id = x.dataset.id; b.remove(); const me = S.me; dcRoomTx(cur => { if (!cur.tr) return false; cur.tr.o[me] = id; cur.tr.ok = [0, 0]; }); }); }
+function dcTradeCine(give, get){ const b = document.createElement('div'); b.className = 'dc-trcine';
+  b.innerHTML = `<i class="dc-bray"></i><span class="dc-trg">${dcCard(give)}</span><span class="dc-trn2">${dcCard(get)}</span><div class="dc-btxt"><em class="dc-brar">แลกสำเร็จ!</em><b>ได้ ${gEsc(DC_CARDS[get].n)}</b><small>ส่ง ${gEsc(DC_CARDS[give].n)} ให้เพื่อนแล้ว</small></div>`;
+  document.body.appendChild(b); dcSnd('summon'); setTimeout(() => dcSnd('boss'), 900); dcSay(`ได้การ์ด ${DC_CARDS[get].n}`, 1); b.onclick = () => b.remove(); setTimeout(() => { b.classList.add('bye'); setTimeout(() => b.remove(), 300); }, 3200); }
+
+/* ---------- หน้าเมนู ---------- */
+function dcMenuHtml(){ dcTradeMode = 0; const sd = dcStory(), tw = dcTowerGet();
+  return `<section class="gm-mode dc-pre"><h3>โหมดเนื้อเรื่อง</h3><p>ปีศาจบุกสายสีชมพู! ดวลล้มบอสไล่ไปตามสถานีจนถึงมีนบุรี ผ่านแล้ว ${Math.min(sd.clear, DC_STAGES.length)}/${DC_STAGES.length} ด่าน</p><button type="button" class="gm-btn main" data-dcstory>เข้าโหมดเนื้อเรื่อง</button>
+  <h3>หอคอยท้าทาย</h3><p>ไต่ 50 ชั้น ทุก 10 ชั้นเจอบอสพร้อมการ์ดตำนาน ตอนนี้อยู่ชั้น ${tw.fl}</p><button type="button" class="gm-btn main" data-dctower>ขึ้นหอคอย</button>
+  <h3>การ์ดของฉัน</h3><p class="dc-coinl">${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด</p><div class="ms-prebtn"><button type="button" class="gm-btn" data-dcpack>เปิดซองการ์ด</button><button type="button" class="gm-btn" data-dcdeck>จัดเด็ค</button><button type="button" class="gm-btn" data-dcbook>สมุดสะสม อัปดาว</button></div>
+  <h3>แลกการ์ดกับเพื่อน</h3><p>เปิดห้องแลก แล้วส่งลิงก์ทาง LINE ให้เพื่อน ต่างคนต่างเลือกการ์ดที่จะแลก กดยืนยันทั้งคู่ก็ได้การ์ดทันที</p><button type="button" class="gm-btn" data-dctrade>เปิดห้องแลกการ์ด</button>
+  <h3>เสียงพากย์</h3><p>ตะโกนชื่อท่าตอนดวล ใช้เสียงภาษาไทยในมือถือ</p><button type="button" class="gm-btn" data-dcvoice>${dcVoiceOn() ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'}</button></section>`; }
+function dcMenuBind(body){ const q = s => body.querySelector(s); if (!q('.dc-pre')) return; q('[data-dcstory]').onclick = dcStoryMap; q('[data-dcpack]').onclick = dcPackShop; q('[data-dcdeck]').onclick = dcDeckBuilder; q('[data-dcbook]').onclick = dcBook;
+  q('[data-dctower]').onclick = dcTowerMap; q('[data-dctrade]').onclick = () => { dcTradeMode = 1; hostRoom('dc'); };
+  q('[data-dcvoice]').onclick = e => { const on = !dcVoiceOn(); dcPut('dutyDcVoice', on ? 1 : 0); e.currentTarget.textContent = on ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'; if (on) dcSay('เปิดเสียงพากย์แล้ว ดวลกันเลย', 1); }; }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -4379,7 +4508,7 @@ function enterRoom(code){
 }
 function waitRoom(d){
   const k = d.type, g = GAMES[k], body = gShell(g.t, 'ห้องรอเพื่อน', () => leaveRoom());
-  const link = APP_URL + '?room=' + S.room, txt = `มาเล่น${g.t}กับ ${myName()} ในแอป Duty กันเถอะ รหัสห้อง ${S.room}\n${link}`;
+  const link = APP_URL + '?room=' + S.room, txt = `มา${k === 'dc' && typeof dcTradeMode !== 'undefined' && dcTradeMode ? 'แลกการ์ด' : 'เล่น' + g.t}กับ ${myName()} ในแอป Duty กันเถอะ รหัสห้อง ${S.room}\n${link}`;
   const enough = d.uids.length >= 2;
   body.innerHTML = `<div class="gw-code"><small>รหัสห้อง</small><b>${S.room}</b><span>ส่งรหัสหรือลิงก์นี้ให้เพื่อน</span></div>
     <div class="gw-share"><a class="gm-btn line" href="https://line.me/R/share?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">ส่งทาง LINE</a><button type="button" class="gm-btn" data-copy>คัดลอกลิงก์</button></div>
@@ -6051,6 +6180,53 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-godt em{font-style:normal;font:900 15px system-ui,sans-serif;letter-spacing:4px;color:#fff;background:#000a;padding:3px 14px;border-radius:999px}
 .dc-godt b{font:900 40px var(--head,inherit);line-height:1.15;padding:0 10px;background:linear-gradient(180deg,#fff,#FFF3B0 40%,#FFC93C 60%,#F28C1E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5A2A00) drop-shadow(0 0 14px var(--sc))}
 .dc-godt span{font:800 14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px #000}
+
+/* ===== อัปดาว นักดวล หอคอย แลกการ์ด ===== */
+.dc-fstar{font-style:normal;color:#FFD23F;font-size:8px;letter-spacing:-1px;margin-right:2px;text-shadow:0 0 3px #000}
+.dc-bst{color:#FFD23F;font-size:9px;letter-spacing:-1px}
+.dc-btn.star{background:linear-gradient(135deg,#FFF3A0,#FFC93C);color:#5A3A00;box-shadow:0 3px 0 #A87A00}
+.dc-starup,.dc-trcine{position:fixed;inset:0;z-index:9720;display:flex;align-items:center;justify-content:center;background:#05020D;overflow:hidden;animation:gmIn .2s both;transition:opacity .3s}.dc-trcine.bye{opacity:0}
+.dc-starup .dc-btxt,.dc-trcine .dc-btxt{left:6%;right:6%;bottom:16%;padding:10px;border-radius:18px;background:#000b;animation-delay:1.2s}
+.dc-sucard{position:absolute;left:50%;top:36%;width:min(46vw,200px);transform:translate(-50%,-50%);animation:dcSuC 1.2s cubic-bezier(.2,1.3,.4,1) both;filter:drop-shadow(0 0 24px #FFE36E)}
+@keyframes dcSuC{0%{transform:translate(-50%,-50%) rotateY(720deg) scale(.3);opacity:0}100%{transform:translate(-50%,-50%)}}
+.dc-sustars{position:absolute;left:0;right:0;top:calc(36% + min(36vw,160px));display:flex;justify-content:center;gap:6px}
+.dc-sustars i{font-style:normal;font-size:34px;color:#ffffff30;text-shadow:0 2px 0 #000}.dc-sustars i.on{color:#FFD23F;text-shadow:0 0 14px #FFD23F,0 2px 0 #7A4A00}
+.dc-sustars i.new{animation:dcSuS .7s cubic-bezier(.3,1.8,.5,1) 1s both}@keyframes dcSuS{from{transform:scale(4) rotate(180deg);opacity:0}}
+.dc-starup [data-ok]{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);animation:gmIn .3s 1.6s both}
+.dc-duel{position:fixed;left:0;right:0;bottom:16%;height:190px;z-index:9555;pointer-events:auto;cursor:pointer;animation:dcDuelIn .3s cubic-bezier(.2,1.3,.4,1) both;transition:opacity .2s}.dc-duel.bye{opacity:0}
+.dc-duel.op{bottom:auto;top:14%}
+@keyframes dcDuelIn{from{transform:translateX(-100%)}}.dc-duel.op{animation-name:dcDuelIn2}@keyframes dcDuelIn2{from{transform:translateX(100%)}}
+.dc-duelsl{position:absolute;inset:20px 0;background:linear-gradient(90deg,var(--sc),color-mix(in srgb,var(--sc) 40%,#120A2A) 60%,transparent);transform:skewY(-4deg);box-shadow:0 0 30px var(--sc)}
+.dc-duel.op .dc-duelsl{background:linear-gradient(270deg,var(--sc),color-mix(in srgb,var(--sc) 40%,#120A2A) 60%,transparent)}
+.dc-duelsl::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 30px,#fff3 30px 33px);animation:dcCutL .3s linear infinite}
+.dc-duelf{position:absolute;left:4%;bottom:0;width:150px;filter:drop-shadow(0 6px 10px #000a)}.dc-duelf svg{width:100%!important;height:auto!important;overflow:visible}
+.dc-duel.op .dc-duelf{left:auto;right:4%;transform:scaleX(-1)}
+.dc-duelhand{position:absolute!important;right:-46px;top:46%;width:70px!important;animation:dcHand .35s cubic-bezier(.3,1.8,.5,1) .15s both}@keyframes dcHand{from{transform:translateX(-30px) scale(.5);opacity:0}}
+.dc-duelb{position:absolute;left:calc(4% + 200px);right:4%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;animation:dcVsP .4s cubic-bezier(.3,1.8,.5,1) .1s both}
+.dc-duel.op .dc-duelb{left:4%;right:calc(4% + 200px);text-align:right}
+.dc-duelb small{font:800 12px system-ui,sans-serif;color:#fff;opacity:.85}
+.dc-duelb b{font:900 22px var(--head,inherit);line-height:1.2;color:#fff;-webkit-text-stroke:1px #2A1040;paint-order:stroke fill;text-shadow:0 3px 0 #000a}
+.dc-spirit.mini{filter:drop-shadow(0 0 10px var(--sc)) drop-shadow(0 0 22px var(--sc))}
+.dc-spexp.mini::before{transform:scale(.6)}.dc-spexp.mini i{width:90px}
+.dc-tower{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto;margin:8px 0;padding:4px 10px;border-left:4px solid #E3D6FF}
+.dc-tfl{display:flex;align-items:center;gap:8px;padding:8px 12px;border:none;border-radius:14px;background:#F6F0FF;font:inherit;cursor:pointer;text-align:left}
+.dc-tfl b{min-width:58px;color:#4E2C94}.dc-tfl em{font-style:normal;font-size:12px;color:#7E6A9A;flex:1}.dc-tfl small{color:#E2A400;font-size:10px}
+.dc-tfl.boss{background:linear-gradient(135deg,#2A1650,#5A1F6A);color:#fff}.dc-tfl.boss b{color:#FFE36E}.dc-tfl.boss em{color:#FFD6EA}
+.dc-tbs{width:44px;flex:none}.dc-tbs svg{width:100%!important;height:auto!important}
+.dc-tfl.now{box-shadow:0 0 0 3px #FF8FB8,0 0 16px #FF8FB8}.dc-tfl.done{opacity:.7}.dc-tfl.lock{opacity:.45;cursor:default}
+.dc-trade{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 12px;text-align:center}
+.dc-trt{font:900 20px var(--head,inherit);color:#fff}
+.dc-trrow{display:flex;align-items:center;gap:8px;width:100%;justify-content:center}
+.dc-trs{flex:1;max-width:170px;display:flex;flex-direction:column;align-items:center;gap:6px}.dc-trs small{color:#C9B2F5;font-size:12px}
+.dc-trs button{border:none;background:none;padding:0;width:100%;cursor:pointer}.dc-trs em{font-style:normal;font-size:12px;font-weight:900;color:#7CF2A8}
+.dc-trc{display:block;width:100%}.dc-trc svg{width:100%!important;height:auto!important}
+.dc-tre{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:5/7;width:100%;border-radius:12px;border:2px dashed #C9B2F5;color:#C9B2F5}
+.dc-tre i{font-style:normal;font-size:34px;font-weight:900}.dc-tre b{font-size:12px}
+.dc-trar{font-style:normal;font-size:30px;color:#FFD23F;animation:dcPls 1.2s ease-in-out infinite}
+.dc-trok{font-weight:900;color:#7CF2A8;font-size:18px}.dc-trn{color:#C9B2F5;font-size:11px}
+.dc-trg,.dc-trn2{position:absolute;top:36%;width:min(38vw,170px);transform:translate(-50%,-50%)}.dc-trg{left:30%;animation:dcTrG 1.4s ease-in-out both}.dc-trn2{left:70%;animation:dcTrN 1.4s ease-in-out both}
+@keyframes dcTrG{50%{transform:translate(-50%,-90%) scale(.9)}100%{left:70%;transform:translate(-50%,-50%) scale(.6);opacity:0}}
+@keyframes dcTrN{50%{transform:translate(-50%,-10%) scale(.9)}100%{left:50%;transform:translate(-50%,-50%) scale(1.25);filter:drop-shadow(0 0 24px #FFE36E)}}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

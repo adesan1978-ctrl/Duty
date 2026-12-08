@@ -1995,8 +1995,49 @@ function pcMood(st, i){
   if (st.turn === i && st.winner == null) return {e:'open', m:'open'};
   return {e:'open', m:'smile'};
 }
-const pcMascot = (st, i, sz) => { const M = pcMood(st, i), C = pcSeatCol(i);
-  return `<svg viewBox="-34 -34 68 72" class="pcx-mas ${M.c || ''}" style="width:${sz}px;height:${sz * 1.06}px">${chibi(0, 0, .95, C.bg, C.dk, {eyes:M.e, mouth:M.m, cls:'cm-bob'})}${M.tear ? `<path class="pcx-tear" d="M-10 6q-2 8 0 12M10 6q2 8 0 12" stroke="#7EC8F0" stroke-width="${M.cry ? 4 : 3}" fill="none" stroke-linecap="round"/>${M.cry ? '<path class="pcx-tear" style="animation-delay:.3s" d="M-14 4q-3 10 -1 16M14 4q3 10 1 16" stroke="#9ED8FF" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}` : ''}${M.ang ? '<g class="pcx-ang"><path d="M-13 -8l8 3M13 -8l-8 3" stroke="#3B2340" stroke-width="2.6" stroke-linecap="round"/><path d="M20 -26l3 4 4-3-1 5 5 1-5 2 1 5-4-3-3 4-1-5-5-1 5-2z" fill="#E5484D"/></g>' : ''}${M.sweat ? '<path class="pcx-sweat" d="M22 -20q4 6 0 9q-4-3 0-9z" fill="#9ED8FF"/>' : ''}</svg>`; };
+/* ตัวละคร 3 มิติ มีชีวิต: หายใจ กะพริบตา มองตามเกม และขยับตามอารมณ์ */
+let pcmU = 0;
+function pcChibi(C, M, o){
+  o = o || {}; const u = 'pm' + (++pcmU), lt = C.lt || '#F4EEFF', dk = C.dk, lx = o.lx || 0, ly = o.ly || 0;
+  const eye = (cx, kind) => kind === 'closed' ? `<path d="M${cx - 4} 0.5q4 3.4 8 0" stroke="#2A1830" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    : kind === 'happy' ? `<path d="M${cx - 4} 2q4 -5 8 0" stroke="#2A1830" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+    : kind === 'dizzy' ? `<g class="cm-spin2" style="transform-origin:${cx}px 0px"><path d="M${cx} 0m-3.4 0a3.4 3.4 0 1 1 3.4 3.4a1.8 1.8 0 1 1-1.8-1.8" stroke="#2A1830" stroke-width="1.8" fill="none"/></g>`
+    : (() => { const big = kind === 'big', rx = big ? 4.4 : 3.5, ry = big ? 5.3 : 4.3;
+      return `<g class="pcm-blink"><ellipse cx="${cx}" cy="0" rx="${rx + .5}" ry="${ry + .5}" fill="#fff" opacity=".7"/><g class="pcm-look" style="transform:translate(${lx}px,${ly}px)"><ellipse cx="${cx}" cy="0" rx="${rx}" ry="${ry}" fill="url(#i${u})"/><circle cx="${cx + rx * .32}" cy="${-ry * .38}" r="${big ? 1.8 : 1.4}" fill="#fff"/><circle cx="${cx - rx * .35}" cy="${ry * .42}" r=".75" fill="#fff" opacity=".9"/></g></g>`; })();
+  const eyes = M.e === 'wink' ? `<path d="M-12 0.5q4 -4 8 0" stroke="#2A1830" stroke-width="2.4" fill="none" stroke-linecap="round"/>${eye(8, 'open')}` : eye(-8, M.e) + eye(8, M.e);
+  const mouth = M.m === 'open' ? `<path d="M-4.6 7.4q4.6 7 9.2 0z" fill="#7A2340"/><ellipse cx="0" cy="11" rx="2.6" ry="1.3" fill="#FF8FA8"/>`
+    : M.m === 'o' ? `<ellipse cx="0" cy="9.4" rx="2.6" ry="3.1" fill="#7A2340"/><ellipse cx="-.6" cy="8.4" rx=".9" ry=".6" fill="#fff" opacity=".5"/>`
+    : M.m === 'wave' ? `<path d="M-5.4 9.4q2.7 -2.7 5.4 0q2.7 2.7 5.4 0" stroke="#3B2340" stroke-width="1.9" fill="none" stroke-linecap="round"/>`
+    : M.m === 'grin' ? `<path d="M-6.4 7q6.4 8 12.8 0z" fill="#7A2340"/><path d="M-4.6 7.6h9.2" stroke="#fff" stroke-width="1.6"/><ellipse cx="0" cy="11.6" rx="2.6" ry="1.1" fill="#FF8FA8"/>`
+    : `<path d="M-4.6 7.6q4.6 5.2 9.2 0" stroke="#3B2340" stroke-width="2.1" fill="none" stroke-linecap="round"/>`;
+  const extra = (M.ang ? `<path d="M-13 -9l8 3.4M13 -9l-8 3.4" stroke="#2A1830" stroke-width="2.6" stroke-linecap="round"/><g class="pcx-ang"><path d="M21 -30l3 4 4-3-1 5 5 1-5 2 1 5-4-3-3 4-1-5-5-1 5-2z" fill="#E5484D" stroke="#fff" stroke-width="1"/></g>` : '')
+    + (M.tear ? `<path class="pcx-tear" d="M-10 5q-2.4 8 0 13M10 5q2.4 8 0 13" stroke="#7EC8F0" stroke-width="${M.cry ? 4 : 3}" fill="none" stroke-linecap="round"/>${M.cry ? '<path class="pcx-tear" style="animation-delay:.35s" d="M-14 3q-3 10 -1 17M14 3q3 10 1 17" stroke="#B5E2FF" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}` : '')
+    + (M.sweat ? `<path class="pcx-sweat" d="M24 -18q4.4 6.6 0 9.6q-4.4 -3 0 -9.6z" fill="#9ED8FF" stroke="#fff" stroke-width=".8"/>` : '');
+  return `<svg viewBox="-34 -38 68 78" class="pcx-mas pcmz ${o.cls || ''}" style="width:${o.sz}px;height:${o.sz * 1.15}px;--bd:${o.bd || 0}s;--bl:${o.bl || 4.4}s"><defs>
+    <radialGradient id="b${u}" cx="34%" cy="22%" r="90%"><stop offset="0" stop-color="#fff"/><stop offset=".18" stop-color="${lt}"/><stop offset=".62" stop-color="${C.bg}"/><stop offset="1" stop-color="${dk}"/></radialGradient>
+    <linearGradient id="s${u}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#EAF5FF"/><stop offset="1" stop-color="#C6E2FA"/></linearGradient>
+    <radialGradient id="i${u}" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#6B4A80"/><stop offset=".55" stop-color="#3B2340"/><stop offset="1" stop-color="#1E0F22"/></radialGradient>
+    <radialGradient id="h${u}" cx="40%" cy="35%"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".55" stop-color="#FFE27A"/><stop offset="1" stop-color="#E9A825"/></radialGradient>
+    <radialGradient id="k${u}"><stop offset="0" stop-color="#FF7FA6" stop-opacity=".85"/><stop offset="1" stop-color="#FF7FA6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g${u}"><stop offset="0" stop-color="#3B2340" stop-opacity=".38"/><stop offset="1" stop-color="#3B2340" stop-opacity="0"/></radialGradient>
+    <clipPath id="c${u}"><rect x="-20" y="-13" width="40" height="30" rx="11"/></clipPath></defs>
+    <ellipse class="pcm-sh" cx="0" cy="32" rx="27" ry="5.5" fill="url(#g${u})"/>
+    <g class="pcm-body"><g class="pcm-react">
+      <rect x="-27" y="-22" width="54" height="50" rx="19" fill="url(#b${u})" stroke="${dk}" stroke-width="2.2"/>
+      <path d="M-26.4 9Q0 23 26.4 9V10Q26.4 27.6 8 27.6H-8Q-26.4 27.6 -26.4 10Z" fill="${dk}" opacity=".2"/>
+      <path d="M23.4 -11q4 13 0 28" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".35"/>
+      <ellipse cx="-12" cy="-17.4" rx="9.6" ry="3.4" fill="#fff" opacity=".8" transform="rotate(-13 -12 -17.4)"/><circle cx="2.6" cy="-19.6" r="1.7" fill="#fff" opacity=".85"/>
+      <rect x="-21.6" y="-14.6" width="43.2" height="33.2" rx="12.4" fill="${dk}" opacity=".32"/>
+      <rect x="-20" y="-13" width="40" height="30" rx="11" fill="url(#s${u})"/>
+      <g clip-path="url(#c${u})"><path d="M-22 -13.4h44v4.6q-22 -4.4 -44 0z" fill="#3B2340" opacity=".09"/><path class="pcm-glint" d="M-4 -16L5 -16L-11 20L-20 20Z" fill="#fff" opacity=".5"/></g>
+      ${eyes}<ellipse cx="-13.4" cy="6.4" rx="4.4" ry="2.8" fill="url(#k${u})"/><ellipse cx="13.4" cy="6.4" rx="4.4" ry="2.8" fill="url(#k${u})"/>${mouth}
+      <circle cx="-15" cy="22" r="3.9" fill="url(#h${u})" stroke="${dk}" stroke-width="1.3"/><circle cx="15" cy="22" r="3.9" fill="url(#h${u})" stroke="${dk}" stroke-width="1.3"/><circle cx="-16.2" cy="20.8" r="1.1" fill="#fff"/><circle cx="13.8" cy="20.8" r="1.1" fill="#fff"/>
+      ${extra}</g></g></svg>`;
+}
+/* หน้าตาและท่าทางตามสถานการณ์ */
+const pcMascot = (st, i, sz, look) => { const M = pcMood(st, i), C = pcSeatCol(i), E = st.ev || {};
+  const r = M.c ? M.c : M.cry ? 'r-cry' : M.ang ? 'r-ang' : (E.k === 'catch' && E.who === i) || (E.k === 'play' && E.rot) ? 'r-shock' : M.e === 'wink' ? 'r-hop' : M.sweat ? 'r-nerv' : (st.turn === i && st.phase === 'play' && st.winner == null) ? 'r-turn' : '';
+  return pcChibi(C, M, Object.assign({sz, cls:r, bd:-(i * 1.37) % 4, bl:4 + (i % 3) * .7}, look || {})); };
 function pcFanBacks(n){ const k = Math.min(n, 7); return `<span class="pcx-fan">${Array.from({length:k}, (_, j) => `<i style="--r:${(j - (k - 1) / 2) * 9}deg">${svgCardBack()}</i>`).join('')}</span>`; }
 
 function cardsView(){
@@ -2017,9 +2058,9 @@ function cardsView(){
   // คู่แข่ง
   const order = []; for (let k = 1; k < st_.n; k++) order.push((me + k) % st_.n);
   body.querySelector('#pxOpp').innerHTML = order.map(i => `<div class="pcx-op${st_.turn === i && st_.phase === 'play' && st_.winner == null ? ' turn' : ''}${st_.hands[i].length === 1 ? ' one' : ''}${st_.risk === i ? ' risk' : ''}" data-seat="${i}" style="--sc:${pcSeatCol(i).bg};--sd:${pcSeatCol(i).dk}">
-      ${pcMascot(st_, i, 46)}<b>${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))}</b><span class="pcx-cnt">${pcFanBacks(dealing ? 0 : st_.hands[i].length)}<em>${st_.hands[i].length}</em></span>${st_.goal ? `<small>${st_.scores[i]} แต้ม</small>` : ''}${st_.hands[i].length === 1 && st_.shout === i ? '<i class="pcx-pk">ชมพู!</i>' : ''}</div>`).join('');
+      ${pcMascot(st_, i, 52, st_.turn === i ? {ly:2.4} : {lx:Math.max(-2.4, Math.min(2.4, ((order.length - 1) / 2 - order.indexOf(i)) * 1.8)), ly:1.8})}<b>${gEsc(S.names[i] || 'ผู้เล่น ' + (i + 1))}</b><span class="pcx-cnt">${pcFanBacks(dealing ? 0 : st_.hands[i].length)}<em>${st_.hands[i].length}</em></span>${st_.goal ? `<small>${st_.scores[i]} แต้ม</small>` : ''}${st_.hands[i].length === 1 && st_.shout === i ? '<i class="pcx-pk">ชมพู!</i>' : ''}</div>`).join('');
   // เรา
-  body.querySelector('#pxMe').innerHTML = `${pcMascot(st_, me, 40)}<b>${gEsc(S.names[me] || 'คุณ')}</b>${st_.goal ? `<small>${st_.scores[me]} / ${st_.goal} แต้ม</small>` : ''}${st_.turn === me && st_.phase === 'play' && st_.winner == null ? '<i class="pcx-myturn">ตาของคุณ</i>' : ''}`;
+  body.querySelector('#pxMe').innerHTML = `${pcMascot(st_, me, 44, st_.turn === me ? {ly:2.2} : {ly:-1.8})}<b>${gEsc(S.names[me] || 'คุณ')}</b>${st_.goal ? `<small>${st_.scores[me]} / ${st_.goal} แต้ม</small>` : ''}${st_.turn === me && st_.phase === 'play' && st_.winner == null ? '<i class="pcx-myturn">ตาของคุณ</i>' : ''}`;
   body.querySelector('#pxMe').classList.toggle('one', st_.hands[me].length === 1);
   // กลางโต๊ะ
   const top = st_.pile[st_.pile.length - 1], pile = body.querySelector('#pxPile');
@@ -3402,7 +3443,31 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-pkbar{position:absolute;left:14px;right:14px;bottom:6px;height:5px;border-radius:3px;background:#E0699B;transform-origin:left;animation:pcxBar 3.5s linear both}
 @keyframes pcxBar{to{transform:scaleX(0)}}
 .pcx-ang{animation:pcxAng .5s ease-in-out infinite}@keyframes pcxAng{50%{transform:translateY(-1.5px)}}
-@media (prefers-reduced-motion: reduce){.pcx-call,.pcx-catch,.pcx-deck.ok,.pcx-rg svg,.pcx-dance{animation:none}}
+/* ตัวละครมีชีวิต */
+.pcmz .pcm-body,.pcmz .pcm-react,.pcmz .pcm-blink,.pcmz .pcm-sh{transform-box:fill-box}
+.pcmz .pcm-body{transform-origin:50% 100%;animation:pcmBreath 3.2s ease-in-out infinite;animation-delay:var(--bd)}
+@keyframes pcmBreath{50%{transform:scale(1.035,.965)}}
+.pcmz .pcm-sh{transform-origin:50% 50%;animation:pcmShadow 3.2s ease-in-out infinite;animation-delay:var(--bd)}
+@keyframes pcmShadow{50%{transform:scaleX(1.06)}}
+.pcmz .pcm-blink{transform-origin:50% 50%;animation:pcmBlink var(--bl) infinite;animation-delay:var(--bd)}
+@keyframes pcmBlink{0%,92%,100%{transform:none}95%{transform:scaleY(.08)}}
+.pcmz .pcm-look{transition:transform .5s ease}
+.pcmz .pcm-react{transform-origin:50% 100%}
+.pcmz .pcm-glint{animation:pcmGlint 5s ease-in-out infinite;animation-delay:var(--bd)}
+@keyframes pcmGlint{0%,70%{transform:translateX(-24px);opacity:0}80%{opacity:.6}100%{transform:translateX(34px);opacity:0}}
+.pcmz.r-turn .pcm-react{animation:pcmTurn 1.2s ease-in-out infinite}
+@keyframes pcmTurn{0%,100%{transform:none}30%{transform:translateY(-3px) rotate(-4deg)}65%{transform:rotate(3deg)}}
+.pcmz.r-cry .pcm-react{animation:pcmCry .45s 3 ease-in-out}
+@keyframes pcmCry{0%,100%{transform:none}25%{transform:translateX(-3px) scaleY(.94)}75%{transform:translateX(3px) scaleY(.94)}}
+.pcmz.r-ang .pcm-react{animation:pcmAng .1s 12 linear}
+@keyframes pcmAng{0%,100%{transform:none}50%{transform:translateX(1.6px) rotate(1deg)}}
+.pcmz.r-shock .pcm-react{animation:pcmShock .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pcmShock{0%{transform:none}30%{transform:translateY(-12px) scale(1.12,.92)}60%{transform:translateY(0) scale(.92,1.08)}100%{transform:none}}
+.pcmz.r-hop .pcm-react{animation:pcmHop .5s 3 ease-out}
+@keyframes pcmHop{0%,100%{transform:none}10%{transform:scale(1.1,.88)}40%{transform:translateY(-8px) scale(.94,1.06)}70%{transform:scale(1.04,.96)}}
+.pcmz.r-nerv .pcm-react{animation:pcmNerv .28s infinite linear}
+@keyframes pcmNerv{0%,100%{transform:none}50%{transform:translateX(.8px)}}
+@media (prefers-reduced-motion: reduce){.pcx-call,.pcx-catch,.pcx-deck.ok,.pcx-rg svg,.pcx-dance,.pcmz *{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

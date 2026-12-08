@@ -2018,8 +2018,10 @@ function cardsView(){
   const had = S.handIds; let ni = 0; const myIdx = order.length;
   hd.innerHTML = hand.map((c, i) => { const ok = canP(c), nw = !had.has(c.id), d = dealing ? (i * st_.n + ((me - st_.turn + st_.n) % st_.n)) * 45 : (nw ? (ni++) * 90 : 0);
     return `<button type="button" class="pcx-c${ok ? ' ok' : ''}${!myTurn && ok ? ' jump' : ''}${nw ? ' pnew' : ''}${S.pcSel === c.id ? ' sel' : ''}${st_.drew === c.id ? ' drawn' : ''}" data-cid="${c.id}" style="--d:${d}ms" aria-label="${c.c >= 0 ? 'สี' + CARD_COL[c.c].n + ' ' : ''}${cardLabel(c.v)}">${svgCard(c)}</button>`; }).join('');
+  const got = hand.filter(c => !had.has(c.id));
   S.handIds = new Set(hand.map(c => c.id));
   pcFan(hd);
+  if (newSeq && prevSeq !== -1 && !dealing && got.length && ['draw', 'drawok', 'take', 'catch', 'chal'].includes(E.k)) pcReveal(got, E, st_);
   const doPlay = (c, el) => { S.pcSel = null; if (el) S.pxFrom = el.getBoundingClientRect();
     const go = (col, tgt) => { const ns = PC.play(S.st, me, c.id, col, tgt); if (ns) { gSfx('pop'); commit(ns); } };
     const after7 = col => { if (S.st.rules.sz && c.v === 7 && S.st.n > 2) pcPickTarget(t => go(col, t)); else go(col); };
@@ -2085,10 +2087,20 @@ function cardsView(){
   if (st_.phase !== 'round') { const rp = gRoot.querySelector('.pcx-rpop'); if (rp) rp.remove(); }
   if (st_.winner != null) setTimeout(endPop, 900); else scheduleBot();
 }
+/* โชว์ไพ่ที่เพิ่งจั่วใบใหญ่กลางจอ */
+function pcReveal(cards, E, st){
+  const old = gRoot.querySelector('.pcx-rev'); if (old) old.remove();
+  const L = cards.slice(0, 8), b = document.createElement('div'); b.className = 'pcx-rev';
+  const can = E.k === 'drawok', t = E.k === 'take' ? `รับจั่ว ${cards.length} ใบ` : E.k === 'catch' ? 'โดนจับได้ จั่ว 2 ใบ' : E.k === 'chal' ? `จั่ว ${cards.length} ใบ` : can ? 'จั่วได้ใบนี้ ลงได้เลย!' : 'จั่วได้ใบนี้ ลงไม่ได้ ผ่านตา';
+  b.innerHTML = `<div class="pcx-revc"><b>${t}</b><div class="pcx-revs" style="--n:${L.length}">${L.map((c, i) => `<span style="--i:${i};--k:${i - (L.length - 1) / 2}">${svgCard(c)}</span>`).join('')}</div><small>แตะเพื่อปิด</small></div>`;
+  gRoot.appendChild(b); gSfx('pop');
+  const bye = () => { b.classList.add('bye'); setTimeout(() => b.remove(), 300); };
+  b.onclick = bye; setTimeout(bye, can ? 1800 : 1500 + L.length * 120);
+}
 /* จัดไพ่เป็นพัดตามความกว้างจอ */
 function pcFan(hd){
-  const L = [...hd.children], n = L.length; if (!n) return; const W = (hd.clientWidth || 340) - 20, cw = Math.min(70, W / 5);
-  const step = n > 1 ? Math.min(cw * .78, (W - cw - 8) / (n - 1)) : 0, total = cw + step * (n - 1), x0 = 10 + (W - total) / 2, a = Math.min(4, 36 / n);
+  const L = [...hd.children], n = L.length; if (!n) return; const W = (hd.clientWidth || 340) - 16, cw = Math.min(96, W / (n <= 5 ? 3.9 : n <= 8 ? 4.4 : n <= 12 ? 5 : 5.6));
+  const step = n > 1 ? Math.min(cw * .78, (W - cw - 8) / (n - 1)) : 0, total = cw + step * (n - 1), x0 = 8 + (W - total) / 2, a = Math.min(4, 22 / n);
   L.forEach((b, i) => { const k = i - (n - 1) / 2; b.style.width = cw + 'px'; b.style.left = (x0 + i * step) + 'px'; b.style.setProperty('--rot', (k * a) + 'deg'); b.style.setProperty('--cy', (Math.abs(k) * Math.abs(k) * a * .35) + 'px'); b.style.zIndex = i + 1; });
   hd.style.height = (cw * 1.46 + 36) + 'px';
 }
@@ -3197,7 +3209,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-hand{position:relative;width:100%;touch-action:none;margin-top:-4px}
 .pcx-c{position:absolute;bottom:4px;padding:0;border:none;background:none;cursor:pointer;transform-origin:50% 140%;--lift:0px;transform:translateY(calc(var(--cy,0px) + var(--lift) + var(--dy,0px))) rotate(var(--rot,0deg));transition:transform .2s ease,left .25s ease,filter .2s;filter:drop-shadow(0 3px 3px #0000002a)}
 .pcx-c svg{width:100%;display:block;pointer-events:none}
-.pcx-c.ok,.pcx-c.jump{--lift:-14px}
+.pcx-c.ok,.pcx-c.jump{--lift:-16px}
 .pcx-c.ok{filter:drop-shadow(0 0 5px #FFE36E) drop-shadow(0 3px 3px #0000002a)}
 .pcx-c.jump{filter:drop-shadow(0 0 6px #8FE0B0) drop-shadow(0 3px 3px #0000002a)}
 .pcx-c.sel{--lift:-30px;z-index:60!important}
@@ -3258,6 +3270,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-rules button{border:1.5px solid #F3C7D9;background:#fff;color:#8A7590;border-radius:999px;padding:6px 12px;font:700 12.5px inherit;cursor:pointer}
 .pcx-rules button.on{background:#E0699B;border-color:#E0699B;color:#fff}
 .pcx-rules button.on::before{content:'✓ '}
+.pcx-rev{position:absolute;inset:0;z-index:90;display:grid;place-items:center;background:#2A163240;animation:gmIn .2s both;transition:opacity .3s;cursor:pointer}
+.pcx-rev.bye{opacity:0}
+.pcx-revc{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 18px 12px;border-radius:26px;background:#fff;box-shadow:0 20px 50px #0004;max-width:92vw}
+.pcx-revc>b{font-size:17px;color:#7A1F48}.pcx-revc>small{font-size:11.5px;color:#A898AE}
+.pcx-revs{position:relative;display:flex;justify-content:center;padding:6px 0}
+.pcx-revs span{display:block;width:calc(min(150px, 78vw / max(var(--n), 1.6)));margin:0 calc(var(--n) > 1 ? -8px : 0px);filter:drop-shadow(0 8px 10px #0003);animation:pcxRev .5s calc(var(--i) * .12s) cubic-bezier(.3,1.4,.5,1) both;transform:rotate(calc(var(--k) * 6deg))}
+.pcx-revs span svg{width:100%;display:block}
+@keyframes pcxRev{0%{opacity:0;transform:translateY(-120px) rotateY(180deg) scale(.5)}100%{opacity:1;transform:rotate(calc(var(--k) * 6deg))}}
 @media (prefers-reduced-motion: reduce){.pcx-call,.pcx-catch,.pcx-deck.ok,.pcx-rg svg,.pcx-dance{animation:none}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

@@ -3217,9 +3217,11 @@ async function dcDeckPhase(){
   B.innerHTML = `<div class="dc-wait"><span>${dcBack()}</span><b>${both ? 'กำลังสับการ์ด...' : mine ? 'ส่งเด็คแล้ว รอเพื่อนอีกคน' : 'กำลังส่งเด็คของคุณ...'}</b><small>ใช้เด็คที่จัดไว้ในหน้าเมนู</small></div>`;
   if (!mine && !S.dcDeckBusy && fb && S.ref) { S.dcDeckBusy = 1; const deck = dcMyDeck();
     try { const {X, db} = fb; await X.runTransaction(db, async tx => { const s = await tx.get(S.ref); if (!s.exists()) return; const d = s.data(), cur = JSON.parse(d.st); if (cur.phase !== 'deck') return; cur.decks[me] = deck; tx.update(S.ref, {st:JSON.stringify(cur), ver:d.ver + 1}); }); } catch(e) { console.warn(e); }
-    setTimeout(() => { if (S) S.dcDeckBusy = 0; }, 2500); }
-  if (both && me === 0 && !S.dcStarting) { S.dcStarting = 1; const ns = DC.cp(st); DC.start(ns); pushState(ns); setTimeout(() => { if (S) S.dcStarting = 0; }, 3000); }
+    setTimeout(() => { if (!S) return; S.dcDeckBusy = 0; dcDeckRetry(); }, 1500); }
+  if (both && me === 0 && !S.dcStarting) { S.dcStarting = 1; const ns = DC.cp(st); DC.start(ns); pushState(ns); setTimeout(() => { if (!S) return; S.dcStarting = 0; dcDeckRetry(); }, 3000); }
 }
+/* ถ้ายังค้างอยู่หน้าส่งเด็ค ให้ลองใหม่เอง ไม่ต้องรอข้อมูลจากอีกเครื่อง */
+function dcDeckRetry(){ if (S && S.k === 'dc' && S.mode === 'online' && S.st && S.st.phase === 'deck' && gRoot.querySelector('#dcB')) dcDeckPhase(); }
 
 /* ---------- เมนูเสริม: เด็ค สะสม ซอง เนื้อเรื่อง ---------- */
 function dcMenuHtml(){ const sd = dcStory(); return `<section class="gm-mode dc-pre"><h3>โหมดเนื้อเรื่อง</h3><p>ปีศาจบุกสายสีชมพู! ดวลล้มบอสไล่ไปตามสถานีจนถึงมีนบุรี ผ่านแล้ว ${Math.min(sd.clear, DC_STAGES.length)}/${DC_STAGES.length} ด่าน</p><button type="button" class="gm-btn main" data-dcstory>เข้าโหมดเนื้อเรื่อง</button>

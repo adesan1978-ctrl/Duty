@@ -681,11 +681,13 @@ const msHouse = (lv, col) => lv >= 4 ? `<svg viewBox="0 0 20 22" class="ms-bd lm
   : Array.from({length:lv}, () => `<svg viewBox="0 0 16 16" class="ms-bd sm"><path d="M2 8l6-6 6 6v7H2z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg>`).join('');
 function msToken(w){ const C = MS_PC[w]; return `<svg viewBox="0 0 64 64" class="ms-tk-svg"><ellipse cx="32" cy="60" rx="16" ry="3.4" fill="#0003"/>${chibi(32, 34, .72, C.b, C.d, {eyes:['open', 'happy', 'big', 'wink'][w], mouth:['open', 'grin', 'o', 'wave'][w], cls:''})}</svg>`; }
 function msTile(i, st){
-  const T = MS_T[i], o = st.own[i], [r, c] = msRC(i), sd = msSide(i);
-  const ic = T.t === 'city' ? '' : MS_IC[T.t === 'util' && i === 26 ? 'util2' : T.t];
+  const T = MS_T[i], o = st.own[i], [r, c] = msRC(i), sd = msSide(i), prop = T.t === 'city' || T.t === 'air' || T.t === 'util';
+  const ic = prop ? '' : MS_IC[T.t];
   const own = o ? MS_PC[o.o] : null;
-  return `<div class="ms-tile s-${sd} t-${T.t}${o ? ' owned' : ''}" data-ti="${i}" style="grid-row:${r + 1};grid-column:${c + 1};${own ? `--oc:${own.b};--od:${own.d};` : ''}${T.g != null ? `--gc:${MS_GRP[T.g].c};` : ''}">
-    ${T.t === 'city' ? '<i class="ms-band"></i>' : ''}${ic ? `<span class="ms-ic">${ic}</span>` : ''}${T.fl ? msFlag(T.fl) : ''}<b>${T.s || T.n}</b>${T.p && T.t !== 'tax' ? `<small>${o ? (o.lv ? '' : 'เจ้าของ') : msFmt(T.p)}</small>` : ''}
+  const full = o && T.t === 'city' && MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o));
+  const here = st.winner == null && st.p[st.turn] && !st.p[st.turn].out && st.p[st.turn].pos === i;
+  return `<div class="ms-tile s-${sd} t-${T.t}${o ? ' owned' : ''}${full ? ' set' : ''}${here ? ' here' : ''}" data-ti="${i}" style="grid-row:${r + 1};grid-column:${c + 1};${own ? `--oc:${own.b};--od:${own.d};` : ''}${T.g != null ? `--gc:${MS_GRP[T.g].c};` : ''}${here ? `--hc:${MS_PC[st.turn].d};` : ''}">
+    ${T.t === 'city' ? '<i class="ms-band"></i>' : ''}${T.fl ? msFlag(T.fl).replace('class="ms-fl"', 'class="ms-fl cn"') : ''}${ic ? `<span class="ms-ic">${ic}</span>` : ''}<span class="ms-tx"><b>${T.s || T.n}</b>${T.p && T.t !== 'tax' ? `<small>${o ? (full ? 'ครบชุด x2' : o.lv ? MS_LV[o.lv] : 'เจ้าของ') : msFmt(T.p)}</small>` : ''}</span>
     ${o && T.t === 'city' && o.lv ? `<span class="ms-bds">${msHouse(o.lv, own.d)}</span>` : ''}${o ? '<em class="ms-flag"></em>' : ''}</div>`;
 }
 const DICE_P = {1:[[50, 50]], 2:[[28, 28], [72, 72]], 3:[[25, 25], [50, 50], [75, 75]], 4:[[28, 28], [72, 28], [28, 72], [72, 72]], 5:[[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]], 6:[[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]};
@@ -699,7 +701,7 @@ function msView(){
     body = gShell(GAMES.ms.t, S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.mode === 'online' && S.st && S.st.winner == null && !confirm('ออกจากเกมตอนนี้เลยไหม')) return; if (S && S.mode === 'online') leaveRoom(); else menu('ms'); });
     body.innerHTML = `<div class="ms-wrap"><div class="ms-pls" id="msPl"></div>
       <div class="ms-hud"><span id="msRd"></span><button type="button" class="ms-vw" id="msVw">${msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'}</button></div>
-      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-board" id="msB"><div class="ms-mid"><div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div><div class="ms-tks" id="msTk"></div></div>
+      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div><div class="ms-tks" id="msTk"></div></div>
         <div class="ms-ovl"><div class="ms-dice" id="msDice"></div><div class="ms-bub" id="msBub"></div></div><div class="ms-fx" id="msFx"></div></div>
       <div class="ms-act" id="msAct"></div><div class="ms-log" id="msLog"></div><div class="gb-acts" id="msActs"></div></div>`;
     body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} body.querySelector('#msStage').classList.toggle('d3', msView3d); e.currentTarget.textContent = msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'; gSfx('tap'); };
@@ -709,7 +711,8 @@ function msView(){
   /* ช่องกระดาน วาดใหม่ทุกครั้ง (เบา) */
   B.querySelectorAll('.ms-tile').forEach(e => e.remove());
   B.insertAdjacentHTML('afterbegin', MS_T.map((_, i) => msTile(i, st_)).join(''));
-  B.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
+  B.querySelectorAll('.ms-tile[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
+  msLms(B, st_); const LL = B.querySelector('.ms-lms'), TK0 = B.querySelector('.ms-tks'); if (LL.nextElementSibling !== TK0) B.insertBefore(LL, TK0);
   /* ตัวเดิน */
   const TK = body.querySelector('#msTk');
   st_.p.forEach((p, w) => { let el = TK.querySelector(`[data-w="${w}"]`);
@@ -741,8 +744,8 @@ function msView(){
     if (newSeq) {
       if (st_.card) msCardPop(st_.card);
       if (st_.fx && st_.fx.k === 'rent') { msFloat(body, st_.fx.w, '-' + msFmt(st_.fx.v), 'r'); msFloat(body, st_.fx.to, '+' + msFmt(st_.fx.v), 'g'); gSfx('no'); msFlash(st_.p[st_.fx.w].pos, '#E5484D'); msBotSay(st_.fx); }
-      if (st_.fx && st_.fx.k === 'buy') { gSfx('ok'); msFlash(st_.fx.i, MS_PC[st_.fx.w].b, true); }
-      if (st_.fx && st_.fx.k === 'build') { gSfx('win'); msFlash(st_.fx.i, '#FFD25E', true); }
+      if (st_.fx && st_.fx.k === 'buy') { gSfx('ok'); msFlash(st_.fx.i, MS_PC[st_.fx.w].b, true); msLmFx(st_.fx.i, 'rise'); }
+      if (st_.fx && st_.fx.k === 'build') { gSfx('win'); msFlash(st_.fx.i, '#FFD25E', true); msLmFx(st_.fx.i, 'grow'); if (st_.fx.lv === 4) gToast(`${S.names[st_.fx.w] || ''} สร้างแลนด์มาร์ก ${MS_T[st_.fx.i].n} สำเร็จ!`); }
       if (st_.bk != null) { gSfx('no'); gToast(`${S.names[st_.bk] || 'ผู้เล่น'} ล้มละลายแล้ว!`); }
     }
     msActions(body); }, delay);
@@ -767,7 +770,7 @@ function msDeed(i, st){
   const rows = T.t === 'city' ? MS_LV.map((l, k) => `<tr class="${o && o.lv === k ? 'cur' : ''}"><td>${l}</td><td>${msFmt(T.p * .14 * MS_MUL[k])}</td></tr>`).join('') + `<tr><td colspan="2" class="nt">มีครบทั้งกลุ่มสี${MS_GRP[T.g].n} ค่าเช่าที่ดินเปล่าคูณ 2 สร้างตึกขั้นละ ${msFmt(MS.upCost(i))}</td></tr>`
     : T.t === 'air' ? [1, 2, 3, 4].map(k => `<tr><td>มีสนามบิน ${k} แห่ง</td><td>${msFmt(400 * Math.pow(2, k - 1))}</td></tr>`).join('')
     : T.t === 'util' ? '<tr><td>มี 1 แห่ง</td><td>แต้มเต๋า × 40</td></tr><tr><td>มีครบ 2 แห่ง</td><td>แต้มเต๋า × 100</td></tr>' : '';
-  return `<div class="ms-deed"><header style="--gc:${T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#5C6B9E' : '#C78A10'}"><small>${T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบิน' : T.t === 'util' ? 'สาธารณูปโภค' : ''}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b></header>
+  return `<div class="ms-deed"><header style="--gc:${T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#5C6B9E' : '#C78A10'}"><small>${T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบิน' : T.t === 'util' ? 'สาธารณูปโภค' : ''}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b>${msLmSvg(i) ? `<span class="ms-dlm">${msLmSvg(i)}</span>` : ''}</header>
     ${rows ? `<table>${rows}</table>` : `<p>${T.t === 'chance' ? 'เปิดการ์ดโชค มีทั้งดีและร้าย' : T.t === 'chest' ? 'เปิดกล่องสมบัติ ส่วนใหญ่ได้เงิน' : T.t === 'tax' ? 'จ่ายภาษี ' + msFmt(T.p) : T.t === 'start' ? 'ผ่านช่องนี้รับเงิน ' + msFmt(MS_GO) : T.t === 'jail' ? 'ติดด่านต้องทอยได้เลขคู่ จ่ายค่าปรับ หรือใช้บัตรผ่าน' : T.t === 'gojail' ? 'ตกช่องนี้ต้องไปติดด่าน ตม.' : 'พักผ่อน ไม่มีอะไรเกิดขึ้น'}</p>`}
     ${o ? `<p class="ow">เจ้าของ: <b style="color:${MS_PC[o.o].d}">${gEsc(S.names[o.o] || '')}</b>${T.t === 'city' ? ' (' + MS_LV[o.lv] + ')' : ''}</p>` : T.p && T.t !== 'tax' ? `<p class="ow">ราคา ${msFmt(T.p)}</p>` : ''}</div>`;
 }
@@ -831,6 +834,91 @@ function msBotSay(fx){
   if (fx.w !== 0) setTimeout(() => showSay(fx.w, pick(['แพงจัง!', 'ฮือ เงินหมดแล้ว', 'ขอลดหน่อยได้ไหม', 'จำไว้นะ!'])), 700);
   else if (fx.to !== 0) setTimeout(() => showSay(fx.to, pick(['ขอบคุณที่มาพักนะ', 'มาบ่อยๆ นะ', 'รวยแล้วเรา', 'ค่าห้องรวมอาหารเช้าจ้า'])), 700);
 }
+/* ---------- เศรษฐีรอบโลก: แลนด์มาร์กตั้งนูนบนกระดาน ---------- */
+/* วาดในกรอบ 60x80 ฐานอยู่ที่ y=78 ด้านขวาของตึกเข้มกว่าเพื่อให้ดูมีมิติ */
+const MS_LM = {
+  1:/* ฮานอย เจดีย์เสาเดียว */`<ellipse cx="30" cy="76" rx="24" ry="4" fill="#7EC8F0"/><rect x="27" y="48" width="6" height="28" fill="#B8A890"/><rect x="31" y="48" width="2" height="28" fill="#9A8A72"/>
+    <rect x="16" y="44" width="28" height="5" rx="1" fill="#C9B08A"/><rect x="19" y="30" width="22" height="14" fill="#F5E6C8"/><rect x="35" y="30" width="6" height="14" fill="#E0CCA6"/><rect x="26" y="34" width="8" height="10" rx="1" fill="#A0522D"/>
+    <path d="M10 31q20-4 40 0l-6-9H16z" fill="#B5442E"/><path d="M14 22q16-6 32 0l-5-7H19z" fill="#C9553A"/><circle cx="30" cy="13" r="2.4" fill="#F2C14E"/>`,
+  3:/* มะนิลา โบสถ์ */`<rect x="10" y="40" width="40" height="38" fill="#EFD9B0"/><rect x="40" y="40" width="10" height="38" fill="#D9BF92"/><path d="M8 41l22-12 22 12z" fill="#C98A5A"/>
+    <path d="M18 30a12 12 0 0 1 24 0z" fill="#4FA383"/><path d="M30 18v-8M27 13h6" stroke="#E7B95A" stroke-width="2"/><path d="M24 78V60a6 6 0 0 1 12 0v18z" fill="#7A4A2A"/><circle cx="30" cy="50" r="4" fill="#9ED8FF" stroke="#C98A5A" stroke-width="1.4"/>
+    <rect x="14" y="56" width="5" height="9" rx="2.5" fill="#7A4A2A"/><rect x="41" y="56" width="5" height="9" rx="2.5" fill="#5E3820"/>`,
+  5:/* กรุงเทพ วัดอรุณ */`<path d="M12 78h36l-3-8H15z" fill="#E8E0D0"/><path d="M15 70h30l-3-10H18z" fill="#F4EEE2"/><path d="M18 60h24l-3-12H21z" fill="#fff"/><path d="M21 48h18l-2.5-14h-13z" fill="#F4EEE2"/>
+    <path d="M23.5 34h13L33 14h-6z" fill="#fff"/><path d="M27 14h6l-3-11z" fill="#E7B95A"/><path d="M36 34h.5L33 14h-1.4z M39 48h-2.5L36.5 34h-1z M42 60h-3l-1-12h-1z M45 70h-3l-1-10h-1z" fill="#D8CFC0"/>
+    <g fill="#F48BB4"><circle cx="24" cy="66" r="1.4"/><circle cx="30" cy="66" r="1.4"/><circle cx="36" cy="66" r="1.4"/></g><g fill="#7EC8F0"><circle cx="26" cy="55" r="1.3"/><circle cx="34" cy="55" r="1.3"/></g><g fill="#F2C14E"><circle cx="30" cy="42" r="1.4"/><circle cx="30" cy="26" r="1.2"/></g>`,
+  7:/* สิงคโปร์ มารีนาเบย์แซนด์ */`<rect x="10" y="28" width="9" height="50" fill="#D7E4EE"/><rect x="25.5" y="28" width="9" height="50" fill="#D7E4EE"/><rect x="41" y="28" width="9" height="50" fill="#D7E4EE"/>
+    <rect x="16" y="28" width="3" height="50" fill="#AFC3D3"/><rect x="31.5" y="28" width="3" height="50" fill="#AFC3D3"/><rect x="47" y="28" width="3" height="50" fill="#AFC3D3"/>
+    <path d="M4 26h52q-2 5-8 5H10q-5 0-6-5z" fill="#5C6B9E"/><path d="M8 26q22-6 44 0" stroke="#3E7CC9" stroke-width="2" fill="none"/>
+    <g stroke="#9ED8FF" stroke-width="1"><path d="M12 36v38M28 36v38M43 36v38"/></g>`,
+  9:/* ไทเป 101 */`<rect x="27" y="4" width="2" height="10" fill="#9BB3A8"/>${[0, 1, 2, 3, 4, 5, 6].map(k => `<path d="M${20 + k * .3} ${14 + k * 8}h${20 - k * .6}l3 8H${17 + k * .3}z" fill="#6FB39A"/><path d="M${37} ${14 + k * 8}l3 8h3l-3-8z" fill="#4D917A"/>`).join('')}
+    <rect x="18" y="70" width="24" height="8" fill="#4D917A"/><rect x="36" y="70" width="6" height="8" fill="#3A7360"/>`,
+  11:/* โซล ทาวเวอร์ */`<path d="M2 78q28-26 56 0z" fill="#6BBF7A"/><path d="M30 78q20-14 28 0z" fill="#58A867"/><rect x="27.5" y="22" width="5" height="40" fill="#F4F1EA"/><rect x="30.5" y="22" width="2" height="40" fill="#D9D4C8"/>
+    <rect x="22" y="18" width="16" height="7" rx="3.5" fill="#E5484D"/><rect x="24" y="25" width="12" height="4" rx="2" fill="#9ED8FF"/><path d="M29.2 4h1.6v14h-1.6z" fill="#BDB6A8"/><circle cx="30" cy="4" r="1.6" fill="#E5484D"/>`,
+  13:/* ฮ่องกง ตึกแบงก์ออฟไชน่าและวิว */`<rect x="4" y="44" width="11" height="34" fill="#A7C6E3"/><rect x="45" y="38" width="11" height="40" fill="#A7C6E3"/><rect x="12" y="52" width="3" height="26" fill="#86A8C8"/><rect x="53" y="38" width="3" height="40" fill="#86A8C8"/>
+    <path d="M20 78V22L30 6l10 16v56z" fill="#7FA4D9"/><path d="M30 6l10 16v56h-10z" fill="#5C82BB"/><path d="M20 30l20 12M20 42l20-12M20 52l20 12M20 64l20-12" stroke="#E9F2FF" stroke-width="1.2"/><path d="M30 6v-4" stroke="#C9D3E0" stroke-width="1.2"/>`,
+  15:/* โตเกียวทาวเวอร์ */`<path d="M12 78L27 20h6l15 58h-7L32 40h-4l-9 38z" fill="#E8483C"/><path d="M33 20l15 58h-7L32 40z" fill="#C33228"/><rect x="21" y="50" width="18" height="5" fill="#fff"/><rect x="24" y="34" width="12" height="4" fill="#fff"/>
+    <rect x="25.5" y="28" width="9" height="4" fill="#E8483C"/><path d="M29 20l1-16 1 16z" fill="#E8483C"/><rect x="28.6" y="10" width="2.8" height="3" fill="#fff"/><path d="M16 66h28" stroke="#fff" stroke-width="2.4"/>`,
+  17:/* ดูไบ บุรจญ์เคาะลีฟะฮ์ */`<path d="M29.4 2h1.2l.8 14h-2.8z" fill="#C9D3E0"/><path d="M27 16h6l1 14h-8z" fill="#DCE5EF"/><path d="M25 30h10l1.5 16h-13z" fill="#DCE5EF"/><path d="M22 46h16l2 16H20z" fill="#DCE5EF"/><path d="M18 62h24l2 16H16z" fill="#DCE5EF"/>
+    <path d="M30 16h3l1 14h-4zM30 30h5l1.5 16H30zM30 46h8l2 16H30zM30 62h12l2 16H30z" fill="#AFC0D3"/><path d="M30 18v58" stroke="#9ED8FF" stroke-width="1"/>`,
+  19:/* อิสตันบูล สุเหร่าสีน้ำเงิน */`<rect x="6" y="14" width="3" height="64" fill="#EDE6DA"/><path d="M5 14l2.5-10 2.5 10z" fill="#5C82BB"/><rect x="51" y="14" width="3" height="64" fill="#D8CFC0"/><path d="M50 14l2.5-10 2.5 10z" fill="#5C82BB"/>
+    <rect x="12" y="52" width="36" height="26" fill="#EDE6DA"/><rect x="38" y="52" width="10" height="26" fill="#D8CFC0"/><path d="M14 53a8 6 0 0 1 12 0zM34 53a8 6 0 0 1 12 0z" fill="#7FA4D9"/>
+    <path d="M17 52a13 13 0 0 1 26 0z" fill="#6E93CC"/><path d="M30 39a13 13 0 0 1 13 13h-13z" fill="#5478B4"/><path d="M30 39v-6" stroke="#E7B95A" stroke-width="1.6"/><path d="M26 78V66a4 4 0 0 1 8 0v12z" fill="#7A6A55"/>`,
+  21:/* โรม โคลอสเซียม */`<path d="M4 78V36q26-10 52 0v42z" fill="#E3B783"/><path d="M42 33q8 1 14 3v42H42z" fill="#C9975E"/><path d="M4 36q26-10 52 0v4q-26-10-52 0z" fill="#F0CB9A"/>
+    ${[0, 1, 2].map(r => [0, 1, 2, 3, 4, 5].map(c => `<rect x="${7.5 + c * 8}" y="${44 + r * 11}" width="4.5" height="7" rx="2.2" fill="#8A5E36"/>`).join('')).join('')}<path d="M4 52h52M4 63h52" stroke="#C9975E" stroke-width="1.2"/>`,
+  23:/* ปราก โบสถ์ทีน */`<rect x="10" y="50" width="40" height="28" fill="#EADFC9"/><rect x="40" y="50" width="10" height="28" fill="#D6C7A8"/><path d="M8 51l22-12 22 12z" fill="#B5674A"/>
+    <rect x="14" y="26" width="9" height="26" fill="#EADFC9"/><rect x="37" y="26" width="9" height="26" fill="#D6C7A8"/><path d="M12 27l6.5-21 6.5 21z" fill="#3B3346"/><path d="M35 27l6.5-21 6.5 21z" fill="#2A2433"/>
+    <g fill="#F2C14E"><circle cx="18.5" cy="5" r="1.6"/><circle cx="41.5" cy="5" r="1.6"/><circle cx="14" cy="27" r="1"/><circle cx="23" cy="27" r="1"/><circle cx="37" cy="27" r="1"/><circle cx="46" cy="27" r="1"/></g><path d="M26 78V66a4 4 0 0 1 8 0v12z" fill="#6A4A3A"/>`,
+  25:/* ปารีส หอไอเฟล */`<path d="M10 78q8-16 14-38h12q6 22 14 38h-8q-5-12-12-12t-12 12z" fill="#8E6E52"/><path d="M36 40q6 22 14 38h-8q-4-10-12-12V40z" fill="#735640"/><rect x="20" y="38" width="20" height="4" fill="#A88566"/>
+    <path d="M24 38l4-24h4l4 24z" fill="#8E6E52"/><path d="M30 14h2l4 24h-6z" fill="#735640"/><rect x="25" y="24" width="10" height="3" fill="#A88566"/><path d="M29 14l1-12 1 12z" fill="#8E6E52"/>
+    <path d="M22 54l16 12M38 54L22 66" stroke="#A88566" stroke-width=".8" opacity=".7"/>`,
+  27:/* ลอนดอน บิ๊กเบน */`<rect x="21" y="26" width="18" height="52" fill="#D9B77C"/><rect x="33" y="26" width="6" height="52" fill="#BE9A5E"/><rect x="19" y="22" width="22" height="20" fill="#E3C38A"/><rect x="35" y="22" width="6" height="20" fill="#C9A56A"/>
+    <circle cx="28" cy="32" r="7" fill="#FFF8E6" stroke="#5E4A2A" stroke-width="1.4"/><path d="M28 32v-4.5M28 32h3.5" stroke="#3B2340" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M19 22l11-16 11 16z" fill="#5C6B9E"/><path d="M30 6l11 16h-6z" fill="#46527C"/><path d="M30 6V1" stroke="#E7B95A" stroke-width="1.4"/>${[0, 1, 2, 3].map(k => `<rect x="${23.5 + k * 3.6}" y="48" width="1.6" height="24" fill="#A8854C"/>`).join('')}`,
+  29:/* นิวยอร์ก เทพีเสรีภาพ */`<path d="M16 78l4-16h20l4 16z" fill="#B8AC96"/><path d="M34 62h6l4 16h-10z" fill="#9C907A"/><rect x="20" y="56" width="20" height="7" fill="#C9BDA6"/>
+    <path d="M23 56l2-22q5-4 10 0l2 22z" fill="#6FC2A8"/><path d="M30 34q3 0 5 2l2 20h-7z" fill="#56A68D"/><circle cx="30" cy="28" r="5" fill="#7FD0B5"/><path d="M24 25l-3-5M27 23l-1-6M30 22.5V16M33 23l1-6M36 25l3-5" stroke="#7FD0B5" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M34 38l6-26" stroke="#6FC2A8" stroke-width="3.2" stroke-linecap="round"/><path d="M38 12q2-6 4 0z" fill="#F2B705"/><path d="M39.6 8q1-3 .2-5q2 2 1.2 5z" fill="#FF8A3D"/><rect x="24" y="40" width="5" height="7" rx="1" fill="#56A68D"/>`,
+  31:/* ซิดนีย์ โอเปราเฮาส์ */`<path d="M0 78h60v-6H0z" fill="#7EC8F0"/><rect x="4" y="64" width="52" height="8" fill="#E8DCC6"/><rect x="44" y="64" width="12" height="8" fill="#D2C4AA"/>
+    <path d="M8 64q2-22 18-30q-6 14-6 30z" fill="#FBFAF6"/><path d="M20 64q4-26 22-36q-7 18-7 36z" fill="#F4F1EA"/><path d="M34 64q4-20 20-28q-6 14-5 28z" fill="#E9E5DB"/>
+    <path d="M12 64q2-14 10-22M25 64q3-18 12-28M38 64q3-14 12-22" stroke="#D9D3C5" stroke-width=".9" fill="none"/>`,
+  air:`<rect x="34" y="20" width="9" height="58" fill="#DCE3EE"/><rect x="40" y="20" width="3" height="58" fill="#B7C2D2"/><path d="M30 12h17l-2 9H32z" fill="#5C6B9E"/><rect x="32" y="13" width="13" height="4" fill="#9ED8FF"/><path d="M38.5 12V5" stroke="#8E88A0" stroke-width="1.4"/><circle cx="38.5" cy="4" r="1.6" fill="#E5484D"/>
+    <g transform="translate(16 46) rotate(-18)"><path d="M-14 0h26q4 0 4 2.5T12 5h-26q-2 0-2-2.5T-14 0z" fill="#fff" stroke="#9FB0C8" stroke-width=".9"/><path d="M-2 2.5l-6 11h4l9-11zM-2 2.5l-4-8h3l7 8z" fill="#E86FB0"/><path d="M-14 0l-3-6h3l4 6z" fill="#E86FB0"/></g>`,
+  util1:`<rect x="8" y="44" width="30" height="34" fill="#E0D7C6"/><rect x="30" y="44" width="8" height="34" fill="#C7BCA6"/><path d="M38 78V54l8-6 8 6v24z" fill="#C7BCA6"/><rect x="12" y="20" width="7" height="26" fill="#B9AC96"/><rect x="24" y="26" width="6" height="20" fill="#B9AC96"/>
+    <rect x="12" y="24" width="7" height="3" fill="#E5484D"/><rect x="24" y="30" width="6" height="3" fill="#E5484D"/><path d="M15.5 18q-4-6 2-10q5-3 3-8" stroke="#D9D4DF" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>
+    <path d="M44 58l-4 8h4l-2 7 6-9h-4l2-6z" fill="#F2CC2E"/>`,
+  util2:`<path d="M20 78l4-34h12l4 34" stroke="#8E9AAE" stroke-width="2.4" fill="none"/><path d="M22 62h16M23 52h14" stroke="#8E9AAE" stroke-width="1.6"/><rect x="12" y="20" width="36" height="24" rx="3" fill="#7EC8F0"/><rect x="38" y="20" width="10" height="24" rx="2" fill="#5FA9DC"/>
+    <path d="M10 21q20-14 40 0z" fill="#3E7CC9"/><path d="M30 26c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#fff"/>`,
+};
+const msLmSvg = i => { const k = MS_T[i].t === 'air' ? 'air' : MS_T[i].t === 'util' ? (i === 26 ? 'util2' : 'util1') : i; return MS_LM[k] ? `<svg viewBox="0 0 60 80" class="ms-lmsvg"><ellipse cx="30" cy="78" rx="22" ry="3" fill="#0002"/>${MS_LM[k]}</svg>` : ''; };
+function msLms(B, st){
+  let L = B.querySelector('.ms-lms');
+  if (!L) {
+    L = document.createElement('div'); L.className = 'ms-lms';
+    L.innerHTML = MS_T.map((T, i) => { if (!(T.t === 'city' || T.t === 'air' || T.t === 'util')) return ''; const [r, c] = msRC(i);
+      return `<div class="ms-lm t-${T.t}" data-ti="${i}" style="left:${(c + .5) / 9 * 100}%;top:${(r + .6) / 9 * 100}%;z-index:${r + 1}"><div class="ms-lmi"><i class="ms-plinth"></i>${msLmSvg(i)}<i class="ms-spk"></i></div></div>`; }).join('');
+    B.appendChild(L);
+    L.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
+  }
+  const want = (st.phase === 'buy' || st.phase === 'build') && st.pend ? st.pend.i : -1;
+  L.querySelectorAll('.ms-lm').forEach(e => { const i = +e.dataset.ti, o = st.own[i];
+    e.classList.toggle('owned', !!o); e.dataset.lv = o ? o.lv : '';
+    if (o) { e.style.setProperty('--oc', MS_PC[o.o].b); e.style.setProperty('--od', MS_PC[o.o].d); }
+    e.classList.toggle('want', i === want); });
+}
+function msLmFx(i, k){ const e = gRoot && gRoot.querySelector(`.ms-lm[data-ti="${i}"]`); if (!e) return; e.classList.remove('rise', 'grow'); void e.offsetWidth; e.classList.add(k); setTimeout(() => e.classList.remove(k), 1200); }
+/* ฉากกลางกระดาน: ทะเล ทวีป เมฆ และเครื่องบินบินวน */
+const MS_MAP = `<svg viewBox="0 0 200 200" class="ms-map" preserveAspectRatio="xMidYMid slice">
+  <g fill="#B9E8C9" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity=".95">
+    <path d="M20 46q10-14 30-12 14 2 18 12-2 12-14 16-6 10-4 22-8 6-14-2-2-12-12-16-10-8-4-20z"/>
+    <path d="M52 92q10-4 16 4 4 12-2 24-4 12-10 18-6-2-6-14-4-14 2-32z"/>
+    <path d="M92 40q14-8 26-2 4 8-4 12-8 2-10 10 12 2 16 14-2 22-14 30-8-4-10-16-8-10-6-20-6-12 2-28z"/>
+    <path d="M124 36q22-10 44-2 12 8 6 20-10 2-14 12-10 4-16-2-8 6-16 2-8-12-4-30z"/>
+    <path d="M150 116q14-4 22 4 4 10-8 14-14 0-16-8z"/>
+  </g>
+  <g fill="#fff" opacity=".85" class="ms-cloud"><ellipse cx="40" cy="150" rx="16" ry="6"/><ellipse cx="50" cy="146" rx="10" ry="7"/><ellipse cx="160" cy="70" rx="14" ry="5"/><ellipse cx="168" cy="66" rx="8" ry="6"/></g>
+  <path id="msRoute" d="M30 100a70 56 0 1 0 140 0a70 56 0 1 0-140 0" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 5" opacity=".8"/>
+  <g class="ms-plane"><path d="M-7 0h11q3 0 3 1.4T4 2.8H-7q-1.4 0-1.4-1.4T-7 0z" fill="#fff" stroke="#5C6B9E" stroke-width=".7"/><path d="M-1 1.4l-3 6h2.4l5-6zM-1 1.4l-2-4.4h2l4 4.4z" fill="#E86FB0"/>
+    <animateMotion dur="16s" repeatCount="indefinite" rotate="auto"><mpath href="#msRoute"/></animateMotion></g>
+</svg>`;
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -856,7 +944,8 @@ const HELP = {
       'กลับมาตกเมืองของตัวเอง สร้างบ้าน โรงแรม จนถึงแลนด์มาร์กได้ ยิ่งสร้างค่าเช่ายิ่งแพง',
       'ซื้อเมืองครบทั้งกลุ่มสีเดียวกัน ค่าเช่าที่ดินเปล่าคูณ 2',
       'เงินติดลบเมื่อไหร่ล้มละลาย ที่ดินทั้งหมดคืนธนาคาร',
-      'แตะช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนด้านบนดูว่าเพื่อนมีที่ไหนบ้าง'],
+      'แตะแลนด์มาร์กหรือช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนด้านบนดูว่าเพื่อนมีที่ไหนบ้าง',
+      'ยิ่งสร้างตึกสูง แลนด์มาร์กจะยิ่งใหญ่ขึ้น พอถึงขั้นแลนด์มาร์กจะเรืองแสงสีทอง ถ้ากระดานดูยาก กดปุ่มมุมมอง 2D ได้'],
     cards:[[{t:'air'}, 'สนามบิน', 'มีหลายแห่งค่าเช่ายิ่งแรง ฿400 ถึง ฿3,200'], [{t:'util'}, 'โรงไฟฟ้า / ประปา', 'ค่าเช่าตามแต้มเต๋าคนที่ตก'], [{t:'chance'}, 'การ์ดโชค', 'สุ่มดีบ้างร้ายบ้าง อาจได้บินไปที่อื่น'], [{t:'chest'}, 'กล่องสมบัติ', 'ส่วนใหญ่ได้เงิน มีจ่ายบ้างนิดหน่อย'], [{t:'jail'}, 'ติดด่าน ตม.', 'ทอยให้ได้เลขคู่ จ่ายค่าปรับ ฿500 หรือใช้บัตรผ่าน'], [{t:'tax'}, 'ภาษีเดินทาง', 'จ่าย ฿1,500 ให้ธนาคาร']],
     tip:'ช่วงแรกซื้อให้เยอะ แต่เหลือเงินติดตัวไว้บ้าง เมืองกลุ่มสีส้มกับแดงคนตกบ่อยเพราะอยู่หลังด่าน ตม.'},
 };
@@ -1655,6 +1744,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-tile b{display:block;width:100%;font-weight:800;font-size:clamp(6.2px,1.75vw,10px);color:#3B2340;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:-.02em}
 .ms-tile small{font-size:clamp(5.6px,1.45vw,8.5px);color:#8A7590;font-weight:700;white-space:nowrap}
 .ms-fl{width:52%;height:auto;flex:none;margin-top:3px;filter:drop-shadow(0 1px 0 #0002)}
+.ms-fl.cn{position:absolute;width:30%;margin:0;top:5%;left:5%;z-index:1}.ms-tile.s-b .ms-fl.cn{top:21%}.ms-tile.s-r .ms-fl.cn{left:21%}
+.ms-tx{display:flex;flex-direction:column;align-items:center;width:100%;gap:1px}
+.ms-tile.t-city,.ms-tile.t-air,.ms-tile.t-util{justify-content:flex-end;padding-bottom:2px}.ms-tile.s-t.t-city{padding-bottom:18%}
+.ms-tile.t-chance .ms-ic,.ms-tile.t-chest .ms-ic{animation:msBob 2.4s ease-in-out infinite}
+@keyframes msBob{50%{transform:translateY(-12%) rotate(-6deg)}}
+.ms-tile.set{box-shadow:inset 0 0 0 2px var(--od),0 0 0 1.5px #FFD25E,0 0 8px #FFD25E99}
+.ms-tile.set small{color:#B07A00!important;font-weight:900}
+.ms-tile.here{box-shadow:inset 0 0 0 2.5px var(--hc),0 0 10px var(--hc);z-index:1}
 .ms-ic{width:54%;display:block}.ms-ic svg{width:100%;height:auto;display:block}
 .ms-band{position:absolute;background:var(--gc)}
 .ms-tile.s-b .ms-band{left:0;right:0;top:0;height:17%}.ms-tile.s-t .ms-band{left:0;right:0;bottom:0;height:17%}
@@ -1754,6 +1851,38 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-hpic{display:block;width:44px;height:44px;flex:none}.ms-hpic svg{width:100%;height:100%}
 .gw-seat .ms-tk-svg{width:44px;height:44px}
 @media (min-width:480px){.ms-stage{margin:0}}
+
+.ms-stage.d3 .ms-board{transform-style:preserve-3d}
+.ms-mid{z-index:0}
+.ms-map{position:absolute;inset:0;width:100%;height:100%}
+.ms-cloud{animation:msCloud 18s ease-in-out infinite alternate}
+@keyframes msCloud{to{transform:translateX(14px)}}
+.ms-mid::before{z-index:1}.ms-logo{z-index:2}
+.ms-lms{position:absolute;inset:5px;pointer-events:none;transform-style:preserve-3d}
+.ms-lm{position:absolute;width:6.6%;height:6.2%;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;transform-style:preserve-3d;transition:width .7s,height .7s}
+.ms-stage.d3 .ms-lm{width:9.2%;height:11.6%}
+.ms-lmi{position:relative;width:100%;height:100%;transform-origin:50% 100%;transform:scale(var(--s,1));transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.ms-stage.d3 .ms-lmi{transform:rotateX(-30deg) scale(var(--s,1))}
+.ms-lm[data-lv="1"]{--s:1.06}.ms-lm[data-lv="2"]{--s:1.12}.ms-lm[data-lv="3"]{--s:1.18}.ms-lm[data-lv="4"]{--s:1.26}
+.ms-lmsvg{position:relative;width:100%;height:100%;display:block;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 0 #0003)}
+.ms-plinth{position:absolute;left:4%;right:4%;bottom:-6%;height:16%;border-radius:50%;background:#ffffff70;transition:background .4s}
+.ms-lm.owned .ms-plinth{background:var(--oc);box-shadow:0 0 0 1.5px var(--od),0 2px 0 var(--od)}
+.ms-lm[data-lv="4"] .ms-lmsvg{filter:drop-shadow(0 0 2px #FFE36E) drop-shadow(0 0 5px #FFC93C) drop-shadow(0 1px 0 #0003);animation:msLmGlow 2.2s ease-in-out infinite}
+@keyframes msLmGlow{50%{filter:drop-shadow(0 0 4px #FFF3A0) drop-shadow(0 0 9px #FFC93C) drop-shadow(0 1px 0 #0003)}}
+.ms-spk{position:absolute;inset:-10% -15% 30%;pointer-events:none;opacity:0}
+.ms-lm[data-lv="4"] .ms-spk,.ms-lm.want .ms-spk{opacity:1;background:radial-gradient(circle,#fff 0 1.2px,transparent 1.8px) 10% 20%/40% 40%,radial-gradient(circle,#FFE36E 0 1.4px,transparent 2px) 70% 60%/45% 45%;animation:msSpk 1.4s linear infinite}
+@keyframes msSpk{50%{opacity:.3;transform:translateY(-6%)}}
+.ms-lm.want .ms-lmsvg{animation:msWant .9s ease-in-out infinite}
+@keyframes msWant{50%{transform:translateY(-14%) scale(1.08)}}
+.ms-lm.rise .ms-lmsvg{animation:msRise 1.1s cubic-bezier(.3,1.6,.5,1)}
+@keyframes msRise{0%{transform:scale(.15,.05);opacity:.2}55%{transform:scale(1.15,1.25)}75%{transform:scale(.95,.9)}100%{transform:none}}
+.ms-lm.grow .ms-lmsvg{animation:msGrow 1s cubic-bezier(.3,1.6,.5,1)}
+@keyframes msGrow{30%{transform:scale(1.35,1.4)}60%{transform:scale(.92,.9)}100%{transform:none}}
+.ms-tks{z-index:6}.ms-lms{z-index:5}
+.ms-deed header{position:relative;padding-right:74px;min-height:56px}
+.ms-dlm{position:absolute;right:10px;bottom:4px;width:46px;height:62px;filter:drop-shadow(0 3px 4px #0003)}.ms-dlm svg{width:100%;height:100%}
+.ms-offer .ms-dlm{animation:msWant 1.4s ease-in-out infinite;transform-origin:50% 100%}
+@media (prefers-reduced-motion: reduce){.ms-lm .ms-lmsvg,.ms-cloud,.ms-tile .ms-ic{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.ms-mid::before,.ms-roll,.ms-roll .ms-die,.ms-tk.turn::before,.ms-bd.lm{animation:none}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

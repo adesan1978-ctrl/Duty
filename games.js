@@ -526,9 +526,9 @@ const MS_T = [
   {t:'air', n:'สนามบินสุวรรณภูมิ', s:'BKK', p:2000}, {t:'city', n:'กรุงเทพ', g:1, p:1000, fl:'TH'}, {t:'tax', n:'ภาษีเดินทาง', s:'ภาษี', p:1500}, {t:'city', n:'สิงคโปร์', g:1, p:1100, fl:'SG'},
   {t:'jail', n:'ติดด่าน ตม.', s:'ด่าน ตม.'}, {t:'city', n:'ไทเป', g:2, p:1400, fl:'TW'}, {t:'util', n:'โรงไฟฟ้า', s:'ไฟฟ้า', p:1500}, {t:'city', n:'โซล', g:2, p:1500, fl:'KR'},
   {t:'air', n:'สนามบินนาริตะ', s:'NRT', p:2000}, {t:'city', n:'ฮ่องกง', g:3, p:1800, fl:'HK'}, {t:'chest', n:'กล่องสมบัติ', s:'สมบัติ'}, {t:'city', n:'โตเกียว', g:3, p:1900, fl:'JP'},
-  {t:'free', n:'จุดพักนักเดินทาง', s:'จุดพัก'}, {t:'city', n:'ดูไบ', g:4, p:2200, fl:'AE'}, {t:'chance', n:'การ์ดโชค', s:'โชค'}, {t:'city', n:'อิสตันบูล', g:4, p:2300, fl:'TR'},
+  {t:'wheel', n:'วงล้อนำโชค', s:'วงล้อ'}, {t:'city', n:'ดูไบ', g:4, p:2200, fl:'AE'}, {t:'chance', n:'การ์ดโชค', s:'โชค'}, {t:'city', n:'อิสตันบูล', g:4, p:2300, fl:'TR'},
   {t:'air', n:'สนามบินฮีทโธรว์', s:'LHR', p:2000}, {t:'city', n:'โรม', g:5, p:2600, fl:'IT'}, {t:'chest', n:'กล่องสมบัติ', s:'สมบัติ'}, {t:'city', n:'ปราก', g:5, p:2700, fl:'CZ'},
-  {t:'gojail', n:'โดนตรวจพาสปอร์ต', s:'ตรวจพาส'}, {t:'city', n:'ปารีส', g:6, p:3000, fl:'FR'}, {t:'util', n:'การประปา', s:'ประปา', p:1500}, {t:'city', n:'ลอนดอน', g:6, p:3100, fl:'GB'},
+  {t:'tour', n:'ทัวร์รอบโลก', s:'ทัวร์โลก'}, {t:'city', n:'ปารีส', g:6, p:3000, fl:'FR'}, {t:'util', n:'การประปา', s:'ประปา', p:1500}, {t:'city', n:'ลอนดอน', g:6, p:3100, fl:'GB'},
   {t:'air', n:'สนามบิน JFK', s:'JFK', p:2000}, {t:'city', n:'นิวยอร์ก', g:7, p:3500, fl:'US'}, {t:'chance', n:'การ์ดโชค', s:'โชค'}, {t:'city', n:'ซิดนีย์', g:7, p:3800, fl:'AU'},
 ];
 const MS_N = MS_T.length, MS_GO = 1500, MS_CASH = 12000, MS_JAIL = 8, MS_FINE = 500, MS_ROUNDS = 25;
@@ -544,6 +544,10 @@ const MS_CHANCE = [
   {d:'ซ่อมบ้านทุกหลัง จ่ายหลังละ ฿200', a:'repair', v:200},
   {d:'บินไปเที่ยวปารีส', a:'goto', v:25},
   {d:'จ่ายค่าปรับกระเป๋าเกินน้ำหนัก ฿500', a:'cash', v:-500},
+  {d:'ได้การ์ดแผ่นดินไหว เก็บไว้ใช้ถล่มตึกเพื่อน', a:'hand', v:'quake'},
+  {d:'ได้การ์ดแผ่นดินไหว เก็บไว้ใช้ถล่มตึกเพื่อน', a:'hand', v:'quake'},
+  {d:'ได้การ์ดประกันภัย กันแผ่นดินไหวได้ 1 ครั้ง', a:'hand', v:'shield'},
+  {d:'ได้คูปองลดค่าเช่าครึ่งราคา 1 ใบ', a:'hand', v:'half'},
 ];
 const MS_CHEST = [
   {d:'ได้โบนัสจากบริษัท ฿2,000', a:'cash', v:2000},
@@ -554,17 +558,50 @@ const MS_CHEST = [
   {d:'เดินหน้าไปจุดเริ่มต้น รับเงินเดินทาง', a:'goto', v:0},
   {d:'ได้บัตรผ่านด่านฟรี เก็บไว้ใช้ได้ 1 ครั้ง', a:'free'},
   {d:'เลี้ยงข้าวเพื่อนร่วมงาน จ่ายคนละ ฿200', a:'treat', v:200},
+  {d:'ได้คูปองลดค่าเช่าครึ่งราคา 1 ใบ', a:'hand', v:'half'},
+  {d:'ได้การ์ดประกันภัย กันแผ่นดินไหวได้ 1 ครั้ง', a:'hand', v:'shield'},
 ];
 const msFmt = n => '฿' + Math.round(n).toLocaleString('en-US');
+const MS_HAND = {
+  quake:{n:'แผ่นดินไหว', d:'ลดตึกในเมืองของเพื่อน 1 ขั้น กดใช้ตอนเป็นตาเรา'},
+  shield:{n:'ประกันภัย', d:'กันแผ่นดินไหวได้ 1 ครั้ง ใช้เองอัตโนมัติ'},
+  half:{n:'คูปองลดค่าเช่า', d:'จ่ายค่าเช่าครึ่งเดียว ใช้เองอัตโนมัติเมื่อค่าเช่าเกิน ฿1,000'},
+};
+const MS_WHEEL = [
+  {d:'รับ ฿1,000', a:'cash', v:1000, c:'#FFD25E'}, {d:'ได้การ์ดพิเศษ', a:'hand', c:'#B48BF0'}, {d:'เพื่อนให้คนละ ฿300', a:'bday', v:300, c:'#8FE0B0'}, {d:'เพื่อนยืม ฿800 ไม่คืน', a:'cash', v:-800, c:'#F49A9A'},
+  {d:'รับ ฿2,000', a:'cash', v:2000, c:'#F48BB4'}, {d:'บัตรผ่านด่าน ตม.', a:'free', c:'#9CCBF5'}, {d:'ตั๋วทัวร์รอบโลก', a:'tour', c:'#7EC8F0'}, {d:'รับ ฿500', a:'cash', v:500, c:'#FFE9A8'},
+];
+const MS_ASIA = [1, 3, 5, 7, 9, 11, 13, 15], MS_EURO = [19, 21, 23, 25, 27], MS_SIDES = [[1, 3, 5, 7], [9, 11, 13, 15], [17, 19, 21, 23], [25, 27, 29, 31]];
+const msOwnBy = (st, w) => Object.keys(st.own).filter(i => st.own[i].o === w).map(Number);
+const MS_MISS = [
+  {k:'asia', d:'มีเมืองในเอเชีย 4 เมือง', f:(st, w) => MS_ASIA.filter(i => st.own[i] && st.own[i].o === w).length >= 4},
+  {k:'euro', d:'มีเมืองในยุโรป 3 เมือง', f:(st, w) => MS_EURO.filter(i => st.own[i] && st.own[i].o === w).length >= 3},
+  {k:'air', d:'มีสนามบิน 2 แห่ง', f:(st, w) => msOwnBy(st, w).filter(i => MS_T[i].t === 'air').length >= 2},
+  {k:'build', d:'สร้างบ้านหรือตึกรวมกัน 4 ขั้น', f:(st, w) => msOwnBy(st, w).reduce((a, i) => a + st.own[i].lv, 0) >= 4},
+  {k:'set', d:'ซื้อเมืองครบ 1 กลุ่มสี', f:(st, w) => MS_GRP.some((g, k) => MS_T.every((x, j) => x.g !== k || (st.own[j] && st.own[j].o === w)))},
+  {k:'rich', d:'มีเงินสดถึง ฿18,000', f:(st, w) => st.p[w].cash >= 18000},
+  {k:'six', d:'มีที่ดินรวมกัน 6 แห่ง', f:(st, w) => msOwnBy(st, w).length >= 6},
+];
+const MS_BONUS = 3000;
 const MS = {
-  init(n){
-    return {n, p:Array.from({length:n}, () => ({pos:0, cash:MS_CASH, out:false, jail:0, free:0})), own:{}, turn:0, phase:'roll', dice:[0, 0], dbl:0, round:1, max:MS_ROUNDS, seq:0, mv:null, card:null, msg:'', log:[], pend:null, winner:null};
+  init(n, max){
+    const bag = MS_MISS.map((m, k) => k).sort(() => Math.random() - .5);
+    return {n, p:Array.from({length:n}, (_, w) => ({pos:0, cash:MS_CASH, out:false, jail:0, free:0, hand:[], tour:0, mis:bag[w % bag.length], md:0})), own:{}, turn:0, phase:'roll', dice:[0, 0], dbl:0, round:1, max:max || MS_ROUNDS, seq:0, mv:null, card:null, msg:'', log:[], pend:null, winner:null, fest:null, warned:{}};
   },
+  cp(st0, names){ const st = JSON.parse(JSON.stringify(st0)); if (names) st.nm = names.slice(0, st.n); if (!st.warned) st.warned = {}; st.p.forEach(P => { if (!P.hand) P.hand = []; }); return st; },
   rent(st, i, dice){
     const T = MS_T[i], o = st.own[i]; if (!o) return 0;
+    const fe = st.fest && st.fest.i === i ? 2 : 1;
+    if (T.t === 'city') return fe * MS.rentCity(st, i);
+    return MS.rentOther(st, i, dice);
+  },
+  rentCity(st, i){ const T = MS_T[i], o = st.own[i];
+    { const base = T.p * .14, full = MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o)); return Math.round(base * MS_MUL[o.lv] * (o.lv === 0 && full ? 2 : 1)); }
+  },
+  rentOther(st, i, dice){ const T = MS_T[i], o = st.own[i];
     if (T.t === 'city') { const base = T.p * .14, full = MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o)); return Math.round(base * MS_MUL[o.lv] * (o.lv === 0 && full ? 2 : 1)); }
     if (T.t === 'air') { const k = MS_T.filter((x, j) => x.t === 'air' && st.own[j] && st.own[j].o === o.o).length; return 400 * Math.pow(2, k - 1); }
-    if (T.t === 'util') { const k = MS_T.filter((x, j) => x.t === 'util' && st.own[j] && st.own[j].o === o.o).length; return (dice[0] + dice[1]) * (k === 2 ? 100 : 40); }
+    if (T.t === 'util') { const k = MS_T.filter((x, j) => x.t === 'util' && st.own[j] && st.own[j].o === o.o).length; return ((dice[0] + dice[1]) || 7) * (k === 2 ? 100 : 40); }
     return 0;
   },
   upCost: i => Math.round(MS_T[i].p * .5),
@@ -589,15 +626,28 @@ const MS = {
       const o = st.own[i];
       if (!o) { st.phase = 'buy'; st.pend = {i, cost:T.p}; MS.log(st, `${nm} มาถึง ${T.n} ราคา ${msFmt(T.p)}`); return; }
       if (o.o === w) { if (T.t === 'city' && o.lv < 4) { st.phase = 'build'; st.pend = {i, cost:MS.upCost(i)}; MS.log(st, `${nm} กลับมาที่ ${T.n} ของตัวเอง`); return; } MS.log(st, `${nm} พักที่ ${T.n} ของตัวเอง`); return MS.after(st, w); }
-      const r = MS.rent(st, i, st.dice); MS.pay(st, w, r, o.o); MS.log(st, `${nm} จ่ายค่าเช่า ${T.n} ${msFmt(r)} ให้ ${MS.name(st, o.o, names)}`); st.fx = {k:'rent', w, to:o.o, v:r, seq:st.seq};
+      let r = MS.rent(st, i, st.dice), note = st.fest && st.fest.i === i ? ' (ช่วงเทศกาล x2)' : '';
+      const hk = (P.hand || []).indexOf('half'); if (hk >= 0 && r >= 1000) { P.hand.splice(hk, 1); r = Math.round(r / 2); note += ' ใช้คูปองลดครึ่ง'; }
+      MS.pay(st, w, r, o.o); MS.log(st, `${nm} จ่ายค่าเช่า ${T.n} ${msFmt(r)} ให้ ${MS.name(st, o.o, names)}${note}`); st.fx = {k:'rent', w, to:o.o, v:r, seq:st.seq};
+      if (!P.out && T.t === 'city' && o.lv < 4) { const cost = MS.takeCost(i, o.lv); if (P.cash >= cost) { st.phase = 'takeover'; st.pend = {i, cost, from:o.o}; return; } }
       return MS.after(st, w);
     }
     if (T.t === 'tax') { MS.pay(st, w, T.p); MS.log(st, `${nm} จ่ายภาษีเดินทาง ${msFmt(T.p)}`); return MS.after(st, w); }
-    if (T.t === 'gojail') { MS.toJail(st, w); MS.log(st, `${nm} โดนตรวจพาสปอร์ต ต้องไปติดด่าน ตม.`); return MS.after(st, w, true); }
+    if (T.t === 'tour') { P.tour = 1; MS.log(st, `${nm} ได้ตั๋วทัวร์รอบโลก! ตาหน้าเลือกบินไปช่องไหนก็ได้`); st.fx = {k:'tour', w, seq:st.seq}; return MS.after(st, w, true); }
+    if (T.t === 'wheel') {
+      const k = Math.floor(Math.random() * MS_WHEEL.length), c = MS_WHEEL[k]; st.wheel = {k, w, seq:st.seq}; MS.log(st, `${nm} หมุนวงล้อนำโชค ได้ "${c.d}"`);
+      if (c.a === 'cash') { if (c.v > 0) P.cash += c.v; else MS.pay(st, w, -c.v); }
+      else if (c.a === 'free') P.free++;
+      else if (c.a === 'tour') P.tour = 1;
+      else if (c.a === 'bday') st.p.forEach((q, j) => { if (j !== w && !q.out) MS.pay(st, j, c.v, w); });
+      else if (c.a === 'hand') MS.give(st, w, ['quake', 'shield', 'half'][Math.floor(Math.random() * 3)]);
+      return MS.after(st, w, c.a === 'tour');
+    }
     if (T.t === 'chance' || T.t === 'chest') {
       const D = T.t === 'chance' ? MS_CHANCE : MS_CHEST, c = D[Math.floor(Math.random() * D.length)]; st.card = {k:T.t, d:c.d, seq:st.seq}; MS.log(st, `${nm} เปิด${T.n}: ${c.d}`);
       if (c.a === 'cash') { if (c.v > 0) P.cash += c.v; else MS.pay(st, w, -c.v); }
       else if (c.a === 'free') P.free++;
+      else if (c.a === 'hand') MS.give(st, w, c.v);
       else if (c.a === 'jail') { MS.toJail(st, w); return MS.after(st, w, true); }
       else if (c.a === 'bday') st.p.forEach((q, j) => { if (j !== w && !q.out) MS.pay(st, j, c.v, w); });
       else if (c.a === 'treat') st.p.forEach((q, j) => { if (j !== w && !q.out) MS.pay(st, w, c.v, j); });
@@ -607,12 +657,13 @@ const MS = {
       else if (c.a === 'air') { let q = P.pos; do { q = (q + 1) % MS_N; } while (MS_T[q].t !== 'air'); MS.moveTo(st, w, q); return MS.land(st, w, names); }
       return MS.after(st, w);
     }
-    MS.log(st, T.t === 'free' ? `${nm} แวะพักที่จุดพักนักเดินทาง` : T.t === 'jail' ? `${nm} แวะผ่านด่าน ตม.` : `${nm} อยู่ที่${T.n}`);
+    MS.log(st, T.t === 'jail' ? `${nm} แวะผ่านด่าน ตม.` : `${nm} อยู่ที่${T.n}`);
     return MS.after(st, w);
   },
   toJail(st, w){ const P = st.p[w]; P.pos = MS_JAIL; P.jail = 3; st.dbl = 0; st.mv = {w, path:[MS_JAIL], seq:st.seq, jump:1}; },
   after(st, w, noAgain){
     st.phase = 'roll'; st.pend = null;
+    MS.checks(st, w); if (st.winner != null) return;
     if (MS.alive(st).length <= 1 || st.p[w].out) { if (MS.alive(st).length <= 1) return MS.finish(st); }
     if (!noAgain && st.dice[0] === st.dice[1] && st.dbl > 0 && st.dbl < 3 && !st.p[w].out && !st.p[w].jail) { st.again = true; return; }
     MS.next(st);
@@ -622,11 +673,52 @@ const MS = {
     st.again = false; st.dbl = 0; let t = st.turn;
     do { t = (t + 1) % st.n; if (t === 0) st.round++; } while (st.p[t].out);
     st.turn = t; if (st.round > st.max) return MS.finish(st);
+    if (t === 0 || st.p.slice(0, t).every(q => q.out)) MS.festTick(st);
   },
-  finish(st){ const A = MS.alive(st); st.winner = A.reduce((b, i) => MS.worth(st, i) > MS.worth(st, b) ? i : b, A[0]); st.phase = 'over'; },
+  festTick(st){
+    if (st.fest && st.round > st.fest.end) { st.fest = null; }
+    if (!st.fest && st.round >= 3 && st.round % 3 === 0 && st.round < st.max) {
+      const C = MS_T.map((x, j) => x.t === 'city' ? j : -1).filter(j => j >= 0), own = C.filter(j => st.own[j]), pool = own.length && Math.random() < .7 ? own : C, i = pool[Math.floor(Math.random() * pool.length)];
+      st.fest = {i, end:st.round + 1, seq:st.seq}; MS.log(st, `เทศกาลที่ ${MS_T[i].n}! ค่าเช่าเมืองนี้คูณ 2 ไปอีก 2 รอบ`);
+    }
+  },
+  give(st, w, k){ const P = st.p[w]; P.hand = P.hand || []; if (P.hand.length < 3) P.hand.push(k); },
+  takeCost: (i, lv) => 2 * (MS_T[i].p + lv * MS.upCost(i)),
+  /* ชนะทันที: ครบ 3 กลุ่มสี หรือเมืองครบทั้งแถว หรือสนามบินครบ 4 แห่ง */
+  winNeed(st, w){
+    const mine = j => st.own[j] && st.own[j].o === w;
+    const g = MS_GRP.map((x, k) => MS_T.filter((y, j) => y.g === k && !mine(j)).length).sort((a, b) => a - b), grp = g[0] + g[1] + g[2];
+    const side = Math.min(...MS_SIDES.map(L => L.filter(j => !mine(j)).length));
+    const air = MS_T.filter((y, j) => y.t === 'air' && !mine(j)).length;
+    return [[grp, 'ได้เมืองครบ 3 กลุ่มสี'], [side, 'ได้เมืองครบทั้งแถว'], [air, 'ได้สนามบินครบ 4 แห่ง']];
+  },
+  checks(st, w, names){
+    st.p.forEach((P, j) => { if (P.out || P.md || P.mis == null) return; const m = MS_MISS[P.mis]; if (m && m.f(st, j)) { P.md = 1; P.cash += MS_BONUS; st.mdone = {w:j, k:P.mis, seq:st.seq}; MS.log(st, `${MS.name(st, j, st.nm)} ทำภารกิจลับสำเร็จ "${m.d}" รับโบนัส ${msFmt(MS_BONUS)}`); } });
+    for (const j of MS.alive(st)) { const N = MS.winNeed(st, j), hit = N.find(x => x[0] === 0);
+      if (hit) { st.winner = j; st.winBy = hit[1]; st.phase = 'over'; MS.log(st, `${MS.name(st, j, st.nm)} ชนะทันที! ${hit[1]}`); return; }
+      const near = N.find(x => x[0] === 1); if (near && !st.warned[j + near[1]]) { st.warned[j + near[1]] = 1; st.warn = {w:j, t:`ระวัง! ${MS.name(st, j, st.nm)} อีกเมืองเดียวจะชนะทันที (${near[1]})`, seq:st.seq}; } }
+  },
+  /* ทัวร์รอบโลก: เลือกบินไปช่องไหนก็ได้ */
+  fly(st0, w, to, names){
+    const st = MS.cp(st0, names), P = st.p[w]; if (st.turn !== w || st.phase !== 'roll' || !P.tour || P.jail || st.winner != null || to === P.pos || MS_T[to].t === 'tour') return null;
+    st.seq++; st.card = null; st.fx = null; st.bk = null; st.wheel = null; st.warn = null; st.mdone = null; P.tour = 0; st.dice = [0, 0]; st.dbl = 0;
+    MS.log(st, `${MS.name(st, w, names)} บินไป ${MS_T[to].n}`); MS.moveTo(st, w, to); st.mv.fly = 1; MS.land(st, w, names); return st;
+  },
+  /* การ์ดแผ่นดินไหว */
+  quake(st0, w, i, names){
+    const st = MS.cp(st0, names), P = st.p[w], o = st.own[i], k = (P.hand || []).indexOf('quake');
+    if (st.turn !== w || st.phase !== 'roll' || k < 0 || !o || o.o === w || !o.lv) return null;
+    st.seq++; st.card = null; st.fx = null; st.mv = null; st.wheel = null; st.warn = null; st.mdone = null; P.hand.splice(k, 1);
+    const Q = st.p[o.o], sk = (Q.hand || []).indexOf('shield'), nm = MS.name(st, w, names), on = MS.name(st, o.o, names);
+    if (sk >= 0) { Q.hand.splice(sk, 1); st.fx = {k:'quake', w, i, blocked:1, seq:st.seq}; MS.log(st, `${nm} ใช้แผ่นดินไหวที่ ${MS_T[i].n} แต่ ${on} มีประกันภัย กันไว้ได้!`); }
+    else { o.lv--; st.fx = {k:'quake', w, i, seq:st.seq}; MS.log(st, `${nm} ใช้แผ่นดินไหว! ${MS_T[i].n} ของ ${on} เหลือ${MS_LV[o.lv]}`); }
+    return st;
+  },
+  finish(st){ st.winBy = null; const A = MS.alive(st); st.winner = A.reduce((b, i) => MS.worth(st, i) > MS.worth(st, b) ? i : b, A[0]); st.phase = 'over'; },
   roll(st0, w, names){
-    const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== w || st.phase !== 'roll' || st.winner != null) return null;
-    st.seq++; st.card = null; st.fx = null; st.bk = null; st.go = 0;
+    const st = MS.cp(st0, names); if (st.turn !== w || st.phase !== 'roll' || st.winner != null) return null;
+    st.seq++; st.card = null; st.fx = null; st.bk = null; st.go = 0; st.wheel = null; st.warn = null; st.mdone = null;
+    if (st.p[w].tour) st.p[w].tour = 0;
     const d = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; st.dice = d; const P = st.p[w], nm = MS.name(st, w, names);
     if (P.jail) {
       if (d[0] === d[1]) { P.jail = 0; MS.log(st, `${nm} ทอยได้เลขคู่ ผ่านด่านแล้ว!`); }
@@ -640,8 +732,12 @@ const MS = {
   },
   payJail(st0, w, names){ const st = JSON.parse(JSON.stringify(st0)), P = st.p[w]; if (st.turn !== w || !P.jail || st.phase !== 'roll' || P.cash < MS_FINE) return null; st.seq++; P.cash -= MS_FINE; P.jail = 0; MS.log(st, `${MS.name(st, w, names)} จ่ายค่าปรับ ${msFmt(MS_FINE)} ออกจากด่าน`); return st; },
   decide(st0, w, yes, names){
-    const st = JSON.parse(JSON.stringify(st0)); if (st.turn !== w || !st.pend || (st.phase !== 'buy' && st.phase !== 'build')) return null;
-    st.seq++; st.card = null; st.mv = null; st.fx = null; const {i, cost} = st.pend, P = st.p[w], T = MS_T[i], nm = MS.name(st, w, names);
+    const st = MS.cp(st0, names); if (st.turn !== w || !st.pend || (st.phase !== 'buy' && st.phase !== 'build' && st.phase !== 'takeover')) return null;
+    st.seq++; st.card = null; st.mv = null; st.fx = null; st.wheel = null; st.warn = null; st.mdone = null;
+    if (st.phase === 'takeover') { const {i, cost, from} = st.pend, P = st.p[w], nm = MS.name(st, w, names);
+      if (yes && P.cash >= cost && st.own[i] && st.own[i].o === from) { MS.pay(st, w, cost, from); st.own[i].o = w; st.fx = {k:'take', w, from, i, v:cost, seq:st.seq}; MS.log(st, `${nm} ซื้อ ${MS_T[i].n} ต่อจาก ${MS.name(st, from, names)} ราคา ${msFmt(cost)}!`); }
+      else MS.log(st, `${nm} ไม่ซื้อ ${MS_T[i].n} ต่อ`);
+      MS.after(st, w); return st; } const {i, cost} = st.pend, P = st.p[w], T = MS_T[i], nm = MS.name(st, w, names);
     if (yes && P.cash >= cost) {
       P.cash -= cost;
       if (st.phase === 'buy') { st.own[i] = {o:w, lv:0}; MS.log(st, `${nm} ซื้อ ${T.n} แล้ว!`); st.fx = {k:'buy', w, i, seq:st.seq}; }
@@ -651,7 +747,15 @@ const MS = {
   },
   bot(st, w){
     const P = st.p[w];
-    if (st.phase === 'roll') { if (P.jail && !P.free && P.cash > 6000 && Math.random() < .6) return {a:'pay'}; return {a:'roll'}; }
+    if (st.phase === 'roll') {
+      if ((P.hand || []).includes('quake')) { let best = -1, bv = 0; Object.keys(st.own).forEach(j => { const o = st.own[j]; if (o.o !== w && o.lv >= 2 && o.lv * MS_T[j].p > bv) { bv = o.lv * MS_T[j].p; best = +j; } }); if (best >= 0) return {a:'quake', i:best}; }
+      if (P.tour && !P.jail) { let best = -1, bp = 0;
+        MS_T.forEach((T, j) => { if (j === P.pos || T.t === 'tour') return; const o = st.own[j];
+          if (!o && (T.t === 'city' || T.t === 'air') && P.cash - T.p >= 1500 && T.p > bp) { bp = T.p; best = j; }
+          else if (o && o.o === w && T.t === 'city' && o.lv < 4 && P.cash - MS.upCost(j) >= 2500 && T.p * .5 > bp) { bp = T.p * .5; best = j; } });
+        return {a:'fly', i:best >= 0 ? best : 0}; }
+      if (P.jail && !P.free && P.cash > 6000 && Math.random() < .6) return {a:'pay'}; return {a:'roll'}; }
+    if (st.phase === 'takeover') { const {i, cost} = st.pend, T = MS_T[i]; const groupHelp = MS_T.some((x, j) => j !== i && x.g === T.g && st.own[j] && st.own[j].o === w); return {a:'decide', yes:P.cash - cost >= 2500 && (groupHelp || Math.random() < .3)}; }
     if (st.phase === 'buy' || st.phase === 'build') {
       const {i, cost} = st.pend, T = MS_T[i], left = P.cash - cost;
       const groupHelp = T.t === 'city' && MS_T.some((x, j) => j !== i && x.g === T.g && st.own[j] && st.own[j].o === w);
@@ -723,8 +827,8 @@ function msView(){
   /* ช่องกระดาน วาดใหม่ทุกครั้ง (เบา) */
   B.querySelectorAll('.ms-tile').forEach(e => e.remove());
   B.insertAdjacentHTML('afterbegin', MS_T.map((_, i) => msTile(i, st_)).join(''));
-  B.querySelectorAll('.ms-tile[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
-  msLms(B, st_);
+  B.querySelectorAll('.ms-tile[data-ti]').forEach(e => e.onclick = () => msTileTap(+e.dataset.ti));
+  msLms(B, st_); msMarkPick();
   /* ตัวเดิน */
   const TK = body.querySelector('#msTk');
   st_.p.forEach((p, w) => { let el = TK.querySelector(`[data-w="${w}"]`);
@@ -746,7 +850,8 @@ function msView(){
   if (newSeq && st_.mv && st_.mv.path && st_.mv.path.length) {
     const w = st_.mv.w, el = TK.querySelector(`[data-w="${w}"]`), path = st_.mv.path;
     if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 980; }
-    if (st_.mv.jump) { setTimeout(() => { el.classList.add('jump'); msPlace(el, path[path.length - 1], w); setTimeout(() => el.classList.remove('jump'), 600); }, delay); delay += 650; }
+    if (st_.mv.fly) { setTimeout(() => { el.classList.add('flying'); gSfx('pop'); msPlace(el, path[path.length - 1], w); if (path.includes(0)) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); setTimeout(() => el.classList.remove('flying'), 1100); }, delay); delay += 1200; }
+    else if (st_.mv.jump) { setTimeout(() => { el.classList.add('jump'); msPlace(el, path[path.length - 1], w); setTimeout(() => el.classList.remove('jump'), 600); }, delay); delay += 650; }
     else { const cam = msCamOn() && path.length > 1, from = S.msShown.pos[w], step = cam ? 210 : 170;
       if (cam) { setTimeout(() => msCam(from, MS_ZOOM), Math.max(0, delay - 250)); delay += 250; }
       path.forEach((q, k) => setTimeout(() => { msPlace(el, q, w); if (cam) msCam(q, MS_ZOOM); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); gSfx('tap'); if (q === 0 && k < path.length) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, delay + k * step));
@@ -756,12 +861,13 @@ function msView(){
   } else if (newSeq && st_.dice[0] && !st_.mv) { msRollAnim(body, st_.dice); delay = 950; }
   st_.p.forEach((p, w) => { if (!(newSeq && st_.mv && st_.mv.w === w)) { const el = TK.querySelector(`[data-w="${w}"]`); if (el && S.msShown.pos[w] !== p.pos) { S.msShown.pos[w] = p.pos; msPlace(el, p.pos, w); } } });
   TK.querySelectorAll('.ms-tk').forEach(el => { const w = +el.dataset.w; const same = st_.p.map((p, j) => j).filter(j => S.msShown.pos[j] === S.msShown.pos[w] && !st_.p[j].out); el.style.setProperty('--k', same.indexOf(w)); el.style.setProperty('--nk', same.length); });
+  if (newSeq && st_.wheel) { const wh = st_.wheel; setTimeout(() => { if (S && S.st === st_) msWheelPop(wh); }, delay); delay += 3500; }
   S.msDelay = delay;
   const bub = body.querySelector('#msBub');
   setTimeout(() => { if (!S || S.st !== st_) return;
     bub.innerHTML = st_.msg ? `<span>${gEsc(st_.msg)}</span>` : ''; bub.classList.remove('ms-bpop'); void bub.offsetWidth; bub.classList.add('ms-bpop');
     if (newSeq) {
-      msMoneyFx(body, st_, st_.fx);
+      msMoneyFx(body, st_, st_.fx); msFunFx(body, st_);
       if (st_.card) msCardPop(st_.card);
       if (st_.fx && st_.fx.k === 'rent') { msFloat(body, st_.fx.w, '-' + msFmt(st_.fx.v), 'r'); msFloat(body, st_.fx.to, '+' + msFmt(st_.fx.v), 'g'); gSfx('no'); msFlash(st_.p[st_.fx.w].pos, '#E5484D'); msBotSay(st_.fx); }
       if (st_.fx && st_.fx.k === 'buy') { gSfx('ok'); msFlash(st_.fx.i, MS_PC[st_.fx.w].b, true); msLmFx(st_.fx.i, 'rise'); }
@@ -793,10 +899,12 @@ function msMore(){
   const st = S.st, b = document.createElement('div'); b.className = 'gm-end ms-pop';
   b.innerHTML = `<div class="gm-endc ms-more"><b>เมนูเกม</b><div class="ms-hist"><small>เกิดอะไรขึ้นล่าสุด</small>${st.log.map((t, k) => `<span class="${k ? '' : 'new'}">${gEsc(t)}</span>`).join('') || '<span>ยังไม่มี</span>'}</div>
     <label class="ms-sw"><input type="checkbox" data-cam ${msCamOn() ? 'checked' : ''}><span>กล้องซูมตามตัวเดิน</span></label>
-    <button type="button" class="gm-btn" data-help>วิธีเล่น</button>${S.mode !== 'online' && st.winner == null ? '<button type="button" class="gm-btn" data-new>เริ่มเกมใหม่</button>' : ''}<button type="button" class="gm-btn main" data-x>กลับไปเล่นต่อ</button></div>`;
+    <button type="button" class="gm-btn" data-stat>สถิติและเหรียญรางวัล</button><button type="button" class="gm-btn" data-rank>อันดับประจำสัปดาห์</button><button type="button" class="gm-btn" data-help>วิธีเล่น</button>${S.mode !== 'online' && st.winner == null ? '<button type="button" class="gm-btn" data-new>เริ่มเกมใหม่</button>' : ''}<button type="button" class="gm-btn main" data-x>กลับไปเล่นต่อ</button></div>`;
   gRoot.appendChild(b); gSfx('tap');
   b.querySelector('[data-cam]').onchange = e => { try { localStorage.setItem('dutyMsCam', e.target.checked ? '1' : '0'); } catch(x){} };
   b.querySelector('[data-help]').onclick = () => { b.remove(); openHelp('ms'); };
+  b.querySelector('[data-stat]').onclick = () => { b.remove(); msStatsSheet(); };
+  b.querySelector('[data-rank]').onclick = () => { b.remove(); msRankSheet(); };
   const nb = b.querySelector('[data-new]'); if (nb) nb.onclick = () => { if (confirm('เริ่มเกมใหม่ไหม')) { b.remove(); S.st = newState('ms', S.names.length); S.msShown = null; gRoot.querySelector('.ms-wrap').remove(); play(); } };
   b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
 }
@@ -832,13 +940,17 @@ function msAssets(w){
 function msActions(body){
   const st_ = S.st, A = body.querySelector('#msAct'), me = msCanAct(), w = st_.turn, P = st_.p[w];
   if (st_.winner != null) { A.innerHTML = ''; return; }
-  if (!me) { A.innerHTML = `<p class="ms-wait">${S.mode === 'online' ? `รอ ${gEsc(S.names[w] || 'เพื่อน')} เล่น` : `${gEsc(S.names[w] || 'บอท')} กำลังคิด...`}</p>`; return; }
+  if (!me) { A.innerHTML = `<p class="ms-wait">${S.mode === 'online' ? `รอ ${gEsc(S.names[w] || 'เพื่อน')} เล่น` : `${gEsc(S.names[w] || 'บอท')} กำลังคิด...`}</p>`; msSubRow(A, st_, false); if (S.msPick) { msPickMode(null); msPickBanner(); } return; }
   if (st_.phase === 'roll') {
-    A.innerHTML = `<button type="button" class="ms-roll" data-roll>${msDie(5)}<b>${st_.again ? 'ทอยอีกครั้ง (เลขคู่)' : P.jail ? 'ทอยหาเลขคู่' : 'ทอยลูกเต๋า'}</b></button>${P.jail && P.cash >= MS_FINE ? `<button type="button" class="gm-btn" data-pay>จ่ายค่าปรับ ${msFmt(MS_FINE)}</button>` : ''}`;
-    A.querySelector('[data-roll]').onclick = () => { const ns = MS.roll(S.st, w, S.names); if (ns) { const k = msPref('dutyMsTok', 'chibi'); if ((ns.tk || {})[w] !== k) ns.tk = Object.assign({}, ns.tk || {}, {[w]:k}); A.innerHTML = ''; commit(ns); } };
+    const tour = P.tour && !P.jail;
+    A.innerHTML = `<button type="button" class="ms-roll${tour ? ' alt' : ''}" data-roll>${msDie(5)}<b>${tour ? 'ไม่บิน ทอยลูกเต๋าแทน' : st_.again ? 'ทอยอีกครั้ง (เลขคู่)' : P.jail ? 'ทอยหาเลขคู่' : 'ทอยลูกเต๋า'}</b></button>${P.jail && P.cash >= MS_FINE ? `<button type="button" class="gm-btn" data-pay>จ่ายค่าปรับ ${msFmt(MS_FINE)}</button>` : ''}`;
+    msSubRow(A, st_, true);
+    A.querySelector('[data-roll]').onclick = () => { msPickMode(null); msPickBanner(); const ns = MS.roll(S.st, w, S.names); if (ns) { const k = msPref('dutyMsTok', 'chibi'); if ((ns.tk || {})[w] !== k) ns.tk = Object.assign({}, ns.tk || {}, {[w]:k}); A.innerHTML = ''; commit(ns); } };
     const pb = A.querySelector('[data-pay]'); if (pb) pb.onclick = () => { const ns = MS.payJail(S.st, w, S.names); if (ns) commit(ns); };
-  } else if (st_.phase === 'buy' || st_.phase === 'build') {
-    A.innerHTML = `<p class="ms-wait me">เลือกเลยว่าจะ${st_.phase === 'buy' ? 'ซื้อ' : 'สร้าง'}ไหม</p>`;
+    if (tour && S.msPick !== 'quake') msPickMode('tour'); else if (!tour && S.msPick === 'tour') msPickMode(null);
+    msPickBanner();
+  } else if (st_.phase === 'buy' || st_.phase === 'build' || st_.phase === 'takeover') {
+    A.innerHTML = `<p class="ms-wait me">เลือกเลยว่าจะ${st_.phase === 'build' ? 'สร้าง' : 'ซื้อ'}ไหม</p>`; msPickMode(null); msPickBanner();
     msBuyCard(st_, w);
   }
 }
@@ -850,20 +962,20 @@ function msRentRows(i, hiLv){
   return '<div class="ms-ladder"><span class="hi"><small>มี 1 แห่ง</small><b>แต้มเต๋า x40</b></span><span><small>มีครบ 2 แห่ง</small><b>แต้มเต๋า x100</b></span></div>';
 }
 function msBuyCard(st, w){
-  const {i, cost} = st.pend, T = MS_T[i], P = st.p[w], o = st.own[i], can = P.cash >= cost, build = st.phase === 'build';
+  const {i, cost} = st.pend, T = MS_T[i], P = st.p[w], o = st.own[i], can = P.cash >= cost, build = st.phase === 'build', take = st.phase === 'takeover';
   const gc = T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#7C8BC0' : '#E0A93A';
   const grp = T.t === 'city' ? MS_T.map((x, j) => x.g === T.g ? j : -1).filter(j => j >= 0) : [];
   const b = document.createElement('div'); b.className = 'ms-buy';
   b.innerHTML = `<div class="ms-bc" style="--gc:${gc}">
-    <header><small>${build ? 'กลับมาที่เมืองของเรา' : T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบินนานาชาติ' : 'สาธารณูปโภค'}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b></header>
+    <header><small>${take ? `ซื้อต่อจาก ${gEsc(S.names[st.pend.from] || '')} ได้ในราคา 2 เท่า` : build ? 'กลับมาที่เมืองของเรา' : T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบินนานาชาติ' : 'สาธารณูปโภค'}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b></header>
     <div class="ms-bstage"><i class="ms-ray"></i><span class="ms-blm${build ? ' lv' + (o.lv + 1) : ''}">${msLmSvg(i)}</span><i class="ms-bpl"></i></div>
     ${build ? `<p class="ms-bup">${MS_LV[o.lv]} <svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>${MS_LV[o.lv + 1]}</b></p>` : ''}
-    <div class="ms-bprice"><small>${build ? 'ค่าสร้าง' : 'ราคา'}</small><b>${msFmt(cost)}</b></div>
-    <p class="ms-bsub">${build ? `ค่าเช่าจาก ${msFmt(T.p * .14 * MS_MUL[o.lv])} ขึ้นเป็น <b>${msFmt(T.p * .14 * MS_MUL[o.lv + 1])}</b>` : 'ค่าเช่าที่เพื่อนต้องจ่ายเมื่อมาตก'}</p>
-    ${msRentRows(i, build ? o.lv + 1 : T.t === 'city' ? 0 : -1)}
+    <div class="ms-bprice"><small>${build ? 'ค่าสร้าง' : take ? 'ราคาซื้อต่อ' : 'ราคา'}</small><b>${msFmt(cost)}</b></div>
+    <p class="ms-bsub">${take ? `เพิ่งจ่ายค่าเช่าไปแล้ว ซื้อต่อแล้วเมืองนี้${o.lv ? ' พร้อม' + MS_LV[o.lv] : ''}จะเป็นของเรา` : build ? `ค่าเช่าจาก ${msFmt(T.p * .14 * MS_MUL[o.lv])} ขึ้นเป็น <b>${msFmt(T.p * .14 * MS_MUL[o.lv + 1])}</b>` : 'ค่าเช่าที่เพื่อนต้องจ่ายเมื่อมาตก'}</p>
+    ${msRentRows(i, build ? o.lv + 1 : take ? o.lv : T.t === 'city' ? 0 : -1)}
     ${grp.length ? `<div class="ms-grp"><small>กลุ่มเดียวกัน ซื้อครบได้ค่าเช่าคูณ 2</small>${grp.map(j => { const oo = st.own[j]; return `<span class="${j === i ? 'me' : ''}" style="${oo ? `--oc:${MS_PC[oo.o].b};--od:${MS_PC[oo.o].d}` : ''}">${MS_T[j].fl ? msFlag(MS_T[j].fl) : ''}${MS_T[j].n}<em>${j === i ? 'เมืองนี้' : oo ? gEsc(S.names[oo.o] || '') : 'ว่าง'}</em></span>`; }).join('')}</div>` : ''}
     <p class="ms-bleft">${can ? `เหลือเงินหลัง${build ? 'สร้าง' : 'ซื้อ'} <b>${msFmt(P.cash - cost)}</b>` : `<b class="no">เงินไม่พอ</b> มีอยู่ ${msFmt(P.cash)}`}</p>
-    <div class="ms-bbt"><button type="button" class="gm-btn" data-n>${build ? 'ข้ามไปก่อน' : 'ไม่ซื้อ'}</button><button type="button" class="gm-btn main" data-y ${can ? '' : 'disabled'}>${build ? 'สร้างเลย' : 'ซื้อเลย'}</button></div></div>`;
+    <div class="ms-bbt"><button type="button" class="gm-btn" data-n>${build ? 'ข้ามไปก่อน' : take ? 'ไม่ซื้อต่อ' : 'ไม่ซื้อ'}</button><button type="button" class="gm-btn main" data-y ${can ? '' : 'disabled'}>${build ? 'สร้างเลย' : take ? 'ซื้อต่อเลย' : 'ซื้อเลย'}</button></div></div>`;
   gRoot.appendChild(b); gSfx('pop');
   const go = y => { const ns = MS.decide(S.st, w, y, S.names); if (ns) { b.classList.add('bye'); commit(ns); } };
   b.querySelector('[data-y]').onclick = () => go(true);
@@ -968,7 +1080,7 @@ function msLms(B, st){
     L = document.createElement('div'); L.className = 'ms-lms';
     L.innerHTML = MS_T.map((T, i) => (T.t === 'city' || T.t === 'air' || T.t === 'util') ? `<div class="ms-lm t-${T.t}" data-ti="${i}" style="--gc:${T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#7C8BC0' : '#E0A93A'}"><div class="ms-lmi"><i class="ms-plinth"></i>${msLmSvg(i)}<i class="ms-spk"></i></div><span class="ms-lbl"><b>${T.s || T.n}</b><small></small></span></div>` : '').join('');
     St.insertBefore(L, St.querySelector('.ms-tks'));
-    L.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
+    L.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileTap(+e.dataset.ti));
   }
   const want = (st.phase === 'buy' || st.phase === 'build') && st.pend ? st.pend.i : -1;
   L.querySelectorAll('.ms-lm').forEach(e => { const i = +e.dataset.ti, o = st.own[i];
@@ -977,7 +1089,8 @@ function msLms(B, st){
     e.classList.toggle('want', i === want);
     const T = MS_T[i], full = o && T.t === 'city' && MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o));
     e.querySelector('.ms-lbl small').textContent = o ? (full && !o.lv ? 'ครบชุด x2' : T.t === 'city' && o.lv ? MS_LV[o.lv] : (S.names[o.o] || 'มีเจ้าของ')) : msFmt(T.p);
-    e.classList.toggle('set', !!full); });
+    e.classList.toggle('set', !!full);
+    const fe = st.fest && st.fest.i === i; e.classList.toggle('ms-fest', fe); if (fe) e.querySelector('.ms-lbl small').textContent = 'เทศกาล ค่าเช่า x2'; });
   msLmLayout();
 }
 function msLmLayout(){
@@ -1035,6 +1148,7 @@ function msMoneyFx(body, st, fx){
   const old = S.msCash.slice(), chipOf = w => body.querySelector(`.ms-prow [data-pw="${w}"]`), mid = body.querySelector('.ms-logo');
   const d = st.p.map((p, w) => p.cash - (old[w] == null ? p.cash : old[w]));
   if (fx && fx.k === 'rent') msCoinsFly(chipOf(fx.w), chipOf(fx.to), Math.min(10, 4 + (fx.v / 500 | 0)));
+  else if (fx && fx.k === 'take') msCoinsFly(chipOf(fx.w), chipOf(fx.from), 10);
   else d.forEach((v, w) => { if (Math.abs(v) < 100) return; v > 0 ? msCoinsFly(mid, chipOf(w), 5) : msCoinsFly(chipOf(w), mid, 5); });
   st.p.forEach((p, w) => { const e = body.querySelector(`[data-cash="${w}"]`); if (!e || p.out) return; const a = old[w] == null ? p.cash : old[w], z = p.cash; if (a === z) { e.textContent = msFmt(z); return; }
     const t0 = performance.now(), dur = 900; e.classList.add(z > a ? 'up' : 'dn');
@@ -1106,6 +1220,163 @@ function msStyleSheet(){
   draw(); gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
 }
 function msApplyTheme(){ const W = gRoot && gRoot.querySelector('.ms-wrap'); if (!W) return; MS_THEMES.forEach(t => W.classList.toggle('th-' + t.k, t.k === msTheme())); gRoot.classList.toggle('ms-dark', msTheme() === 'neon'); }
+/* ---------- เศรษฐีรอบโลก: เทศกาล ซื้อต่อ ภารกิจ วงล้อ ทัวร์ การ์ด ชนะทันที สถิติ อันดับ ---------- */
+const msRoundsPref = () => { const v = +msPref('dutyMsRounds', '25'); return [10, 15, 25].includes(v) ? v : 25; };
+const msMe = () => S && S.mode === 'online' ? S.me : 0;
+MS_IC.wheel = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#C78A10" stroke-width="2"/>${['#F48BB4', '#FFD25E', '#7EC8F0', '#8FE0B0', '#B48BF0', '#F49A3C'].map((c, k) => `<path d="M20 20L${20 + 14 * Math.cos(k * Math.PI / 3)} ${20 + 14 * Math.sin(k * Math.PI / 3)}A14 14 0 0 1 ${20 + 14 * Math.cos((k + 1) * Math.PI / 3)} ${20 + 14 * Math.sin((k + 1) * Math.PI / 3)}z" fill="${c}"/>`).join('')}<circle cx="20" cy="20" r="3.4" fill="#fff" stroke="#C78A10" stroke-width="1.6"/><path d="M20 1l3 5h-6z" fill="#E5484D"/></svg>`;
+MS_IC.tour = `<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="13" fill="#7EC8F0"/><path d="M12 16q5 2 6 7t-3 9M26 12q-3 5 1 9t2 11" stroke="#8FE0B0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M6 10h18q4 0 4 2t-4 2H6q-2 0-2-2t2-2z" fill="#fff" stroke="#5C6B9E" stroke-width="1.2"/><path d="M14 12l-5 8h3l7-8zM14 12l-3-6h3l5 6z" fill="#E86FB0"/></svg>`;
+const MS_HIC = {
+  quake:'<svg viewBox="0 0 32 32"><rect x="4" y="10" width="10" height="14" fill="#C9B08A"/><rect x="18" y="6" width="10" height="18" fill="#B9AC96"/><path d="M2 25h28" stroke="#8A5E36" stroke-width="3"/><path d="M15 3l-3 8 4 2-3 8 5-9-4-2 3-7z" fill="#FFD25E" stroke="#C78A10" stroke-width="1"/><path d="M8 26l3 3 2-3 3 3" stroke="#3B2340" stroke-width="1.6" fill="none"/></svg>',
+  shield:'<svg viewBox="0 0 32 32"><path d="M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z" fill="#7EC8F0" stroke="#3E7CC9" stroke-width="2"/><path d="M11 16l4 4 7-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  half:'<svg viewBox="0 0 32 32"><path d="M3 9h26v5a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6z" fill="#FFD25E" stroke="#C78A10" stroke-width="1.6"/><text x="16" y="21" text-anchor="middle" font-size="9" font-weight="900" fill="#9A4A10">50%</text></svg>',
+};
+const MS_WSHORT = ['฿1,000', 'การ์ด', 'เพื่อนให้', 'เสีย ฿800', '฿2,000', 'บัตรผ่าน', 'ทัวร์โลก', '฿500'];
+
+/* ---------- โหมดแตะเลือกช่อง (ทัวร์ / แผ่นดินไหว) ---------- */
+function msPickMode(k){ if (!gRoot) return; S.msPick = k || null; const St = gRoot.querySelector('#msStage'); if (St) { St.classList.toggle('pick', !!k); St.dataset.pick = k || ''; } msMarkPick(); }
+function msMarkPick(){
+  if (!gRoot || !S || !S.st) return; const st = S.st, me = msMe(), P = st.p[me];
+  gRoot.querySelectorAll('#msStage .ms-tile, #msStage .ms-lm').forEach(e => { const i = +e.dataset.ti; let ok = false;
+    if (S.msPick === 'tour') ok = i !== P.pos && MS_T[i].t !== 'tour';
+    else if (S.msPick === 'quake') { const o = st.own[i]; ok = !!o && o.o !== me && o.lv > 0; }
+    e.classList.toggle('pk', ok); });
+}
+function msTileTap(i){ if (S && S.msPick) msPickTile(i); else msTileInfo(i); }
+function msPickTile(i){
+  const st = S.st, me = msMe(), k = S.msPick, T = MS_T[i];
+  if (k === 'tour' && (i === st.p[me].pos || T.t === 'tour')) return gToast('เลือกช่องอื่นนะ');
+  if (k === 'quake') { const o = st.own[i]; if (!o || o.o === me || !o.lv) return gToast('เลือกเมืองของเพื่อนที่มีบ้านหรือตึกอยู่'); }
+  const o = st.own[i], b = document.createElement('div'); b.className = 'gm-end ms-pop';
+  b.innerHTML = `<div class="gm-endc">${msDeed(i, st)}<p class="ms-cq">${k === 'tour' ? `บินไป <b>${T.n}</b> เลยไหม${o && o.o !== me ? ' (เมืองนี้มีเจ้าของ ต้องจ่ายค่าเช่านะ)' : ''}` : `ใช้แผ่นดินไหวถล่ม <b>${T.n}</b> ของ ${gEsc(S.names[o.o] || '')} ไหม`}</p>
+    <div class="ms-bbt"><button type="button" class="gm-btn" data-x>เลือกใหม่</button><button type="button" class="gm-btn main" data-ok>${k === 'tour' ? 'บินเลย' : 'ถล่มเลย'}</button></div></div>`;
+  gRoot.appendChild(b); gSfx('tap');
+  b.querySelector('[data-ok]').onclick = () => { b.remove(); const ns = k === 'tour' ? MS.fly(S.st, me, i, S.names) : MS.quake(S.st, me, i, S.names); msPickMode(null); msPickBanner(); if (ns) commit(ns); };
+  b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+}
+
+/* ---------- แถบล่าง: ภารกิจลับ การ์ดในมือ ตั๋วทัวร์ ---------- */
+function msMisHtml(st){ const me = msMe(), P = st.p[me]; if (!P || P.mis == null || !MS_MISS[P.mis]) return '';
+  return `<button type="button" class="ms-mis${P.md ? ' ms-done' : ''}" data-mis><i>${P.md ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></svg>'}</i><span><small>ภารกิจลับ</small>${MS_MISS[P.mis].d}</span></button>`; }
+function msHandHtml(st){ const me = msMe(), P = st.p[me]; if (!P || !(P.hand || []).length) return '';
+  return `<div class="ms-hand">${P.hand.map((k, x) => `<button type="button" class="ms-hc k-${k}" data-card="${k}">${MS_HIC[k]}<b>${MS_HAND[k].n}</b></button>`).join('')}</div>`; }
+function msSubRow(A, st, myTurn){
+  const html = msMisHtml(st) + msHandHtml(st); if (!html) return;
+  A.insertAdjacentHTML('afterbegin', `<div class="ms-sub">${html}</div>`);
+  const mb = A.querySelector('[data-mis]'); if (mb) mb.onclick = () => { const P = st.p[msMe()]; gToast(P.md ? 'ทำภารกิจสำเร็จแล้ว ได้โบนัสไปเรียบร้อย' : `ทำให้สำเร็จเมื่อไหร่ ได้โบนัส ${msFmt(MS_BONUS)} ทันที`); };
+  A.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { const k = b.dataset.card;
+    if (k !== 'quake') return gToast(MS_HAND[k].n + ': ' + MS_HAND[k].d);
+    if (!myTurn || st.phase !== 'roll') return gToast('ใช้แผ่นดินไหวได้ตอนเป็นตาเรา ก่อนทอยลูกเต๋า');
+    const me = msMe(); if (!Object.keys(st.own).some(i => st.own[i].o !== me && st.own[i].lv > 0)) return gToast('ยังไม่มีเมืองไหนของเพื่อนที่มีตึกให้ถล่ม');
+    msPickMode(S.msPick === 'quake' ? null : 'quake'); b.classList.toggle('on', S.msPick === 'quake'); msPickBanner(); });
+}
+function msPickBanner(){
+  const St = gRoot && gRoot.querySelector('#msStage'); if (!St) return; let bn = St.querySelector('.ms-pickbn');
+  if (!S.msPick) { if (bn) bn.remove(); return; }
+  if (!bn) { bn = document.createElement('div'); bn.className = 'ms-pickbn'; St.appendChild(bn); }
+  bn.innerHTML = S.msPick === 'tour' ? '<b>ตั๋วทัวร์รอบโลก</b><span>แตะช่องบนกระดานที่อยากบินไป</span>' : '<b>แผ่นดินไหว</b><span>แตะเมืองของเพื่อนที่มีตึก</span><button type="button" data-cx>ยกเลิก</button>';
+  const cx = bn.querySelector('[data-cx]'); if (cx) cx.onclick = () => { msPickMode(null); msPickBanner(); gRoot.querySelectorAll('.ms-hc.on').forEach(x => x.classList.remove('on')); };
+}
+
+/* ---------- วงล้อนำโชค ---------- */
+function msWheelPop(wh){
+  const b = document.createElement('div'); b.className = 'ms-whl'; const n = MS_WHEEL.length, seg = 360 / n;
+  const sl = (k, r) => { const a = (k * seg - 90) * Math.PI / 180, a2 = ((k + 1) * seg - 90) * Math.PI / 180; return `M100 100L${100 + r * Math.cos(a)} ${100 + r * Math.sin(a)}A${r} ${r} 0 0 1 ${100 + r * Math.cos(a2)} ${100 + r * Math.sin(a2)}z`; };
+  b.innerHTML = `<div class="ms-whc"><small>${gEsc(S.names[wh.w] || '')} หมุนวงล้อนำโชค</small><div class="ms-wwrap"><svg viewBox="0 0 200 200" class="ms-wsvg"><g class="ms-wrot">${MS_WHEEL.map((c, k) => `<path d="${sl(k, 92)}" fill="${c.c}" stroke="#fff" stroke-width="3"/><text transform="rotate(${k * seg + seg / 2} 100 100)" x="100" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#3B2340">${MS_WSHORT[k]}</text>`).join('')}</g><circle cx="100" cy="100" r="96" fill="none" stroke="#C78A10" stroke-width="6"/>${Array.from({length:16}, (_, k) => `<circle cx="${100 + 96 * Math.cos(k * Math.PI / 8)}" cy="${100 + 96 * Math.sin(k * Math.PI / 8)}" r="3" fill="#FFF3A0"/>`).join('')}<circle cx="100" cy="100" r="14" fill="#fff" stroke="#C78A10" stroke-width="4"/></svg><i class="ms-wpin"></i></div><b class="ms-wres"></b></div>`;
+  gRoot.appendChild(b); const R = b.querySelector('.ms-wrot');
+  requestAnimationFrame(() => requestAnimationFrame(() => { R.style.transform = `rotate(${360 * 5 - (wh.k * seg + seg / 2)}deg)`; }));
+  const tk = setInterval(() => gSfx('tap'), 140); setTimeout(() => clearInterval(tk), 1700);
+  setTimeout(() => { const r = b.querySelector('.ms-wres'); r.textContent = MS_WHEEL[wh.k].d; r.classList.add('on'); gSfx(MS_WHEEL[wh.k].v < 0 ? 'no' : 'win'); }, 2200);
+  setTimeout(() => b.classList.add('bye'), 3300); setTimeout(() => b.remove(), 3700); b.onclick = () => b.remove();
+}
+
+/* ---------- ประกาศกลางจอ (ภารกิจ เทศกาล ชนะทันที) ---------- */
+function msBanner(cls, title, sub, extra){
+  const b = document.createElement('div'); b.className = 'ms-ban ' + cls;
+  b.innerHTML = `<div class="ms-banc"><i class="ms-banrib"></i><b>${title}</b><span>${sub}</span>${extra || ''}</div>`;
+  gRoot.appendChild(b); setTimeout(() => b.classList.add('bye'), 2600); setTimeout(() => b.remove(), 3000); b.onclick = () => b.remove();
+}
+
+/* ---------- เอฟเฟกต์ของลูกเล่นใหม่ เรียกตอนแสดงผลแต่ละจังหวะ ---------- */
+function msFunFx(body, st){
+  const fx = st.fx, me = msMe();
+  if (fx && fx.k === 'take') { gSfx('win'); msFlash(fx.i, MS_PC[fx.w].b, true); msLmFx(fx.i, 'rise'); msFloat(body, fx.w, '-' + msFmt(fx.v), 'r'); msFloat(body, fx.from, '+' + msFmt(fx.v), 'g');
+    if (fx.w === me) msStatInc('take'); else if (fx.from === me) gToast(`${S.names[fx.w] || ''} ซื้อ ${MS_T[fx.i].n} ต่อไปจากเราแล้ว!`); }
+  if (fx && fx.k === 'quake') { const St = body.querySelector('#msStage'); St.classList.remove('shake'); void St.offsetWidth; St.classList.add('shake'); gVib(fx.blocked ? 60 : [80, 40, 120]);
+    const L = body.querySelector(`.ms-lm[data-ti="${fx.i}"]`); if (L) { L.classList.remove('crack', 'shielded'); void L.offsetWidth; L.classList.add(fx.blocked ? 'shielded' : 'crack'); setTimeout(() => L.classList.remove('crack', 'shielded'), 1500); }
+    gSfx(fx.blocked ? 'ok' : 'no'); if (fx.w === me && !fx.blocked) msStatInc('quake'); }
+  if (fx && fx.k === 'tour') { gSfx('win'); if (fx.w === me) gToast('ได้ตั๋วทัวร์รอบโลก! ตาหน้าแตะเลือกช่องที่อยากบินไปได้เลย'); }
+  if (fx && fx.k === 'build' && fx.lv === 4 && fx.w === me) msStatInc('lm');
+  if (st.mdone) { const m = MS_MISS[st.mdone.k]; if (st.mdone.w === me) { msStatInc('mis'); msBanner('ms-misb', 'ภารกิจลับสำเร็จ!', m ? m.d : '', `<em>+${msFmt(MS_BONUS)}</em>`); try { confettiBurst(); } catch(e){} gSfx('win'); }
+    else gToast(`${S.names[st.mdone.w] || ''} ทำภารกิจลับสำเร็จ "${m ? m.d : ''}"`); }
+  if (st.warn) { gToast(st.warn.t); gSfx('no'); }
+  if (st.fest && st.fest.seq === st.seq) { msBanner('ms-fest', `เทศกาลที่ ${MS_T[st.fest.i].n}!`, 'ค่าเช่าเมืองนี้คูณ 2 ไปอีก 2 รอบ'); gSfx('win'); }
+  if (MS_ASIA.every(i => st.own[i] && st.own[i].o === me)) msStatSet('asia', 1);
+  if (st.winner === me && st.winBy) msStatSet('instw', 1);
+}
+
+/* ---------- สถิติและเหรียญรางวัล (เก็บในเครื่อง) ---------- */
+const MS_BADGES = [
+  {k:'first', n:'ชนะครั้งแรก', d:'ชนะเกมเศรษฐี 1 ครั้ง', f:s => (s.wins || 0) >= 1, c:'#FFD25E'},
+  {k:'travel', n:'นักเดินทางตัวจริง', d:'เล่นจนจบ 10 เกม', f:s => (s.games || 0) >= 10, c:'#7EC8F0'},
+  {k:'champ', n:'เซียนเศรษฐี', d:'ชนะ 10 ครั้ง', f:s => (s.wins || 0) >= 10, c:'#F48BB4'},
+  {k:'asia', n:'เจ้าแห่งเอเชีย', d:'มีเมืองเอเชียครบ 8 เมืองในเกมเดียว', f:s => !!s.asia, c:'#E86FB0'},
+  {k:'air', n:'นักสะสมสนามบิน', d:'ชนะทันทีด้วยสนามบินครบ 4 แห่ง', f:s => !!s.air4, c:'#5C6B9E'},
+  {k:'arch', n:'สถาปนิกโลก', d:'สร้างแลนด์มาร์กครบ 3 แห่ง', f:s => (s.lm || 0) >= 3, c:'#C9975E'},
+  {k:'take', n:'นักเทคโอเวอร์', d:'ซื้อเมืองต่อจากเพื่อน 5 ครั้ง', f:s => (s.take || 0) >= 5, c:'#3DB46D'},
+  {k:'spy', n:'สายลับมือทอง', d:'ทำภารกิจลับสำเร็จ 5 ครั้ง', f:s => (s.mis || 0) >= 5, c:'#B48BF0'},
+  {k:'flash', n:'ชนะสายฟ้าแลบ', d:'ชนะทันทีโดยไม่ต้องรอครบรอบ', f:s => !!s.instw, c:'#F49A3C'},
+  {k:'quake', n:'เจ้าแผ่นดินไหว', d:'ใช้แผ่นดินไหวสำเร็จ 3 ครั้ง', f:s => (s.quake || 0) >= 3, c:'#8A5E36'},
+];
+const msStats = () => { try { return JSON.parse(localStorage.getItem('dutyMsStats')) || {}; } catch(e) { return {}; } };
+function msStatSave(s){ const before = MS_BADGES.filter(b => (s._got || []).includes(b.k)).map(b => b.k); const now = MS_BADGES.filter(b => b.f(s)).map(b => b.k);
+  const fresh = now.filter(k => !before.includes(k)); s._got = now; try { localStorage.setItem('dutyMsStats', JSON.stringify(s)); } catch(e){}
+  fresh.forEach((k, x) => { const B = MS_BADGES.find(b => b.k === k); setTimeout(() => gToast(`ได้เหรียญใหม่! ${B.n}`), 800 + x * 1200); }); return fresh; }
+function msStatInc(k, v){ const s = msStats(); s[k] = (s[k] || 0) + (v || 1); return msStatSave(s); }
+function msStatSet(k, v){ const s = msStats(); if (s[k] === v) return []; s[k] = v; return msStatSave(s); }
+const msBadgeSvg = (B, on) => `<svg viewBox="0 0 48 56" class="ms-bdg${on ? ' on' : ''}"><path d="M14 34l-6 18 9-4 5 7 4-15z" fill="${on ? '#E86FB0' : '#D9D2DE'}"/><path d="M34 34l6 18-9-4-5 7-4-15z" fill="${on ? '#3E7CC9' : '#CFC8D6'}"/><circle cx="24" cy="22" r="18" fill="${on ? B.c : '#E8E3EC'}" stroke="${on ? '#fff' : '#D9D2DE'}" stroke-width="3"/><circle cx="24" cy="22" r="12" fill="none" stroke="#ffffffaa" stroke-width="2" stroke-dasharray="3 3"/><path d="M24 13l2.8 5.8 6.2.8-4.5 4.3 1.1 6.1L24 27l-5.6 3 1.1-6.1-4.5-4.3 6.2-.8z" fill="${on ? '#fff' : '#fff'}" opacity="${on ? 1 : .7}"/></svg>`;
+/* บันทึกตอนจบเกม คืน html ไว้แสดงในหน้าจบ */
+function msEndRecord(){
+  const st = S.st, me = msMe(); if (!st || st.winner == null) return '';
+  const key = st.seq + ':' + (S.room || '') + ':' + st.p.map(p => p.cash).join(',');
+  if (S.msRec && S.msRec.key === key) return S.msRec.html;
+  const s = msStats(), win = st.winner === me; s.games = (s.games || 0) + 1; if (win) s.wins = (s.wins || 0) + 1;
+  if (win && st.winBy) { s.instw = 1; if (/สนามบิน/.test(st.winBy)) s.air4 = 1; }
+  const worth = MS.worth(st, me); s.best = Math.max(s.best || 0, worth);
+  const fresh = msStatSave(s);
+  const pts = win ? (S.mode === 'online' ? 6 : 3) + (st.winBy ? 2 : 0) : 1; msRankAdd(pts);
+  const html = `${st.winBy ? `<p class="ms-winby">ชนะทันที! ${gEsc(st.winBy)}</p>` : ''}<p class="ms-pts">ได้แต้มอันดับประจำสัปดาห์ +${pts}</p>${fresh.length ? `<div class="ms-newb"><small>เหรียญใหม่!</small>${fresh.map(k => { const B = MS_BADGES.find(b => b.k === k); return `<span>${msBadgeSvg(B, true)}<b>${B.n}</b></span>`; }).join('')}</div>` : ''}`;
+  S.msRec = {key, html}; return html;
+}
+function msStatsSheet(){
+  const s = msStats(), b = document.createElement('div'); b.className = 'gm-end ms-pop';
+  const row = (t, v) => `<span><b>${v}</b><small>${t}</small></span>`;
+  b.innerHTML = `<div class="gm-endc ms-stat"><b>สถิติและเหรียญรางวัล</b><div class="ms-sgrid">${row('เล่นจบ', s.games || 0)}${row('ชนะ', s.wins || 0)}${row('แลนด์มาร์ก', s.lm || 0)}${row('ภารกิจสำเร็จ', s.mis || 0)}${row('ซื้อต่อ', s.take || 0)}${row('ทรัพย์สินสูงสุด', s.best ? msFmt(s.best) : '-')}</div>
+    <small class="ms-sh">เหรียญรางวัล ${MS_BADGES.filter(B => B.f(s)).length}/${MS_BADGES.length}</small><div class="ms-bgrid">${MS_BADGES.map(B => `<span class="${B.f(s) ? 'on' : ''}">${msBadgeSvg(B, B.f(s))}<b>${B.n}</b><small>${B.d}</small></span>`).join('')}</div>
+    <button type="button" class="gm-btn main" data-x>ปิด</button></div>`;
+  gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+}
+
+/* ---------- อันดับประจำสัปดาห์ (Firestore: msrank/{สัปดาห์}/p/{uid}) ---------- */
+function msWeek(){ const d = new Date(Date.now() + 7 * 3600e3), t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear(), wk = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return y + 'W' + String(wk).padStart(2, '0'); }
+function msRankAdd(pts){
+  const wk = msWeek(); let R = {}; try { R = JSON.parse(localStorage.getItem('dutyMsWeek')) || {}; } catch(e){}
+  if (R.wk !== wk) R = {wk, pts:0}; R.pts = Math.min(5000, R.pts + pts); try { localStorage.setItem('dutyMsWeek', JSON.stringify(R)); } catch(e){}
+  msRankPush(R);
+}
+async function msRankPush(R){ try { const {X, db, uid} = await fbReady(); await X.setDoc(X.doc(db, 'msrank', R.wk, 'p', uid), {n:myName().slice(0, 40), pts:R.pts, ts:Date.now()}); } catch(e) { console.warn('msrank', e); } }
+function msRankSheet(){
+  const b = document.createElement('div'); b.className = 'gm-end ms-pop'; const wk = msWeek(); let R = {}; try { R = JSON.parse(localStorage.getItem('dutyMsWeek')) || {}; } catch(e){}
+  const mine = R.wk === wk ? R.pts : 0;
+  b.innerHTML = `<div class="gm-endc ms-rkw"><b>อันดับประจำสัปดาห์</b><p class="ms-rkme">แต้มของเราสัปดาห์นี้ <b>${mine}</b></p><div class="ms-rkl" id="msRkl"><p class="ms-note">กำลังโหลด...</p></div>
+    <p class="ms-note">ชนะบอท +3 ชนะเพื่อนออนไลน์ +6 ชนะทันทีได้เพิ่มอีก +2 เล่นจนจบเกม +1<br>เริ่มนับใหม่ทุกวันจันทร์</p><button type="button" class="gm-btn main" data-x>ปิด</button></div>`;
+  gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+  (async () => { const box = b.querySelector('#msRkl');
+    try { if (mine) await msRankPush(R); const {X, db, uid} = await fbReady(), q = X.query(X.collection(db, 'msrank', wk, 'p'), X.orderBy('pts', 'desc'), X.limit(30)), sn = await X.getDocs(q); const L = [];
+      sn.forEach(d => L.push(Object.assign({id:d.id}, d.data())));
+      box.innerHTML = L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>${v.pts} แต้ม</em></div>`).join('') : '<p class="ms-note">สัปดาห์นี้ยังไม่มีใครเล่น เป็นคนแรกเลย!</p>';
+    } catch(e) { console.warn(e); box.innerHTML = '<p class="ms-note">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; } })();
+}
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -1124,18 +1395,19 @@ const HELP = {
       'ดูตัวเลข "โอกาสเจอขบวนป่วน" ใต้กองไพ่ ขึ้นสีแดงเมื่อไหร่ ระวังให้ดี'],
     cards:[[{k:'boom'}, 'ขบวนป่วน', 'จั่วโดนต้องแก้เหตุ ไม่งั้นตกรอบ'], [{k:'fix'}, 'แก้เหตุ', 'ชีวิตสำรอง ใช้อัตโนมัติตอนจั่วโดน'], [{k:'see'}, 'ดู CCTV', 'แอบดูไพ่ 3 ใบบนกอง'], [{k:'skip'}, 'พักเบรก', 'จบตาไม่ต้องจั่ว'], [{k:'atk'}, 'ส่งต่อ', 'จบตาไม่ต้องจั่ว คนถัดไปเล่น 2 ตา'], [{k:'shuf'}, 'สับราง', 'สับกองไพ่ใหม่'], [{k:'fav'}, 'ยืมไพ่', 'สุ่มเอาไพ่เพื่อน 1 ใบ'], [{k:'chr', c:0}, 'การ์ดตัวละคร', 'จับคู่ 2 ใบตัวเดียวกัน ขโมยไพ่เพื่อน 1 ใบ']],
     tip:'รู้จาก CCTV ว่าใบบนคือขบวนป่วน ให้ใช้พักเบรก ส่งต่อ หรือสับราง หนีไป'},
-  ms:{t:'วิธีเล่นเศรษฐีรอบโลก', goal:'มีทรัพย์สินรวมมากที่สุดเมื่อครบ 25 รอบ หรือเป็นคนสุดท้ายที่ไม่ล้มละลาย', steps:[
-      'ทุกคนเริ่มที่ช่องเริ่มต้น มีเงิน ฿12,000 ผ่านช่องเริ่มต้นแต่ละครั้งรับ ฿1,500',
-      'ตาของเรากดทอยลูกเต๋า 2 ลูก ตัวเราจะเดินตามแต้ม ทอยได้เลขคู่ได้ทอยอีกครั้ง แต่เลขคู่ 3 ครั้งติดโดนจับไปติดด่าน',
-      'ตกเมืองที่ยังไม่มีเจ้าของ ซื้อได้เลย ถ้าตกเมืองของเพื่อนต้องจ่ายค่าเช่า',
-      'กลับมาตกเมืองของตัวเอง สร้างบ้าน โรงแรม จนถึงแลนด์มาร์กได้ ยิ่งสร้างค่าเช่ายิ่งแพง',
-      'ซื้อเมืองครบทั้งกลุ่มสีเดียวกัน ค่าเช่าที่ดินเปล่าคูณ 2',
-      'เงินติดลบเมื่อไหร่ล้มละลาย ที่ดินทั้งหมดคืนธนาคาร',
-      'แตะแลนด์มาร์กหรือช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนด้านบนดูว่าเพื่อนมีที่ไหนบ้าง',
-      'กดปุ่มจานสีมุมขวาบนเพื่อเปลี่ยนธีมกระดานและเลือกตัวเดินของเรา เช่น โมโนเรลชมพู ตุ๊กตุ๊ก เครื่องบิน หรือเรือ ส่วนท้องฟ้าจะเปลี่ยนเป็นตอนเย็นและกลางคืนไปตามรอบ',
-      'ยิ่งสร้างตึกสูง แลนด์มาร์กจะยิ่งใหญ่ขึ้น พอถึงขั้นแลนด์มาร์กจะเรืองแสงสีทอง ถ้ากระดานดูยาก กดปุ่มมุมมอง 2D ได้'],
-    cards:[[{t:'air'}, 'สนามบิน', 'มีหลายแห่งค่าเช่ายิ่งแรง ฿400 ถึง ฿3,200'], [{t:'util'}, 'โรงไฟฟ้า / ประปา', 'ค่าเช่าตามแต้มเต๋าคนที่ตก'], [{t:'chance'}, 'การ์ดโชค', 'สุ่มดีบ้างร้ายบ้าง อาจได้บินไปที่อื่น'], [{t:'chest'}, 'กล่องสมบัติ', 'ส่วนใหญ่ได้เงิน มีจ่ายบ้างนิดหน่อย'], [{t:'jail'}, 'ติดด่าน ตม.', 'ทอยให้ได้เลขคู่ จ่ายค่าปรับ ฿500 หรือใช้บัตรผ่าน'], [{t:'tax'}, 'ภาษีเดินทาง', 'จ่าย ฿1,500 ให้ธนาคาร']],
-    tip:'ช่วงแรกซื้อให้เยอะ แต่เหลือเงินติดตัวไว้บ้าง เมืองกลุ่มสีส้มกับแดงคนตกบ่อยเพราะอยู่หลังด่าน ตม.'},
+  ms:{t:'วิธีเล่นเศรษฐีรอบโลก', goal:'มีทรัพย์สินรวมมากที่สุดเมื่อครบรอบ หรือชนะทันทีด้วย 3 ทางลัด', steps:[
+      'ทุกคนเริ่มที่ช่องเริ่มต้น มีเงิน ฿12,000 ผ่านช่องเริ่มต้นแต่ละครั้งรับ ฿1,500 เลือกเล่น 10, 15 หรือ 25 รอบได้ตอนเริ่มเกม',
+      'ตาของเรากดทอยลูกเต๋า ตัวเราจะเดินตามแต้ม ทอยได้เลขคู่ได้ทอยอีกครั้ง แต่เลขคู่ 3 ครั้งติดโดนจับไปติดด่าน',
+      'ตกเมืองว่างซื้อได้เลย กลับมาตกเมืองตัวเองสร้างบ้าน โรงแรม จนถึงแลนด์มาร์ก ยิ่งสร้างค่าเช่ายิ่งแพง',
+      'ตกเมืองของเพื่อน จ่ายค่าเช่าแล้วขอซื้อต่อได้ในราคา 2 เท่า ยกเว้นเมืองที่สร้างแลนด์มาร์กแล้ว',
+      'ชนะทันทีได้ 3 ทาง: มีเมืองครบ 3 กลุ่มสี มีเมืองครบทั้งแถว หรือมีสนามบินครบ 4 แห่ง ใครเหลืออีกเมืองเดียวจะมีเตือนให้ทุกคนรู้',
+      'ทุกคนได้ภารกิจลับคนละข้อ ดูได้ที่แถบล่างจอ ทำสำเร็จรับโบนัส ฿3,000',
+      'ทุก 3 รอบจะมีเทศกาลที่เมืองหนึ่ง ค่าเช่าเมืองนั้นคูณ 2 ไปอีก 2 รอบ',
+      'การ์ดโชคบางใบเก็บไว้ในมือได้ แผ่นดินไหวกดใช้ถล่มตึกเพื่อนตอนเป็นตาเรา ส่วนประกันภัยกับคูปองลดค่าเช่าครึ่งราคาจะใช้เองอัตโนมัติ',
+      'แตะแลนด์มาร์กหรือช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนดูว่าเพื่อนมีที่ไหนบ้าง',
+      'กดปุ่มจานสีมุมขวาบนเพื่อเปลี่ยนธีมกระดานและตัวเดิน ส่วนปุ่ม ⋯ มีสถิติ เหรียญรางวัล และอันดับประจำสัปดาห์'],
+    cards:[[{t:'wheel'}, 'วงล้อนำโชค', 'หมุนลุ้นเงิน การ์ดพิเศษ บัตรผ่าน หรือตั๋วทัวร์'], [{t:'tour'}, 'ทัวร์รอบโลก', 'ตาหน้าแตะเลือกบินไปช่องไหนก็ได้'], [{t:'air'}, 'สนามบิน', 'มีหลายแห่งค่าเช่ายิ่งแรง ครบ 4 แห่งชนะทันที'], [{t:'chance'}, 'การ์ดโชค', 'สุ่มดีบ้างร้ายบ้าง บางใบเก็บไว้ใช้ได้'], [{t:'chest'}, 'กล่องสมบัติ', 'ส่วนใหญ่ได้เงิน'], [{t:'jail'}, 'ติดด่าน ตม.', 'ทอยให้ได้เลขคู่ จ่ายค่าปรับ ฿500 หรือใช้บัตรผ่าน']],
+    tip:'ถ้าเพื่อนใกล้ชนะทันที ให้รีบซื้อหรือซื้อต่อเมืองที่เขาขาดอยู่ เก็บแผ่นดินไหวไว้ถล่มเมืองที่ค่าเช่าแพงที่สุดของเพื่อน'},
 };
 function openHelp(k){
   const H = HELP[k]; if (!H || !gRoot) return;
@@ -1195,6 +1467,7 @@ function menu(k){
   const lv = multi ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bots = multi ? `<div class="gm-lv" role="group" aria-label="จำนวนบอท">${(k === 'ms' ? [1,2,3] : [1,2,3,4]).map(n => `<button type="button" data-nb="${n}" class="${n === 3 ? 'on' : ''}">${n} บอท</button>`).join('')}</div>` : '';
   body.innerHTML = `<div class="gm-hero">${k === 'ck' ? `<div class="ck-hero th-${ckPref().th}">${svgCheckerSet(0, false, ckPref().set)}${svgCheckerSet(1, true, ckPref().set)}</div>` : g.icon()}</div>${HELP[k] ? '<button type="button" class="gm-help" data-help>วิธีเล่น</button>' : ''}${k === 'ck' ? '<button type="button" class="gm-help" data-lk>แต่งกระดานและตัวหมาก</button>' : ''}
+    ${k === 'ms' ? `<section class="gm-mode ms-pre"><h3>จำนวนรอบ</h3><div class="gm-lv" role="group" aria-label="จำนวนรอบ">${[10, 15, 25].map(r => `<button type="button" data-rounds="${r}" class="${r === msRoundsPref() ? 'on' : ''}">${r} รอบ</button>`).join('')}</div><p>10 รอบจบไว ประมาณ 10 ถึง 15 นาที เหมาะกับเวลาพัก</p><div class="ms-prebtn"><button type="button" class="gm-btn" data-stat>สถิติและเหรียญ</button><button type="button" class="gm-btn" data-rank>อันดับสัปดาห์นี้</button></div></section>` : ''}
     <section class="gm-mode"><h3>เล่นกับบอท</h3>${lv}${bots}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
     ${!multi ? '<section class="gm-mode"><h3>2 คนในเครื่องเดียว</h3><p>ผลัดกันเดินบนมือถือเครื่องนี้</p><button type="button" class="gm-btn" data-m="local">เริ่มเล่น</button></section>' : ''}
     <section class="gm-mode on"><h3>ออนไลน์กับเพื่อน</h3><p>${multi ? (k === 'ms' ? 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 4 คน' : 'สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้ถึง 5 คน') : 'สร้างห้องแล้วส่งรหัสให้เพื่อน 1 คน'} เล่นคนละเครื่องได้เลย</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง</button><button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
@@ -1202,6 +1475,8 @@ function menu(k){
   const lk = body.querySelector('[data-lk]'); if (lk) lk.onclick = () => { gSfx('tap'); lookPicker(() => menu(k)); };
   let level = 1, nb = 3;
   body.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; body.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
+  body.querySelectorAll('[data-rounds]').forEach(b => b.onclick = () => { msSetPref('dutyMsRounds', b.dataset.rounds); body.querySelectorAll('[data-rounds]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
+  { const sb = body.querySelector('.ms-pre [data-stat]'); if (sb) sb.onclick = msStatsSheet; const rb = body.querySelector('.ms-pre [data-rank]'); if (rb) rb.onclick = msRankSheet; }
   body.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { nb = +b.dataset.nb; body.querySelectorAll('[data-nb]').forEach(x => x.classList.toggle('on', x === b)); gSfx('tap'); });
   body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { gSfx('tap'); const m = b.dataset.m;
     if (m === 'bot') startLocal(k, 'bot', {level, nb});
@@ -1214,7 +1489,7 @@ function startLocal(k, mode, o){
   S = {k, mode, me:0, names, level:o.level || 0, st:newState(k, names.length), sel:null};
   play();
 }
-function newState(k, n){ return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : k === 'ms' ? MS.init(n) : PC.init(n); }
+function newState(k, n){ return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : k === 'ms' ? MS.init(n, msRoundsPref()) : PC.init(n); }
 function play(){ if (!S) return; if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else if (S.k === 'ms') msView(); else boardView(); }
 function actor(){ const s = S.st; return S.k === 'bm' && s.place ? s.place.who : s.turn; }
 function isBotTurn(){ return S && S.mode === 'bot' && S.st.winner == null && ((S.k === 'pc' || S.k === 'bm' || S.k === 'ms') ? actor() !== 0 : S.st.turn === 1); }
@@ -1223,7 +1498,7 @@ function scheduleBot(){
   botTimer = setTimeout(() => {
     if (!isBotTurn()) return;
     if (S.k === 'bm') { const w = actor(), b = BM.bot(S.st, w); let ns = b.a === 'put' ? BM.putBack(S.st, w, b.pos) : b.a === 'play' ? BM.play(S.st, w, b.ids, b.target) : BM.draw(S.st, w); if (!ns) ns = BM.draw(S.st, w); if (ns) commit(ns); return; }
-    if (S.k === 'ms') { const w = S.st.turn, b = MS.bot(S.st, w); let ns = b.a === 'pay' ? MS.payJail(S.st, w, S.names) : b.a === 'decide' ? MS.decide(S.st, w, b.yes, S.names) : MS.roll(S.st, w, S.names); if (!ns) ns = MS.roll(S.st, w, S.names) || MS.decide(S.st, w, false, S.names); if (ns) commit(ns); return; }
+    if (S.k === 'ms') { const w = S.st.turn, b = MS.bot(S.st, w); let ns = b.a === 'pay' ? MS.payJail(S.st, w, S.names) : b.a === 'decide' ? MS.decide(S.st, w, b.yes, S.names) : b.a === 'fly' ? MS.fly(S.st, w, b.i, S.names) : b.a === 'quake' ? MS.quake(S.st, w, b.i, S.names) : MS.roll(S.st, w, S.names); if (!ns) ns = MS.roll(S.st, w, S.names) || MS.decide(S.st, w, false, S.names); if (ns) commit(ns); return; }
     if (S.k === 'pc') { const w = S.st.turn, b = PC.bot(S.st, w); const ns = b.a === 'play' ? PC.play(S.st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(S.st, w) : PC.pass(S.st, w); if (ns) commit(ns); return; }
     const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
     let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
@@ -1326,7 +1601,7 @@ function endPop(){
   if (iWin || S.mode === 'local') { try { confettiBurst(); } catch(e){} gSfx('win'); } else gSfx('pop');
   if (iWin) { try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), w = JSON.parse(localStorage.getItem('dutyRpgWin') || 'null'); localStorage.setItem('dutyRpgWin', JSON.stringify({d:k, n:(w && w.d === k ? w.n : 0) + 1})); } catch(e){} }
   const box = document.createElement('div'); box.className = 'gm-end';
-  box.innerHTML = `<div class="gm-endc">${S.k === 'ms' ? `<span class="ms-endtk">${msToken(w)}</span>` : S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}${S.k === 'ms' ? '<small class="ms-rk">นับทรัพย์สินรวม เงินสด ที่ดิน และตึก</small>' + msRank() : ''}
+  box.innerHTML = `<div class="gm-endc">${S.k === 'ms' ? `<span class="ms-endtk">${msToken(w)}</span>` : S.k === 'pc' ? svgCard({c:-1, v:'W'}) : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}${S.k === 'ms' ? msEndRecord() + (S.st.winBy ? '' : '<small class="ms-rk">นับทรัพย์สินรวม เงินสด ที่ดิน และตึก</small>') + msRank() : ''}
     <button type="button" class="gm-btn main" data-again>${S.mode === 'online' ? (S.host ? 'เล่นอีกตา' : 'รอเจ้าของห้องเริ่มตาใหม่') : 'เล่นอีกตา'}</button><button type="button" class="gm-btn" data-out>กลับหน้าเกม</button></div>`;
   setTimeout(() => { if (gRoot) gRoot.appendChild(box); }, 700);
   box.querySelector('[data-out]').onclick = () => hub();
@@ -2213,6 +2488,96 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-tks2 span{font-size:10px;line-height:1.2;text-align:center}
 .ms-note{margin:8px 0 0;font-size:11.5px;color:#8A7590}
 .ms-sty .gm-btn{width:100%;margin-top:12px}
+
+/* ===== ลูกเล่นใหม่ ===== */
+.ms-tile.t-wheel{background:linear-gradient(135deg,#FFF3C4,#fff)}.ms-tile.t-tour{background:linear-gradient(135deg,#DDF2FF,#fff)}
+.ms-tile.t-wheel .ms-ic{animation:msSpin 6s linear infinite}
+.th-neon .ms-tile.t-wheel,.th-neon .ms-tile.t-tour{background:#34295F}
+/* โหมดแตะเลือก */
+.ms-stage.pick .ms-tile:not(.pk){filter:grayscale(.5) brightness(.85)}
+.ms-stage.pick .ms-tile.pk{box-shadow:inset 0 0 0 2.5px #FFC93C,0 0 10px #FFC93C;animation:msPk 1.2s ease-in-out infinite;cursor:pointer}
+.ms-stage[data-pick="quake"] .ms-tile.pk{box-shadow:inset 0 0 0 2.5px #E5484D,0 0 10px #E5484D}
+.ms-stage.pick .ms-lm.pk .ms-lmsvg{filter:drop-shadow(0 0 4px #FFC93C) drop-shadow(0 0 8px #FFC93C)}
+.ms-stage[data-pick="quake"] .ms-lm.pk .ms-lmsvg{filter:drop-shadow(0 0 4px #E5484D) drop-shadow(0 0 8px #FF8080)}
+.ms-stage.pick .ms-lm:not(.pk){opacity:.6}
+@keyframes msPk{50%{filter:brightness(1.08)}}
+.ms-pickbn{position:absolute;z-index:120;left:50%;top:6px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;background:#3B2340e8;color:#fff;font-size:12.5px;white-space:nowrap;box-shadow:0 6px 16px #0004;animation:gmPop .35s cubic-bezier(.3,1.5,.5,1)}
+.ms-pickbn b{color:#FFD25E}.ms-pickbn button{border:none;border-radius:999px;padding:4px 10px;background:#fff;color:#3B2340;font:700 12px inherit;cursor:pointer}
+.ms-pickbn:not(:has(button)){padding-right:14px}
+.ms-tk.flying{transition:left 1s cubic-bezier(.45,0,.55,1),top 1s cubic-bezier(.45,0,.55,1)!important}
+.ms-tk.flying .ms-tk-svg{animation:msFlyTk 1s ease-in-out}
+@keyframes msFlyTk{0%{transform:none}40%{transform:translateY(-90%) scale(1.5) rotate(-8deg)}70%{transform:translateY(-70%) scale(1.4) rotate(6deg)}100%{transform:none}}
+/* แถบภารกิจ + การ์ดในมือ */
+.ms-sub{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;min-width:0}
+.ms-mis{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:12px;border:1.5px dashed #D9B8F5;background:#FBF6FF;color:#5E3E8A;font:600 11.5px inherit;text-align:left;cursor:pointer;line-height:1.25}
+.ms-mis i{flex:none;width:18px;height:18px;color:#B48BF0}.ms-mis i svg{width:100%;height:100%}
+.ms-mis span{min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ms-mis small{display:block;font-size:10px;color:#9A7CC4;font-weight:700}
+.ms-mis.ms-done{border-style:solid;border-color:#8FE0B0;background:#EFFBF3;color:#2E7A50}.ms-mis.ms-done i{color:#2E9663}
+.ms-hand{display:flex;gap:4px;flex:none}
+.ms-hc{width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px;border-radius:12px;border:none;background:#fff;box-shadow:0 2px 6px #3B23401f;cursor:pointer;font:inherit;color:#3B2340;animation:gmPop .4s cubic-bezier(.3,1.5,.5,1)}
+.ms-hc svg{width:24px;height:24px}.ms-hc b{font-size:9.5px;line-height:1.1;font-weight:800;text-align:center}
+.ms-hc.k-quake{background:linear-gradient(160deg,#FFF0E0,#fff)}.ms-hc.k-quake.on{box-shadow:0 0 0 2.5px #E5484D,0 0 12px #E5484D88}
+.th-neon .ms-mis{background:#2C2352;border-color:#6E4BD8;color:#E5D9FF}.th-neon .ms-mis small{color:#B9A8E8}.th-neon .ms-hc{background:#2C2352;color:#F4ECFF}
+.ms-roll.alt{background:linear-gradient(135deg,#B9C3D6,#8E9AAE);box-shadow:0 5px 0 #6E7A8E;animation:none;font-size:15px}
+/* วงล้อ */
+.ms-whl{position:absolute;inset:0;z-index:35;display:grid;place-items:center;background:#2A163250;animation:gmIn .25s both;transition:opacity .4s}
+.ms-whl.bye{opacity:0}
+.ms-whc{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 18px 18px;border-radius:28px;background:#fff;box-shadow:0 24px 60px #0005;animation:msCardIn .45s cubic-bezier(.3,1.4,.5,1) both}
+.ms-whc>small{font-weight:700;color:#8A7590;font-size:13px}
+.ms-wwrap{position:relative;width:min(250px,66vw);aspect-ratio:1}
+.ms-wsvg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 10px #0003)}
+.ms-wrot{transform-origin:100px 100px;transition:transform 2.1s cubic-bezier(.12,.85,.25,1)}
+.ms-wpin{position:absolute;left:50%;top:-8px;width:26px;height:30px;margin-left:-13px;background:#E5484D;clip-path:polygon(50% 100%,0 0,100% 0);filter:drop-shadow(0 2px 2px #0004)}
+.ms-wres{min-height:28px;font-size:20px;font-weight:900;color:#C94C84;opacity:0;transform:scale(.6);transition:all .35s cubic-bezier(.3,1.6,.5,1)}
+.ms-wres.on{opacity:1;transform:none}
+/* ป้ายประกาศกลางจอ */
+.ms-ban{position:absolute;inset:0;z-index:36;display:grid;place-items:center;pointer-events:auto;transition:opacity .4s}
+.ms-ban.bye{opacity:0}
+.ms-banc{position:relative;min-width:min(300px,84vw);padding:22px 20px 18px;border-radius:24px;text-align:center;background:linear-gradient(160deg,#B48BF0,#E86FB0);color:#fff;box-shadow:0 20px 50px #0005;animation:msCardIn .5s cubic-bezier(.3,1.5,.5,1) both}
+.ms-ban.ms-fest .ms-banc{background:linear-gradient(160deg,#F49A3C,#E5484D)}
+.ms-banc b{display:block;font-size:24px;font-weight:900;text-shadow:0 2px 0 #0002}
+.ms-banc span{display:block;margin-top:4px;font-size:14px;font-weight:600}
+.ms-banc em{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:999px;background:#FFD25E;color:#7A4A00;font:900 18px inherit;font-style:normal;animation:gmPop .5s .3s both}
+.ms-banrib{position:absolute;left:50%;top:-16px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#FFD25E radial-gradient(circle,#FFF3A0 0 30%,transparent 32%);box-shadow:0 0 0 4px #fff}
+/* แผ่นดินไหว */
+.ms-stage.shake{animation:msShake .6s cubic-bezier(.36,.07,.19,.97)}
+@keyframes msShake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-6px,2px)}40%,60%{transform:translate(6px,-1px)}}
+.ms-lm.crack .ms-lmsvg{animation:msCrack 1.2s ease-out}
+@keyframes msCrack{0%,40%{filter:sepia(1) hue-rotate(-40deg) saturate(3)}10%,30%{transform:rotate(-8deg)}20%{transform:rotate(8deg)}50%{transform:scale(.8,.7)}100%{transform:none}}
+.ms-lm.shielded .ms-lmi::after{content:'';position:absolute;inset:-20% -30% -5%;border-radius:50% 50% 45% 45%;background:radial-gradient(circle,#9ED8FF00 50%,#9ED8FFaa 70%,#7EC8F0 72%,transparent 75%);animation:msShield 1.3s ease-out forwards}
+@keyframes msShield{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.05);opacity:1}100%{opacity:0}}
+/* เทศกาล */
+.ms-lm.ms-fest .ms-lbl{background:linear-gradient(90deg,#FFE36E,#FFC2DC)!important;box-shadow:0 0 0 1.5px #F49A3C,0 0 10px #FFC93C}
+.ms-lm.ms-fest .ms-lbl small{color:#B0431A!important;font-weight:900}
+.ms-lm.ms-fest .ms-lmi::before{content:'';position:absolute;left:-25%;right:-25%;top:-30%;height:60%;pointer-events:none;background:radial-gradient(circle,#FF6FA8 0 2px,transparent 2.5px) 10% 30%/30% 50%,radial-gradient(circle,#FFD25E 0 2px,transparent 2.5px) 60% 10%/35% 45%,radial-gradient(circle,#7EC8F0 0 2px,transparent 2.5px) 80% 60%/30% 50%;animation:msFw 1.4s ease-out infinite}
+@keyframes msFw{0%{transform:scale(.4);opacity:0}30%{opacity:1}100%{transform:scale(1.3);opacity:0}}
+.ms-lm.ms-fest .ms-plinth{background:repeating-linear-gradient(90deg,#F48BB4 0 6px,#FFD25E 6px 12px,#7EC8F0 12px 18px)!important}
+/* หน้าจบ สถิติ อันดับ */
+.ms-winby{margin:4px 0 2px;color:#E5484D;font-weight:900;font-size:16px}
+.ms-pts{margin:2px 0 6px;font-size:12.5px;color:#2E9663;font-weight:700}
+.ms-newb{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 8px;padding:8px;border-radius:14px;background:#FFF8E1}
+.ms-newb>small{width:100%;font-weight:800;color:#B07A00}
+.ms-newb span{display:flex;flex-direction:column;align-items:center;width:84px}.ms-newb .ms-bdg{width:40px;height:46px;animation:gmPop .6s cubic-bezier(.3,1.5,.5,1) both}.ms-newb b{font-size:11px;text-align:center;margin:0!important;color:#3B2340!important}
+.ms-sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.ms-sgrid span{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:12px;background:#FAF5F8}
+.ms-sgrid b{font-size:17px!important;margin:0!important;color:#C94C84!important;font-variant-numeric:tabular-nums}.ms-sgrid small{font-size:10.5px;color:#8A7590}
+.ms-bgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:42vh;overflow:auto;text-align:left}
+.ms-bgrid span{display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:6px;border-radius:12px;background:#F7F4F9;opacity:.75}
+.ms-bgrid span.on{background:#FFF8E1;opacity:1}
+.ms-bgrid .ms-bdg{grid-row:1/3;width:36px;height:42px}
+.ms-bgrid b{font-size:12px!important;margin:0!important;color:#3B2340!important;font-family:inherit!important}.ms-bgrid small{font-size:10px;color:#8A7590;line-height:1.25}
+.ms-stat .gm-btn,.ms-rkw .gm-btn{width:100%;margin-top:10px}
+.ms-rkme{margin:4px 0 8px;font-size:14px}.ms-rkme b{font-size:20px!important;color:#C94C84!important;margin:0 4px!important}
+.ms-rkl{display:flex;flex-direction:column;gap:4px;max-height:44vh;overflow:auto;text-align:left}
+.ms-rkr{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#FAF5F8;font-size:13px}
+.ms-rkr.me{background:#FFF0F6;box-shadow:inset 0 0 0 1.5px #F48BB4}
+.ms-rkr span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#E8E3EC;font-weight:900;font-size:12px;flex:none}
+.ms-rkr span.p1{background:#FFD25E}.ms-rkr span.p2{background:#D6DCE6}.ms-rkr span.p3{background:#E8B98A}
+.ms-rkr b{flex:1;font-size:13px!important;margin:0!important;color:#3B2340!important;font-family:inherit!important}.ms-rkr em{font-style:normal;font-weight:800;color:#C94C84}
+.ms-cq{margin:10px 0 0;font-size:14px;line-height:1.5}
+.ms-pre .gm-lv{margin-bottom:6px}
+.ms-prebtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ms-prebtn .gm-btn{margin:0;font-size:13px}
 /* การ์ดซื้อเมืองใบใหญ่ */
 .ms-buy{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#2A163245;animation:gmIn .25s both}
 .ms-buy.bye{opacity:0;transition:opacity .2s}

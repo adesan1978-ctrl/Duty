@@ -3510,7 +3510,9 @@ async function dcBattle(o){
     dcCharge(PA, EA.c); fA.animate([{transform:'none'}, {transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`, filter:`drop-shadow(0 0 16px ${EA.c}) brightness(1.3)`}], {duration:420, fill:'forwards', easing:'ease-in'});
     await wait(ult ? 650 : 420);
     /* ท่าโจมตี */
+    if (ult) { await dcGodCut(A, o); }
     const uk = DC_ULT_FX[o.id] ? o.id : A.base; if (ult && DC_ULT_FX[uk]) await DC_ULT_FX[uk](b, PA, PT, EA, fA, o);
+    else if (A.lv >= 5) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:'translateY(-14px) scale(1.15)', filter:`drop-shadow(0 0 24px ${EA.c}) brightness(1.5)`}], {duration:400, fill:'forwards'}); await dcSpirit(A.el, PA, PT, o, DC_GOD[o.id] || DC_GOD[A.base], ult); }
     else if (ult) { dcFlashScreen(EA.l, 180); await dcBeam(A.el, PA, PT); }
     else if (A.art.ranged || (A.side === 'm' && !['knight', 'golem', 'wolf', 'crab'].includes(A.art.m) && A.lv >= 2)) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 16}px,${uy * 16}px) scale(.95,1.06)`}, {transform:'none'}], {duration:380, fill:'forwards'}); dcSnd('atk'); await dcProjectile(A.el, PA, PT, A.lv >= 5); }
     else { dcSpeedLines((PA.x + PT.x) / 2, (PA.y + PT.y) / 2, Math.atan2(dy, dx)); dcGhosts(fA, PA.x, PA.y, dx, dy, EA.c); dcSnd('atk');
@@ -3553,7 +3555,7 @@ const DC_ULT_FX = {
   /* หุ่นยนต์: เลเซอร์คู่ */
   n01: async (b, A, T) => { dcSnd('boss'); dcCharge(A, '#7EE8FF'); await dcW(300); const p1 = dcBeam('water', {x:A.x - 8, y:A.y}, T); await dcW(120); await dcBeam('light', {x:A.x + 8, y:A.y}, T); await p1; },
   /* ราชาสิงโต: คำรามคลื่นเสียงทอง */
-  n02: async (b, A, T) => { dcSnd('boss'); for (let i = 0; i < 4; i++) { const r = document.createElement('div'); r.className = 'dc-roar'; r.style.left = A.x + 'px'; r.style.top = A.y + 'px'; r.style.setProperty('--dx', (T.x - A.x) + 'px'); r.style.setProperty('--dy', (T.y - A.y) + 'px'); document.body.appendChild(r); setTimeout(() => r.remove(), 700); await dcW(110); } await dcW(300); },
+  n02: async (b, A, T, E, fA, o) => { dcSnd('boss'); for (let i = 0; i < 4; i++) { const r = document.createElement('div'); r.className = 'dc-roar'; r.style.left = A.x + 'px'; r.style.top = A.y + 'px'; r.style.setProperty('--dx', (T.x - A.x) + 'px'); r.style.setProperty('--dy', (T.y - A.y) + 'px'); document.body.appendChild(r); setTimeout(() => r.remove(), 700); await dcW(110); } await dcSpirit('light', A, T, o, DC_GOD.n02, 1); },
   /* มังกรชมพู: ลมหายใจคริสตัล ลำแสงชมพูพร้อมเกล็ดคริสตัล */
   x01: async (b, A, T) => { dcSnd('boss'); const bm = dcBeam('light', A, T); document.querySelectorAll('.dc-beam').forEach(x => x.style.setProperty('--bc2', '#FF8FB8'));
     for (let i = 0; i < 14; i++) setTimeout(() => { const s = dcMk('dc-crys', `left:${A.x}px;top:${A.y}px`); s.animate([{transform:'translate(-50%,-50%) rotate(0) scale(.4)'}, {transform:`translate(calc(-50% + ${T.x - A.x + (Math.random() * 60 - 30)}px),calc(-50% + ${T.y - A.y + (Math.random() * 60 - 30)}px)) rotate(${Math.random() * 720}deg) scale(1.2)`, opacity:.2}], {duration:520, easing:'ease-in'}).finished.then(() => s.remove()); }, i * 40);
@@ -4047,6 +4049,118 @@ function dcHudHit(b, side, frac){ const i = b.querySelector(`.dc-hb.${side} .dc-
 function dcShock(x, y, col, big){ const w = document.createElement('i'); w.className = 'dc-shock' + (big ? ' big' : ''); w.style.cssText = `left:${x}px;top:${y}px;--sc:${col}`; document.body.appendChild(w); setTimeout(() => w.remove(), 700); }
 function dcCrack(x, y){ const c = document.createElement('div'); c.className = 'dc-crack'; const L = Array.from({length:9}, (_, i) => { const a = i * .7 + Math.random() * .4; let px = x, py = y, d = `M${x} ${y}`; for (let k = 0; k < 4; k++) { px += Math.cos(a + (Math.random() - .5) * .6) * (40 + Math.random() * 50); py += Math.sin(a + (Math.random() - .5) * .6) * (40 + Math.random() * 50); d += `L${px.toFixed(0)} ${py.toFixed(0)}`; } return d; }).join('');
   c.innerHTML = `<svg width="100%" height="100%"><path d="${L}" fill="none" stroke="#000" stroke-width="5" opacity=".35"/><path d="${L}" fill="none" stroke="#fff" stroke-width="2"/></svg>`; document.body.appendChild(c); setTimeout(() => c.remove(), 1100); }
+/* ===== ดวลการ์ด: ปลดปล่อยวิญญาณ ท่าที่ออกมาเป็นสัตว์ยักษ์ (มังกร ฟีนิกซ์ อินทรี สิงห์) ===== */
+const DC_SPIRIT = {
+  fire:{k:'bird', n:'ฟีนิกซ์เพลิง', a:'#FFE36E', b:'#FF6B3D', c:'#B8160A'},
+  water:{k:'dragon', n:'มังกรวารี', a:'#E8F6FF', b:'#3FA9F5', c:'#0E3A7A'},
+  wind:{k:'bird', n:'อินทรีพายุ', a:'#E8FFF0', b:'#4FC487', c:'#0E5A38'},
+  light:{k:'lion', n:'สิงห์ทองคำ', a:'#FFFBE0', b:'#FFC93C', c:'#A8700A'},
+  dark:{k:'dragon', n:'มังกรเงาอเวจี', a:'#F0E0FF', b:'#8A5CD8', c:'#2A0B50', eye:'#FF3B4A'},
+};
+function dcSpiritSvg(S){ const {a, b, c} = S, eye = S.eye || '#fff';
+  const defs = `<defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><filter id="spf"><feGaussianBlur stdDeviation="2.2" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  if (S.k === 'dragon') {
+    const segs = Array.from({length:15}, (_, i) => { const x = 18 + i * 13.5, y = 60 + Math.sin(i * .62) * 18, r = 7 + i * .75;
+      return `<g class="dc-spseg" style="--i:${i}"><circle cx="${x}" cy="${y}" r="${r}" fill="url(#spg)" stroke="${a}" stroke-width="1.2"/><path d="M${x - 3} ${y - r}l4 -${6 + i * .4}l4 ${6 + i * .4}z" fill="${a}" opacity=".9"/><path d="M${x - r * .5} ${y + 1}q${r * .5} ${r * .5} ${r} 0" stroke="${c}" stroke-width="1" fill="none" opacity=".6"/></g>`; }).join('');
+    return `<svg viewBox="0 0 300 120" class="dc-spsvg" filter="url(#spf)">${defs}
+      <path d="M18 60q-14 -8 -16 -22q8 10 20 12z" fill="${b}" stroke="${a}"/>${segs}
+      <g class="dc-sphead"><path d="M232 44q30 -10 52 4l14 6l-12 4q-8 2 -14 -1q-6 4 -14 4z" fill="url(#spg)" stroke="${a}" stroke-width="1.4"/>
+      <path class="dc-spjaw" d="M236 62q22 10 46 2l-4 8q-24 8 -44 -2z" fill="${c}" stroke="${a}" stroke-width="1.2"/>
+      <path d="M262 56l3 6l3 -6M272 56l3 6l3 -6M268 66l3 -5l3 5" fill="#fff"/>
+      <path d="M240 42q-8 -22 -26 -30q14 14 16 32zM252 40q0 -24 -12 -38q6 18 4 40z" fill="${a}" stroke="${c}"/>
+      <path d="M284 52q22 -4 30 -18M282 56q20 8 24 26" stroke="${a}" stroke-width="2" fill="none" class="dc-spwh"/>
+      <ellipse cx="262" cy="48" rx="5" ry="3.4" fill="${eye}"/><ellipse cx="263" cy="48" rx="1.4" ry="3" fill="#000"/>
+      <path d="M232 50q-10 4 -18 14" stroke="${a}" stroke-width="5" fill="none" opacity=".8"/></g>
+      <g class="dc-spclaw"><path d="M120 78l-8 22l6 -4l2 8l4 -10l4 6l-2 -20z" fill="${a}" stroke="${c}"/><path d="M200 80l-6 20l6 -4l3 8l3 -10l5 5l-4 -19z" fill="${a}" stroke="${c}"/></g></svg>`; }
+  if (S.k === 'bird') {
+    const wing = s => `<g class="dc-spwing ${s}"><path d="M150 64C${s === 'l' ? '110 20 50 0 6 10c26 10 40 22 50 36c-20 -2 -34 4 -40 12c26 -4 46 2 60 10c-14 4 -22 12 -22 20c30 -14 64 -20 96 -24' : '190 20 250 0 294 10c-26 10 -40 22 -50 36c20 -2 34 4 40 12c-26 -4 -46 2 -60 10c14 4 22 12 22 20c-30 -14 -64 -20 -96 -24'}z" fill="url(#spg)" stroke="${a}" stroke-width="1.5"/></g>`;
+    return `<svg viewBox="0 0 300 160" class="dc-spsvg" filter="url(#spf)">${defs}
+      <g class="dc-sptail">${[-14, 0, 14].map(o => `<path d="M150 90q${o * .4} 30 ${o} 66q-${8 + o * .2} -26 -${o * .4 + 2} -66z" fill="${b}" stroke="${a}" opacity=".9"/>`).join('')}</g>
+      ${wing('l')}${wing('r')}<ellipse cx="150" cy="72" rx="16" ry="26" fill="url(#spg)" stroke="${a}" stroke-width="1.5"/>
+      <circle cx="150" cy="42" r="13" fill="url(#spg)" stroke="${a}" stroke-width="1.5"/><path d="M146 50l4 12l4 -12z" fill="#FFD23F" stroke="${c}"/>
+      <path d="M140 32q-6 -16 -2 -26q4 10 8 18zM150 29q0 -18 6 -26q0 12 -2 26zM158 32q8 -12 16 -16q-6 10 -10 20z" fill="${a}" stroke="${b}"/>
+      <path d="M142 40l5 3M158 40l-5 3" stroke="${c}" stroke-width="2"/><circle cx="145" cy="44" r="2" fill="${eye}"/><circle cx="155" cy="44" r="2" fill="${eye}"/></svg>`; }
+  if (S.k === 'angel') {
+    const wing = sd => { const m = sd === 'l' ? -1 : 1; return `<g class="dc-spwing ${sd}" style="transform-origin:150px 96px">${[0, 1, 2].map(k => `<path d="M150 96C${150 + m * (40 + k * 10)} ${40 - k * 6} ${150 + m * (110 + k * 12)} ${20 + k * 6} ${150 + m * (146 - k * 6)} ${30 + k * 22}c${-m * 14} 6 ${-m * 18} 12 ${-m * 20} 20c${-m * 10} 0 ${-m * 18} 6 ${-m * 20} 14c${-m * 20} 2 ${-m * 40} 8 ${-m * 56} 18z" fill="url(#spg)" stroke="${a}" stroke-width="1.2" opacity="${1 - k * .18}"/>`).join('')}</g>`; };
+    return `<svg viewBox="0 0 300 230" class="dc-spsvg" filter="url(#spf)">${defs}
+      <g class="dc-sprays" style="transform-origin:150px 60px">${Array.from({length:16}, (_, i) => `<path d="M150 60L${(150 + Math.cos(i * .393) * 150).toFixed(0)} ${(60 + Math.sin(i * .393) * 150).toFixed(0)}L${(150 + Math.cos(i * .393 + .1) * 150).toFixed(0)} ${(60 + Math.sin(i * .393 + .1) * 150).toFixed(0)}z" fill="${a}" opacity=".18"/>`).join('')}</g>
+      ${wing('l')}${wing('r')}
+      <path d="M150 84l-34 128h68z" fill="url(#spg)" stroke="${a}" stroke-width="1.4"/><path d="M150 96l-14 116M150 96l14 116" stroke="${a}" stroke-width="1" opacity=".6"/>
+      <path d="M124 100q-30 -26 -28 -66" stroke="${b}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M176 100q30 -26 28 -66" stroke="${b}" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <g class="dc-spspear"><path d="M200 40L200 -40" stroke="${a}" stroke-width="5"/><path d="M200 -60l-10 22h20z" fill="#fff" stroke="${b}" stroke-width="1.5"/><circle cx="200" cy="-38" r="8" fill="#fff" opacity=".7"/></g>
+      <path d="M134 66q-6 30 -4 44q6 -16 8 -20zM166 66q6 30 4 44q-6 -16 -8 -20z" fill="${a}"/>
+      <circle cx="150" cy="64" r="17" fill="#FFF0E0" stroke="${a}" stroke-width="1.4"/><path d="M133 62q2 -20 17 -20t17 20q-8 -8 -17 -9t-17 9z" fill="${a}"/>
+      <path d="M142 64q3 3 6 0M152 64q3 3 6 0" stroke="#5A3A1A" stroke-width="1.6" fill="none"/><path d="M146 72q4 3 8 0" stroke="#C94C84" stroke-width="1.4" fill="none"/>
+      <ellipse class="dc-sphalo" cx="150" cy="36" rx="22" ry="6" fill="none" stroke="#FFE36E" stroke-width="4"/></svg>`; }
+  /* สิงห์ */
+  return `<svg viewBox="0 0 200 200" class="dc-spsvg" filter="url(#spf)">${defs}
+    <g class="dc-spmane">${Array.from({length:20}, (_, i) => { const t = i * Math.PI / 10; return `<path d="M${(100 + Math.cos(t) * 46).toFixed(1)} ${(100 + Math.sin(t) * 46).toFixed(1)}L${(100 + Math.cos(t + .16) * 96).toFixed(1)} ${(100 + Math.sin(t + .16) * 96).toFixed(1)}L${(100 + Math.cos(t + .32) * 48).toFixed(1)} ${(100 + Math.sin(t + .32) * 48).toFixed(1)}z" fill="url(#spg)" stroke="${a}"/>`; }).join('')}</g>
+    <circle cx="100" cy="100" r="54" fill="url(#spg)" stroke="${a}" stroke-width="2"/>
+    <path d="M70 84l20 8M130 84l-20 8" stroke="${c}" stroke-width="5" stroke-linecap="round"/><ellipse cx="82" cy="96" rx="7" ry="5" fill="#fff"/><ellipse cx="118" cy="96" rx="7" ry="5" fill="#fff"/><circle cx="82" cy="96" r="2.6" fill="${c}"/><circle cx="118" cy="96" r="2.6" fill="${c}"/>
+    <path d="M92 110h16l-8 8z" fill="${c}"/><path class="dc-spjaw" d="M74 124q26 40 52 0q-26 10 -52 0z" fill="#5A0A0A" stroke="${a}" stroke-width="2"/>
+    <path d="M80 126l5 9l4 -8M120 126l-5 9l-4 -8" fill="#fff"/></svg>`;
+}
+/* ปลดปล่อย: ก่อตัวเหนือผู้โจมตี คำราม พุ่งใส่เป้าหมาย ระเบิด */
+async function dcSpirit(el, A, T, o, cus, god){
+  const S = cus || DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth * 1.05, 560), skip = () => o && o.skip, sk = document.querySelector('.dc-btsk');
+  const dk = document.createElement('div'); dk.className = 'dc-spdark'; dk.style.setProperty('--sc', S.b); document.body.appendChild(dk);
+  const sp = document.createElement('div'); sp.className = 'dc-spirit k-' + S.k; sp.style.cssText = `width:${S.k === 'angel' ? W * 1.15 : S.k === 'lion' ? W * .7 : S.k === 'dragon' ? W * 1.3 : W * 1.1}px;--sc:${S.b};--sa:${S.a}`;
+  sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp);
+  const lab = document.createElement('div'); lab.className = 'dc-splab'; lab.style.setProperty('--sc', S.b); lab.innerHTML = `<small>${god ? 'ปลดปล่อยวิญญาณเทพ' : 'ปลดปล่อยวิญญาณ'}</small><b>${gEsc(S.n)}</b>`; document.body.appendChild(lab);
+  const sx = innerWidth / 2, sy = innerHeight * (S.k === 'angel' ? .36 : .42), ang = S.k === 'dragon' ? Math.atan2(T.y - sy, T.x - sx) : 0;
+  const pos = (x, y, sc, r, op) => ({transform:`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r || 0}rad) scale(${sc})`, opacity:op == null ? 1 : op});
+  if (sk) sk.style.opacity = 0;
+  try {
+    dcSnd('boss'); dcCharge(A, S.b);
+    /* ก่อตัว: พุ่งขึ้นจากผู้โจมตี */
+    await dcAn(sp, [pos(A.x, A.y, .1, -.4, 0), pos(sx, sy, 1.08, -.08), pos(sx, sy, 1, 0)], {duration:skip() ? 120 : 620, easing:'cubic-bezier(.2,1.2,.4,1)', fill:'forwards'});
+    /* คำราม */
+    gVib([60, 30, 90]); dcFlashScreen(S.b, 90); for (let i = 0; i < 3; i++) setTimeout(() => dcShock(sx, sy, S.b, true), i * 120);
+    sp.classList.add('roar'); document.querySelector('.dc-bt')?.animate([{transform:'none'}, {transform:'translate(-6px,4px)'}, {transform:'translate(6px,-4px)'}, {transform:'none'}], {duration:160, iterations:3});
+    await dcW(skip() ? 60 : 560);
+    if (S.k === 'angel') { lab.classList.add('bye'); dcSnd('atk'); const sp2 = sp.querySelector('.dc-spspear'); if (sp2) sp2.style.opacity = 0;
+      const R = sp.getBoundingClientRect(), from = {x:R.left + R.width * .67, y:R.top + R.height * .05}, ang2 = Math.atan2(T.y - from.y, T.x - from.x);
+      const spr = document.createElement('div'); spr.className = 'dc-gspear'; spr.style.setProperty('--sc', S.b); document.body.appendChild(spr);
+      await dcAn(spr, [{transform:`translate(${from.x}px,${from.y}px) rotate(${ang2}rad) scale(.6)`}, {transform:`translate(${T.x}px,${T.y}px) rotate(${ang2}rad) scale(1.2)`}], {duration:skip() ? 100 : 300, easing:'cubic-bezier(.6,0,.9,.5)', fill:'forwards'}); spr.remove();
+      dcFlashScreen(S.b, 120); dcShock(T.x, T.y, S.b, true);
+      if (god) await dcGodPillars(T, S, skip); sp.animate([{opacity:1}, {opacity:0, transform:getComputedStyle(sp).transform + ' translateY(-60px)'}], {duration:400, fill:'forwards'}); return; }
+    /* พุ่งใส่ ทิ้งเงาไว้ข้างหลัง */
+    lab.classList.add('bye'); dcSnd('atk');
+    const tr = setInterval(() => { const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 360); }, 45);
+    await dcAn(sp, [pos(sx, sy, 1, ang * .3), pos((sx + T.x) / 2 - 30, (sy + T.y) / 2 - 50, 1.1, ang), pos(T.x, T.y, .7, ang, .9)], {duration:skip() ? 120 : 430, easing:'cubic-bezier(.55,0,.85,.4)', fill:'forwards'});
+    clearInterval(tr);
+    /* ระเบิด */
+    sp.style.filter = 'brightness(3)'; dcFlashScreen(S.a, 260); gVib([100, 40, 140]);
+    const ex = document.createElement('div'); ex.className = 'dc-spexp'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:12}, (_, i) => `<i style="--a:${i * 30}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 900);
+    sp.animate([{opacity:.9}, {opacity:0}], {duration:220, fill:'forwards'});
+    if (god) await dcGodPillars(T, S, skip);
+  } finally { if (sk) sk.style.opacity = ''; setTimeout(() => { sp.remove(); lab.remove(); }, 260); dk.classList.add('bye'); setTimeout(() => dk.remove(), 400); }
+}
+
+/* ตัวละครเทพ: วิญญาณเฉพาะตัว */
+const DC_GOD = {
+  t12:{k:'angel', n:'เทวดาพิทักษ์ราง', a:'#FFFBE0', b:'#FFD23F', c:'#B8860B'},
+  t13:{k:'dragon', n:'มังกรราชันย์ชมพู', a:'#FFE8F2', b:'#FF5FA2', c:'#9A1F55', eye:'#FFE36E'},
+  e02:{k:'bird', n:'ฟีนิกซ์เทพเพลิงชมพู', a:'#FFE8F2', b:'#FF5F7A', c:'#9A1F2A'},
+  e04:{k:'dragon', n:'มังกรเทพธารา', a:'#E8FFFF', b:'#3FD0F5', c:'#0E4A7A'},
+  e06:{k:'bird', n:'พญาอินทรีเทพวายุ', a:'#F0FFF6', b:'#3FE0A0', c:'#0E5A38'},
+  e07:{k:'angel', n:'เทพธิดาจันทรา', a:'#FFFFFF', b:'#B8C8FF', c:'#4A5AA8'},
+  h07:{k:'dragon', n:'มังกรน้ำแข็งนิรันดร์', a:'#FFFFFF', b:'#9EF0FF', c:'#3F6FA8'},
+  h08:{k:'dragon', n:'มังกรเพลิงจอมทัพ', a:'#FFF3A0', b:'#FF6B3D', c:'#7A0A04', eye:'#FFE36E'},
+  b09:{k:'angel', n:'เทพยูนิคอร์นสายรุ้ง', a:'#FFFFFF', b:'#E0A8FF', c:'#7E5BC9'},
+  u04:{k:'angel', n:'อัศวินเทพแห่งแสง', a:'#FFFBE0', b:'#FFC93C', c:'#8A6010'},
+  n02:{k:'lion', n:'ราชสีห์สุริยเทพ', a:'#FFFBE0', b:'#FFB300', c:'#8A5000'},
+};
+/* เสาแสงสวรรค์ถล่มลงมา */
+async function dcGodPillars(T, S, skip){ const L = [-70, 50, -20, 80, 0];
+  for (let i = 0; i < L.length; i++) { const p = document.createElement('i'); p.className = 'dc-gpil'; p.style.cssText = `left:${T.x + L[i]}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; document.body.appendChild(p); setTimeout(() => p.remove(), 700); dcSnd('hit'); gVib(30); await dcW(skip() ? 10 : 90); }
+  dcCrack(T.x, T.y); dcFlashScreen(S.b, 160); dcShock(T.x, T.y, '#fff', true); gVib([120, 40, 160]); await dcW(skip() ? 50 : 300); }
+/* ฉากเปิดท่าไม้ตายเทพ: ตัวละครเต็มจอ */
+function dcGodCut(c, o){ return new Promise(res => { if (o && o.skip) return res();
+  const E = DC_EL[c.el], g = document.createElement('div'); g.className = 'dc-godc'; g.style.cssText = `--sc:${E.c};--sd:${E.d};--sl:${E.l}`;
+  g.innerHTML = `<i class="dc-godbg"></i><i class="dc-godsl"></i><span class="dc-godf">${dcFigArt(c, 'atk')}</span><div class="dc-godt"><small>${'★'.repeat(Math.min(c.lv, 10))}</small><em>ท่าไม้ตายเทพ</em><b>${gEsc(dcSkillName(c.id))}</b><span>${gEsc(c.n)}</span></div>`;
+  document.body.appendChild(g); dcSnd('boss'); gVib([50, 30, 50, 30, 120]); const done = () => { g.classList.add('bye'); setTimeout(() => { g.remove(); res(); }, 260); };
+  const t = setTimeout(done, 1500); g.onclick = () => { clearTimeout(t); done(); }; }); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -5890,6 +6004,51 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcShock{to{transform:scale(9);opacity:0;border-width:1px}}
 .dc-crack{position:fixed;inset:0;z-index:9645;pointer-events:none;animation:dcCrk 1.1s ease-in forwards}
 @keyframes dcCrk{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+
+/* ===== ปลดปล่อยวิญญาณ ===== */
+.dc-spdark{position:fixed;inset:0;z-index:9565;pointer-events:none;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--sc) 22%,#000a),#000e 75%);animation:gmIn .25s both;transition:opacity .35s}.dc-spdark.bye{opacity:0}
+.dc-spirit{position:fixed;left:0;top:0;z-index:9620;pointer-events:none;opacity:0;filter:drop-shadow(0 0 18px var(--sc)) drop-shadow(0 0 40px var(--sc))}
+.dc-spirit svg{display:block;width:100%;height:auto;overflow:visible}
+.dc-spghost{opacity:.35!important;filter:blur(3px) drop-shadow(0 0 12px var(--sc));animation:dcSpG .36s linear forwards}@keyframes dcSpG{to{opacity:0!important}}
+.dc-spseg{animation:dcSpSeg .9s ease-in-out calc(var(--i) * -.08s) infinite alternate}@keyframes dcSpSeg{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+.dc-sphead{transform-origin:240px 56px;animation:dcSpHd .9s ease-in-out infinite alternate}@keyframes dcSpHd{to{transform:rotate(-5deg) translateY(-3px)}}
+.dc-spjaw{transform-origin:236px 62px;transition:transform .15s}.roar .dc-spjaw{transform:rotate(14deg)}
+.k-lion .dc-spjaw{transform-origin:100px 124px}.k-lion.roar .dc-spjaw{transform:scaleY(1.5)}
+.dc-spwh{animation:dcSpWh .5s ease-in-out infinite alternate}@keyframes dcSpWh{to{transform:translateY(4px)}}
+.dc-spwing{animation:dcSpWg .32s ease-in-out infinite alternate}.dc-spwing.l{transform-origin:150px 64px}.dc-spwing.r{transform-origin:150px 64px;animation-direction:alternate-reverse}
+@keyframes dcSpWg{from{transform:scaleY(1)}to{transform:scaleY(.55)}}
+.dc-sptail{transform-origin:150px 90px;animation:dcSpTl .4s ease-in-out infinite alternate}@keyframes dcSpTl{to{transform:skewX(10deg)}}
+.dc-spmane{transform-origin:100px 100px;animation:dcSpinBg 4s linear infinite}.roar .dc-spmane{animation-duration:.8s}
+.dc-splab{position:fixed;left:0;right:0;top:24%;z-index:9625;text-align:center;pointer-events:none;animation:dcSpL .5s cubic-bezier(.3,1.6,.5,1) .25s both;transition:opacity .25s}.dc-splab.bye{opacity:0}
+.dc-splab small{display:block;font:900 14px system-ui,sans-serif;color:#fff;letter-spacing:2px;text-shadow:0 0 8px var(--sc),0 2px 0 #000}
+.dc-splab b{display:block;font:900 38px var(--head,inherit);color:#fff;-webkit-text-stroke:2px var(--sc);paint-order:stroke fill;text-shadow:0 0 20px var(--sc),0 4px 0 #000a}
+@keyframes dcSpL{from{transform:scale(2.6);opacity:0;letter-spacing:20px}}
+.dc-spexp{position:fixed;z-index:9630;width:0;height:0;pointer-events:none}
+.dc-spexp::before{content:'';position:absolute;left:-110px;top:-110px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#fff,var(--sa) 30%,var(--sc) 55%,transparent 70%);animation:dcSpX .8s ease-out forwards}
+.dc-spexp i{position:absolute;left:0;top:-6px;width:150px;height:12px;border-radius:6px;background:linear-gradient(90deg,#fff,var(--sc),transparent);transform-origin:0 50%;transform:rotate(var(--a)) scaleX(0);animation:dcSpR .55s ease-out forwards}
+@keyframes dcSpX{0%{transform:scale(.2);opacity:1}60%{opacity:1}100%{transform:scale(2.4);opacity:0}}
+@keyframes dcSpR{50%{transform:rotate(var(--a)) scaleX(1.4);opacity:1}100%{transform:rotate(var(--a)) translateX(80px) scaleX(.2);opacity:0}}
+
+/* ===== ท่าไม้ตายเทพ ===== */
+.dc-sprays{animation:dcSpinBg 6s linear infinite}.dc-sphalo{animation:dcPls 1s ease-in-out infinite}
+.roar .dc-spspear{animation:dcSpSp .5s ease-out both}@keyframes dcSpSp{from{transform:translateY(20px)}to{transform:translateY(-6px)}}
+.dc-gspear{position:fixed;left:0;top:0;z-index:9628;width:180px;height:18px;margin:-9px 0 0 -160px;pointer-events:none;border-radius:0 50% 50% 0;background:linear-gradient(90deg,transparent,var(--sc) 40%,#fff);box-shadow:0 0 24px var(--sc),0 0 60px #fff;clip-path:polygon(0 35%,82% 35%,82% 0,100% 50%,82% 100%,82% 65%,0 65%)}
+.dc-gpil{position:fixed;z-index:9632;width:46px;height:0;margin-left:-23px;pointer-events:none;transform:translateY(-100%);background:linear-gradient(90deg,transparent,var(--sc),#fff,var(--sc),transparent);box-shadow:0 0 30px var(--sc);animation:dcGpil .6s cubic-bezier(.2,1,.4,1) forwards}
+@keyframes dcGpil{0%{height:0}25%{height:120vh;opacity:1}100%{height:120vh;opacity:0;width:6px;margin-left:-3px}}
+.dc-godc{position:fixed;inset:0;z-index:9700;overflow:hidden;cursor:pointer;animation:gmIn .15s both;transition:opacity .25s}.dc-godc.bye{opacity:0}
+.dc-godbg{position:absolute;inset:0;background:radial-gradient(circle at 60% 45%,var(--sl),var(--sc) 35%,var(--sd) 70%,#05020D)}
+.dc-godbg::after{content:'';position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#fff3 0 5deg,transparent 5deg 15deg);animation:dcSpinBg 4s linear infinite}
+.dc-godsl{position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 30px,#fff6 30px 32px,transparent 32px 80px);animation:dcGodSl .3s linear infinite;mix-blend-mode:overlay}
+@keyframes dcGodSl{to{background-position:-160px 0}}
+.dc-godf{position:absolute;left:50%;top:42%;width:min(115vw,560px);transform:translate(-50%,-50%);filter:drop-shadow(0 0 30px #fff) drop-shadow(0 0 60px var(--sc));animation:dcGodF 1.5s cubic-bezier(.2,1,.3,1) both}
+.dc-godf svg{width:100%!important;height:auto!important;overflow:visible}
+@keyframes dcGodF{0%{transform:translate(30%,-50%) scale(2.2);opacity:0;filter:brightness(4)}18%{transform:translate(-50%,-50%) scale(1.05);opacity:1}100%{transform:translate(-56%,-50%) scale(1.15)}}
+.dc-godt{position:absolute;left:0;right:0;bottom:12%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;animation:dcGodT .5s cubic-bezier(.3,1.6,.5,1) .3s both}
+@keyframes dcGodT{from{transform:scale(2.5);opacity:0}}
+.dc-godt small{color:#FFE36E;font-size:18px;letter-spacing:2px;text-shadow:0 0 10px #FFD23F,0 2px 0 #000}
+.dc-godt em{font-style:normal;font:900 15px system-ui,sans-serif;letter-spacing:4px;color:#fff;background:#000a;padding:3px 14px;border-radius:999px}
+.dc-godt b{font:900 40px var(--head,inherit);line-height:1.15;padding:0 10px;background:linear-gradient(180deg,#fff,#FFF3B0 40%,#FFC93C 60%,#F28C1E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5A2A00) drop-shadow(0 0 14px var(--sc))}
+.dc-godt span{font:800 14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px #000}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

@@ -679,7 +679,7 @@ const MS_IC = {
 const msHouse = (lv, col) => lv >= 4 ? `<svg viewBox="0 0 20 22" class="ms-bd lm"><path d="M10 1l3 6h-2v6h3v8H6v-8h3V7H7z" fill="${col}" stroke="#fff" stroke-width="1.2"/><circle cx="10" cy="3" r="1.6" fill="#FFE36E"/></svg>`
   : lv === 3 ? `<svg viewBox="0 0 22 20" class="ms-bd"><rect x="3" y="4" width="16" height="15" rx="1.5" fill="${col}" stroke="#fff" stroke-width="1.2"/><path d="M6 8h3M13 8h3M6 12h3M13 12h3" stroke="#fff" stroke-width="1.6"/></svg>`
   : Array.from({length:lv}, () => `<svg viewBox="0 0 16 16" class="ms-bd sm"><path d="M2 8l6-6 6 6v7H2z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg>`).join('');
-function msToken(w){ const C = MS_PC[w]; return `<svg viewBox="0 0 64 64" class="ms-tk-svg"><ellipse cx="32" cy="60" rx="16" ry="3.4" fill="#0003"/>${chibi(32, 34, .72, C.b, C.d, {eyes:['open', 'happy', 'big', 'wink'][w], mouth:['open', 'grin', 'o', 'wave'][w], cls:''})}</svg>`; }
+function msToken(w){ return msTokenOf(w); }
 function msTile(i, st){
   const T = MS_T[i], o = st.own[i], [r, c] = msRC(i), sd = msSide(i), prop = T.t === 'city' || T.t === 'air' || T.t === 'util';
   const ic = prop ? '' : MS_IC[T.t];
@@ -703,9 +703,9 @@ function msView(){
     body.innerHTML = `<div class="ms-wrap">
       <div class="ms-bar"><button type="button" class="ms-ib ms-back" data-back aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="ms-rd"><b id="msRd"></b>${S.mode === 'online' ? `<small>ห้อง ${gEsc(S.room || '')}</small>` : ''}</div>
-        <div class="ms-bbtn"><button type="button" class="ms-ib ms-vw" id="msVw">${msView3d ? '2D' : '3D'}</button>${S.mode !== 'local' ? '<button type="button" class="ms-ib" data-say aria-label="แซว"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg></button>' : ''}<button type="button" class="ms-ib" data-more aria-label="เมนู"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg></button></div></div>
+        <div class="ms-bbtn"><button type="button" class="ms-ib ms-vw" id="msVw">${msView3d ? '2D' : '3D'}</button>${S.mode !== 'local' ? '<button type="button" class="ms-ib" data-say aria-label="แซว"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg></button>' : ''}<button type="button" class="ms-ib" data-sty aria-label="แต่งเกม"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.3-1-1.6-1-2.6 0-1 .8-1.4 2-1.4h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" fill="currentColor"/><circle cx="7.5" cy="11" r="1.5" fill="#fff"/><circle cx="10.5" cy="7" r="1.5" fill="#fff"/><circle cx="15" cy="7.5" r="1.5" fill="#fff"/></svg></button><button type="button" class="ms-ib" data-more aria-label="เมนู"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg></button></div></div>
       <div class="ms-prow" id="msPT"></div>
-      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-cam" id="msCam"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div></div><div class="ms-tks" id="msTk"></div></div>
+      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-cam" id="msCam"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}${MS_SKY}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div></div><div class="ms-tks" id="msTk"></div></div>
         <div class="ms-ovl"><div class="ms-dice" id="msDice"></div><div class="ms-bub" id="msBub"></div></div><div class="ms-fx" id="msFx"></div></div>
       <div class="ms-prow" id="msPB"></div>
       <div class="ms-act" id="msAct"></div></div>`;
@@ -713,6 +713,8 @@ function msView(){
     body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} msCam(null); body.querySelector('#msStage').classList.toggle('d3', msView3d); msRelayout(900); e.currentTarget.textContent = msView3d ? '2D' : '3D'; gSfx('tap'); };
     const sb = body.querySelector('[data-say]'); if (sb) sb.onclick = sayMenu;
     body.querySelector('[data-more]').onclick = msMore;
+    body.querySelector('[data-sty]').onclick = msStyleSheet;
+    msApplyTheme(); S.msCash = st_.p.map(p => p.cash);
     S.msShown = {pos:st_.p.map(p => p.pos), seq:-1};
     try { const ro = new ResizeObserver(() => msRelayout(0)); ro.observe(body.querySelector('#msStage')); ro.observe(body.querySelector('#msB')); } catch(e){}
     setTimeout(() => msRelayout(700), 30);
@@ -726,21 +728,24 @@ function msView(){
   /* ตัวเดิน */
   const TK = body.querySelector('#msTk');
   st_.p.forEach((p, w) => { let el = TK.querySelector(`[data-w="${w}"]`);
-    if (!el) { el = document.createElement('div'); el.className = 'ms-tk'; el.dataset.w = w; el.innerHTML = `<div class="ms-tki">${msToken(w)}</div>`; TK.appendChild(el); msPlace(el, S.msShown.pos[w], w); }
+    if (!el) { el = document.createElement('div'); el.className = 'ms-tk'; el.dataset.w = w; el.dataset.k = msTokKind(w); el.innerHTML = `<div class="ms-tki">${msToken(w)}</div>`; TK.appendChild(el); msPlace(el, S.msShown.pos[w], w); }
+    if (el.dataset.k !== msTokKind(w)) { el.dataset.k = msTokKind(w); el.querySelector('.ms-tki').innerHTML = msToken(w); }
     el.classList.toggle('out', p.out); el.classList.toggle('turn', st_.turn === w && st_.winner == null); });
   /* ผู้เล่น */
   const chip = w => { if (w >= st_.n) return '<span class="ms-pl ghost"></span>'; const p = st_.p[w], n = Object.values(st_.own).filter(o => o.o === w).length;
-    return `<button type="button" class="ms-pl${st_.turn === w && st_.winner == null ? ' on' : ''}${p.out ? ' out' : ''}" data-pw="${w}" data-seat="${w}" style="--pc:${MS_PC[w].b};--pd:${MS_PC[w].d}"><span class="ms-av">${msToken(w)}</span><span class="ms-pn"><b>${gEsc(S.names[w] || 'ผู้เล่น ' + (w + 1))}</b><em data-cash="${w}">${p.out ? 'ล้มละลาย' : msFmt(p.cash)}</em><small>${n} ที่${p.jail ? ' ติดด่าน' : ''}${p.free ? ' บัตรผ่าน ' + p.free : ''}</small></span></button>`; };
+    return `<button type="button" class="ms-pl${st_.turn === w && st_.winner == null ? ' on' : ''}${p.out ? ' out' : ''}" data-pw="${w}" data-seat="${w}" style="--pc:${MS_PC[w].b};--pd:${MS_PC[w].d}"><span class="ms-av">${msToken(w)}</span><span class="ms-pn"><b>${gEsc(S.names[w] || 'ผู้เล่น ' + (w + 1))}</b><em data-cash="${w}">${p.out ? 'ล้มละลาย' : msFmt(msShowCash(st_, w))}</em><small>${n} ที่${p.jail ? ' ติดด่าน' : ''}${p.free ? ' บัตรผ่าน ' + p.free : ''}</small></span></button>`; };
   body.querySelector('#msPT').innerHTML = chip(1) + chip(2); body.querySelector('#msPB').innerHTML = chip(0) + chip(3);
   body.querySelectorAll('.ms-prow [data-pw]').forEach(b => b.onclick = () => msAssets(+b.dataset.pw));
-  body.querySelector('#msRd').textContent = `รอบ ${Math.min(st_.round, st_.max)}/${st_.max}`;
+  { const [tk, tn] = msTod(Math.min(st_.round, st_.max)), Stg = body.querySelector('#msStage');
+    body.querySelector('#msRd').innerHTML = `<i class="ms-todic" title="${tn}">${MS_TODIC[tk]}</i>รอบ ${Math.min(st_.round, st_.max)}/${st_.max}`;
+    ['day', 'eve', 'night'].forEach(x => Stg.classList.toggle('tod-' + x, x === tk)); }
   { const ob = gRoot.querySelector('.ms-buy'); if (ob) ob.remove(); }
   /* แอนิเมชัน: ลูกเต๋า เดิน แล้วค่อยโชว์ผล */
   const newSeq = S.msShown.seq !== st_.seq; S.msShown.seq = st_.seq;
   let delay = 0;
   if (newSeq && st_.mv && st_.mv.path && st_.mv.path.length) {
     const w = st_.mv.w, el = TK.querySelector(`[data-w="${w}"]`), path = st_.mv.path;
-    if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 650; }
+    if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 980; }
     if (st_.mv.jump) { setTimeout(() => { el.classList.add('jump'); msPlace(el, path[path.length - 1], w); setTimeout(() => el.classList.remove('jump'), 600); }, delay); delay += 650; }
     else { const cam = msCamOn() && path.length > 1, from = S.msShown.pos[w], step = cam ? 210 : 170;
       if (cam) { setTimeout(() => msCam(from, MS_ZOOM), Math.max(0, delay - 250)); delay += 250; }
@@ -748,7 +753,7 @@ function msView(){
       delay += path.length * step + 120;
       if (cam) { setTimeout(() => msCam(null), delay + 380); delay += 380; } }
     S.msShown.pos[w] = path[path.length - 1];
-  } else if (newSeq && st_.dice[0] && !st_.mv) { msRollAnim(body, st_.dice); delay = 600; }
+  } else if (newSeq && st_.dice[0] && !st_.mv) { msRollAnim(body, st_.dice); delay = 950; }
   st_.p.forEach((p, w) => { if (!(newSeq && st_.mv && st_.mv.w === w)) { const el = TK.querySelector(`[data-w="${w}"]`); if (el && S.msShown.pos[w] !== p.pos) { S.msShown.pos[w] = p.pos; msPlace(el, p.pos, w); } } });
   TK.querySelectorAll('.ms-tk').forEach(el => { const w = +el.dataset.w; const same = st_.p.map((p, j) => j).filter(j => S.msShown.pos[j] === S.msShown.pos[w] && !st_.p[j].out); el.style.setProperty('--k', same.indexOf(w)); el.style.setProperty('--nk', same.length); });
   S.msDelay = delay;
@@ -756,6 +761,7 @@ function msView(){
   setTimeout(() => { if (!S || S.st !== st_) return;
     bub.innerHTML = st_.msg ? `<span>${gEsc(st_.msg)}</span>` : ''; bub.classList.remove('ms-bpop'); void bub.offsetWidth; bub.classList.add('ms-bpop');
     if (newSeq) {
+      msMoneyFx(body, st_, st_.fx);
       if (st_.card) msCardPop(st_.card);
       if (st_.fx && st_.fx.k === 'rent') { msFloat(body, st_.fx.w, '-' + msFmt(st_.fx.v), 'r'); msFloat(body, st_.fx.to, '+' + msFmt(st_.fx.v), 'g'); gSfx('no'); msFlash(st_.p[st_.fx.w].pos, '#E5484D'); msBotSay(st_.fx); }
       if (st_.fx && st_.fx.k === 'buy') { gSfx('ok'); msFlash(st_.fx.i, MS_PC[st_.fx.w].b, true); msLmFx(st_.fx.i, 'rise'); }
@@ -799,7 +805,6 @@ function msRelayout(ms){ const end = Date.now() + (ms || 0); const go = () => { 
     gRoot.querySelectorAll('.ms-tk').forEach(e => { if (e.dataset.at != null) msPlace(e, +e.dataset.at); }); msLmLayout();
     if (Date.now() < end) requestAnimationFrame(go); }; go(); }
 let msRsz = null; window.addEventListener('resize', () => { clearTimeout(msRsz); msRsz = setTimeout(() => msRelayout(0), 120); });
-function msRollAnim(body, d){ const D = body.querySelector('#msDice'); D.innerHTML = `${msDie(d[0])}${msDie(d[1])}${d[0] === d[1] ? '<b class="ms-dbl">เลขคู่!</b>' : ''}`; D.classList.remove('roll'); void D.offsetWidth; D.classList.add('roll'); gSfx('pop'); gVib(20); }
 function msFloat(body, w, t, c){ const e = body.querySelector(`[data-pw="${w}"]`); if (!e) return; const f = document.createElement('span'); f.className = 'ms-float ' + c; f.textContent = t; e.appendChild(f); setTimeout(() => f.remove(), 1400); }
 function msFlash(i, col, big){ const t = gRoot && gRoot.querySelector(`[data-ti="${i}"]`); if (!t) return; t.style.setProperty('--fl', col); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
   if (big) { const fx = gRoot.querySelector('#msFx'); for (let k = 0; k < 10; k++) { const p = document.createElement('i'); p.className = 'ms-coin'; const r = t.getBoundingClientRect(), f = fx.getBoundingClientRect(); p.style.left = (r.left - f.left + r.width / 2) + 'px'; p.style.top = (r.top - f.top + r.height / 2) + 'px'; p.style.setProperty('--a', (k * 36) + 'deg'); fx.appendChild(p); setTimeout(() => p.remove(), 900); } } }
@@ -830,7 +835,7 @@ function msActions(body){
   if (!me) { A.innerHTML = `<p class="ms-wait">${S.mode === 'online' ? `รอ ${gEsc(S.names[w] || 'เพื่อน')} เล่น` : `${gEsc(S.names[w] || 'บอท')} กำลังคิด...`}</p>`; return; }
   if (st_.phase === 'roll') {
     A.innerHTML = `<button type="button" class="ms-roll" data-roll>${msDie(5)}<b>${st_.again ? 'ทอยอีกครั้ง (เลขคู่)' : P.jail ? 'ทอยหาเลขคู่' : 'ทอยลูกเต๋า'}</b></button>${P.jail && P.cash >= MS_FINE ? `<button type="button" class="gm-btn" data-pay>จ่ายค่าปรับ ${msFmt(MS_FINE)}</button>` : ''}`;
-    A.querySelector('[data-roll]').onclick = () => { const ns = MS.roll(S.st, w, S.names); if (ns) { A.innerHTML = ''; commit(ns); } };
+    A.querySelector('[data-roll]').onclick = () => { const ns = MS.roll(S.st, w, S.names); if (ns) { const k = msPref('dutyMsTok', 'chibi'); if ((ns.tk || {})[w] !== k) ns.tk = Object.assign({}, ns.tk || {}, {[w]:k}); A.innerHTML = ''; commit(ns); } };
     const pb = A.querySelector('[data-pay]'); if (pb) pb.onclick = () => { const ns = MS.payJail(S.st, w, S.names); if (ns) commit(ns); };
   } else if (st_.phase === 'buy' || st_.phase === 'build') {
     A.innerHTML = `<p class="ms-wait me">เลือกเลยว่าจะ${st_.phase === 'buy' ? 'ซื้อ' : 'สร้าง'}ไหม</p>`;
@@ -983,7 +988,7 @@ function msLmLayout(){
 function msLmFx(i, k){ const e = gRoot && gRoot.querySelector(`.ms-lm[data-ti="${i}"]`); if (!e) return; e.classList.remove('rise', 'grow'); void e.offsetWidth; e.classList.add(k); setTimeout(() => e.classList.remove(k), 1200); }
 /* ฉากกลางกระดาน: ทะเล ทวีป เมฆ และเครื่องบินบินวน */
 const MS_MAP = `<svg viewBox="0 0 200 200" class="ms-map" preserveAspectRatio="xMidYMid slice">
-  <g fill="#B9E8C9" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity=".95">
+  <g class="ms-land" stroke-width="1.4" stroke-linejoin="round" opacity=".95">
     <path d="M20 46q10-14 30-12 14 2 18 12-2 12-14 16-6 10-4 22-8 6-14-2-2-12-12-16-10-8-4-20z"/>
     <path d="M52 92q10-4 16 4 4 12-2 24-4 12-10 18-6-2-6-14-4-14 2-32z"/>
     <path d="M92 40q14-8 26-2 4 8-4 12-8 2-10 10 12 2 16 14-2 22-14 30-8-4-10-16-8-10-6-20-6-12 2-28z"/>
@@ -995,6 +1000,112 @@ const MS_MAP = `<svg viewBox="0 0 200 200" class="ms-map" preserveAspectRatio="x
   <g class="ms-plane"><path d="M-7 0h11q3 0 3 1.4T4 2.8H-7q-1.4 0-1.4-1.4T-7 0z" fill="#fff" stroke="#5C6B9E" stroke-width=".7"/><path d="M-1 1.4l-3 6h2.4l5-6zM-1 1.4l-2-4.4h2l4 4.4z" fill="#E86FB0"/>
     <animateMotion dur="16s" repeatCount="indefinite" rotate="auto"><mpath href="#msRoute"/></animateMotion></g>
 </svg>`;
+/* ---------- เศรษฐีรอบโลก: ลูกเต๋า 3D เหรียญบิน กลางวันกลางคืน ธีม และตัวเดิน ---------- */
+const msPref = (k, d) => { try { return localStorage.getItem(k) || d; } catch(e) { return d; } };
+const msSetPref = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
+
+/* 1) ลูกเต๋า 3D กลิ้งจริง */
+const MS_FACE = {1:[0, 0], 6:[0, 180], 2:[0, -90], 5:[0, 90], 3:[-90, 0], 4:[90, 0]};
+const msPips = v => (DICE_P[v] || []).map(([x, y]) => `<i style="left:${x}%;top:${y}%"${v === 1 ? ' class="r"' : ''}></i>`).join('');
+const msCube = () => `<div class="ms-cw"><div class="ms-cube">${[[1, ''], [6, 'rotateY(180deg)'], [2, 'rotateY(90deg)'], [5, 'rotateY(-90deg)'], [3, 'rotateX(90deg)'], [4, 'rotateX(-90deg)']].map(([v, t]) => `<span class="ms-face" style="transform:${t} translateZ(var(--hz))">${msPips(v)}</span>`).join('')}</div><i class="ms-csh"></i></div>`;
+function msRollAnim(body, d){
+  const D = body.querySelector('#msDice'); D.classList.remove('roll'); D.innerHTML = msCube() + msCube(); void D.offsetWidth;
+  D.querySelectorAll('.ms-cube').forEach((c, k) => { const [x, y] = MS_FACE[d[k]], sx = (k ? 3 : 2) * 360, sy = (k ? 2 : 3) * 360;
+    c.style.transition = 'none'; c.style.transform = `rotateX(${(Math.random() * 180) | 0}deg) rotateY(${(Math.random() * 180) | 0}deg)`; void c.offsetWidth;
+    c.style.transition = ''; c.style.transform = `rotateX(${x + sx}deg) rotateY(${y + sy}deg)`; });
+  D.classList.add('roll'); gVib(20);
+  [0, 140, 300, 520].forEach(t => setTimeout(() => gSfx('tap'), t));
+  if (d[0] === d[1]) setTimeout(() => { D.insertAdjacentHTML('beforeend', '<b class="ms-dbl">เลขคู่!</b>'); msBurst(D); gSfx('ok'); }, 820);
+}
+function msBurst(D){ const f = document.createElement('span'); f.className = 'ms-burst';
+  f.innerHTML = Array.from({length:14}, (_, k) => `<i style="--a:${k * 360 / 14}deg;--c:${['#F48BB4', '#FFD25E', '#7EC8F0', '#8FE0B0'][k % 4]}"></i>`).join(''); D.appendChild(f); setTimeout(() => f.remove(), 1100); }
+
+/* 2) เหรียญบินจากคนจ่ายไปหาคนรับ และตัวเลขเงินวิ่ง */
+function msCoinsFly(from, to, n){
+  if (!gRoot || !from || !to) return; const R = gRoot.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const ax = a.left - R.left + a.width / 2, ay = a.top - R.top + a.height / 2, bx = b.left - R.left + b.width / 2, by = b.top - R.top + b.height / 2;
+  for (let k = 0; k < n; k++) { const c = document.createElement('i'); c.className = 'ms-flycoin';
+    c.style.left = ax + 'px'; c.style.top = ay + 'px'; c.style.setProperty('--dx', (bx - ax) + 'px'); c.style.setProperty('--dy', (by - ay) + 'px');
+    c.style.setProperty('--arc', (-50 - Math.random() * 40) + 'px'); c.style.animationDelay = k * 70 + 'ms'; gRoot.appendChild(c);
+    setTimeout(() => c.remove(), 1000 + k * 70); }
+  setTimeout(() => gSfx('pop'), 700);
+}
+function msMoneyFx(body, st, fx){
+  if (!S.msCash) S.msCash = st.p.map(p => p.cash);
+  const old = S.msCash.slice(), chipOf = w => body.querySelector(`.ms-prow [data-pw="${w}"]`), mid = body.querySelector('.ms-logo');
+  const d = st.p.map((p, w) => p.cash - (old[w] == null ? p.cash : old[w]));
+  if (fx && fx.k === 'rent') msCoinsFly(chipOf(fx.w), chipOf(fx.to), Math.min(10, 4 + (fx.v / 500 | 0)));
+  else d.forEach((v, w) => { if (Math.abs(v) < 100) return; v > 0 ? msCoinsFly(mid, chipOf(w), 5) : msCoinsFly(chipOf(w), mid, 5); });
+  st.p.forEach((p, w) => { const e = body.querySelector(`[data-cash="${w}"]`); if (!e || p.out) return; const a = old[w] == null ? p.cash : old[w], z = p.cash; if (a === z) { e.textContent = msFmt(z); return; }
+    const t0 = performance.now(), dur = 900; e.classList.add(z > a ? 'up' : 'dn');
+    const tick = t => { const k = Math.min(1, (t - t0) / dur), v = a + (z - a) * (1 - Math.pow(1 - k, 3)); e.textContent = msFmt(v); if (k < 1) requestAnimationFrame(tick); else e.classList.remove('up', 'dn'); };
+    setTimeout(() => requestAnimationFrame(tick), fx && fx.k === 'rent' ? 450 : 200); });
+  S.msCash = st.p.map(p => p.cash);
+}
+const msShowCash = (st, w) => S.msCash && S.msCash[w] != null ? S.msCash[w] : st.p[w].cash;
+
+/* 3) กลางวันกลางคืน ตามรอบ */
+const MS_TOD = [['night', 'กลางคืน'], ['day', 'กลางวัน'], ['day', 'กลางวัน'], ['eve', 'ตอนเย็น']];
+const msTod = r => MS_TOD[r % 4];
+const MS_TODIC = {day:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#FFC93C"/><g stroke="#FFC93C" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>',
+  eve:'<svg viewBox="0 0 24 24"><path d="M3 17h18" stroke="#F49A3C" stroke-width="2" stroke-linecap="round"/><path d="M6 17a6 6 0 0 1 12 0z" fill="#F49A3C"/></svg>',
+  night:'<svg viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 13A9 9 0 0 1 15 3z" fill="#FFE07A"/></svg>'};
+const MS_SKY = `<div class="ms-sky"><i class="ms-moon"></i>${Array.from({length:18}, (_, k) => `<b style="left:${(k * 37 + 7) % 96}%;top:${(k * 53 + 11) % 90}%;animation-delay:${(k % 6) * .4}s"></b>`).join('')}</div>`;
+
+/* 4) ธีมกระดาน */
+const MS_THEMES = [
+  {k:'sea', n:'ทะเลฟ้า', a:'#9ED8FF', b:'#B9E8C9'},
+  {k:'pink', n:'ทุ่งดอกไม้ชมพู', a:'#FFC2DC', b:'#FFF0A8'},
+  {k:'snow', n:'เมืองหิมะ', a:'#D6EAFB', b:'#FFFFFF'},
+  {k:'neon', n:'นีออนกลางคืน', a:'#2B1E5C', b:'#FF6FD8'},
+];
+const msTheme = () => { const t = msPref('dutyMsTheme', 'sea'); return MS_THEMES.some(x => x.k === t) ? t : 'sea'; };
+
+/* 5) ตัวเดินให้เลือก */
+const MS_TOKS = [{k:'chibi', n:'น้องแบ๊ว'}, {k:'mono', n:'โมโนเรลชมพู'}, {k:'tuk', n:'ตุ๊กตุ๊ก'}, {k:'plane', n:'เครื่องบิน'}, {k:'boat', n:'เรือ'}];
+const msFace = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s || 1})"><circle cx="-4" cy="0" r="1.9" fill="#3B2340"/><circle cx="4" cy="0" r="1.9" fill="#3B2340"/><circle cx="-3.4" cy="-.7" r=".6" fill="#fff"/><circle cx="4.6" cy="-.7" r=".6" fill="#fff"/><path d="M-1.6 3q1.6 1.6 3.2 0" stroke="#3B2340" stroke-width="1.1" fill="none" stroke-linecap="round"/><ellipse cx="-7" cy="2.6" rx="2" ry="1.2" fill="#FF8FB8" opacity=".7"/><ellipse cx="7" cy="2.6" rx="2" ry="1.2" fill="#FF8FB8" opacity=".7"/></g>`;
+const MS_TKART = {
+  mono:`<rect x="12" y="50" width="40" height="7" rx="2" fill="#B8B3C4"/><rect x="16" y="56" width="32" height="3" fill="#9A94A8"/>
+    <path d="M14 22q0-12 18-12t18 12v26q0 4-4 4H18q-4 0-4-4z" fill="#F48BB4"/><path d="M14 30h36v5H14z" fill="#E0699B"/><path d="M19 17q0-3 13-3t13 3v8q0 2-2 2H21q-2 0-2-2z" fill="#DFF3FF"/>
+    ${'<FACE>'}<circle cx="20" cy="43" r="2.6" fill="#FFF6B0"/><circle cx="44" cy="43" r="2.6" fill="#FFF6B0"/><rect x="27" y="7" width="10" height="4" rx="2" fill="#E0699B"/>`,
+  tuk:`<circle cx="18" cy="52" r="6" fill="#3B3346"/><circle cx="46" cy="52" r="6" fill="#3B3346"/><circle cx="18" cy="52" r="2.4" fill="#C9C3D4"/><circle cx="46" cy="52" r="2.4" fill="#C9C3D4"/>
+    <path d="M10 14q22-8 44 0v6H10z" fill="#3E5FD6"/><path d="M10 20h44" stroke="#2C46A8" stroke-width="2"/><path d="M13 20v12M51 20v12" stroke="#8E88A0" stroke-width="2"/>
+    <path d="M10 32h44v14q0 4-4 4H14q-4 0-4-4z" fill="#FFD25E"/><path d="M10 38h44" stroke="#E5484D" stroke-width="3"/><rect x="22" y="22" width="20" height="10" rx="2" fill="#DFF3FF"/>${'<FACE>'}<circle cx="32" cy="46" r="2.6" fill="#FFF6B0"/>`,
+  plane:`<path d="M6 34q0-8 26-8t26 8q0 8-26 8T6 34z" fill="#fff" stroke="#D3D8E6" stroke-width="1.4"/><path d="M28 34L12 50h8l18-14zM28 32L16 18h7l15 12z" fill="#F48BB4"/><path d="M52 32l6-12h4l-3 12z" fill="#E0699B"/>
+    <circle cx="44" cy="31" r="1.5" fill="#9ED8FF"/><circle cx="49" cy="31" r="1.5" fill="#9ED8FF"/>${'<FACE>'}`,
+  boat:`<path d="M4 50q7-4 14 0t14 0t14 0t14 0v6H4z" fill="#7EC8F0"/><path d="M8 40h48l-6 12H14z" fill="#E5484D"/><path d="M8 40h48v3H8z" fill="#fff"/><rect x="20" y="26" width="22" height="14" rx="3" fill="#fff"/><rect x="24" y="29" width="6" height="5" rx="1" fill="#9ED8FF"/><rect x="33" y="29" width="6" height="5" rx="1" fill="#9ED8FF"/>
+    <path d="M31 26V10" stroke="#8E88A0" stroke-width="2"/><path d="M31 10l12 4-12 4z" fill="#F48BB4"/>${'<FACE>'}`,
+};
+const MS_TKFACE = {mono:[32, 41, .9], tuk:[32, 41, .9], plane:[22, 35, .75], boat:[32, 47, .75]};
+function msTokKind(w){
+  const st = S && S.st; if (st && st.tk && st.tk[w]) return st.tk[w];
+  const mine = S && (S.mode === 'online' ? w === S.me : w === 0); return mine ? msPref('dutyMsTok', 'chibi') : 'chibi';
+}
+function msTokenOf(w, k){
+  const C = MS_PC[w]; k = k || msTokKind(w);
+  if (k === 'chibi' || !MS_TKART[k]) return `<svg viewBox="0 0 64 64" class="ms-tk-svg"><ellipse cx="32" cy="60" rx="16" ry="3.4" fill="#0003"/>${chibi(32, 34, .72, C.b, C.d, {eyes:['open', 'happy', 'big', 'wink'][w], mouth:['open', 'grin', 'o', 'wave'][w], cls:''})}</svg>`;
+  const [fx, fy, fs] = MS_TKFACE[k];
+  return `<svg viewBox="0 0 64 64" class="ms-tk-svg"><ellipse cx="32" cy="60" rx="20" ry="4" fill="${C.b}" stroke="${C.d}" stroke-width="1.6"/>${MS_TKART[k].replace('<FACE>', msFace(fx, fy, fs))}</svg>`;
+}
+
+/* หน้าต่างแต่งเกม: ธีม + ตัวเดิน */
+function msStyleSheet(){
+  const b = document.createElement('div'); b.className = 'gm-end ms-pop';
+  const me = S.mode === 'online' ? S.me : 0;
+  const draw = () => { const th = msTheme(), tk = msPref('dutyMsTok', 'chibi');
+    b.innerHTML = `<div class="gm-endc ms-sty"><b>แต่งเกม</b>
+      <small class="ms-sh">ธีมกระดาน</small><div class="ms-ths">${MS_THEMES.map(t => `<button type="button" class="${t.k === th ? 'on' : ''}" data-th="${t.k}"><i style="background:linear-gradient(135deg,${t.a} 0 55%,${t.b} 55%)"></i><span>${t.n}</span></button>`).join('')}</div>
+      <small class="ms-sh">ตัวเดินของฉัน</small><div class="ms-tks2">${MS_TOKS.map(t => `<button type="button" class="${t.k === tk ? 'on' : ''}" data-tk="${t.k}">${msTokenOf(me, t.k)}<span>${t.n}</span></button>`).join('')}</div>
+      ${S.mode === 'online' ? '<p class="ms-note">เพื่อนจะเห็นตัวเดินใหม่ตอนเราทอยลูกเต๋าครั้งถัดไป</p>' : ''}
+      <button type="button" class="gm-btn main" data-x>เสร็จแล้ว</button></div>`;
+    b.querySelectorAll('[data-th]').forEach(x => x.onclick = () => { msSetPref('dutyMsTheme', x.dataset.th); msApplyTheme(); gSfx('tap'); draw(); });
+    b.querySelectorAll('[data-tk]').forEach(x => x.onclick = () => { msSetPref('dutyMsTok', x.dataset.tk); gSfx('pop');
+      if (S.mode !== 'online' && S.st) S.st.tk = Object.assign({}, S.st.tk || {}, {[me]:x.dataset.tk});
+      msView(); draw(); });
+  };
+  draw(); gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+}
+function msApplyTheme(){ const W = gRoot && gRoot.querySelector('.ms-wrap'); if (!W) return; MS_THEMES.forEach(t => W.classList.toggle('th-' + t.k, t.k === msTheme())); gRoot.classList.toggle('ms-dark', msTheme() === 'neon'); }
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -1021,6 +1132,7 @@ const HELP = {
       'ซื้อเมืองครบทั้งกลุ่มสีเดียวกัน ค่าเช่าที่ดินเปล่าคูณ 2',
       'เงินติดลบเมื่อไหร่ล้มละลาย ที่ดินทั้งหมดคืนธนาคาร',
       'แตะแลนด์มาร์กหรือช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนด้านบนดูว่าเพื่อนมีที่ไหนบ้าง',
+      'กดปุ่มจานสีมุมขวาบนเพื่อเปลี่ยนธีมกระดานและเลือกตัวเดินของเรา เช่น โมโนเรลชมพู ตุ๊กตุ๊ก เครื่องบิน หรือเรือ ส่วนท้องฟ้าจะเปลี่ยนเป็นตอนเย็นและกลางคืนไปตามรอบ',
       'ยิ่งสร้างตึกสูง แลนด์มาร์กจะยิ่งใหญ่ขึ้น พอถึงขั้นแลนด์มาร์กจะเรืองแสงสีทอง ถ้ากระดานดูยาก กดปุ่มมุมมอง 2D ได้'],
     cards:[[{t:'air'}, 'สนามบิน', 'มีหลายแห่งค่าเช่ายิ่งแรง ฿400 ถึง ฿3,200'], [{t:'util'}, 'โรงไฟฟ้า / ประปา', 'ค่าเช่าตามแต้มเต๋าคนที่ตก'], [{t:'chance'}, 'การ์ดโชค', 'สุ่มดีบ้างร้ายบ้าง อาจได้บินไปที่อื่น'], [{t:'chest'}, 'กล่องสมบัติ', 'ส่วนใหญ่ได้เงิน มีจ่ายบ้างนิดหน่อย'], [{t:'jail'}, 'ติดด่าน ตม.', 'ทอยให้ได้เลขคู่ จ่ายค่าปรับ ฿500 หรือใช้บัตรผ่าน'], [{t:'tax'}, 'ภาษีเดินทาง', 'จ่าย ฿1,500 ให้ธนาคาร']],
     tip:'ช่วงแรกซื้อให้เยอะ แต่เหลือเงินติดตัวไว้บ้าง เมืองกลุ่มสีส้มกับแดงคนตกบ่อยเพราะอยู่หลังด่าน ตม.'},
@@ -1056,7 +1168,7 @@ let G = null, gRoot = null, S = null, botTimer = null, unsub = null;
 function gClose(){ clearTimeout(botTimer); if (unsub) { unsub(); unsub = null; } if (gRoot) { gRoot.remove(); gRoot = null; } document.documentElement.classList.remove('gm-lock'); S = null; }
 function gShell(title, sub, back){
   if (!gRoot) { gRoot = document.createElement('div'); gRoot.className = 'gm-root'; gRoot.setAttribute('role', 'dialog'); gRoot.setAttribute('aria-modal', 'true'); document.body.appendChild(gRoot); document.documentElement.classList.add('gm-lock'); }
-  gRoot.setAttribute('aria-label', title); gRoot.classList.remove('ms-fs');
+  gRoot.setAttribute('aria-label', title); gRoot.classList.remove('ms-fs', 'ms-dark');
   gRoot.innerHTML = `<header class="gm-top"><button type="button" class="gm-x" aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><b>${gEsc(title)}</b>${sub ? `<small>${gEsc(sub)}</small>` : ''}</div></header><main class="gm-body"></main>`;
   gRoot.querySelector('.gm-x').onclick = () => { gSfx('tap'); back ? back() : gClose(); };
   return gRoot.querySelector('.gm-body');
@@ -2010,6 +2122,97 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
   .ms-fs .ms-stage{margin:0 auto!important;width:calc(var(--bw) + 40px)}
   .ms-fs .ms-act{position:absolute;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));width:min(230px,26vw);margin:0}
 }
+
+/* ลูกเต๋า 3D */
+.ms-dice{gap:16px;perspective:600px}
+.ms-cw{position:relative;width:44px;height:44px;--hz:22px}
+.ms-cube{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.2,.9,.25,1)}
+.ms-face{position:absolute;inset:0;border-radius:10px;background:linear-gradient(145deg,#fff,#F3EDF2);box-shadow:inset 0 0 0 2px #E6D3DC,inset 0 -3px 6px #0000000d;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ms-face i{position:absolute;width:18%;height:18%;margin:-9% 0 0 -9%;border-radius:50%;background:#3B2340;box-shadow:inset 0 1px 1px #0005}
+.ms-face i.r{width:24%;height:24%;margin:-12% 0 0 -12%;background:#E5484D}
+.ms-csh{position:absolute;left:4px;right:4px;bottom:-8px;height:8px;border-radius:50%;background:#0000002a;filter:blur(2px)}
+.ms-dice.roll .ms-cw{animation:msToss .95s cubic-bezier(.3,.7,.4,1)}
+.ms-dice.roll .ms-cw:nth-child(2){animation-delay:.05s}
+.ms-dice.roll .ms-csh{animation:msTossSh .95s cubic-bezier(.3,.7,.4,1)}
+@keyframes msToss{0%{transform:translate(-40px,-70px) scale(.6);opacity:0}15%{opacity:1}45%{transform:translate(0,-26px)}62%{transform:translate(0,0)}74%{transform:translate(0,-8px)}86%,100%{transform:none}}
+@keyframes msTossSh{0%{opacity:0;transform:scale(.4)}62%{opacity:1;transform:scale(1)}74%{transform:scale(.8)}100%{transform:none}}
+.ms-dice.roll .ms-die{animation:none}
+.ms-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.ms-burst i{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c);animation:msBurst .9s ease-out forwards}
+@keyframes msBurst{0%{transform:rotate(var(--a)) translateY(0) scale(.4)}70%{opacity:1}100%{transform:rotate(var(--a)) translateY(-70px) scale(1);opacity:0}}
+/* เหรียญบิน */
+.ms-flycoin{position:absolute;z-index:400;width:16px;height:16px;margin:-8px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 35%,#FFF6B0,#F2B705 60%,#C78A10);box-shadow:0 0 0 1.5px #C78A10,0 2px 4px #0003;opacity:0;animation:msFlyX .85s cubic-bezier(.4,0,.6,1) forwards,msFlyY .85s cubic-bezier(.2,.8,.4,1) forwards}
+.ms-flycoin::after{content:'฿';position:absolute;inset:0;display:grid;place-items:center;font:900 9px/1 sans-serif;color:#9A6A10}
+@keyframes msFlyX{0%{opacity:1;translate:0 0}100%{opacity:1;translate:var(--dx) var(--dy)}}
+@keyframes msFlyY{0%{transform:translateY(0) scale(.6)}40%{transform:translateY(var(--arc)) scale(1.15)}100%{transform:translateY(0) scale(.7)}}
+[data-cash].up{color:#1F9A55!important;text-shadow:0 0 8px #8FE0B0}
+[data-cash].dn{color:#D63A44!important}
+/* กลางวันกลางคืน */
+.ms-rd b{display:inline-flex;align-items:center;gap:6px}
+.ms-todic{display:inline-block;width:18px;height:18px}.ms-todic svg{width:100%;height:100%;display:block}
+.ms-sky{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 2.5s,background 2.5s;background:linear-gradient(180deg,#1A2260cc,#3B2C7Aaa)}
+.ms-sky b{position:absolute;width:3px;height:3px;border-radius:50%;background:#FFF6C8;box-shadow:0 0 4px #FFF6C8;opacity:0;animation:msTw 2.4s ease-in-out infinite}
+.ms-moon{position:absolute;right:16%;top:12%;width:14%;aspect-ratio:1;border-radius:50%;box-shadow:inset -7px -2px 0 0 #FFE07A;transform:rotate(-20deg);opacity:0;transition:opacity 2.5s}
+@keyframes msTw{50%{opacity:.25}}
+.tod-eve .ms-sky{opacity:1;background:linear-gradient(180deg,#FF9A5A70,#E86FB040)}
+.tod-night .ms-sky{opacity:1}
+.tod-night .ms-sky b{opacity:1}.tod-night .ms-moon{opacity:1}
+.ms-board{transition:transform .7s cubic-bezier(.3,1.2,.4,1),box-shadow .7s,filter 2.5s}
+.ms-lm .ms-lmsvg{transition:filter 2.5s}
+.tod-eve .ms-board{filter:sepia(.18) saturate(1.1) brightness(.96)}
+.tod-night .ms-board{filter:brightness(.72) saturate(.85) hue-rotate(-8deg)}
+.tod-night .ms-lm .ms-lmsvg{filter:brightness(.78) saturate(.85)}
+.tod-night .ms-lm.owned .ms-lmsvg{filter:brightness(1.05) drop-shadow(0 0 3px #FFD86B) drop-shadow(0 0 7px #FFB84D)}
+.tod-night .ms-lm[data-lv="4"] .ms-lmsvg{filter:brightness(1.15) drop-shadow(0 0 5px #FFF0A0) drop-shadow(0 0 12px #FFC93C)}
+.tod-night .ms-lbl{background:#2B2550f0}.tod-night .ms-lbl b{color:#F4ECFF}.tod-night .ms-lbl small{color:#C9BDF0}
+.tod-night .ms-lm.owned .ms-lbl{background:var(--oc)}.tod-night .ms-lm.owned .ms-lbl b{color:#3B2340}.tod-night .ms-lm.owned .ms-lbl small{color:#3B2340}
+/* ธีม: ทุ่งดอกไม้ชมพู */
+.ms-land{fill:#B9E8C9;stroke:#fff}
+.th-pink .ms-board{background:linear-gradient(145deg,#FFD6E8,#FFEAF3 45%,#F4DCFF);box-shadow:inset 0 0 0 3px #fff,0 4px 0 #E8A9C6}
+.ms-stage.d3 .th-pink .ms-board,.th-pink .ms-stage.d3 .ms-board{box-shadow:inset 0 0 0 3px #fff,0 10px 0 #E39CBE,0 26px 30px #3B234030}
+.th-pink .ms-mid{background:radial-gradient(circle at 50% 50%,#FFFFFFcc 0 28%,transparent 29%),radial-gradient(#FF8FB880 2px,transparent 2.6px) 0 0/18px 18px,radial-gradient(#FFE36E90 1.6px,transparent 2.2px) 9px 9px/18px 18px,linear-gradient(160deg,#FFC2DC,#FFE6C9)}
+.th-pink .ms-land{fill:#C8F0B8;stroke:#fff}
+.th-pink.ms-wrap{background:radial-gradient(120% 60% at 50% 0%,#FFE0EE,#FFF4F8 60%,#FFF0F6)}
+/* ธีม: เมืองหิมะ */
+.th-snow .ms-board{background:linear-gradient(145deg,#E3F1FF,#FFFFFF 45%,#DCEBFA);box-shadow:inset 0 0 0 3px #fff,0 4px 0 #B9D4EE}
+.th-snow .ms-stage.d3 .ms-board{box-shadow:inset 0 0 0 3px #fff,0 10px 0 #A9C8E6,0 26px 30px #1B3A6030}
+.th-snow .ms-mid{background:radial-gradient(circle at 50% 50%,#FFFFFFdd 0 28%,transparent 29%),linear-gradient(160deg,#BFDDF7,#EEF6FF)}
+.th-snow .ms-land{fill:#FFFFFF;stroke:#A9C8E6}
+.th-snow .ms-mid::after{content:'';position:absolute;inset:-20% 0 0;z-index:1;pointer-events:none;background:radial-gradient(#fff 1.6px,transparent 2.2px) 0 0/22px 22px,radial-gradient(#ffffffcc 1.2px,transparent 1.8px) 11px 7px/17px 17px;animation:msSnow 6s linear infinite}
+@keyframes msSnow{to{transform:translateY(20%)}}
+.th-snow.ms-wrap{background:linear-gradient(180deg,#E8F2FC,#F7FBFF)}
+/* ธีม: นีออนกลางคืน */
+.gm-root.ms-dark{background:radial-gradient(120% 70% at 50% 0%,#2B1E5C,#15112A 70%)}
+.th-neon.ms-wrap{color:#F4ECFF}
+.th-neon .ms-board{background:linear-gradient(145deg,#241C45,#1A1436);box-shadow:inset 0 0 0 2px #FF6FD8,0 0 14px #FF6FD8aa,0 4px 0 #4A2F9E}
+.th-neon .ms-stage.d3 .ms-board{box-shadow:inset 0 0 0 2px #FF6FD8,0 0 18px #FF6FD8aa,0 10px 0 #3A237E,0 26px 30px #0008}
+.th-neon .ms-mid{background:radial-gradient(circle at 50% 50%,#3A2C78cc 0 28%,transparent 29%),radial-gradient(#7EE8FF40 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(160deg,#1D1640,#2B1E5C)}
+.th-neon .ms-land{fill:#3A2C78;stroke:#7EE8FF}
+.th-neon .ms-mid::before{border-color:#FF6FD880}
+.th-neon .ms-tile{background:#2C2352;box-shadow:0 0 0 1px #6E4BD8,0 1.5px 0 #0006}
+.th-neon .ms-tile b{color:#F4ECFF}.th-neon .ms-tile small{color:#B9A8E8}
+.th-neon .ms-tile.t-start,.th-neon .ms-tile.t-jail,.th-neon .ms-tile.t-free,.th-neon .ms-tile.t-gojail,.th-neon .ms-tile.t-chance,.th-neon .ms-tile.t-chest{background:#34295F}
+.th-neon .ms-tile.owned{background:color-mix(in srgb,var(--oc) 40%,#2C2352)}
+.th-neon .ms-band{box-shadow:0 0 6px var(--gc)}
+.th-neon .ms-lbl{background:#2C2352f0;box-shadow:0 0 6px var(--gc)}.th-neon .ms-lbl b{color:#fff}.th-neon .ms-lbl small{color:#C9BDF0}
+.th-neon .ms-pl{background:#2C2352;border-color:#2C2352;color:#F4ECFF;box-shadow:0 2px 10px #0006}
+.th-neon .ms-pn small{color:#B9A8E8}
+.th-neon .ms-ib,.th-neon .ms-rd b{background:#2C2352;color:#FFB3EC;box-shadow:0 0 0 1px #6E4BD8}
+.th-neon .ms-wait{background:#2C2352;color:#C9BDF0}
+.th-neon .ms-bub span{background:#2C2352f2;color:#F4ECFF;box-shadow:0 0 10px #FF6FD866}
+.th-neon .ms-lm .ms-lmsvg{filter:drop-shadow(0 0 3px #7EE8FF88)}
+/* หน้าต่างแต่งเกม */
+.ms-sty .ms-sh{display:block;text-align:left;margin:10px 0 6px;font-size:12px;font-weight:700;color:#8A7590}
+.ms-ths{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ms-ths button,.ms-tks2 button{border:2px solid #F3E6EC;background:#fff;border-radius:14px;padding:6px;cursor:pointer;font:inherit;color:#3B2340;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ms-ths button.on,.ms-tks2 button.on{border-color:#E0699B;box-shadow:0 0 0 3px #F9A8C955}
+.ms-ths i{display:block;width:100%;height:38px;border-radius:9px}
+.ms-ths span,.ms-tks2 span{font-size:12px;font-weight:700}
+.ms-tks2{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.ms-tks2 button{padding:4px 2px}.ms-tks2 .ms-tk-svg{width:46px;height:46px}
+.ms-tks2 span{font-size:10px;line-height:1.2;text-align:center}
+.ms-note{margin:8px 0 0;font-size:11.5px;color:#8A7590}
+.ms-sty .gm-btn{width:100%;margin-top:12px}
 /* การ์ดซื้อเมืองใบใหญ่ */
 .ms-buy{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#2A163245;animation:gmIn .25s both}
 .ms-buy.bye{opacity:0;transition:opacity .2s}

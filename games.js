@@ -2994,7 +2994,7 @@ function dcRender(D, fx){
   const zone = (p, z) => { const m = D.mon[p][z], sel = S.dcSel && S.dcSel.kind === 'mon' && S.dcSel.p === p && S.dcSel.z === z, M = S.dcMode;
     const pick = M && ((M.m === 'trib' && p === me && m) || (M.m === 'target' && ((M.side === 'op' && p === op) || (M.side === 'my' && p === me)) && m) || (M.m === 'attack' && p === op && m));
     const can = myTurn && p === me && m && DC.canAttack(live, me, z) && !M;
-    return `<button type="button" class="dc-z mon${m ? ' has' : ''}${sel ? ' sel' : ''}${pick ? ' pick' : ''}${M && M.picked && M.picked.includes(z) && p === me ? ' picked' : ''}${can ? ' can' : ''}${fx.sum && fx.sum[0] === p && fx.sum[1] === z ? ' sum' : ''}" data-z="${p}:${z}">${m ? `<span class="dc-zc ${m.pos}${m.hit ? ' hit' : ''}">${dcCard(m.id, m)}</span>` : '<i class="dc-zl">มอนสเตอร์</i>'}</button>`; };
+    return `<button type="button" class="dc-z mon${m ? ' has' : ''}${sel ? ' sel' : ''}${pick ? ' pick' : ''}${M && M.picked && M.picked.includes(z) && p === me ? ' picked' : ''}${can ? ' can' : ''}${fx.sum && fx.sum[0] === p && fx.sum[1] === z ? ' sum' : ''}" data-z="${p}:${z}">${m ? dcFigure(m, p, fx.sum && fx.sum[0] === p && fx.sum[1] === z) : '<i class="dc-zl">มอนสเตอร์</i>'}</button>`; };
   const tz = (p, i) => { const t = D.trap[p][i], real = p === me && live.trap[me][i]; return `<button type="button" class="dc-z trp${t ? ' has' : ''}${fx.set && fx.set[0] === p && fx.set[1] === i ? ' sum' : ''}" data-t="${p}:${i}">${t ? `<span class="dc-zc">${dcBack()}${real ? `<em>${gEsc(DC_CARDS[real.id].n)}</em>` : ''}</span>` : '<i class="dc-zl">กับดัก</i>'}</button>`; };
   const hint = S.dcMode ? (S.dcMode.m === 'trib' ? `เลือกมอนสเตอร์ที่จะสังเวย ${S.dcMode.picked.length}/${S.dcMode.need} ตัว` : S.dcMode.m === 'attack' ? 'แตะมอนสเตอร์ฝั่งตรงข้ามที่จะโจมตี' : S.dcMode.side === 'op' ? 'แตะมอนสเตอร์ฝั่งตรงข้ามเป็นเป้า' : 'แตะมอนสเตอร์ของเราที่จะเพิ่มพลัง')
     : D.phase === 'over' ? '' : myTurn ? (live.tn === 1 ? 'เทิร์นแรกยังโจมตีไม่ได้ ลงการ์ดแล้วกดจบเทิร์น' : live.did.sum ? 'อัญเชิญไปแล้ว โจมตีได้เลย หรือกดจบเทิร์น' : 'แตะการ์ดในมือเพื่ออัญเชิญหรือใช้') : D.turn === me ? '' : 'รอ ' + dcName(D.turn) + ' เล่น...';
@@ -3080,10 +3080,26 @@ function dcBossCine(id, p){ return new Promise(res => { const c = DC_CARDS[id], 
   b.innerHTML = `<i class="dc-bray"></i><i class="dc-bring"></i><span class="dc-bossc">${dcCard(id)}</span><b>อัญเชิญ ${gEsc(c.n)}!</b><small>ATK ${c.atk} ธาตุ${DC_EL[c.el].n}</small>`; document.body.appendChild(b); dcSnd('boss'); gVib([80, 40, 120]);
   setTimeout(() => { b.classList.add('bye'); setTimeout(() => { b.remove(); res(); }, 320); }, 1900); }); }
 async function dcLunge(p, z, tz){ const a = dcZoneEl(p, 'mon', z), card = a && a.querySelector('.dc-zc'); const tgt = tz >= 0 ? dcZoneEl(1 - p, 'mon', tz) : gRoot.querySelector(`[data-bar="${1 - p}"]`); if (!card || !tgt) return;
-  const A = card.getBoundingClientRect(), T = tgt.getBoundingClientRect(); card.style.setProperty('--dx', (T.left + T.width / 2 - A.left - A.width / 2) * .8 + 'px'); card.style.setProperty('--dy', (T.top + T.height / 2 - A.top - A.height / 2) * .8 + 'px');
-  card.classList.add('lunge'); dcSnd('atk'); await new Promise(r => setTimeout(r, 330));
-  const x = document.createElement('i'); x.className = 'dc-boom'; x.style.left = (T.left + T.width / 2) + 'px'; x.style.top = (T.top + T.height / 2) + 'px'; document.body.appendChild(x); setTimeout(() => x.remove(), 600); dcSnd('hit');
-  await new Promise(r => setTimeout(r, 380)); card.classList.remove('lunge'); }
+  const A = card.getBoundingClientRect(), T = tgt.getBoundingClientRect(), el = card.dataset.el || 'fire';
+  card.style.setProperty('--dx', (T.left + T.width / 2 - A.left - A.width / 2) * .78 + 'px'); card.style.setProperty('--dy', (T.top + T.height / 2 - A.top - A.height / 2) * .78 + 'px');
+  card.classList.add('lunge'); dcSnd('atk'); await new Promise(r => setTimeout(r, 420));
+  dcHitFx(el, T.left + T.width / 2, T.top + T.height / 2); dcSnd('hit');
+  const tf = tgt.querySelector('.dc-fig'); if (tf) { tf.classList.remove('ouch'); void tf.offsetWidth; tf.classList.add('ouch'); }
+  await new Promise(r => setTimeout(r, 480)); card.classList.remove('lunge'); }
+/* เอฟเฟกต์ท่าโจมตีตามธาตุ */
+function dcHitFx(el, x, y){ const f = document.createElement('div'); f.className = 'dc-hfx el-' + el; f.style.left = x + 'px'; f.style.top = y + 'px';
+  f.innerHTML = el === 'fire' ? '<i></i><i></i><i></i><i></i><i></i><i></i>' : el === 'water' ? '<i></i><i></i><i></i><b></b><b></b><b></b><b></b>' : el === 'wind' ? '<i></i><i></i><i></i>' : el === 'light' ? '<i></i><b></b>' : '<i></i><b></b><b></b>';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 900);
+  const x2 = document.createElement('i'); x2.className = 'dc-boom'; x2.style.left = x + 'px'; x2.style.top = y + 'px'; document.body.appendChild(x2); setTimeout(() => x2.remove(), 600); }
+/* ตัวละครที่ออกมายืนบนสนาม */
+function dcFigArt(c){ const A = c.art;
+  if (c.side === 't') return pcChibi(PC_MYCOL[A.col] || PC_MYCOL[0], {e:c.lv >= 7 ? 'happy' : 'open', m:c.lv >= 5 ? 'grin' : 'smile'}, {sz:100, fit:A.fit, cls:'dc-chf'});
+  return `<svg viewBox="2 2 80 64" class="dc-mfig">${dcMonArt(A, c.el)}</svg>`; }
+function dcFigure(m, p, isNew){ const c = DC_CARDS[m.id], E = DC_EL[c.el], atk = dcAtk(m);
+  return `<span class="dc-zc dc-fig ${m.pos}${m.hit ? ' hit' : ''}${p === S.me ? ' mine' : ' foe'}${c.lv >= 7 ? ' boss' : ''}" data-el="${c.el}" style="--ec:${E.c};--ed:${E.d}"><i class="dc-pad"></i><i class="dc-aura"></i>
+    <span class="dc-fart">${dcFigArt(c)}</span>${m.pos === 'def' ? '<i class="dc-shield"></i>' : ''}${isNew ? `<span class="dc-sumcard">${dcCard(m.id)}</span>` : ''}
+    <b class="dc-fst"><em class="a${m.pos === 'atk' ? ' on' : ''}${atk > c.atk ? ' up' : ''}">${atk}</em><em class="d${m.pos === 'def' ? ' on' : ''}">${c.def}</em></b><small class="dc-fnm">${gEsc(c.n)}</small></span>`; }
+
 async function dcFxAnim(e){ const z = dcZoneEl(e.p, 'mon', e.tz != null ? e.tz : 0), src = gRoot.querySelector(`[data-bar="${e.p}"]`);
   const c = DC_CARDS[e.id]; dcBanner(c.n + ' ใช้พลัง!', e.p === S.me ? 'me' : 'op', 800); await new Promise(r => setTimeout(r, 700)); }
 /* เสียง */
@@ -4466,6 +4482,59 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcShard{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 .dc-boom{position:fixed;z-index:9600;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:radial-gradient(circle,#fff,#FFD23F 40%,#FF6B3D 70%,transparent 72%);pointer-events:none;animation:dcBoom .55s ease-out forwards}
 @keyframes dcBoom{0%{transform:scale(.3)}60%{opacity:1}100%{transform:scale(7);opacity:0}}
+/* ตัวละครบนสนาม */
+.dc-row.mon{perspective:520px}
+.dc-fig{position:relative;display:block;width:calc(var(--cw) + 10px);height:calc(var(--cw) * 1.42);filter:none}
+.dc-pad{position:absolute;left:4%;right:4%;bottom:15%;height:24%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ec) 70%,#fff) 0%,var(--ec) 45%,transparent 100%);opacity:.75;transform:rotateX(55deg)}
+.dc-pad::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:2px dashed #ffffffaa;animation:dcPadSpin 6s linear infinite}
+@keyframes dcPadSpin{to{transform:rotate(360deg)}}
+.dc-aura{position:absolute;left:10%;right:10%;bottom:22%;top:6%;border-radius:50% 50% 40% 40%;background:radial-gradient(closest-side,var(--ec),transparent);opacity:.35;animation:dcAura 2.4s ease-in-out infinite}
+.dc-fig.boss .dc-aura{opacity:.6;left:0;right:0;top:-4%}
+@keyframes dcAura{50%{opacity:.15;transform:scale(1.08)}}
+.dc-fart{position:absolute;left:4%;right:4%;bottom:24%;display:flex;justify-content:center;align-items:flex-end;transform-origin:50% 100%;animation:dcIdle 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 4px #0007)}
+.dc-fart>svg{width:100%!important;height:auto!important;max-height:calc(var(--cw) * 1.05);overflow:visible}
+.dc-fig.foe .dc-fart{animation-delay:-1.1s}
+@keyframes dcIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.dc-fig.def .dc-fart{transform:scale(.82) translateY(4px);animation:none;filter:drop-shadow(0 6px 4px #0007) saturate(.8) brightness(.95)}
+.dc-shield{position:absolute;left:50%;bottom:22%;width:46%;height:52%;margin-left:-23%;border-radius:40% 40% 50% 50%;background:linear-gradient(180deg,#9ED8FF66,#3FA9F555);box-shadow:inset 0 0 0 2px #CDEBFFcc,0 0 10px #3FA9F5;pointer-events:none}
+.dc-fig.hit .dc-fart{filter:drop-shadow(0 6px 4px #0007) saturate(.6) brightness(.92)}
+.dc-fst{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:2px}
+.dc-fst em{font:900 10px/1 system-ui,sans-serif;font-style:normal;padding:3px 5px;border-radius:6px;background:#000a;color:#C9B2F5}
+.dc-fst em.on.a{background:#E5484D;color:#fff}.dc-fst em.on.d{background:#3F7FD0;color:#fff}.dc-fst em.up{box-shadow:0 0 0 1.5px #FFD23F}
+.dc-fnm{position:absolute;left:-4px;right:-4px;top:-2px;font:800 8.4px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-z.sum .dc-fart{animation:dcRise .9s cubic-bezier(.3,1.4,.5,1) .35s both}
+@keyframes dcRise{0%{transform:scaleY(0) scaleX(.4);filter:brightness(6)}60%{transform:scaleY(1.15) scaleX(.95);filter:brightness(2)}100%{transform:none;filter:drop-shadow(0 6px 4px #0007)}}
+.dc-sumcard{position:absolute;left:8%;right:8%;top:0;pointer-events:none;animation:dcSumCard .6s ease-in forwards}
+@keyframes dcSumCard{0%{transform:scale(1.2);opacity:1}50%{transform:scale(1) rotateX(70deg);opacity:1;filter:brightness(3)}100%{transform:scale(.6) rotateX(90deg);opacity:0;filter:brightness(6)}}
+.dc-z.sum .dc-pad{animation:dcPadIn .8s ease-out}@keyframes dcPadIn{0%{transform:rotateX(55deg) scale(.2);opacity:0}50%{transform:rotateX(55deg) scale(1.5);opacity:1}100%{transform:rotateX(55deg)}}
+.dc-fig.lunge{animation:none}
+.dc-fig.lunge .dc-fart{animation:dcJump .9s cubic-bezier(.5,0,.4,1);z-index:30}
+@keyframes dcJump{0%{transform:none}18%{transform:scale(1.1,.85) translateY(4px)}50%{transform:translate(var(--dx),calc(var(--dy) - 30px)) scale(1.35)}62%{transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(-8deg)}100%{transform:none}}
+.dc-zc.lunge.dc-fig{z-index:30}
+.dc-fig.ouch .dc-fart{animation:dcOuch .5s}
+@keyframes dcOuch{0%{filter:brightness(4) sepia(1) hue-rotate(-50deg)}25%{transform:translateX(-7px) rotate(-8deg)}50%{transform:translateX(6px) rotate(6deg)}100%{transform:none}}
+.dc-zc.dc-fig.shatter{animation:dcShat .45s forwards}
+.dc-zc.dc-fig.def{transform:none}
+/* ท่าโจมตีตามธาตุ */
+.dc-hfx{position:fixed;z-index:9650;width:0;height:0;pointer-events:none}
+.dc-hfx i,.dc-hfx b{position:absolute;display:block}
+.dc-hfx.el-fire i{width:26px;height:34px;margin:-17px -13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#FFF3B0,#FFB547 40%,#FF4A1F 75%,transparent 80%);animation:dcFlame .7s ease-out forwards}
+.dc-hfx.el-fire i:nth-child(1){--a:0deg}.dc-hfx.el-fire i:nth-child(2){--a:60deg}.dc-hfx.el-fire i:nth-child(3){--a:120deg}.dc-hfx.el-fire i:nth-child(4){--a:180deg}.dc-hfx.el-fire i:nth-child(5){--a:240deg}.dc-hfx.el-fire i:nth-child(6){--a:300deg}
+@keyframes dcFlame{0%{transform:rotate(var(--a)) translateY(0) scale(.4)}100%{transform:rotate(var(--a)) translateY(-46px) scale(1.4);opacity:0}}
+.dc-hfx.el-water i{width:20px;height:20px;margin:-10px;border-radius:50%;border:4px solid #9ED8FF;animation:dcRingW .7s ease-out forwards}.dc-hfx.el-water i:nth-child(2){animation-delay:.12s}.dc-hfx.el-water i:nth-child(3){animation-delay:.24s}
+@keyframes dcRingW{to{transform:scale(6);opacity:0}}
+.dc-hfx.el-water b{width:8px;height:12px;margin:-6px -4px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#5CC2FF;animation:dcDrop .7s ease-out forwards}
+.dc-hfx.el-water b:nth-of-type(1){--x:-40px;--y:-36px}.dc-hfx.el-water b:nth-of-type(2){--x:38px;--y:-40px}.dc-hfx.el-water b:nth-of-type(3){--x:-30px;--y:30px}.dc-hfx.el-water b:nth-of-type(4){--x:34px;--y:28px}
+@keyframes dcDrop{to{transform:translate(var(--x),var(--y));opacity:0}}
+.dc-hfx.el-wind i{width:110px;height:5px;margin:-2px -55px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff,#7CF2A8,transparent);animation:dcSlash .45s ease-out both}
+.dc-hfx.el-wind i:nth-child(1){--r:-35deg}.dc-hfx.el-wind i:nth-child(2){--r:-35deg;top:-14px;animation-delay:.08s}.dc-hfx.el-wind i:nth-child(3){--r:35deg;animation-delay:.16s}
+@keyframes dcSlash{0%{transform:rotate(var(--r)) scaleX(0)}60%{transform:rotate(var(--r)) scaleX(1.2)}100%{transform:rotate(var(--r)) scaleX(1.4);opacity:0}}
+.dc-hfx.el-light i{width:44px;height:300px;margin:-300px -22px 0;background:linear-gradient(0deg,#FFF3B0,#FFE36Ecc 40%,transparent);border-radius:20px;animation:dcBeam .7s ease-out forwards}
+.dc-hfx.el-light b{width:30px;height:30px;margin:-15px;border-radius:50%;background:#fff;box-shadow:0 0 30px 14px #FFE36E;animation:dcRingW .7s ease-out forwards}
+@keyframes dcBeam{0%{transform:scaleX(.2);opacity:0}25%{transform:scaleX(1.2);opacity:1}100%{transform:scaleX(0);opacity:0}}
+.dc-hfx.el-dark i{width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(circle,#120826 30%,#8A5CD8 60%,transparent 70%);animation:dcVoid .8s ease-in-out forwards}
+.dc-hfx.el-dark b{width:120px;height:4px;margin:-2px -60px;background:#C9A2FF;border-radius:2px;animation:dcSlash .5s .15s ease-out both}.dc-hfx.el-dark b:nth-of-type(1){--r:45deg}.dc-hfx.el-dark b:nth-of-type(2){--r:-45deg}
+@keyframes dcVoid{0%{transform:scale(.2)}50%{transform:scale(1.6)}100%{transform:scale(0);opacity:0}}
 /* กลางสนาม */
 .dc-mid{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:2px 4px}
 .dc-mid p{margin:0;flex:1;font-size:12px;font-weight:700;color:#E3D6FF;text-align:center;line-height:1.3}

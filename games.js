@@ -3165,13 +3165,13 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-fan svg{width:100%;height:100%;display:block}
 .pcx-cnt em{position:absolute;right:-8px;top:-6px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#E0699B;color:#fff;font:800 12px/20px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff}
 .pcx-pk{position:absolute;top:-8px;left:-6px;padding:2px 8px;border-radius:999px;background:#E5484D;color:#fff;font:900 11px inherit;font-style:normal;transform:rotate(-10deg);animation:gmPop .4s both}
-.pcx-mid{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 0;min-height:128px}
-.pcx-deck{position:relative;width:66px;padding:0;border:none;background:none;cursor:pointer;filter:drop-shadow(0 4px 0 #0000001a)}
+.pcx-mid{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 0;min-height:160px}
+.pcx-deck{position:relative;width:78px;padding:0;border:none;background:none;cursor:pointer;filter:drop-shadow(0 4px 0 #0000001a)}
 .pcx-deck svg{width:100%;display:block}
 .pcx-deck span{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:#fff;color:#7A1F48;font:800 11px inherit;box-shadow:0 1px 4px #0002}
 .pcx-deck.ok{animation:pcxWig 1.6s ease-in-out infinite}.pcx-deck.ok::after{content:'จั่ว';position:absolute;top:-10px;right:-10px;padding:2px 7px;border-radius:999px;background:#FFD25E;color:#7A4A00;font:800 11px inherit}
 @keyframes pcxWig{50%{transform:rotate(-5deg) translateY(-3px)}}
-.pcx-pile{position:relative;width:80px;height:117px;cursor:pointer}
+.pcx-pile{position:relative;width:106px;height:155px;cursor:pointer}
 .pcx-top{position:absolute;inset:0;transform:rotate(var(--r));transition:opacity .2s;filter:drop-shadow(0 3px 4px #0002)}
 .pcx-top svg{width:100%;height:100%;display:block}
 .pcx-top.drop{animation:pcxDrop .35s cubic-bezier(.3,1.5,.5,1)}
@@ -3193,9 +3193,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-info:empty{display:none}
 .pcx-ih{margin:0;text-align:center;font-size:12px;color:#8A7590}
 .pcx-ic{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:#fff;box-shadow:0 2px 10px #3B23401a;color:#3B2340;animation:gmPop .3s both}
-.pcx-im{width:44px;flex:none}.pcx-im svg{width:100%;display:block}
-.pcx-ic>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pcx-ic b{font-size:14px}.pcx-ic small{font-size:12px;color:#6A5A70;line-height:1.35}
-.pcx-ic em{font-style:normal;font-size:11.5px;font-weight:700}.pcx-ic em.pno{color:#D63A44}.pcx-ic em.pyes{color:#1F9A55}
+.pcx-im{width:76px;flex:none}.pcx-im svg{width:100%;display:block}
+.pcx-ic>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pcx-ic b{font-size:15px}.pcx-ic small{font-size:13px;color:#6A5A70;line-height:1.35}
+.pcx-ic em{font-style:normal;font-size:12.5px;font-weight:700}.pcx-ic em.pno{color:#D63A44}.pcx-ic em.pyes{color:#1F9A55}
 .pcx-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.pcx-acts:empty{display:none}
 .pcx-acts .gm-btn{margin:0}
 .pcx-call{border:none;border-radius:999px;padding:10px 26px;background:radial-gradient(circle at 30% 30%,#FF8FB8,#E5484D);color:#fff;font:900 22px var(--head,inherit);box-shadow:0 5px 0 #A3243C,0 0 20px #E5484D88;cursor:pointer;animation:pcxCall .9s ease-in-out infinite}

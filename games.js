@@ -46,7 +46,7 @@ const CARD_COL = [
   {n:'เขียว', bg:'#8FD9AE', dk:'#2E9663', lt:'#E1F7EA'},
 ];
 const miniTrain = (x, y, s, col) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-14" y="-10" width="28" height="20" rx="8" fill="#fff" stroke="${col}" stroke-width="2"/><rect x="-9" y="-6" width="18" height="7" rx="3" fill="#BFE6FF"/><circle cx="-5" cy="-2.5" r="1.4" fill="#3B2340"/><circle cx="5" cy="-2.5" r="1.4" fill="#3B2340"/><path d="M-2 1.5 q2 2 4 0" stroke="#3B2340" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M-16 13 h32" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/></g>`;
-function cardLabel(v){ return v === 'S' ? 'ข้าม' : v === 'T' ? 'กลับทิศ' : v === 'D2' ? '+2' : v === 'W' ? 'เปลี่ยนสี' : v === 'W4' ? '+4' : String(v); }
+function cardLabel(v){ return v === 'S' ? 'ข้าม' : v === 'T' ? 'กลับทิศ' : v === 'D2' ? '+2' : v === 'W' ? 'เปลี่ยนสี' : v === 'W4' ? '+4' : v === 'P' ? 'ส่อง' : v === 'X' ? 'สลับมือ' : v === 'R' ? '+สุ่ม' : String(v); }
 function svgCard(card){
   if (!card) return svgCardBack();
   const wild = card.v === 'W' || card.v === 'W4', C = wild ? {bg:'#3B2E5A', dk:'#2A1F44', lt:'#FFFFFF'} : CARD_COL[card.c];
@@ -203,22 +203,23 @@ function botPick(G, st, depth){
 /* ---------- ไพ่ชมพู (กติกาแบบ UNO จริง) ---------- */
 const PC_PTS = c => typeof c.v === 'number' ? c.v : (c.v === 'W' || c.v === 'W4') ? 50 : 20;
 const PC = {
-  deck(){
+  deck(neo){
     const d = []; let id = 0;
     for (let c = 0; c < 4; c++) { d.push({id:id++, c, v:0}); for (let v = 1; v <= 9; v++) for (let k = 0; k < 2; k++) d.push({id:id++, c, v});
-      for (const v of ['S','T','D2']) for (let k = 0; k < 2; k++) d.push({id:id++, c, v}); }
+      for (const v of ['S','T','D2']) for (let k = 0; k < 2; k++) d.push({id:id++, c, v});
+      if (neo) for (const v of ['P','X','R']) d.push({id:id++, c, v}); }
     for (let k = 0; k < 4; k++) { d.push({id:id++, c:-1, v:'W'}); d.push({id:id++, c:-1, v:'W4'}); }
     for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
     return d;
   },
   /* rules: stack ซ้อน+2/+4, chal ท้า+4, sz กติกา 7 สลับ 0 ส่งต่อ, jump แทรกตา ; goal: 0 = รอบเดียว หรือแต้มเป้าหมาย */
   init(n, opt){
-    opt = opt || {}; const rules = Object.assign({stack:true, chal:true, sz:false, jump:false}, opt.rules || {});
+    opt = opt || {}; const rules = Object.assign({stack:true, chal:true, sz:false, jump:false, neo:true}, opt.rules || {});
     const st = {n, rules, goal:opt.goal == null ? 0 : opt.goal, scores:Array(n).fill(0), round:0, dealer:n - 1, winner:null, seq:0};
     PC.deal(st); return st;
   },
   deal(st){
-    const deck = PC.deck(); st.hands = Array.from({length:st.n}, () => deck.splice(0, 7));
+    const deck = PC.deck(st.rules && st.rules.neo); st.hands = Array.from({length:st.n}, () => deck.splice(0, 7));
     let top; do { top = deck.shift(); if (typeof top.v !== 'number') deck.push(top); else break; } while (true);
     Object.assign(st, {deck, pile:[top], color:top.c, dir:1, drew:null, msg:'เริ่มเกม', shout:null, pend:null, w4:null, risk:null, called:{}, rw:null, phase:'play', ev:{k:'deal', seq:st.seq + 1}});
     st.round++; st.dealer = (st.dealer + 1) % st.n; st.turn = (st.dealer + 1) % st.n; st.seq++;
@@ -258,7 +259,7 @@ const PC = {
     if (h.length !== 1) delete st.called[who];
     st.last = {who, card:placed};
     const evb = {k:'play', who, card:placed, jump, seq:st.seq};
-    if (!h.length) { st.ev = evb; PC.endRound(st, who); if (card.v === 'D2' || card.v === 'W4') PC.draw(st, PC.nextOf(st, 1), card.v === 'D2' ? 2 : 4); return st; }
+    if (!h.length) { st.ev = evb; PC.endRound(st, who); if (card.v === 'D2' || card.v === 'W4') PC.draw(st, PC.nextOf(st, 1), card.v === 'D2' ? 2 : 4); if (card.v === 'R') { const rn = 1 + Math.floor(Math.random() * 6); PC.draw(st, PC.nextOf(st, 1), rn); } return st; }
     let skip = 1, vic = null;
     if (card.v === 'T') { if (st.n === 2) skip = 2; else st.dir = -st.dir; }
     if (card.v === 'S') { skip = 2; vic = PC.nextOf(st, 1); }
@@ -271,6 +272,9 @@ const PC = {
       }
       PC.draw(st, vic, add); skip = 2;
     }
+    if (card.v === 'R') { const rn = 1 + Math.floor(Math.random() * 6); vic = PC.nextOf(st, 1); PC.draw(st, vic, rn); delete st.called[vic]; if (st.risk === vic) st.risk = null; evb.rn = rn; skip = 2; }
+    if (card.v === 'X' && st.n > 1) { const H = st.hands.slice(); for (let k = 0; k < st.n; k++) st.hands[(k + st.dir + st.n) % st.n] = H[k]; evb.rot = 1; st.called = {}; st.risk = null; }
+    if (card.v === 'P') evb.peek = 1;
     if (st.rules.sz && card.v === 7 && st.n > 1) { const t = target != null && target !== who ? target : PC.fewest(st, who); [st.hands[who], st.hands[t]] = [st.hands[t], st.hands[who]]; evb.swap = t; st.called = {}; st.risk = null; }
     if (st.rules.sz && card.v === 0 && st.n > 1) { const H = st.hands.slice(); for (let k = 0; k < st.n; k++) st.hands[(k + st.dir + st.n) % st.n] = H[k]; evb.rot = 1; st.called = {}; st.risk = null; }
     st.turn = PC.nextOf(st, skip); st.ev = Object.assign(evb, {vic}); return st;
@@ -325,7 +329,8 @@ const PC = {
     if (!ok.length) return st.drew != null ? {a:'pass'} : {a:'draw'};
     const nx = st.hands[PC.nextOf(st, 1)].length, cnt = [0,0,0,0]; h.forEach(c => { if (c.c >= 0) cnt[c.c]++; });
     const best = cnt.indexOf(Math.max(...cnt));
-    const rank = c => (c.c === -1 ? (h.length <= 2 ? 1 : 9) : 0) + (nx <= 2 && typeof c.v !== 'number' ? -5 : 0) + (typeof c.v === 'number' ? 2 : 1);
+    const pv = st.hands[PC.nextOf(st, -1)].length;
+    const rank = c => c.v === 'X' ? (pv < h.length - 1 ? -6 : 30) : (c.c === -1 ? (h.length <= 2 ? 1 : 9) : 0) + (nx <= 2 && typeof c.v !== 'number' ? -5 : 0) + (typeof c.v === 'number' ? 2 : 1);
     ok.sort((a, b) => rank(a) - rank(b));
     return {a:'play', id:ok[0].id, color:best < 0 ? 0 : best};
   },
@@ -608,7 +613,7 @@ function svgCard(card){
   const id = 'pc' + (++CUID), wild = card.v === 'W' || card.v === 'W4';
   const C = wild ? {bg:'#4A3B78', dk:'#2E2350', lt:'#7A68B8'} : CARD_COL[card.c];
   const top = wild ? '#6C5AA8' : C.lt, bot = wild ? '#3B2E5A' : C.bg;
-  const corner = card.v === 'S' ? '⊘' : card.v === 'T' ? '⇄' : card.v === 'D2' ? '+2' : card.v === 'W' ? '★' : card.v === 'W4' ? '+4' : card.v;
+  const corner = card.v === 'S' ? '⊘' : card.v === 'T' ? '⇄' : card.v === 'D2' ? '+2' : card.v === 'W' ? '★' : card.v === 'W4' ? '+4' : card.v === 'P' ? '◉' : card.v === 'X' ? '↻' : card.v === 'R' ? '+?' : card.v;
   let mid;
   if (card.v === 'W') mid = `<g transform="translate(50 74)">${['#F7A1C4', '#FFD66E', '#8FE0B0', '#8EC5F2'].map((c, k) => `<path d="M${-36 + k * 6} 0a${36 - k * 6} ${36 - k * 6} 0 0 1 ${2 * (36 - k * 6)} 0" stroke="${c}" stroke-width="6" fill="none"/>`).join('')}</g>
       <g transform="translate(26 74)"><circle r="7" fill="#fff"/><circle cx="7" cy="2" r="5" fill="#fff"/></g><g transform="translate(70 74)"><circle r="7" fill="#fff"/><circle cx="-7" cy="2" r="5" fill="#fff"/></g>
@@ -621,9 +626,20 @@ function svgCard(card){
       <g transform="translate(50 66) scale(-1 1) translate(-50 -66)">${pcTrain(50, 66, .5, '#fff', C.dk)}</g>`;
   else if (card.v === 'D2') mid = `<g class="cm-wig" style="transform-origin:50px 64px">${pcTrain(26, 64, .5, '#fff', C.dk)}${pcCar(52, 66, .44, '#fff', C.dk)}${pcCar(72, 66, .44, '#fff', C.dk)}</g>
       <g transform="translate(62 38)"><circle r="11" fill="#fff" stroke="${C.dk}" stroke-width="2.4"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="900" fill="${C.dk}" font-family="system-ui,sans-serif">+2</text></g>`;
+  else if (card.v === 'P') mid = `<g transform="translate(36 52) rotate(-10)">${[0, 1, 2].map(k => `<rect x="${-14 + k * 11}" y="-16" width="20" height="30" rx="4" fill="${['#F7A1C4', '#8EC5F2', '#FFD66E'][k]}" stroke="#fff" stroke-width="2" transform="rotate(${(k - 1) * 12})"/>`).join('')}</g>
+      <g class="cm-wig" style="transform-origin:56px 64px"><circle cx="54" cy="62" r="20" fill="#ffffff55" stroke="#fff" stroke-width="5"/><path d="M68 76l16 16" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M68 76l16 16" stroke="${C.dk}" stroke-width="3" stroke-linecap="round"/>
+      <g transform="translate(54 62)"><ellipse cx="-6" cy="0" rx="3.4" ry="4.4" fill="#3B2340"/><ellipse cx="6" cy="0" rx="3.4" ry="4.4" fill="#3B2340"/><circle cx="-5" cy="-1.6" r="1.3" fill="#fff"/><circle cx="7" cy="-1.6" r="1.3" fill="#fff"/><path d="M-3 8q3 2.4 6 0" stroke="#3B2340" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></g>
+      ${spark(80, 30, 6, '#FFE36E', 0)}${spark(18, 86, 5, '#fff', .5)}`;
+  else if (card.v === 'X') mid = `<g class="cm-spin" style="transform-origin:50px 64px">${[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2 - Math.PI / 4, x = 50 + Math.cos(a) * 22, y = 64 + Math.sin(a) * 22; return `<rect x="${x - 8}" y="${y - 11}" width="16" height="22" rx="3.4" fill="${CARD_COL[k].bg}" stroke="#fff" stroke-width="2.2" transform="rotate(${k * 90 + 45} ${x} ${y})"/>`; }).join('')}
+      <path d="M50 34a30 30 0 0 1 30 30" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M76 56l4 8 6-7" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M50 94a30 30 0 0 1 -30 -30" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M24 72l-4 -8 -6 7" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+      ${chibi(50, 64, .34, '#fff', C.dk, {eyes:'dizzy', mouth:'o'})}`;
+  else if (card.v === 'R') mid = `<g transform="translate(50 62)"><g class="cm-spin" style="transform-origin:0 0">${[0, 1, 2, 3, 4, 5].map(k => { const a0 = (k * 60 - 90) * Math.PI / 180, a1 = ((k + 1) * 60 - 90) * Math.PI / 180, r = 28; return `<path d="M0 0L${(Math.cos(a0) * r).toFixed(1)} ${(Math.sin(a0) * r).toFixed(1)}A${r} ${r} 0 0 1 ${(Math.cos(a1) * r).toFixed(1)} ${(Math.sin(a1) * r).toFixed(1)}z" fill="${['#F7A1C4', '#8EC5F2', '#FFD66E', '#8FE0B0', '#C9B2F5', '#FFB58A'][k]}" stroke="#fff" stroke-width="1.6"/><text x="${(Math.cos((a0 + a1) / 2) * 19).toFixed(1)}" y="${(Math.sin((a0 + a1) / 2) * 19 + 3.6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${k + 1}</text>`; }).join('')}</g>
+      <circle r="28" fill="none" stroke="#fff" stroke-width="3.4"/><circle r="9" fill="#fff" stroke="${C.dk}" stroke-width="2"/><text y="4.4" text-anchor="middle" font-size="12" font-weight="900" fill="${C.dk}" font-family="system-ui,sans-serif">?</text><path d="M-6 -36h12l-6 9z" fill="#E5484D" stroke="#fff" stroke-width="1.6"/></g>
+      ${spark(18, 30, 5, '#FFE36E', .3)}${spark(84, 92, 5, '#fff', .8)}`;
   else mid = `<text x="50" y="74" text-anchor="middle" font-size="52" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="5" paint-order="stroke" font-family="system-ui,sans-serif" class="cm-pulse" style="transform-origin:50px 56px">${card.v}</text>${card.v === 6 || card.v === 9 ? `<path d="M38 80 h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : ''}
       ${chibi(50, 104, .44, '#fff', C.dk, {eyes:['open','happy','wink','big'][card.v % 4], mouth:['smile','open','grin','smile'][card.v % 4]})}`;
-  const FXT = {S:'ป้ายหยุด ข้ามตาคนถัดไป', T:'รถวิ่งกลับ กลับทิศการเล่น', D2:'พ่วง 2 ตู้ คนถัดไปจั่ว 2', W:'สายรุ้ง เลือกสีใหม่', W4:'พ่วง 4 ตู้ เลือกสี คนถัดไปจั่ว 4'}[card.v];
+  const FXT = {S:'ป้ายหยุด ข้ามตาคนถัดไป', T:'รถวิ่งกลับ กลับทิศการเล่น', D2:'พ่วง 2 ตู้ คนถัดไปจั่ว 2', W:'สายรุ้ง เลือกสีใหม่', W4:'พ่วง 4 ตู้ เลือกสี คนถัดไปจั่ว 4', P:'แว่นส่อง ดูไพ่ทุกคน 3 วิ', X:'สลับมือ ทุกคนส่งไพ่ทั้งมือต่อ', R:'วงล้อ คนถัดไปจั่ว 1 ถึง 6'}[card.v];
   if (FXT) mid += `<foreignObject x="8" y="106" width="84" height="32"><div xmlns="http://www.w3.org/1999/xhtml" style="font:800 8.6px/1.2 system-ui,sans-serif;color:#3B2340;text-align:center;background:#ffffffe6;border-radius:8px;padding:3px 4px;height:26px;display:flex;align-items:center;justify-content:center">${FXT}</div></foreignObject>`;
   return `<svg viewBox="0 0 100 146" class="gc-svg">${cardFrame(id, top, bot, mid, `
     <text x="14" y="23" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" stroke="${C.dk}" stroke-width="3.4" paint-order="stroke" font-family="system-ui,sans-serif">${corner}</text>
@@ -1630,7 +1646,7 @@ const HELP = {
       'แบบนับแต้ม คนลงหมดก่อนได้แต้มจากไพ่ที่เหลือในมือเพื่อน เลข = ตามหน้าไพ่ ไพ่พิเศษ 20 ไพ่เปลี่ยนสี 50',
       'กติกาเสริมเปิดปิดได้ที่หน้าเมนู: ลง 7 สลับไพ่กับเพื่อน ลง 0 ทุกคนส่งไพ่ต่อ และแทรกตาเมื่อมีไพ่สีและเลขตรงกันเป๊ะ',
       'ปุ่มแต่งโต๊ะเปลี่ยนลายหลังไพ่ ชนะบ่อยๆ ปลดลายใหม่ได้ ปุ่มสติกเกอร์ส่งหน้าน้องรถไฟให้เพื่อน'],
-    cards:[[{c:0, v:'S'}, 'ป้ายหยุด', 'คนถัดไปโดนข้ามตา'], [{c:1, v:'T'}, 'รถวิ่งกลับ', 'กลับทิศการเล่น'], [{c:2, v:'D2'}, 'พ่วง 2 ตู้', 'คนถัดไปจั่ว 2 ซ้อนต่อได้'], [{c:-1, v:'W'}, 'สายรุ้ง', 'ลงได้ทุกเมื่อ เลือกสีใหม่'], [{c:-1, v:'W4'}, 'พ่วง 4 ตู้', 'เลือกสี คนถัดไปจั่ว 4']],
+    cards:[[{c:0, v:'S'}, 'ป้ายหยุด', 'คนถัดไปโดนข้ามตา'], [{c:1, v:'T'}, 'รถวิ่งกลับ', 'กลับทิศการเล่น'], [{c:2, v:'D2'}, 'พ่วง 2 ตู้', 'คนถัดไปจั่ว 2 ซ้อนต่อได้'], [{c:-1, v:'W'}, 'สายรุ้ง', 'ลงได้ทุกเมื่อ เลือกสีใหม่'], [{c:-1, v:'W4'}, 'พ่วง 4 ตู้', 'เลือกสี คนถัดไปจั่ว 4'], [{c:3, v:'P'}, 'แว่นส่อง', 'แอบดูไพ่ทุกคน 3 วินาที'], [{c:0, v:'X'}, 'สลับมือ', 'ทุกคนส่งไพ่ทั้งมือต่อ'], [{c:1, v:'R'}, 'วงล้อ +สุ่ม', 'คนถัดไปจั่ว 1 ถึง 6 ใบ']],
     tip:'เก็บไพ่เปลี่ยนสีไว้ใช้ตอนท้ายๆ และอย่าลืมกดชมพูทุกครั้งที่เหลือ 2 ใบ เพื่อนบอทจับเก่งนะ'},
   bm:{t:'วิธีเล่นขบวนป่วน', goal:'เป็นคนสุดท้ายที่ไม่ตกรอบ', steps:[
       'ในกองไพ่ซ่อนการ์ด "ขบวนป่วน" ไว้ น้อยกว่าคนเล่น 1 ใบ ทุกคนได้ไพ่ 7 ใบ มีการ์ดแก้เหตุคนละ 1 ใบ',
@@ -1758,7 +1774,7 @@ function scheduleBot(){
     const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
     let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
     commit(E.apply(S.st, m));
-  }, S.k === 'ms' ? Math.max(900, (S.msDelay || 0) + 700) : S.k === 'pc' ? (S.st.risk === 0 ? 1900 : S.st.risk != null ? 2600 : (S.st.ev && S.st.ev.k === 'deal' ? 2200 : 1100)) : S.k === 'bm' ? 1000 : 550);
+  }, S.k === 'ms' ? Math.max(900, (S.msDelay || 0) + 700) : S.k === 'pc' ? (S.st.risk === 0 ? 1900 : S.st.risk != null ? 2600 : (S.st.ev && S.st.ev.k === 'deal' ? 2200 : S.st.ev && S.st.ev.k === 'play' && S.st.ev.card && typeof S.st.ev.card.v !== 'number' && S.st.ev.card.v !== 'W' ? (S.st.ev.card.v === 'P' && S.st.ev.who === S.me ? 3900 : S.st.ev.card.v === 'R' ? 2700 : 1900) : 1100)) : S.k === 'bm' ? 1000 : 550);
 }
 function commit(ns){
   if (S.mode === 'online') { pushState(ns); return; }
@@ -1947,17 +1963,20 @@ function pickColor(cb){
   b.querySelectorAll('[data-col]').forEach(x => x.onclick = () => { b.remove(); cb(+x.dataset.col); });
 }
 /* ---------- ไพ่ชมพู: หน้าจอใหม่ (มาสคอต พัดไพ่ ลากลง แจกไพ่ เอฟเฟกต์ นับแต้ม) ---------- */
-const PC_RULE_DEF = {stack:true, chal:true, sz:false, jump:false};
+const PC_RULE_DEF = {stack:true, chal:true, sz:false, jump:false, neo:true};
 const pcRules = () => { try { return Object.assign({}, PC_RULE_DEF, JSON.parse(localStorage.getItem('dutyPcRules') || '{}')); } catch(e) { return Object.assign({}, PC_RULE_DEF); } };
 const pcGoal = () => { const v = +pcPref('dutyPcGoal', '0'); return [0, 200, 500].includes(v) ? v : 0; };
-const PC_RULE_TXT = {stack:'ซ้อน +2 และ +4', chal:'ท้าไพ่ +4', sz:'ลง 7 สลับไพ่ ลง 0 ส่งต่อ', jump:'แทรกตาได้'};
+const PC_RULE_TXT = {stack:'ซ้อน +2 และ +4', chal:'ท้าไพ่ +4', sz:'ลง 7 สลับไพ่ ลง 0 ส่งต่อ', jump:'แทรกตาได้', neo:'ไพ่พิเศษใหม่ ส่อง สลับมือ +สุ่ม'};
 const pcSeatCol = i => i === 4 ? {bg:'#C9B2F5', dk:'#7E5BC9', n:'ม่วง'} : CARD_COL[[3, 0, 1, 2][i % 4]];
-const pcSort = h => h.slice().sort((a, b) => { const ca = a.c < 0 ? 9 : a.c, cb = b.c < 0 ? 9 : b.c; if (ca !== cb) return ca - cb; const va = typeof a.v === 'number' ? a.v : {S:10, T:11, D2:12, W:13, W4:14}[a.v], vb = typeof b.v === 'number' ? b.v : {S:10, T:11, D2:12, W:13, W4:14}[b.v]; return va - vb; });
+const pcSort = h => h.slice().sort((a, b) => { const ca = a.c < 0 ? 9 : a.c, cb = b.c < 0 ? 9 : b.c; if (ca !== cb) return ca - cb; const va = typeof a.v === 'number' ? a.v : {S:10, T:11, D2:12, P:13, X:14, R:15, W:16, W4:17}[a.v], vb = typeof b.v === 'number' ? b.v : {S:10, T:11, D2:12, P:13, X:14, R:15, W:16, W4:17}[b.v]; return va - vb; });
 function pcEffect(c){ const R = S && S.st && S.st.rules || PC_RULE_DEF;
   return c.v === 'S' ? 'คนถัดไปโดนข้าม ไม่ได้เล่นตานี้' : c.v === 'T' ? 'กลับทิศการเล่น ถ้าเล่น 2 คน เราได้เล่นต่ออีกตา'
     : c.v === 'D2' ? 'คนถัดไปต้องจั่ว 2 ใบ และโดนข้ามตา' + (R.stack ? ' ถ้าเขามี +2 ซ้อนกลับมาได้' : '')
     : c.v === 'W' ? 'ลงได้ทุกเมื่อ แล้วเลือกสีใหม่ได้ตามใจ'
     : c.v === 'W4' ? 'เลือกสีใหม่ คนถัดไปต้องจั่ว 4 ใบ โดนข้ามตา' + (R.chal ? ' ถ้าเรายังมีสีที่ลงได้ เขาท้าจับโกงได้นะ' : '')
+    : c.v === 'P' ? 'แอบส่องไพ่ในมือทุกคนได้ 3 วินาที แล้วตาผ่านไปตามปกติ'
+    : c.v === 'X' ? 'ทุกคนส่งไพ่ทั้งมือให้คนถัดไปตามทิศ ไพ่เยอะอยู่ลงตอนนี้คุ้มสุด'
+    : c.v === 'R' ? 'หมุนวงล้อ คนถัดไปจั่ว 1 ถึง 6 ใบ และโดนข้ามตา ซ้อนไม่ได้'
     : (R.sz && c.v === 7) ? 'ลงแล้วเลือกสลับไพ่ทั้งมือกับเพื่อน 1 คน' : (R.sz && c.v === 0) ? 'ลงแล้วทุกคนส่งไพ่ทั้งมือต่อให้คนถัดไป'
     : 'ไพ่ธรรมดา ลงทับได้ถ้าสีเดียวกัน หรือเลขเดียวกับใบกลาง'; }
 function pcWhyNot(st, c){ if (st.pend) return `ตอนนี้ต้องลง ${st.pend.v === 'D2' ? '+2 หรือ +4' : '+4'} ซ้อน หรือกดรับจั่ว ${st.pend.n} ใบ`; if (st.drew != null && c.id !== st.drew) return 'จั่วมาแล้ว ลงได้เฉพาะใบที่เพิ่งจั่ว หรือกดผ่าน'; const t = st.pile[st.pile.length - 1]; return `ลงไม่ได้ ไพ่ที่ลงได้ต้องเป็นสี${CARD_COL[st.color] ? CARD_COL[st.color].n : ''} หรือ${typeof t.v === 'number' ? 'เลข ' + t.v : 'ไพ่' + cardLabel(t.v)} เหมือนใบกลาง`; }
@@ -1965,15 +1984,19 @@ function pcWhyNot(st, c){ if (st.pend) return `ตอนนี้ต้องล
 function pcMood(st, i){
   const E = st.ev || {}, n = st.hands[i].length;
   if (st.rw && st.rw.who === i && st.phase !== 'play') return {e:'happy', m:'grin', c:'pcx-dance'};
-  const hurt = (E.k === 'play' && E.vic === i && ['S', 'D2', 'W4'].includes(E.card.v)) || (E.k === 'take' && E.who === i) || (E.k === 'catch' && E.who === i) || (E.k === 'chal' && ((E.ok && E.by === i) || (!E.ok && E.who === i)));
-  if (hurt) return {e:'dizzy', m:'wave', tear:1};
+  if (E.k === 'play' && E.vic === i && E.card.v === 'S') return {e:'open', m:'wave', ang:1};
+  const hurt = (E.k === 'play' && E.vic === i && ['D2', 'W4', 'R'].includes(E.card.v)) || (E.k === 'take' && E.who === i) || (E.k === 'chal' && ((E.ok && E.by === i) || (!E.ok && E.who === i)));
+  if (hurt) return {e:'closed', m:'open', tear:1, cry:1};
+  if (E.k === 'catch' && E.who === i) return {e:'dizzy', m:'o'};
+  if (E.k === 'play' && E.rot) return {e:'dizzy', m:'wave'};
   if (n === 1) return {e:'big', m:'o', sweat:1};
-  if (E.k === 'play' && E.who === i && (E.card.v === 'W4' || E.card.v === 'D2')) return {e:'wink', m:'grin'};
+  if (E.k === 'play' && E.who === i && ['W4', 'D2', 'R', 'S', 'P'].includes(E.card.v)) return {e:'wink', m:'grin'};
+  if (st.hands.some((h, j) => j !== i && h.length === 1)) return {e:'big', m:'wave', sweat:1};
   if (st.turn === i && st.winner == null) return {e:'open', m:'open'};
   return {e:'open', m:'smile'};
 }
 const pcMascot = (st, i, sz) => { const M = pcMood(st, i), C = pcSeatCol(i);
-  return `<svg viewBox="-34 -34 68 72" class="pcx-mas ${M.c || ''}" style="width:${sz}px;height:${sz * 1.06}px">${chibi(0, 0, .95, C.bg, C.dk, {eyes:M.e, mouth:M.m, cls:'cm-bob'})}${M.tear ? '<path class="pcx-tear" d="M-10 6q-2 8 0 12M10 6q2 8 0 12" stroke="#7EC8F0" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}${M.sweat ? '<path class="pcx-sweat" d="M22 -20q4 6 0 9q-4-3 0-9z" fill="#9ED8FF"/>' : ''}</svg>`; };
+  return `<svg viewBox="-34 -34 68 72" class="pcx-mas ${M.c || ''}" style="width:${sz}px;height:${sz * 1.06}px">${chibi(0, 0, .95, C.bg, C.dk, {eyes:M.e, mouth:M.m, cls:'cm-bob'})}${M.tear ? `<path class="pcx-tear" d="M-10 6q-2 8 0 12M10 6q2 8 0 12" stroke="#7EC8F0" stroke-width="${M.cry ? 4 : 3}" fill="none" stroke-linecap="round"/>${M.cry ? '<path class="pcx-tear" style="animation-delay:.3s" d="M-14 4q-3 10 -1 16M14 4q3 10 1 16" stroke="#9ED8FF" stroke-width="3" fill="none" stroke-linecap="round"/>' : ''}` : ''}${M.ang ? '<g class="pcx-ang"><path d="M-13 -8l8 3M13 -8l-8 3" stroke="#3B2340" stroke-width="2.6" stroke-linecap="round"/><path d="M20 -26l3 4 4-3-1 5 5 1-5 2 1 5-4-3-3 4-1-5-5-1 5-2z" fill="#E5484D"/></g>' : ''}${M.sweat ? '<path class="pcx-sweat" d="M22 -20q4 6 0 9q-4-3 0-9z" fill="#9ED8FF"/>' : ''}</svg>`; };
 function pcFanBacks(n){ const k = Math.min(n, 7); return `<span class="pcx-fan">${Array.from({length:k}, (_, j) => `<i style="--r:${(j - (k - 1) / 2) * 9}deg">${svgCardBack()}</i>`).join('')}</span>`; }
 
 function cardsView(){
@@ -2022,6 +2045,7 @@ function cardsView(){
   S.handIds = new Set(hand.map(c => c.id));
   pcFan(hd);
   if (newSeq && prevSeq !== -1 && !dealing && got.length && ['draw', 'drawok', 'take', 'catch', 'chal'].includes(E.k)) pcReveal(got, E, st_);
+  if (newSeq && prevSeq !== -1 && got.length && E.k === 'play' && E.card.v === 'R' && E.vic === me) setTimeout(() => { if (S && S.k === 'pc') pcReveal(got, {k:'rnd'}, st_); }, 2300);
   const doPlay = (c, el) => { S.pcSel = null; if (el) S.pxFrom = el.getBoundingClientRect();
     const go = (col, tgt) => { const ns = PC.play(S.st, me, c.id, col, tgt); if (ns) { gSfx('pop'); commit(ns); } };
     const after7 = col => { if (S.st.rules.sz && c.v === 7 && S.st.n > 2) pcPickTarget(t => go(col, t)); else go(col); };
@@ -2072,7 +2096,7 @@ function cardsView(){
     const t = E.k === 'deal' ? `เริ่มรอบที่ ${st_.round} แจกไพ่คนละ 7 ใบ` : E.k === 'draw' ? `${nm(E.who)} จั่ว 1 ใบ ลงไม่ได้ เลยผ่าน` : E.k === 'drawok' ? `${nm(E.who)} จั่ว 1 ใบ` : E.k === 'pass' ? `${nm(E.who)} เก็บไพ่ไว้ ผ่านตา`
       : E.k === 'take' ? `${nm(E.who)} รับจั่ว ${E.n} ใบ` : E.k === 'call' ? `${nm(E.who)} ตะโกน ชมพู!` : E.k === 'catch' ? `${nm(E.by)} จับได้! ${nm(E.who)} ลืมกดชมพู โดนจั่ว 2 ใบ`
       : E.k === 'chal' ? (E.ok ? `${nm(E.who)} ท้าสำเร็จ! ${nm(E.by)} โกงจริง โดนจั่ว 4 ใบ` : `${nm(E.who)} ท้าพลาด ${nm(E.by)} ไม่ได้โกง ${nm(E.who)} โดนจั่ว 6 ใบ`)
-      : `${nm(E.who)} ${E.jump ? 'แทรกตาลง' : 'ลง'} ${pcName(E.card)}` + (E.pend ? ` สะสม +${E.pend} ให้ ${nm(E.vic)}` : E.card.v === 'D2' ? ` ${nm(E.vic)} จั่ว 2 ใบ` : E.card.v === 'W4' ? ` ${nm(E.vic)} จั่ว 4 ใบ` : E.card.v === 'W' ? ` เปลี่ยนเป็นสี${CARD_COL[E.card.c].n}` : E.card.v === 'S' ? ` ${nm(E.vic)} โดนข้ามตา` : E.card.v === 'T' ? (st_.n === 2 ? ' ได้เล่นต่ออีกตา' : ' กลับทิศ') : '') + (E.swap != null ? ` สลับไพ่กับ ${nm(E.swap)}` : E.rot ? ' ทุกคนส่งไพ่ต่อกัน' : '');
+      : `${nm(E.who)} ${E.jump ? 'แทรกตาลง' : 'ลง'} ${pcName(E.card)}` + (E.card.v === 'R' ? ` หมุนได้ ${E.rn} ${nm(E.vic)} จั่ว ${E.rn} ใบ` : E.card.v === 'X' ? ' ทุกคนส่งไพ่ทั้งมือต่อ' : E.card.v === 'P' ? ' แอบส่องไพ่ทุกคน' : E.pend ? ` สะสม +${E.pend} ให้ ${nm(E.vic)}` : E.card.v === 'D2' ? ` ${nm(E.vic)} จั่ว 2 ใบ` : E.card.v === 'W4' ? ` ${nm(E.vic)} จั่ว 4 ใบ` : E.card.v === 'W' ? ` เปลี่ยนเป็นสี${CARD_COL[E.card.c].n}` : E.card.v === 'S' ? ` ${nm(E.vic)} โดนข้ามตา` : E.card.v === 'T' ? (st_.n === 2 ? ' ได้เล่นต่ออีกตา' : ' กลับทิศ') : '') + (E.swap != null ? ` สลับไพ่กับ ${nm(E.swap)}` : E.rot ? ' ทุกคนส่งไพ่ต่อกัน' : '');
     S.pcLog = (S.pcLog || []).concat({t, hot:E.k !== 'play' || typeof E.card.v !== 'number'}).slice(-2);
     lg.innerHTML = S.pcLog.map((x, i, a) => `<span class="${x.hot ? 'hot' : ''}${i === a.length - 1 ? ' pnew' : ''}">${gEsc(x.t)}</span>`).join(''); }
   const deck = body.querySelector('#pxDeck');
@@ -2091,7 +2115,7 @@ function cardsView(){
 function pcReveal(cards, E, st){
   const old = gRoot.querySelector('.pcx-rev'); if (old) old.remove();
   const L = cards.slice(0, 8), b = document.createElement('div'); b.className = 'pcx-rev';
-  const can = E.k === 'drawok', t = E.k === 'take' ? `รับจั่ว ${cards.length} ใบ` : E.k === 'catch' ? 'โดนจับได้ จั่ว 2 ใบ' : E.k === 'chal' ? `จั่ว ${cards.length} ใบ` : can ? 'จั่วได้ใบนี้ ลงได้เลย!' : 'จั่วได้ใบนี้ ลงไม่ได้ ผ่านตา';
+  const can = E.k === 'drawok', t = E.k === 'rnd' ? `วงล้อให้จั่ว ${cards.length} ใบ` : E.k === 'take' ? `รับจั่ว ${cards.length} ใบ` : E.k === 'catch' ? 'โดนจับได้ จั่ว 2 ใบ' : E.k === 'chal' ? `จั่ว ${cards.length} ใบ` : can ? 'จั่วได้ใบนี้ ลงได้เลย!' : 'จั่วได้ใบนี้ ลงไม่ได้ ผ่านตา';
   b.innerHTML = `<div class="pcx-revc"><b>${t}</b><div class="pcx-revs" style="--n:${L.length}">${L.map((c, i) => `<span style="--i:${i};--k:${i - (L.length - 1) / 2}">${svgCard(c)}</span>`).join('')}</div><small>แตะเพื่อปิด</small></div>`;
   gRoot.appendChild(b); gSfx('pop');
   const bye = () => { b.classList.add('bye'); setTimeout(() => b.remove(), 300); };
@@ -2131,14 +2155,16 @@ function pcFx(body, st, E){
     if (v === 'T') { const g = body.querySelector('.pcx-rg'); if (g) { g.classList.remove('spin'); void g.offsetWidth; g.classList.add('spin'); } }
     if (E.jump) stamp(E.who, 'แทรก!', 'jump');
     if (E.swap != null || E.rot) { body.querySelector('#pxHand').classList.add('swirl'); setTimeout(() => { const h = body.querySelector('#pxHand'); if (h) h.classList.remove('swirl'); }, 800); gSfx('pop'); }
-    if (E.vic === S.me && ['S', 'D2', 'W4'].includes(v)) gVib([40, 30, 40]);
+    if (v === 'R' && E.vic != null) setTimeout(() => stamp(E.vic, '+' + E.rn, 'plus'), 1500);
+    if (E.vic === S.me && ['S', 'D2', 'W4', 'R'].includes(v)) gVib([40, 30, 40]);
+    if (st.winner == null) pcBigFx(st, E);
   }
   if (E.k === 'call') { shout(S.names[E.who] || ''); gSfx('win'); }
   if (E.k === 'catch') { stamp(E.who, 'จับได้!', 'catch'); gSfx('no'); gVib(E.who === S.me ? [60, 40, 60] : 20); }
   if (E.k === 'take') stamp(E.who, '+' + E.n, 'plus');
   if (E.k === 'chal') { stamp(E.ok ? E.by : E.who, E.ok ? 'โกง!' : 'พลาด!', 'catch'); gToast(E.ok ? 'ท้าสำเร็จ! คนลง +4 โกงจริง' : 'ท้าพลาด เขาไม่ได้โกง'); }
   if (st.shout != null && E.k === 'play' && E.who === st.shout) shout(S.names[st.shout] || '');
-  /* บอทจับคนลืมกดชมพู */
+  pcBotTalk(st, E);
 }
 function pcPickTarget(cb){
   const st = S.st, b = document.createElement('div'); b.className = 'gm-end';
@@ -2177,6 +2203,76 @@ function pcStkSheet(){
   b.innerHTML = `<div class="gm-endc"><b>ส่งสติกเกอร์</b><div class="pcx-stkg">${Object.keys(PC_STK).map(k => `<button type="button" data-k="${k}">${pcStkSvg(k, col)}<span>${PC_STK[k].n}</span></button>`).join('')}</div><button type="button" class="gm-btn" data-x>ปิด</button></div>`;
   gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
   b.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { b.remove(); doSay('stk:' + x.dataset.k); });
+}
+
+/* แอนิเมชันเต็มจอตอนลงไพ่พิเศษ */
+function pcBigFx(st, E){
+  if (!gRoot || E.k !== 'play') return; const v = E.card.v, me = S.me;
+  if (!['W4', 'D2', 'S', 'T', 'R', 'X', 'P'].includes(v)) return;
+  const nm = i => i === me ? 'คุณ' : (S.names[i] || 'ผู้เล่น ' + (i + 1)), who = nm(E.who), vic = E.vic != null ? nm(E.vic) : '';
+  const old = document.querySelector('.pcx-bfx'); if (old) old.remove();
+  const b = document.createElement('div'); b.className = 'pcx-bfx k-' + v; let html = '', txt = '', dur = 1700;
+  const C = E.card.c >= 0 && CARD_COL[E.card.c] ? CARD_COL[E.card.c] : CARD_COL[0];
+  if (v === 'W4' || v === 'D2') {
+    const k = v === 'W4' ? 4 : 2, cars = Array.from({length:k}, (_, j) => pcCar(70 + j * 50, 40, 1.15, v === 'W4' ? CARD_COL[j].bg : '#fff', v === 'W4' ? CARD_COL[j].dk : C.dk)).join('');
+    html = `<div class="pcx-btr"><svg viewBox="0 0 ${60 + k * 50 + 30} 80">${pcTrain(30, 40, 1.25, '#fff', v === 'W4' ? '#7A68B8' : C.dk)}${cars}<path d="M0 72h${60 + k * 50 + 30}" stroke="#ffffffaa" stroke-width="3" stroke-dasharray="8 6"/></svg></div>`;
+    txt = E.vic === me ? `โดน +${E.pend || k}!` : `${vic} โดน +${E.pend || k}!`;
+  } else if (v === 'S') {
+    html = `<div class="pcx-bstop"><svg viewBox="-60 -60 120 150"><path d="M0 40v48" stroke="#fff" stroke-width="8"/><path d="M-22 -54h44l32 32v44l-32 32h-44l-32-32v-44z" fill="#E5484D" stroke="#fff" stroke-width="6"/><text y="10" text-anchor="middle" font-size="28" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">STOP</text></svg></div>`;
+    txt = E.vic === me ? 'คุณโดนข้ามตา!' : `ข้ามตา ${vic}!`;
+  } else if (v === 'T') {
+    html = `<div class="pcx-brev"><svg viewBox="0 0 100 100"><g class="pcx-bspin"><path d="M20 50a30 30 0 0 1 56 -14" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M80 50a30 30 0 0 1 -56 14" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M70 30l7 7 3-11M30 70l-7-7-3 11" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>${pcTrain(50, 50, .62, '#fff', C.dk)}</svg></div>`;
+    txt = st.n === 2 ? `${who} ได้เล่นต่ออีกตา!` : 'กลับทิศ!';
+  } else if (v === 'R') {
+    const cols = ['#F7A1C4', '#8EC5F2', '#FFD66E', '#8FE0B0', '#C9B2F5', '#FFB58A'], seg = [0, 1, 2, 3, 4, 5].map(k => { const a0 = (k * 60 - 90) * Math.PI / 180, a1 = ((k + 1) * 60 - 90) * Math.PI / 180, r = 46, f = x => x.toFixed(1); return `<path d="M0 0L${f(Math.cos(a0) * r)} ${f(Math.sin(a0) * r)}A${r} ${r} 0 0 1 ${f(Math.cos(a1) * r)} ${f(Math.sin(a1) * r)}z" fill="${cols[k]}" stroke="#fff" stroke-width="2"/><text x="${f(Math.cos((a0 + a1) / 2) * 31)}" y="${f(Math.sin((a0 + a1) / 2) * 31 + 6)}" text-anchor="middle" font-size="17" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${k + 1}</text>`; }).join('');
+    html = `<div class="pcx-bwh"><svg viewBox="-56 -62 112 118"><g class="pcx-bwhs" style="--to:${1440 - ((E.rn || 1) - 1) * 60 - 30}deg">${seg}</g><circle r="46" fill="none" stroke="#fff" stroke-width="5"/><circle r="11" fill="#fff" stroke="#7A1F48" stroke-width="3"/><path d="M-9 -58h18l-9 14z" fill="#E5484D" stroke="#fff" stroke-width="2.4"/></svg></div>`;
+    txt = `${E.vic === me ? 'คุณ' : vic} จั่ว ${E.rn} ใบ!`; dur = 2400;
+  } else if (v === 'X') {
+    html = `<div class="pcx-bsw">${[0, 1, 2, 3].map(k => `<i style="--a:${k * 90}deg">${svgCardBack()}</i>`).join('')}</div>`;
+    txt = 'สลับมือทั้งวง!';
+  } else if (v === 'P') {
+    if (E.who === me) {
+      const rows = []; for (let k = 1; k < st.n; k++) { const i = (me + k) % st.n, h = pcSort(st.hands[i]); rows.push(`<div class="pcx-pkr"><span>${pcMascot(st, i, 30)}<b>${gEsc(nm(i))}</b></span><div>${h.map(c => `<i>${svgCard(c)}</i>`).join('')}</div></div>`); }
+      html = `<div class="pcx-peek"><b>แอบส่องไพ่ ดูให้ทันนะ!</b>${rows.join('')}<small>แตะเพื่อปิด</small><i class="pcx-pkbar"></i></div>`; dur = 3600; b.classList.add('me');
+    } else { html = `<div class="pcx-bmag"><svg viewBox="0 0 100 100"><circle cx="42" cy="42" r="26" fill="#ffffff66" stroke="#fff" stroke-width="7"/><path d="M62 62l22 22" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M62 62l22 22" stroke="#7A1F48" stroke-width="5" stroke-linecap="round"/><ellipse cx="34" cy="42" rx="4.6" ry="6" fill="#3B2340"/><ellipse cx="50" cy="42" rx="4.6" ry="6" fill="#3B2340"/></svg></div>`; txt = `${who} แอบส่องไพ่ทุกคน!`; }
+  }
+  b.innerHTML = html + (txt ? `<b class="pcx-btx" style="--c:${v === 'W4' || v === 'S' ? '#E5484D' : C.dk}">${gEsc(txt)}</b>` : '');
+  document.body.appendChild(b); gSfx(v === 'P' || v === 'T' || v === 'X' ? 'pop' : 'no');
+  const bye = () => { if (!b.isConnected) return; b.classList.add('bye'); setTimeout(() => b.remove(), 300); };
+  if (b.classList.contains('me')) b.onclick = bye;
+  setTimeout(bye, dur);
+}
+/* บอทมีอารมณ์ พูดโต้ตอบ */
+const PC_TALK = {
+  hurtMe:['ใจร้ายจังเลย!', 'โอ๊ยยย ทำไมเป็นหนู', 'จำไว้นะ เดี๋ยวเอาคืน', 'ฮือออ ไพ่เต็มมือแล้ว', 'ไม่น่าเลยยย'],
+  hurt:['โอ๊ยยย', 'ไม่นะ!', 'ทำไมต้องเป็นหนูอะ', 'ฮืออ'],
+  skip:['ข้ามหนูอีกแล้ว!', 'ยังไม่ได้เล่นเลยนะ', 'ไม่ยุติธรรมเลย', 'ฮึ่ม!'],
+  gloat:['แฮ่ ๆ โดนซะ', 'ขอโทษน้า (ไม่จริงหรอก)', 'รับไปเลยจ้า', 'อุ๊ย มือลั่น', 'ฮิฮิ'],
+  take:['ไหวอยู่...มั้ง', 'ไพ่เต็มมือเลย', 'ไม่เป็นไร เดี๋ยวลงคืน'],
+  one:['อีกใบเดียว!', 'ใกล้ชนะแล้วน้า', 'ใบสุดท้ายแล้ว ฮิฮิ'],
+  meOne:['เฮ้ย ใกล้ชนะแล้ว!', 'ต้องหยุดให้ได้!', 'ใครมี +2 บ้าง!'],
+  caught:['จับได้นะ! ลืมกดใช่ไหม', 'เห็นนะ ไม่ได้กดชมพู!'],
+  swap:['ไพ่หนูหายไปไหน!', 'เอาไพ่หนูคืนมา!', 'อุ๊ย ได้ไพ่ดีด้วย'],
+  peek:['อย่าแอบดูสิ!', 'ปิดไพ่ไม่ทัน!', 'เห็นหมดแล้วอะ'],
+  rev:['เวียนหัวเลย', 'กลับทิศอีกแล้ว!'],
+};
+function pcBotTalk(st, E){
+  if (!S || S.mode !== 'bot' || !E || st.winner != null) return;
+  const me = S.me, pick = a => a[Math.floor(Math.random() * a.length)], bots = []; for (let i = 0; i < st.n; i++) if (i !== me) bots.push(i);
+  let w = null, t = null; const v = E.k === 'play' ? E.card.v : null;
+  if (E.k === 'play' && E.vic != null && E.vic !== me && ['W4', 'D2', 'R'].includes(v)) { w = E.vic; t = pick(E.who === me ? PC_TALK.hurtMe : PC_TALK.hurt); }
+  else if (E.k === 'play' && v === 'S' && E.vic != null && E.vic !== me) { w = E.vic; t = pick(PC_TALK.skip); }
+  else if (E.k === 'play' && E.vic === me && E.who !== me && ['W4', 'D2', 'R', 'S'].includes(v)) { w = E.who; t = pick(PC_TALK.gloat); }
+  else if (E.k === 'play' && v === 'P' && E.who === me) { w = pick(bots); t = pick(PC_TALK.peek); }
+  else if (E.k === 'play' && v === 'X') { w = pick(bots); t = pick(PC_TALK.swap); }
+  else if (E.k === 'play' && v === 'T' && st.n > 2 && Math.random() < .4) { w = pick(bots); t = pick(PC_TALK.rev); }
+  else if (E.k === 'catch' && E.who === me) { w = E.by; t = pick(PC_TALK.caught); }
+  else if (E.k === 'take' && E.who !== me && Math.random() < .6) { w = E.who; t = pick(PC_TALK.take); }
+  else if (E.k === 'play' && st.hands[E.who].length === 1 && E.who !== me && Math.random() < .7) { w = E.who; t = pick(PC_TALK.one); }
+  else if (E.k === 'play' && E.who === me && st.hands[me].length === 1) { w = pick(bots); t = pick(PC_TALK.meOne); }
+  if (w == null || !t) return;
+  if (Math.random() < .25 && typeof PC_STK === 'object') t = 'stk:' + (/ใจร้าย|โอ๊ย|ฮือ|ไม่นะ|ไม่น่า/.test(t) ? 'cry' : /ฮึ่ม|ไม่ยุติธรรม|ข้าม/.test(t) ? 'angry' : /แฮ่|ฮิ|มือลั่น|รับไป/.test(t) ? 'laugh' : 'wow');
+  setTimeout(() => { if (S && S.k === 'pc') showSay(w, t); }, v === 'R' ? 2300 : 1300);
 }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
@@ -3278,6 +3374,34 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-revs span{display:block;width:calc(min(150px, 78vw / max(var(--n), 1.6)));margin:0 calc(var(--n) > 1 ? -8px : 0px);filter:drop-shadow(0 8px 10px #0003);animation:pcxRev .5s calc(var(--i) * .12s) cubic-bezier(.3,1.4,.5,1) both;transform:rotate(calc(var(--k) * 6deg))}
 .pcx-revs span svg{width:100%;display:block}
 @keyframes pcxRev{0%{opacity:0;transform:translateY(-120px) rotateY(180deg) scale(.5)}100%{opacity:1;transform:rotate(calc(var(--k) * 6deg))}}
+/* แอนิเมชันเต็มจอ ไพ่พิเศษ */
+.pcx-bfx{position:fixed;inset:0;z-index:9500;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden;background:radial-gradient(circle at 50% 46%,#2A163255,#2A163218 70%);animation:gmIn .2s both;transition:opacity .3s}
+.pcx-bfx.bye{opacity:0}.pcx-bfx.me{pointer-events:auto;cursor:pointer;background:#2A163288}
+.pcx-btx{font:900 30px var(--head,inherit);color:#fff;padding:8px 22px;border-radius:999px;background:var(--c);box-shadow:0 6px 0 #0002,0 0 0 4px #fff;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;animation:pcxBtx .5s .25s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes pcxBtx{0%{opacity:0;transform:scale(.3) rotate(-8deg)}100%{opacity:1;transform:rotate(-3deg)}}
+.pcx-btr{width:100%;display:flex}.pcx-btr svg{height:110px;filter:drop-shadow(0 8px 6px #0003);animation:pcxRun 1.5s cubic-bezier(.5,0,.6,1) both}
+@keyframes pcxRun{0%{transform:translateX(-105%)}45%,60%{transform:translateX(calc(50vw - 50%))}100%{transform:translateX(105vw)}}
+.k-W4 .pcx-btr svg{animation-duration:1.6s}.k-W4{animation:gmIn .2s both,pcxBshake .5s .6s}
+@keyframes pcxBshake{25%{transform:translate(-6px,3px)}50%{transform:translate(6px,-3px)}75%{transform:translate(-3px,2px)}}
+.pcx-bstop svg{width:170px;filter:drop-shadow(0 10px 8px #0004);animation:pcxStopIn .7s cubic-bezier(.3,1.6,.5,1) both;transform-origin:50% 100%}
+@keyframes pcxStopIn{0%{transform:translateY(-70vh) rotate(-30deg)}60%{transform:translateY(0) rotate(8deg)}80%{transform:rotate(-5deg)}100%{transform:none}}
+.pcx-brev svg{width:190px;filter:drop-shadow(0 8px 8px #0003)}.pcx-bspin{transform-origin:50px 50px;animation:pcxBspin 1.2s cubic-bezier(.4,0,.2,1) both}
+@keyframes pcxBspin{0%{transform:rotate(0) scale(.4)}100%{transform:rotate(540deg) scale(1)}}
+.pcx-bwh svg{width:220px;filter:drop-shadow(0 10px 10px #0004)}.pcx-bwhs{animation:pcxWh 1.5s cubic-bezier(.15,.6,.25,1) both}
+@keyframes pcxWh{0%{transform:rotate(0)}100%{transform:rotate(var(--to))}}
+.k-R .pcx-btx{animation-delay:1.45s}
+.pcx-bsw{position:relative;width:200px;height:200px;animation:pcxBspin 1.3s cubic-bezier(.4,0,.2,1) both}
+.pcx-bsw i{position:absolute;left:50%;top:50%;width:64px;margin:-46px 0 0 -32px;transform:rotate(var(--a)) translateY(-64px);filter:drop-shadow(0 6px 6px #0003)}.pcx-bsw svg{width:100%;display:block}
+.pcx-bmag svg{width:170px;filter:drop-shadow(0 8px 8px #0003);animation:pcxMag 1.4s ease-in-out both}
+@keyframes pcxMag{0%{transform:translateX(-40vw) scale(.6)}35%{transform:translateX(16vw) rotate(10deg)}70%{transform:translateX(-10vw) rotate(-8deg)}100%{transform:none}}
+.pcx-peek{position:relative;display:flex;flex-direction:column;gap:8px;width:min(94vw,440px);max-height:86vh;overflow:auto;padding:14px 12px 16px;border-radius:24px;background:#fff;box-shadow:0 20px 50px #0005;animation:gmPop .35s both}
+.pcx-peek>b{text-align:center;font-size:18px;color:#7A1F48}.pcx-peek>small{text-align:center;font-size:11.5px;color:#A898AE}
+.pcx-pkr{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;background:#FFF4F8}
+.pcx-pkr>span{display:flex;flex-direction:column;align-items:center;width:58px;flex:none}.pcx-pkr>span b{font-size:11px;color:#3B2340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58px}
+.pcx-pkr>div{display:flex;flex-wrap:wrap;gap:3px}.pcx-pkr i{width:48px;animation:gmPop .3s both}.pcx-pkr i svg{width:100%;display:block}
+.pcx-pkbar{position:absolute;left:14px;right:14px;bottom:6px;height:5px;border-radius:3px;background:#E0699B;transform-origin:left;animation:pcxBar 3.5s linear both}
+@keyframes pcxBar{to{transform:scaleX(0)}}
+.pcx-ang{animation:pcxAng .5s ease-in-out infinite}@keyframes pcxAng{50%{transform:translateY(-1.5px)}}
 @media (prefers-reduced-motion: reduce){.pcx-call,.pcx-catch,.pcx-deck.ok,.pcx-rg svg,.pcx-dance{animation:none}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

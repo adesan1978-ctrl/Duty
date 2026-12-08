@@ -1524,7 +1524,7 @@ const gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&am
 const gSfx = n => { try { sfx(n); } catch(e){} };
 const gToast = t => { try { toast(t); } catch(e){} };
 const gVib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
-function myName(){ try { const p = ALL[st.id]; return String(p ? p[1] : 'ฉัน').replace(/\s*\(TAS\)$/, '').trim().split(/\s+/)[0] || 'ฉัน'; } catch(e) { return 'ฉัน'; } }
+function myName(){ try { const nk = (localStorage.getItem('dutyGameName') || '').trim(); if (nk) return nk.slice(0, 20); } catch(e){} try { const p = ALL[st.id]; return String(p ? p[1] : 'ฉัน').replace(/\s*\(TAS\)$/, '').trim().split(/\s+/)[0] || 'ฉัน'; } catch(e) { return 'ฉัน'; } }
 const GAMES = {
   ck:{t:'หมากฮอส', s:'กติกาไทย กินได้ต้องกิน', n:2, icon:() => svgChecker(0, true)},
   mk:{t:'หมากรุกไทย', s:'ตัวหมากน่ารักทุกตัว', n:2, icon:() => svgMakruk('K', 1)},
@@ -1937,7 +1937,18 @@ const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({length:5}, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
 function busy(body, t){ body.innerHTML = `<div class="gm-busy"><span class="gm-spin"></span><p>${gEsc(t)}</p></div>`; }
 function netErr(e){ console.warn(e); gToast('ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'); }
-async function hostRoom(k){
+/* ถามยืนยันชื่อก่อนเข้าห้องออนไลน์ (เปิดลิงก์จาก LINE อาจจำรหัสคนอื่นไว้) */
+function askName(go){
+  const b = document.createElement('div'); b.className = 'gm-end gm-nm';
+  const draw = edit => { b.innerHTML = `<div class="gm-endc"><b>เข้าเล่นในชื่อนี้ใช่ไหม</b>${edit ? `<input class="gm-nmin" maxlength="20" value="${gEsc(myName())}" aria-label="ชื่อในเกม"><p>ชื่อนี้ใช้เฉพาะในเกม แอปจะจำไว้ในเครื่องนี้</p><button type="button" class="gm-btn main" data-save>ใช้ชื่อนี้ เข้าห้องเลย</button>` : `<p class="gm-nmb">${gEsc(myName())}</p><button type="button" class="gm-btn main" data-ok>ใช่ เข้าห้องเลย</button><button type="button" class="gm-btn" data-edit>ไม่ใช่ เปลี่ยนชื่อ</button>`}</div>`;
+    const ok = b.querySelector('[data-ok]'); if (ok) ok.onclick = () => { b.remove(); go(); };
+    const ed = b.querySelector('[data-edit]'); if (ed) ed.onclick = () => { draw(true); const i = b.querySelector('input'); i.focus(); i.select(); };
+    const sv = b.querySelector('[data-save]'); if (sv) sv.onclick = () => { const v = b.querySelector('input').value.trim(); if (!v) { gToast('ใส่ชื่อก่อนนะ'); return; } try { localStorage.setItem('dutyGameName', v.slice(0, 20)); } catch(e){} b.remove(); go(); };
+  };
+  draw(false); (gRoot || document.body).appendChild(b);
+}
+async function hostRoom(k, ok){
+  if (!ok) return askName(() => hostRoom(k, true));
   const body = gShell(GAMES[k].t, 'สร้างห้องออนไลน์', () => menu(k)); busy(body, 'กำลังสร้างห้อง...');
   try {
     const {X, db, uid} = await fbReady(); let code, ref;
@@ -1953,7 +1964,8 @@ function joinForm(pref){
   inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
   body.querySelector('#gmGo').onclick = () => { const c = inp.value.trim(); if (c.length !== 5) { gToast('รหัสห้องมี 5 ตัว'); return; } joinRoom(c); };
 }
-async function joinRoom(code){
+async function joinRoom(code, ok){
+  if (!ok) { if (!gRoot) hub(); return askName(() => joinRoom(code, true)); }
   const body = gShell('เข้าห้องเพื่อน', 'ห้อง ' + code, hub); busy(body, 'กำลังเข้าห้อง...');
   try {
     const {X, db, uid} = await fbReady(), ref = X.doc(db, 'rooms', code);
@@ -2263,6 +2275,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ck-sets span{display:flex}.ck-look .ck-sets span svg{width:36px!important;height:36px!important}.ck-look .ck-ths span{flex:none}
 .ck-look .gm-endc{max-height:88vh;overflow-y:auto}.ck-look .gm-btn{width:100%;margin-top:12px}
 @media (prefers-reduced-motion: reduce){.gm-root *,.pc-shout{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.gm-nm .gm-endc{text-align:center}.gm-nm .gm-endc .gm-nmb{font-size:26px!important;font-weight:900;color:#C94C84!important;margin:8px 0 14px!important}.gm-nmin{width:100%;box-sizing:border-box;margin:10px 0 6px;padding:12px 14px;border-radius:14px;border:2px solid #F3C7D9;font:700 18px inherit;text-align:center}.gm-nm p{font-size:12.5px;color:#8A7590;margin:4px 0 10px}.gm-nm .gm-btn{width:100%;margin-top:8px}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

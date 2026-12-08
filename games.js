@@ -701,10 +701,10 @@ function msView(){
     body = gShell(GAMES.ms.t, S.mode === 'online' ? 'ห้อง ' + S.room : 'เล่นกับบอท', () => { if (S && S.mode === 'online' && S.st && S.st.winner == null && !confirm('ออกจากเกมตอนนี้เลยไหม')) return; if (S && S.mode === 'online') leaveRoom(); else menu('ms'); });
     body.innerHTML = `<div class="ms-wrap"><div class="ms-pls" id="msPl"></div>
       <div class="ms-hud"><span id="msRd"></span><button type="button" class="ms-vw" id="msVw">${msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'}</button></div>
-      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div><div class="ms-tks" id="msTk"></div></div>
+      <div class="ms-stage${msView3d ? ' d3' : ''}" id="msStage"><div class="ms-board" id="msB"><div class="ms-mid">${MS_MAP}<div class="ms-logo"><b>เศรษฐี</b><span>รอบโลก</span></div></div></div><div class="ms-tks" id="msTk"></div>
         <div class="ms-ovl"><div class="ms-dice" id="msDice"></div><div class="ms-bub" id="msBub"></div></div><div class="ms-fx" id="msFx"></div></div>
       <div class="ms-act" id="msAct"></div><div class="ms-log" id="msLog"></div><div class="gb-acts" id="msActs"></div></div>`;
-    body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} body.querySelector('#msStage').classList.toggle('d3', msView3d); e.currentTarget.textContent = msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'; gSfx('tap'); };
+    body.querySelector('#msVw').onclick = e => { msView3d = !msView3d; try { localStorage.setItem('dutyMs2d', msView3d ? '0' : '1'); } catch(x){} body.querySelector('#msStage').classList.toggle('d3', msView3d); msRelayout(900); e.currentTarget.textContent = msView3d ? 'มุมมอง 2D' : 'มุมมอง 3D'; gSfx('tap'); };
     S.msShown = {pos:st_.p.map(p => p.pos), seq:-1};
   }
   const B = body.querySelector('#msB');
@@ -712,7 +712,7 @@ function msView(){
   B.querySelectorAll('.ms-tile').forEach(e => e.remove());
   B.insertAdjacentHTML('afterbegin', MS_T.map((_, i) => msTile(i, st_)).join(''));
   B.querySelectorAll('.ms-tile[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
-  msLms(B, st_); const LL = B.querySelector('.ms-lms'), TK0 = B.querySelector('.ms-tks'); if (LL.nextElementSibling !== TK0) B.insertBefore(LL, TK0);
+  msLms(B, st_);
   /* ตัวเดิน */
   const TK = body.querySelector('#msTk');
   st_.p.forEach((p, w) => { let el = TK.querySelector(`[data-w="${w}"]`);
@@ -755,7 +755,14 @@ function msView(){
   const nb = acts.querySelector('[data-new]'); if (nb) nb.onclick = () => { if (confirm('เริ่มเกมใหม่ไหม')) { S.st = newState('ms', S.names.length); S.msShown = null; gRoot.querySelector('.ms-wrap').remove(); play(); } };
   if (st_.winner != null) setTimeout(endPop, delay + 900); else scheduleBot();
 }
-function msPlace(el, i, w){ const [r, c] = msRC(i); el.style.left = (c + .5) / 9 * 100 + '%'; el.style.top = (r + .5) / 9 * 100 + '%'; }
+/* หาตำแหน่งช่องบนจอจริง (หลังเอียงกระดานแล้ว) เพื่อวางตัวเดินและแลนด์มาร์กแบบตั้งตรง ใช้ได้ทุกเบราว์เซอร์ */
+function msPt(i, fy){ const St = gRoot && gRoot.querySelector('#msStage'), t = St && St.querySelector(`.ms-tile[data-ti="${i}"]`); if (!t) return null; const r = t.getBoundingClientRect(), q = St.getBoundingClientRect();
+  return {x:r.left - q.left + r.width / 2, y:r.top - q.top + r.height * fy, w:r.width, row:msRC(i)[0]}; }
+function msPlace(el, i, w){ el.dataset.at = i; const P = msPt(i, .56); if (!P) return; el.style.left = P.x + 'px'; el.style.top = P.y + 'px'; el.style.width = P.w + 'px'; el.style.zIndex = P.row * 10 + 6; }
+function msRelayout(ms){ const end = Date.now() + (ms || 0); const go = () => { if (!gRoot || !gRoot.querySelector('#msStage')) return;
+    gRoot.querySelectorAll('.ms-tk').forEach(e => { if (e.dataset.at != null) msPlace(e, +e.dataset.at); }); msLmLayout();
+    if (Date.now() < end) requestAnimationFrame(go); }; go(); }
+let msRsz = null; window.addEventListener('resize', () => { clearTimeout(msRsz); msRsz = setTimeout(() => msRelayout(0), 120); });
 function msRollAnim(body, d){ const D = body.querySelector('#msDice'); D.innerHTML = `${msDie(d[0])}${msDie(d[1])}${d[0] === d[1] ? '<b class="ms-dbl">เลขคู่!</b>' : ''}`; D.classList.remove('roll'); void D.offsetWidth; D.classList.add('roll'); gSfx('pop'); gVib(20); }
 function msFloat(body, w, t, c){ const e = body.querySelector(`[data-pw="${w}"]`); if (!e) return; const f = document.createElement('span'); f.className = 'ms-float ' + c; f.textContent = t; e.appendChild(f); setTimeout(() => f.remove(), 1400); }
 function msFlash(i, col, big){ const t = gRoot && gRoot.querySelector(`[data-ti="${i}"]`); if (!t) return; t.style.setProperty('--fl', col); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
@@ -890,12 +897,11 @@ const MS_LM = {
 };
 const msLmSvg = i => { const k = MS_T[i].t === 'air' ? 'air' : MS_T[i].t === 'util' ? (i === 26 ? 'util2' : 'util1') : i; return MS_LM[k] ? `<svg viewBox="0 0 60 80" class="ms-lmsvg"><ellipse cx="30" cy="78" rx="22" ry="3" fill="#0002"/>${MS_LM[k]}</svg>` : ''; };
 function msLms(B, st){
-  let L = B.querySelector('.ms-lms');
+  const St = B.parentElement; let L = St.querySelector('.ms-lms');
   if (!L) {
     L = document.createElement('div'); L.className = 'ms-lms';
-    L.innerHTML = MS_T.map((T, i) => { if (!(T.t === 'city' || T.t === 'air' || T.t === 'util')) return ''; const [r, c] = msRC(i);
-      return `<div class="ms-lm t-${T.t}" data-ti="${i}" style="left:${(c + .5) / 9 * 100}%;top:${(r + .6) / 9 * 100}%;z-index:${r + 1}"><div class="ms-lmi"><i class="ms-plinth"></i>${msLmSvg(i)}<i class="ms-spk"></i></div></div>`; }).join('');
-    B.appendChild(L);
+    L.innerHTML = MS_T.map((T, i) => (T.t === 'city' || T.t === 'air' || T.t === 'util') ? `<div class="ms-lm t-${T.t}" data-ti="${i}"><div class="ms-lmi"><i class="ms-plinth"></i>${msLmSvg(i)}<i class="ms-spk"></i></div></div>` : '').join('');
+    St.insertBefore(L, St.querySelector('.ms-tks'));
     L.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => msTileInfo(+e.dataset.ti));
   }
   const want = (st.phase === 'buy' || st.phase === 'build') && st.pend ? st.pend.i : -1;
@@ -903,6 +909,12 @@ function msLms(B, st){
     e.classList.toggle('owned', !!o); e.dataset.lv = o ? o.lv : '';
     if (o) { e.style.setProperty('--oc', MS_PC[o.o].b); e.style.setProperty('--od', MS_PC[o.o].d); }
     e.classList.toggle('want', i === want); });
+  msLmLayout();
+}
+function msLmLayout(){
+  const St = gRoot && gRoot.querySelector('#msStage'); if (!St) return; const d3 = St.classList.contains('d3');
+  St.querySelectorAll('.ms-lm').forEach(e => { const P = msPt(+e.dataset.ti, d3 ? .66 : .62); if (!P) return; const w = P.w * (d3 ? .86 : .62);
+    e.style.left = P.x + 'px'; e.style.top = P.y + 'px'; e.style.width = w + 'px'; e.style.height = w * 1.3 + 'px'; e.style.zIndex = P.row * 10 + 3; });
 }
 function msLmFx(i, k){ const e = gRoot && gRoot.querySelector(`.ms-lm[data-ti="${i}"]`); if (!e) return; e.classList.remove('rise', 'grow'); void e.offsetWidth; e.classList.add(k); setTimeout(() => e.classList.remove(k), 1200); }
 /* ฉากกลางกระดาน: ทะเล ทวีป เมฆ และเครื่องบินบินวน */
@@ -1770,10 +1782,10 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-tile.t-chance{background:#F5EEFF}.ms-tile.t-chest{background:#FFF4E6}
 .ms-tile.flash{animation:msFlash .9s ease-out}
 @keyframes msFlash{0%{box-shadow:inset 0 0 0 0 var(--fl)}25%{box-shadow:inset 0 0 0 4px var(--fl),0 0 14px var(--fl);transform:scale(1.12);z-index:3}100%{transform:none}}
-.ms-tks{position:absolute;inset:5px;pointer-events:none;transform-style:preserve-3d}
-.ms-tk{position:absolute;width:10.5%;aspect-ratio:1;transform:translate(calc(-50% + (var(--k,0) - (var(--nk,1) - 1) / 2) * 6px),calc(-58% + (var(--k,0) - (var(--nk,1) - 1) / 2) * 2px));transition:left .16s ease-out,top .16s ease-out;transform-style:preserve-3d;z-index:2}
+.ms-tks,.ms-lms{position:absolute;inset:0;pointer-events:none}
+.ms-lm{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer}
+.ms-tk{position:absolute;aspect-ratio:1;transform:translate(calc(-50% + (var(--k,0) - (var(--nk,1) - 1) / 2) * 6px),calc(-88% + (var(--k,0) - (var(--nk,1) - 1) / 2) * 2px));transition:left .16s ease-out,top .16s ease-out,width .3s}
 .ms-tki{width:100%;height:100%;transform-origin:50% 100%;transition:transform .7s}
-.ms-stage.d3 .ms-tki{transform:rotateX(-30deg) scale(1.12)}
 .ms-tk-svg{width:100%;height:100%;display:block;overflow:visible}
 .ms-tk.turn::before{content:'';position:absolute;left:18%;right:18%;bottom:2%;height:14%;border-radius:50%;background:#FFE36E;box-shadow:0 0 10px 3px #FFE36Eaa;animation:msPulse 1s ease-in-out infinite}
 @keyframes msPulse{50%{transform:scale(1.3);opacity:.6}}
@@ -1783,7 +1795,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-tk.jump .ms-tk-svg{animation:msJump .6s ease-in-out}
 @keyframes msJump{0%{transform:none}40%{transform:translateY(-120%) rotate(200deg) scale(.7);opacity:.4}60%{opacity:.4}100%{transform:none}}
 .ms-tk.out{opacity:0}
-.ms-ovl{position:absolute;left:0;right:0;top:55%;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transform:translateY(-4%)}
+.ms-ovl{z-index:100;position:absolute;left:0;right:0;top:55%;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transform:translateY(-4%)}
 .ms-stage.d3 .ms-ovl{transform:translateY(-12%)}
 .ms-dice{display:flex;gap:10px;align-items:center;min-height:46px;position:relative}
 .ms-die{width:42px;height:42px;filter:drop-shadow(0 4px 0 #0002)}
@@ -1794,7 +1806,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-bub{max-width:78%;min-height:28px;text-align:center}
 .ms-bub span{display:inline-block;padding:6px 12px;border-radius:14px;background:#fffffff2;color:#3B2340;font-size:12px;font-weight:700;line-height:1.35;box-shadow:0 4px 12px #3B234022}
 .ms-bub.ms-bpop span{animation:gmPop .4s cubic-bezier(.3,1.5,.5,1)}
-.ms-fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.ms-fx{z-index:101;position:absolute;inset:0;pointer-events:none;overflow:visible}
 .ms-coin{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFF6B0,#F2B705);box-shadow:0 0 0 1px #C78A10;animation:msCoin .9s ease-out forwards}
 @keyframes msCoin{0%{transform:rotate(var(--a)) translateY(0) scale(.3)}60%{opacity:1}100%{transform:rotate(var(--a)) translateY(-46px) scale(1);opacity:0}}
 .ms-act{min-height:56px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
@@ -1852,17 +1864,12 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .gw-seat .ms-tk-svg{width:44px;height:44px}
 @media (min-width:480px){.ms-stage{margin:0}}
 
-.ms-stage.d3 .ms-board{transform-style:preserve-3d}
 .ms-mid{z-index:0}
 .ms-map{position:absolute;inset:0;width:100%;height:100%}
 .ms-cloud{animation:msCloud 18s ease-in-out infinite alternate}
 @keyframes msCloud{to{transform:translateX(14px)}}
 .ms-mid::before{z-index:1}.ms-logo{z-index:2}
-.ms-lms{position:absolute;inset:5px;pointer-events:none;transform-style:preserve-3d}
-.ms-lm{position:absolute;width:6.6%;height:6.2%;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;transform-style:preserve-3d;transition:width .7s,height .7s}
-.ms-stage.d3 .ms-lm{width:9.2%;height:11.6%}
 .ms-lmi{position:relative;width:100%;height:100%;transform-origin:50% 100%;transform:scale(var(--s,1));transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
-.ms-stage.d3 .ms-lmi{transform:rotateX(-30deg) scale(var(--s,1))}
 .ms-lm[data-lv="1"]{--s:1.06}.ms-lm[data-lv="2"]{--s:1.12}.ms-lm[data-lv="3"]{--s:1.18}.ms-lm[data-lv="4"]{--s:1.26}
 .ms-lmsvg{position:relative;width:100%;height:100%;display:block;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 0 #0003)}
 .ms-plinth{position:absolute;left:4%;right:4%;bottom:-6%;height:16%;border-radius:50%;background:#ffffff70;transition:background .4s}
@@ -1878,7 +1885,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes msRise{0%{transform:scale(.15,.05);opacity:.2}55%{transform:scale(1.15,1.25)}75%{transform:scale(.95,.9)}100%{transform:none}}
 .ms-lm.grow .ms-lmsvg{animation:msGrow 1s cubic-bezier(.3,1.6,.5,1)}
 @keyframes msGrow{30%{transform:scale(1.35,1.4)}60%{transform:scale(.92,.9)}100%{transform:none}}
-.ms-tks{z-index:6}.ms-lms{z-index:5}
+
 .ms-deed header{position:relative;padding-right:74px;min-height:56px}
 .ms-dlm{position:absolute;right:10px;bottom:4px;width:46px;height:62px;filter:drop-shadow(0 3px 4px #0003)}.ms-dlm svg{width:100%;height:100%}
 .ms-offer .ms-dlm{animation:msWant 1.4s ease-in-out infinite;transform-origin:50% 100%}

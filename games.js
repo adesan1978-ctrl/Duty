@@ -3502,6 +3502,7 @@ async function dcBattle(o){
   const ult = A.lv >= 7, wait = dcSk(o), mineA = o.p === me;
   const b = document.createElement('div'); b.className = 'dc-bt' + (ult ? ' ult env-' + A.el : '') + (o.ko ? ' ko' : '');
   b.style.setProperty('--ea', EA.c); b.style.setProperty('--eb', ET.c); b.style.setProperty('--ead', EA.d); b.style.setProperty('--ebd', ET.d);
+  dc3dDefs();
   const lpT = (S.dcD || S.st).lp[1 - o.p];
   const tgtHtml = T ? `${dcPlat(T)}<span class="dc-btf">${dcFigArt(T, 'idle')}</span>${o.dpos === 'def' ? '<i class="dc-btsh"></i>' : ''}`
     : `<span class="dc-plat duel" style="--pc:#FF8FB8"><i class="dc-platb"></i></span><span class="dc-btf duel">${S.dcStage != null && 1 - o.p !== me ? `<span class="dc-btcard">${dcCard(DC_STAGES[S.dcStage].av)}</span>` : 1 - o.p === me ? pcChibi(PC_MYCOL[pcMe().col] || PC_MYCOL[3], {e:'big', m:'o', sweat:1}, {sz:120, fit:pcMe().fit}) : pcChibi(PC_MYCOL[4], {e:'big', m:'o', sweat:1}, {sz:120})}</span>`;
@@ -3529,7 +3530,7 @@ async function dcBattle(o){
     /* ปะทะ */
     if (!o.skip) await new Promise(r => setTimeout(r, 90));
     dcHitFx(A.el, PT.x, PT.y); dcSparks(PT.x, PT.y, EA.c, ult ? 28 : 16); dcFlashScreen('#fff', ult ? 300 : 180); dcSnd('hit'); gVib(ult ? [80, 40, 120] : [40, 20, 40]);
-    const big = ult || o.ko || (o.res && o.res.dmg && o.res.dmg.n >= 1500); dcShock(PT.x, PT.y, EA.c, big); if (big) dcCrack(PT.x, PT.y);
+    const big = ult || o.ko || (o.res && o.res.dmg && o.res.dmg.n >= 1500); dcShock(PT.x, PT.y, EA.c, big); if (big) dcCrack(PT.x, PT.y); dcBurst(PT.x, PT.y, A.el, big ? 1.7 : 1.05); if (big) { dcImpactFrame(); if (A.el === 'wind' || A.el === 'dark' || A.el === 'light') dcBoltDown(PT.x, PT.y, EA.l, 2); }
     const bg = b.querySelector('.dc-btbg'); if (bg) bg.animate([{transform:'scale(1)'}, {transform:`scale(1.12) translate(${-ux * 10}px,${-uy * 10}px)`, offset:.25}, {transform:'scale(1)'}], {duration:700, easing:'ease-out'});
     b.animate([{transform:'none'}, {transform:`translate(${ux * 12}px,${uy * 12}px)`}, {transform:`translate(${-ux * 6}px,${-uy * 6}px)`}, {transform:'none'}], {duration:420});
     const R = o.res || {}, loserA = o.out === 'lose' || o.out === 'tie', loserT = o.out === 'win' || o.out === 'tie';
@@ -4221,15 +4222,16 @@ async function dcSpirit(el, A, T, o, cus, god){
       const R = sp.getBoundingClientRect(), from = {x:R.left + R.width * .67, y:R.top + R.height * .05}, ang2 = Math.atan2(T.y - from.y, T.x - from.x);
       const spr = document.createElement('div'); spr.className = 'dc-gspear'; spr.style.setProperty('--sc', S.b); document.body.appendChild(spr);
       await dcAn(spr, [{transform:`translate(${from.x}px,${from.y}px) rotate(${ang2}rad) scale(.6)`}, {transform:`translate(${T.x}px,${T.y}px) rotate(${ang2}rad) scale(1.2)`}], {duration:skip() ? 100 : 300, easing:'cubic-bezier(.6,0,.9,.5)', fill:'forwards'}); spr.remove();
-      dcFlashScreen(S.b, 120); dcShock(T.x, T.y, S.b, true);
+      dcFlashScreen(S.b, 120); dcShock(T.x, T.y, S.b, true); dcBurst(T.x, T.y, 'light', 2); dcImpactFrame();
       if (god) await dcGodPillars(T, S, skip); sp.animate([{opacity:1}, {opacity:0, transform:getComputedStyle(sp).transform + ' translateY(-60px)'}], {duration:400, fill:'forwards'}); return; }
     /* พุ่งใส่ ทิ้งเงาไว้ข้างหลัง */
     lab.classList.add('bye'); dcSnd('atk');
-    const tr = setInterval(() => { const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 360); }, 45);
+    const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 360); }, 45);
     await dcAn(sp, [pos(sx, sy, 1, ang * .3), pos((sx + T.x) / 2 - 30, (sy + T.y) / 2 - 50, 1.1, ang), pos(T.x, T.y, .7, ang, .9)], {duration:skip() ? 120 : 430, easing:'cubic-bezier(.55,0,.85,.4)', fill:'forwards'});
     clearInterval(tr);
     /* ระเบิด */
     sp.style.filter = 'brightness(3)'; dcFlashScreen(S.a, 260); gVib([100, 40, 140]);
+    dcBurst(T.x, T.y, el, god ? 2.4 : 1.9);
     const ex = document.createElement('div'); ex.className = 'dc-spexp'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:12}, (_, i) => `<i style="--a:${i * 30}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 900);
     sp.animate([{opacity:.9}, {opacity:0}], {duration:220, fill:'forwards'});
     if (god) await dcGodPillars(T, S, skip);
@@ -4265,7 +4267,7 @@ const DC_GOD = {
 };
 /* เสาแสงสวรรค์ถล่มลงมา */
 async function dcGodPillars(T, S, skip){ const L = [-70, 50, -20, 80, 0];
-  for (let i = 0; i < L.length; i++) { const p = document.createElement('i'); p.className = 'dc-gpil'; p.style.cssText = `left:${T.x + L[i]}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; document.body.appendChild(p); setTimeout(() => p.remove(), 700); dcSnd('hit'); gVib(30); await dcW(skip() ? 10 : 90); }
+  dcBoltDown(T.x, T.y, S.b, 3); for (let i = 0; i < L.length; i++) { const p = document.createElement('i'); p.className = 'dc-gpil'; p.style.cssText = `left:${T.x + L[i]}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; document.body.appendChild(p); setTimeout(() => p.remove(), 700); dcBurst(T.x + L[i], T.y, 'light', .55); dcSnd('hit'); gVib(30); await dcW(skip() ? 10 : 90); }
   dcCrack(T.x, T.y); dcFlashScreen(S.b, 160); dcShock(T.x, T.y, '#fff', true); gVib([120, 40, 160]); await dcW(skip() ? 50 : 300); }
 /* ฉากเปิดท่าไม้ตายเทพ: ตัวละครเต็มจอ */
 function dcGodCut(c, o){ return new Promise(res => { if (o && o.skip) return res();
@@ -4314,9 +4316,9 @@ function dcDuelistCall(p, id){ return new Promise(res => { const c = DC_CARDS[id
 async function dcSpiritMini(el, A, T, o){ const S = DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth, 520);
   const sp = document.createElement('div'); sp.className = 'dc-spirit mini k-' + S.k; sp.style.cssText = `width:${S.k === 'lion' ? W * .38 : W * .62}px;--sc:${S.b};--sa:${S.a}`; sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp);
   const ang = S.k === 'dragon' ? Math.atan2(T.y - A.y, T.x - A.x) : 0, pos = (x, y, sc, op) => ({transform:`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${ang}rad) scale(${sc})`, opacity:op});
-  const tr = setInterval(() => { const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 50);
+  const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 50);
   try { dcSnd('atk'); await dcAn(sp, [pos(A.x, A.y, .2, 0), pos(A.x + (T.x - A.x) * .35, A.y + (T.y - A.y) * .35 - 50, .95, 1), pos(T.x, T.y, .8, .9)], {duration:o && o.skip ? 100 : 620, easing:'cubic-bezier(.4,0,.8,.5)', fill:'forwards'});
-  } finally { clearInterval(tr); const ex = document.createElement('div'); ex.className = 'dc-spexp mini'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:8}, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 800);
+  } finally { clearInterval(tr); dcBurst(T.x, T.y, el, 1.15); const ex = document.createElement('div'); ex.className = 'dc-spexp mini'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:8}, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 800);
     sp.animate([{opacity:.9}, {opacity:0}], {duration:180, fill:'forwards'}); setTimeout(() => sp.remove(), 200); } }
 
 /* ---------- หอคอยท้าทาย 50 ชั้น ---------- */
@@ -4401,8 +4403,75 @@ function dcRarAura(c){ const r = c.r, E = DC_EL[c.el] || DC_EL.light, id = 'ra' 
       ${[0, 1, 2, 3, 4, 5].map(i => `<path class="dc-rasp" style="animation-delay:${i * .3}s" d="M${[10, 74, 16, 70, 42, 30][i]} ${[14, 18, 52, 50, -6, 4][i]}l1.4 3.2l3.2 1.4l-3.2 1.4l-1.4 3.2l-1.4-3.2l-3.2-1.4l3.2-1.4z" fill="${C[i]}"/>`).join('')}</g>`; }
   return ''; }
 /* รูปตัวละคร: ใส่ออร่าระดับไว้ข้างหลัง */
-function dcFigArt(c, mood){ const svg = dcFigArt0(c, mood), au = c && c.k === 'm' ? dcRarAura(c) : ''; if (!au) return svg;
+let dc3dOk = 0;
+function dcFigArt(c, mood){ if (!dc3dOk && document.body) { dc3dOk = 1; try { dc3dDefs(); } catch(e){} } const svg = dcFigArt0(c, mood), au = c && c.k === 'm' ? dcRarAura(c) : ''; if (!au) return svg;
   const i = svg.indexOf('>') + 1; return svg.slice(0, i) + au + svg.slice(i); }
+/* ===== ดวลการ์ด: เอฟเฟกต์สมจริง (อนุภาคมีแรงโน้มถ่วง ไฟ น้ำ ควัน เศษหิน สายฟ้า) และแสงเงา 3 มิติ ===== */
+const DCP = {cv:null, cx:null, L:[], run:0, dpr:1};
+function dcPCanvas(){ if (DCP.cv && DCP.cv.isConnected) return DCP.cx;
+  const c = document.createElement('canvas'); c.className = 'dc-pcv'; document.body.appendChild(c); DCP.cv = c; DCP.cx = c.getContext('2d');
+  const fit = () => { DCP.dpr = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * DCP.dpr; c.height = innerHeight * DCP.dpr; DCP.cx.setTransform(DCP.dpr, 0, 0, DCP.dpr, 0, 0); };
+  fit(); addEventListener('resize', fit); return DCP.cx; }
+const dcR = (a, b) => a + Math.random() * (b - a);
+function dcPAdd(p){ DCP.L.push(Object.assign({t:0, a:0, va:0, g:0, dr:.98, sz:4, gr:0}, p)); if (!DCP.run) { DCP.run = 1; dcPCanvas(); requestAnimationFrame(dcPLoop); } }
+function dcPLoop(){ const cx = DCP.cx; if (!cx) { DCP.run = 0; return; } cx.clearRect(0, 0, innerWidth, innerHeight);
+  DCP.L = DCP.L.filter(p => p.t < p.life);
+  for (const p of DCP.L) { p.t++; const k = p.t / p.life;
+    if (p.ty !== 'bolt') { p.vx *= p.dr; p.vy = p.vy * p.dr + p.g; p.x += p.vx; p.y += p.vy; p.a += p.va; p.sz += p.gr; }
+    if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.45; p.vx *= .7; if (p.ty === 'drop' && !p.sp) { p.sp = 1; p.life = p.t + 6; for (let i = 0; i < 3; i++) dcPAdd({ty:'drop', x:p.x, y:p.floor - 1, vx:dcR(-1.5, 1.5), vy:dcR(-3, -1), g:.25, life:14, sz:1.4, c:p.c}); } }
+    dcPDraw(cx, p, k); }
+  cx.globalCompositeOperation = 'source-over';
+  if (DCP.L.length) requestAnimationFrame(dcPLoop); else { DCP.run = 0; cx.clearRect(0, 0, innerWidth, innerHeight); } }
+function dcPDraw(cx, p, k){ const al = p.ty === 'ring' ? 1 - k : k < .15 ? k / .15 : 1 - (k - .15) / .85;
+  cx.globalCompositeOperation = p.add ? 'lighter' : 'source-over'; cx.globalAlpha = Math.max(0, al) * (p.op || 1);
+  if (p.ty === 'glow' || p.ty === 'ember') { const r = p.sz * (p.ty === 'glow' ? 1 : 2.2), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    const c0 = p.ty === 'ember' ? (k < .3 ? '#FFFFF0' : k < .6 ? '#FFD23F' : '#FF6B1F') : p.c;
+    g.addColorStop(0, c0); g.addColorStop(.35, p.c2 || p.c); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.283); cx.fill(); return; }
+  if (p.ty === 'smoke' || p.ty === 'mist') { const r = p.sz, g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.283); cx.fill(); return; }
+  if (p.ty === 'spark') { const sp = Math.hypot(p.vx, p.vy) + .01, l = Math.min(26, sp * 3.2); cx.strokeStyle = p.c; cx.lineWidth = p.sz; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx / sp * l, p.y - p.vy / sp * l); cx.stroke(); return; }
+  if (p.ty === 'drop') { const ang = Math.atan2(p.vy, p.vx); cx.save(); cx.translate(p.x, p.y); cx.rotate(ang); cx.fillStyle = p.c; cx.beginPath(); cx.ellipse(0, 0, p.sz * 1.8, p.sz, 0, 0, 6.283); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.8)'; cx.beginPath(); cx.arc(p.sz * .6, -p.sz * .3, p.sz * .35, 0, 6.283); cx.fill(); cx.restore(); return; }
+  if (p.ty === 'leaf') { cx.save(); cx.translate(p.x + Math.sin(p.t * .2 + p.ph) * 6, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.beginPath(); cx.ellipse(0, 0, p.sz * 1.6, p.sz * .7, 0, 0, 6.283); cx.fill(); cx.strokeStyle = 'rgba(0,60,30,.5)'; cx.lineWidth = .6; cx.beginPath(); cx.moveTo(-p.sz * 1.4, 0); cx.lineTo(p.sz * 1.4, 0); cx.stroke(); cx.restore(); return; }
+  if (p.ty === 'rock') { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.lineWidth = 1; cx.beginPath(); p.pts.forEach(([x, y], i) => i ? cx.lineTo(x * p.sz, y * p.sz) : cx.moveTo(x * p.sz, y * p.sz)); cx.closePath(); cx.fill(); cx.stroke(); cx.fillStyle = 'rgba(255,255,255,.25)'; cx.beginPath(); cx.arc(-p.sz * .3, -p.sz * .3, p.sz * .3, 0, 6.283); cx.fill(); cx.restore(); return; }
+  if (p.ty === 'ring') { const r = p.sz + k * p.R; cx.strokeStyle = p.c; cx.lineWidth = 6 * (1 - k) + 1; cx.beginPath(); cx.ellipse(p.x, p.y, r, r * .32, 0, 0, 6.283); cx.stroke(); return; }
+  if (p.ty === 'bolt') { const pts = dcBoltPts(p.x, p.y, p.x2, p.y2, 5); cx.strokeStyle = p.c; cx.lineCap = 'round'; cx.lineJoin = 'round';
+    for (const [w, o] of [[12, .25], [5, .6], [2, 1]]) { cx.globalAlpha = Math.max(0, al) * o; cx.lineWidth = w; cx.strokeStyle = w === 2 ? '#fff' : p.c; cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke(); }
+    if (p.t % 3 === 0) { const m = pts[Math.floor(pts.length / 2)]; cx.globalAlpha = al * .7; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(m[0], m[1]); const b = dcBoltPts(m[0], m[1], m[0] + dcR(-60, 60), m[1] + dcR(20, 70), 3); b.forEach(([x, y]) => cx.lineTo(x, y)); cx.stroke(); } } }
+function dcBoltPts(x1, y1, x2, y2, d){ let P = [[x1, y1], [x2, y2]];
+  for (let i = 0; i < d; i++) { const N = []; const off = Math.hypot(x2 - x1, y2 - y1) / Math.pow(2, i + 2);
+    for (let j = 0; j < P.length - 1; j++) { const [a, b] = [P[j], P[j + 1]]; N.push(a, [(a[0] + b[0]) / 2 + dcR(-off, off), (a[1] + b[1]) / 2 + dcR(-off, off) * .4]); } N.push(P[P.length - 1]); P = N; }
+  return P; }
+/* สูตรระเบิดตามธาตุ */
+function dcBurst(x, y, el, pw){ pw = pw || 1; const fl = y + 46 * Math.min(1.4, pw), N = n => Math.round(n * pw), ang = () => dcR(0, 6.283);
+  const spray = (n, f) => { for (let i = 0; i < N(n); i++) { const a = ang(), v = dcR(2, 9) * Math.sqrt(pw); f(Math.cos(a) * v, Math.sin(a) * v - dcR(0, 3)); } };
+  dcPAdd({ty:'glow', x, y, vx:0, vy:0, life:16, sz:70 * pw, gr:3, c:'rgba(255,255,255,.95)', c2:(DC_EL[el] || DC_EL.light).c, add:1});
+  dcPAdd({ty:'ring', x, y:fl - 6, vx:0, vy:0, life:24, sz:10, R:140 * pw, c:(DC_EL[el] || DC_EL.light).l || '#fff'});
+  if (el === 'fire') { spray(26, (vx, vy) => dcPAdd({ty:'ember', x, y, vx, vy, g:-.06, dr:.96, life:dcR(30, 60), sz:dcR(1.4, 3), c:'#FF8A1F', add:1}));
+    for (let i = 0; i < N(12); i++) dcPAdd({ty:'glow', x:x + dcR(-20, 20), y:y + dcR(-14, 14), vx:dcR(-2, 2), vy:dcR(-3, -.5), dr:.95, life:dcR(18, 30), sz:dcR(14, 30), gr:.6, c:'rgba(255,220,120,.9)', c2:'rgba(255,90,20,.6)', add:1});
+    for (let i = 0; i < N(8); i++) dcPAdd({ty:'smoke', x:x + dcR(-24, 24), y:y + dcR(-10, 10), vx:dcR(-1, 1), vy:dcR(-1.6, -.4), dr:.97, life:dcR(40, 70), sz:dcR(14, 22), gr:.7, c:'rgba(60,40,40,.55)', op:.8}); }
+  if (el === 'water') { spray(40, (vx, vy) => dcPAdd({ty:'drop', x, y, vx, vy:vy - 3, g:.32, dr:.99, life:dcR(30, 55), sz:dcR(1.6, 3.4), c:'rgba(190,235,255,.95)', floor:fl}));
+    for (let i = 0; i < N(10); i++) dcPAdd({ty:'mist', x:x + dcR(-30, 30), y:y + dcR(-10, 20), vx:dcR(-1.4, 1.4), vy:dcR(-1, .2), dr:.96, life:dcR(30, 50), sz:dcR(16, 26), gr:.9, c:'rgba(210,240,255,.55)'}); }
+  if (el === 'wind') { for (let i = 0; i < N(22); i++) { const a = ang(), v = dcR(3, 8); dcPAdd({ty:'leaf', x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 2, g:.05, dr:.95, life:dcR(40, 70), sz:dcR(2.4, 4), va:dcR(-.3, .3), ph:dcR(0, 6), c:['#8FE0B0', '#4FC487', '#C9F2A8'][i % 3]}); }
+    spray(18, (vx, vy) => dcPAdd({ty:'spark', x, y, vx:vx * 1.4, vy, g:0, dr:.93, life:dcR(14, 24), sz:1.6, c:'rgba(230,255,240,.9)', add:1})); }
+  if (el === 'light') { spray(40, (vx, vy) => dcPAdd({ty:'spark', x, y, vx:vx * 1.3, vy:vy * 1.3, g:.12, dr:.95, life:dcR(18, 34), sz:dcR(1.4, 2.4), c:['#FFF6C8', '#FFD23F', '#FFFFFF'][Math.floor(dcR(0, 3))], add:1, floor:fl}));
+    for (let i = 0; i < N(8); i++) dcPAdd({ty:'glow', x:x + dcR(-30, 30), y:y + dcR(-30, 20), vx:0, vy:dcR(-1, -.2), life:dcR(20, 36), sz:dcR(6, 14), c:'rgba(255,255,230,.95)', c2:'rgba(255,200,60,.5)', add:1}); }
+  if (el === 'dark') { for (let i = 0; i < N(14); i++) dcPAdd({ty:'smoke', x:x + dcR(-16, 16), y:y + dcR(-10, 10), vx:dcR(-2.4, 2.4), vy:dcR(-1.6, .6), dr:.95, life:dcR(40, 70), sz:dcR(14, 26), gr:.8, c:'rgba(70,20,120,.7)'});
+    spray(20, (vx, vy) => dcPAdd({ty:'ember', x, y, vx, vy, g:-.03, dr:.95, life:dcR(30, 50), sz:dcR(1.2, 2.4), c:'#B56CFF', c2:'rgba(140,60,255,.6)', add:1})); }
+  if (pw >= 1.3) for (let i = 0; i < N(8); i++) { const k = 5 + Math.floor(dcR(0, 3)); dcPAdd({ty:'rock', x:x + dcR(-14, 14), y:fl - 4, vx:dcR(-5, 5), vy:dcR(-9, -4), g:.45, dr:.99, va:dcR(-.3, .3), life:dcR(45, 70), sz:dcR(3, 6), floor:fl, c:['#7A6A5A', '#5A4A3E', '#9A8A78'][i % 3], pts:Array.from({length:k}, (_, j) => { const t = j / k * 6.283; const r = dcR(.6, 1.1); return [Math.cos(t) * r, Math.sin(t) * r]; })}); } }
+/* อนุภาคตามหลังวิญญาณ */
+function dcTrail(el, x, y){ const c = {fire:['ember', '#FF8A1F'], water:['drop', 'rgba(190,235,255,.9)'], wind:['leaf', '#8FE0B0'], light:['spark', '#FFF6C8'], dark:['ember', '#B56CFF']}[el] || ['spark', '#fff'];
+  for (let i = 0; i < 4; i++) dcPAdd({ty:c[0], x:x + dcR(-14, 14), y:y + dcR(-14, 14), vx:dcR(-1.5, 1.5), vy:dcR(-1.5, 1.5), g:c[0] === 'drop' ? .25 : c[0] === 'ember' ? -.04 : 0, dr:.95, life:dcR(16, 30), sz:dcR(1.4, 3), va:.2, ph:dcR(0, 6), c:c[1], add:c[0] !== 'drop' && c[0] !== 'leaf'}); }
+function dcTrailEl(el, node){ const r = node.getBoundingClientRect(); if (r.width) dcTrail(el, r.left + r.width / 2, r.top + r.height / 2); }
+/* สายฟ้าฟาดลงจากฟ้า */
+function dcBoltDown(x, y, c, n){ for (let i = 0; i < (n || 1); i++) setTimeout(() => dcPAdd({ty:'bolt', x:x + dcR(-40, 40), y:-10, x2:x + dcR(-10, 10), y2:y, vx:0, vy:0, life:12, c:c || '#B8E0FF', add:1}), i * 90); }
+/* เฟรมกระแทกแบบอนิเมะ: กลับสีชั่ววินาที */
+function dcImpactFrame(){ const b = document.querySelector('.dc-bt'); if (!b) return; b.classList.add('dc-ifr'); setTimeout(() => b.classList.replace('dc-ifr', 'dc-ifr2'), 60); setTimeout(() => b.classList.remove('dc-ifr2'), 120); }
+/* ฟิลเตอร์แสงเงา 3 มิติ ใส่ครั้งเดียวในหน้า */
+function dc3dDefs(){ if (document.getElementById('dc3dF')) return; const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute';
+  s.innerHTML = `<defs><filter id="dc3dF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".75" specularExponent="26" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/>
+    <feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".32"/></filter></defs>`;
+  document.body.appendChild(s); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6353,6 +6422,10 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-ftail{transform:rotate(0);animation:dcFt 1.6s ease-in-out var(--d) infinite alternate}@keyframes dcFt{to{transform:rotate(6deg)}}
 .dc-dash{animation:dcDash 1.4s linear infinite}@keyframes dcDash{to{stroke-dashoffset:-10}}
 .dc-bookb{animation:dcBob 2s ease-in-out infinite}@keyframes dcBob{50%{transform:translateY(-3px) rotate(-4deg)}}
+
+.dc-pcv{position:fixed;inset:0;width:100vw;height:100vh;z-index:9636;pointer-events:none}
+.dc-bt.dc-ifr{filter:invert(1) contrast(1.6) saturate(0)}.dc-bt.dc-ifr2{filter:grayscale(1) contrast(3) brightness(1.3)}
+.dc-btf>svg,.dc-godf>svg,.dc-inchar>svg,.dc-evf>svg,.dc-evt>svg{filter:url(#dc3dF)}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

@@ -2720,12 +2720,12 @@ function dcCard(id, inst){
   const art = mon ? (c.art.epic ? dcEpicArt(c.art.epic, 'card') : c.side === 't' ? dcTrainArt(c.art) : dcMonArt(c.art, c.el)) : dcSpellArt(c.art.s);
   const atk = inst ? dcAtk(inst) : c.atk, up = inst && atk > c.atk;
   const rar = c.r === 'UR' || c.r === 'LR' ? `url(#h${u})` : c.r === 'SR' ? '#F2B21E' : c.r === 'R' ? '#C9D6E8' : '#fff';
-  const stars = mon ? Array.from({length:c.lv}, (_, i) => `<path transform="translate(${88 - i * Math.min(9.4, 64 / c.lv)} 25.5) scale(${c.lv > 6 ? .37 : .42})" d="M0-10l3 6.5l7 1l-5 5l1.2 7L0 6l-6.2 3.5L-5 2.5l-5-5l7-1z" fill="#FFD23F" stroke="#A86B00" stroke-width="1.4"/>`).join('') : '';
-  const badge = mon ? `<circle cx="14" cy="25" r="7.4" fill="${E.c}" stroke="#fff" stroke-width="1.6"/><text x="14" y="28.4" text-anchor="middle" font-size="8.4" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${E.n}</text>`
+  const stars = mon ? Array.from({length:c.lv}, (_, i) => `<path transform="translate(${89 - i * Math.min(8.6, 62 / c.lv)} 25.5) scale(${c.lv > 6 ? .36 : .4})" d="M0-10l3 6.5l7 1l-5 5l1.2 7L0 6l-6.2 3.5L-5 2.5l-5-5l7-1z" fill="#FFD23F" stroke="#A86B00" stroke-width="1.4"/>`).join('') : '';
+  const badge = mon ? `<rect x="5" y="19" width="${E.n.length > 2 ? 19 : 15}" height="12" rx="6" fill="${E.c}" stroke="#fff" stroke-width="1.3"/><text x="${E.n.length > 2 ? 14.5 : 12.5}" y="27.8" text-anchor="middle" font-size="7.4" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${E.n}</text>`
     : `<rect x="6" y="19" width="${c.k === 's' ? 22 : 28}" height="12" rx="6" fill="${fr[1]}"/><text x="${c.k === 's' ? 17 : 20}" y="27.6" text-anchor="middle" font-size="7.6" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${c.k === 's' ? 'เวท' : 'กับดัก'}</text>`;
-  const bot = mon ? `<rect x="6" y="122" width="88" height="18" rx="5" fill="#fff" opacity=".95"/><text x="27" y="135" text-anchor="middle" font-size="11.5" font-weight="900" fill="${up ? '#E5484D' : '#3B2340'}" font-family="system-ui,sans-serif">${atk}</text><text x="73" y="135" text-anchor="middle" font-size="11.5" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${c.def}</text><text x="11" y="128" font-size="5.4" font-weight="800" fill="#B04040" font-family="system-ui,sans-serif">ATK</text><text x="53" y="128" font-size="5.4" font-weight="800" fill="#3F6FB0" font-family="system-ui,sans-serif">DEF</text><path d="M50 125v12" stroke="#E5D6E0"/>`
+  const bot = mon ? `<rect x="5" y="122" width="90" height="18" rx="5" fill="#fff" opacity=".96"/><text x="8" y="133.6" font-size="5.2" font-weight="900" fill="#B04040" font-family="system-ui,sans-serif">ATK</text><text x="33" y="135.2" text-anchor="middle" font-size="11" font-weight="900" fill="${up ? '#E5484D' : '#3B2340'}" font-family="system-ui,sans-serif">${atk}</text><path d="M50 125v12" stroke="#E5D6E0"/><text x="53" y="133.6" font-size="5.2" font-weight="900" fill="#3F6FB0" font-family="system-ui,sans-serif">DEF</text><text x="78" y="135.2" text-anchor="middle" font-size="11" font-weight="900" fill="#3B2340" font-family="system-ui,sans-serif">${c.def}</text>`
     : '';
-  const txt = c.fxt ? `<foreignObject x="7" y="${mon ? 96 : 96}" width="86" height="${mon ? 25 : 42}"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct">${c.fxt}</div></foreignObject>` : (mon ? `<foreignObject x="7" y="96" width="86" height="25"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct dim">${c.side === 't' ? 'ทีมน้องรถไฟ' : 'ทีมมอนสเตอร์'} ธาตุ${E.n} ${dcTrib(c.lv) ? 'ต้องสังเวย ' + dcTrib(c.lv) + ' ตัว' : ''}</div></foreignObject>` : '');
+  const txt = c.fxt ? `<foreignObject x="7" y="${mon ? 96 : 96}" width="86" height="${mon ? 25 : 42}"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct${c.fxt.length > (mon ? 30 : 60) ? ' sm' : ''}">${c.fxt}</div></foreignObject>` : (mon ? `<foreignObject x="7" y="96" width="86" height="25"><div xmlns="http://www.w3.org/1999/xhtml" class="dc-ct dim">${c.side === 't' ? 'ทีมน้องรถไฟ' : 'ทีมมอนสเตอร์'} ธาตุ${E.n} ${dcTrib(c.lv) ? 'ต้องสังเวย ' + dcTrib(c.lv) + ' ตัว' : ''}</div></foreignObject>` : '');
   return `<svg viewBox="0 0 100 146" class="dc-svg r-${c.r}"><defs><linearGradient id="f${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fr[0]}"/><stop offset="1" stop-color="${fr[1]}"/></linearGradient>
     <radialGradient id="b${u}" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient>
     <linearGradient id="h${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8FB8"/><stop offset=".25" stop-color="#FFE36E"/><stop offset=".5" stop-color="#8FE0B0"/><stop offset=".75" stop-color="#8EC5F2"/><stop offset="1" stop-color="#C9B2F5"/></linearGradient>
@@ -3021,7 +3021,7 @@ function dcHandOk(st, c){ const me = S.me, k = DC_CARDS[c.id]; if (!k) return fa
   if (k.k === 'r') return st.trap[me].some(t => !t);
   if (k.fx === 'buff800') return st.mon[me].some(Boolean); if (k.fx === 'kill') return st.mon[1 - me].some(Boolean);
   return DC.spellOk(st, me, c.id); }
-function dcFanHand(H){ const L = [...H.children], n = L.length; if (!n) { H.style.height = '0px'; return; } const W = (H.clientWidth || 360) - 12, cw = Math.min(82, W / Math.max(3.4, n * .78));
+function dcFanHand(H){ const L = [...H.children], n = L.length; if (!n) { H.style.height = '0px'; return; } const W = (H.clientWidth || 360) - 12, cw = Math.min(82, W / Math.max(3.4, n * .78), (window.innerHeight || 700) * .105);
   const step = n > 1 ? Math.min(cw * .86, (W - cw) / (n - 1)) : 0, x0 = 6 + (W - (cw + step * (n - 1))) / 2;
   L.forEach((b, i) => { const k = i - (n - 1) / 2; b.style.width = cw + 'px'; b.style.left = (x0 + i * step) + 'px'; b.style.setProperty('--rot', (k * 3) + 'deg'); b.style.zIndex = i + 1; }); H.style.height = (cw * 1.46 + 18) + 'px'; }
 
@@ -3288,7 +3288,7 @@ function dcBossCine(id, p){ return new Promise(res => {
   const bolt = cls => `<svg class="dc-bolt ${cls}" viewBox="0 0 40 200"><path d="M24 0L8 80H20L4 200L36 70H22L34 0Z" fill="#fff"/><path d="M24 0L8 80H20L4 200L36 70H22L34 0Z" fill="${E.c}" opacity=".5" transform="translate(2 0)"/></svg>`;
   b.innerHTML = `<i class="dc-bdark"></i><i class="dc-bray"></i>${circle}${lr ? bolt('b1') + bolt('b2') : ''}<i class="dc-bring"></i><i class="dc-bring r2"></i>
     <span class="dc-bossc">${dcCard(id)}</span><span class="dc-bossf">${c.art.epic ? `<svg viewBox="0 0 84 66">${dcEpicArt(c.art.epic, 'fig')}</svg>` : dcFigArt(c)}</span>
-    <div class="dc-btxt">${lr ? '<em class="dc-brar">ตำนานสูงสุด</em>' : '<em class="dc-brar ur">ตำนาน</em>'}<b>อัญเชิญ ${gEsc(c.n)}!</b><small>ATK <span class="dc-cnt-up">0</span> · ธาตุ${E.n}</small></div>
+    <div class="dc-btxt">${lr ? '<em class="dc-brar">ตำนานสูงสุด</em>' : '<em class="dc-brar ur">ตำนาน</em>'}<b>อัญเชิญ ${gEsc(c.n)}!</b><small>ATK <span class="dc-cnt-up">0</span>   ธาตุ${E.n}</small></div>
     <div class="dc-bpt">${Array.from({length:lr ? 26 : 16}, () => `<i style="--x:${(Math.random() * 100).toFixed(0)}vw;--d:${(Math.random() * 1.5).toFixed(2)}s;--s:${(2 + Math.random() * 4).toFixed(1)}px"></i>`).join('')}</div>`;
   document.body.appendChild(b); dcSnd('boss'); gVib(lr ? [80, 40, 80, 40, 160] : [80, 40, 120]);
   const sp = b.querySelector('.dc-cnt-up'), t0 = Date.now() + (lr ? 1500 : 1100);
@@ -4543,13 +4543,13 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .gm-root.dc-fs{background:radial-gradient(120% 70% at 50% 30%,#2B1B5A,#120A2A 70%);color:#fff;padding-bottom:0}
 .dc-fs .gm-top{background:#120A2Ae6;box-shadow:0 1px 0 #4E2C94;color:#fff}.dc-fs .gm-top b{color:#fff}.dc-fs .gm-top small{color:#C9B2F5}.dc-fs .gm-x{background:#2B1B5A;color:#fff;border-color:#4E2C94}
 .dc-fs .gm-body{max-width:560px;padding:4px 6px calc(6px + env(safe-area-inset-bottom))}
-.dc{--cw:min(23vw,10.6vh,88px);--tw:calc(var(--cw) * .56);position:relative;display:flex;flex-direction:column;min-height:calc(100dvh - 70px);user-select:none;-webkit-user-select:none}
+.dc{--cw:min(23vw,9.2vh,88px);--tw:calc(var(--cw) * .56);position:relative;display:flex;flex-direction:column;min-height:calc(100dvh - 70px);user-select:none;-webkit-user-select:none}
 .dc.shake{animation:dcShake .45s}
 @keyframes dcShake{20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
 .dc-board{position:relative;display:flex;flex-direction:column;gap:5px;padding:6px 4px;border-radius:20px;background:linear-gradient(180deg,#1E1046 0%,#2A1F6E 50%,#1E1046 100%);box-shadow:inset 0 0 0 1.5px #4E3FA0,inset 0 0 40px #5C7CFA33;overflow:hidden}
 .dc-board::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#7EA2FF14 1px,transparent 1px) 0 0/26px 26px,linear-gradient(#7EA2FF14 1px,transparent 1px) 0 0/26px 26px;pointer-events:none}
 .dc-svg{width:100%;display:block;overflow:visible}
-.dc-ct{font:700 6.6px/1.25 system-ui,sans-serif;color:#3B2340;background:#ffffffe8;border-radius:4px;padding:2px 3px;height:100%;box-sizing:border-box;overflow:hidden}.dc-ct.dim{color:#6A5A70;text-align:center;display:flex;align-items:center;justify-content:center}
+.dc-ct.sm{font-size:5.7px!important;line-height:1.2!important}.dc-ct{font:700 6.6px/1.25 system-ui,sans-serif;color:#3B2340;background:#ffffffe8;border-radius:4px;padding:2px 3px;height:100%;box-sizing:border-box;overflow:hidden}.dc-ct.dim{color:#6A5A70;text-align:center;display:flex;align-items:center;justify-content:center}
 .dc-holo{animation:dcHolo 3s linear infinite}
 @keyframes dcHolo{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
 .dc-shine{animation:dcShine 3.4s ease-in-out infinite}
@@ -4759,7 +4759,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-ban.lr b{font-size:40px;background:linear-gradient(90deg,transparent,#FF8FB8ee 15%,#FFD23Fee 50%,#8EC5F2ee 85%,transparent);color:#fff;-webkit-text-stroke:1.5px #7A4A00}
 /* กลางสนาม */
 .dc-mid{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:2px 4px}
-.dc-mid p{margin:0;flex:1;font-size:12px;font-weight:700;color:#E3D6FF;text-align:center;line-height:1.3}
+.dc-mid p{margin:0;flex:1;min-width:0;font-size:11.5px;font-weight:700;color:#fff;text-align:center;line-height:1.35;padding:5px 10px;border-radius:12px;background:#140A30d9;box-shadow:0 0 0 1px #8C7BD066}.dc-mid p:empty{display:none}
 .dc-btn{border:none;border-radius:999px;padding:9px 16px;background:#fff;color:#3B2340;font:800 13.5px inherit;cursor:pointer;box-shadow:0 3px 0 #0003}
 .dc-btn.main{background:linear-gradient(135deg,#FF8FB8,#E0307F);color:#fff;box-shadow:0 3px 0 #9A1F55}
 .dc-btn.end{background:linear-gradient(135deg,#FFD23F,#F28C1E);color:#4A2A00;box-shadow:0 3px 0 #A85A00;flex:none}

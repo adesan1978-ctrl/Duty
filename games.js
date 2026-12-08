@@ -2628,7 +2628,7 @@ const DC_CARDS = {
   m14:{k:'m', n:'ภูตไฟน้อย', side:'m', el:'fire', lv:1, atk:500, def:400, r:'N', art:{m:'wisp', a:'#FF8A3D', b:'#FFD23F'}},
   m01:{k:'m', n:'ค้างคาวเงา', side:'m', el:'dark', lv:2, atk:900, def:300, r:'N', art:{m:'bat', a:'#5B3A8E', b:'#2A1650'}},
   m02:{k:'m', n:'สไลม์พิษ', side:'m', el:'water', lv:2, atk:600, def:1000, r:'N', art:{m:'slime', a:'#7ED957', b:'#3E9B2C'}},
-  m03:{k:'m', n:'หมาป่าเพลิง', side:'m', el:'fire', lv:3, atk:1300, def:600, r:'N', art:{m:'wolf', a:'#8C5A4A', b:'#4A2A22'}},
+  m03:{k:'m', n:'หมาป่าเพลิง', side:'m', el:'fire', lv:3, atk:1300, def:600, r:'N', art:{m:'wolf', a:'#D88A5A', b:'#7A2A12', mane:['#FFF3A0', '#FF8A3D', '#C9301A']}},
   m04:{k:'m', n:'ภูตพายุ', side:'m', el:'wind', lv:3, atk:1100, def:800, r:'N', art:{m:'ghost', a:'#E8FFF4', b:'#1F7A5E'}},
   m05:{k:'m', n:'อัศวินกระดูก', side:'m', el:'dark', lv:4, atk:1600, def:1300, r:'R', art:{m:'knight', a:'#E8E2D6', b:'#5B4A6E'}},
   m06:{k:'m', n:'โกเลมหินผา', side:'m', el:'wind', lv:4, atk:1000, def:2000, r:'R', art:{m:'golem', a:'#9C9288', b:'#5E564F'}},
@@ -3648,13 +3648,18 @@ function dcMonArt(A, el){
       <path class="dc-drip" d="M64 58c0 5 2 9 0 9s-3-5-2-9z" fill="${a}"/>
       ${cuteEye(34, 46, 3)}${cuteEye(50, 46, 3)}<ellipse cx="29" cy="52" rx="3" ry="1.6" fill="#FF8FB1" opacity=".5"/><ellipse cx="55" cy="52" rx="3" ry="1.6" fill="#FF8FB1" opacity=".5"/><path d="M37 53q5 4 10 0" stroke="${b}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
       <path d="M42 24c-2-6 0-10 4-12c-1 4 1 7 3 8" fill="${a}" stroke="${b}" stroke-width="1"/>`,
-    wolf:() => `<defs>${lg('f', [[0, '#A87A6A'], [1, b]])}${lg('m', [[0, '#FFE36E'], [.4, '#FF8A3D'], [1, '#C9301A']])}</defs>${shadow(20)}
-      <g class="dc-flk" style="transform-origin:42px 60px"><path d="M14 62c2-14 4-24 10-34l4 10l6-12l4 10l4-12l4 12l4-10l6 12l4-10c6 10 8 20 10 34z" fill="${U('m')}" opacity=".95"/></g>
-      <path d="M26 24l4-14l8 12zM58 24l-4-14l-8 12z" fill="${U('f')}" stroke="#2A140E" stroke-width=".9"/><path d="M28.6 20l1.6-6l3.4 5zM55.4 20l-1.6-6l-3.4 5z" fill="#FF8FB8"/>
-      <path d="M24 26c4-6 10-8 18-8s14 2 18 8l-4 18c-2 8-7 14-14 14s-12-6-14-14z" fill="${U('f')}" stroke="#2A140E" stroke-width="1"/>
-      <path d="M34 40c2 8 4 12 8 12s6-4 8-12c-4 2-12 2-16 0z" fill="#E8D2C0"/><path d="M26 30l6 4M58 30l-6 4" stroke="#2A140E" stroke-width="2" stroke-linecap="round"/>
-      ${glowEye(34, 34, 2.2, '#FFE36E')}${glowEye(50, 34, 2.2, '#FFE36E')}<path d="M39 42h6l-3 3z" fill="#1A0A06"/><path d="M42 45v3M38 49q4 3 8 0" stroke="#1A0A06" stroke-width="1.2" fill="none"/><path d="M38.6 49l1 2.6l1-2.2M43.4 49.4l1 2.2l1-2.6" fill="#fff"/>
-      <path d="M24 26l-4 4l5 1M60 26l4 4l-5 1" fill="${U('f')}"/>`,
+    wolf:() => `<defs>${lg('f', [[0, a], [.6, b], [1, '#2A0A10']])}${lg('m', A.mane ? [[0, A.mane[0]], [.45, A.mane[1]], [1, A.mane[2]]] : [[0, '#FFFFFF'], [.35, a], [1, b]])}${rg('c', [[0, '#FFF6EE'], [1, '#D8C0B0']], '50%', '30%')}</defs>${shadow(22)}
+      <g class="dc-tail" style="transform-origin:58px 54px"><path d="M58 54c10-2 16-10 16-22c4 8 4 18-2 24c-4 4-10 4-14 2z" fill="${U('f')}" stroke="#1A0A10" stroke-width=".9"/><path d="M70 30c2 4 2 8 0 12" stroke="${a}" stroke-width="2" fill="none" opacity=".7"/></g>
+      <path d="M24 62c-2-12 2-22 10-26h16c8 4 12 14 10 26z" fill="${U('f')}" stroke="#1A0A10" stroke-width="1"/>
+      <path d="M33 62V48c0-3 2-5 4-5s4 2 4 5v14zM43 62V48c0-3 2-5 4-5s4 2 4 5v14z" fill="${U('f')}" stroke="#1A0A10" stroke-width=".9"/><path d="M32 62h10M42 62h10" stroke="#1A0A10" stroke-width="1.6" stroke-linecap="round"/><path d="M35 60v2M38 60v2M45 60v2M48 60v2" stroke="#1A0A10" stroke-width=".7"/>
+      <path d="M34 40c2 6 5 10 8 10s6-4 8-10c-4 2-12 2-16 0z" fill="${U('c')}"/>
+      <g class="dc-flk" style="transform-origin:42px 40px"><path d="M20 40l6-6l-2-6l7 2l3-7l4 5l4-6l4 6l4-5l3 7l7-2l-2 6l6 6l-8 2c-4 4-10 6-18 6s-14-2-18-6z" fill="${U('m')}" opacity=".95"/></g>
+      <path d="M28 18l3-14l8 11zM56 18l-3-14l-8 11z" fill="${U('f')}" stroke="#1A0A10" stroke-width=".9"/><path d="M30.4 14l1.4-6l3.6 5zM53.6 14l-1.4-6l-3.6 5z" fill="#FF8FB8"/>
+      <path d="M26 22c2-6 8-9 16-9s14 3 16 9c1 6-1 11-4 14l-12 4l-12-4c-3-3-5-8-4-14z" fill="${U('f')}" stroke="#1A0A10" stroke-width="1"/>
+      <path d="M34 30c0-2 4-3 8-3s8 1 8 3c0 5-3 9-8 9s-8-4-8-9z" fill="${U('c')}" stroke="#1A0A10" stroke-width=".7"/>
+      <path d="M28 24l7 3M56 24l-7 3" stroke="#1A0A10" stroke-width="2" stroke-linecap="round"/>${glowEye(34.6, 26, 2, e)}${glowEye(49.4, 26, 2, e)}
+      <ellipse cx="42" cy="30.6" rx="2.6" ry="1.8" fill="#1A0A06"/><circle cx="41.2" cy="30" r=".6" fill="#fff"/><path d="M42 32.4v2M38 35q4 3 8 0" stroke="#1A0A06" stroke-width="1.1" fill="none"/><path d="M38.8 35.2l.9 2.4l.9-2M43.4 35.4l.9 2l.9-2.4" fill="#fff"/>
+      <path d="M26 30l-5 1l4 3M58 30l5 1l-4 3" fill="${U('f')}" stroke="#1A0A10" stroke-width=".6"/>`,
     ghost:() => `<defs>${rg('g', [[0, '#ffffff', .98], [.6, a, .9], [1, b, .85]], '45%', '30%')}</defs>${shadow(16)}
       <g class="dc-ghw"><path d="M22 60V36c0-13 9-21 20-21s20 8 20 21v24l-5-5l-5 6l-5-6l-5 6l-5-6l-5 6l-5-6z" fill="${U('g')}" stroke="${b}" stroke-width="1"/></g>
       <path d="M22 40c-6 2-10 6-10 10c4-2 7-2 10-1M62 40c6 2 10 6 10 10c-4-2-7-2-10-1" fill="${U('g')}" stroke="${b}" stroke-width=".8"/>
@@ -3751,7 +3756,7 @@ function dcTrainFull(c, mood){
   const ch = pcChibi(PC_MYCOL[A.col] || PC_MYCOL[0], M, {sz:60, fit:A.fit, cls:'dc-chf md-' + (mood || 'idle')}).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   const fx = {fire:'<path d="M16 60c-4-10 2-16 2-24c4 4 4 8 4 8c2-6 6-8 6-14c6 6 8 14 6 22" fill="#FF8A3D" opacity=".5"/><path d="M68 60c4-10-2-16-2-24c-4 4-4 8-4 8c-2-6-6-8-6-14c-6 6-8 14-6 22" fill="#FF8A3D" opacity=".5"/>',
     fire2:'<g class="dc-flk" style="transform-origin:42px 64px"><path d="M6 64c-4-16 4-26 6-40c6 6 6 12 6 12c4-10 10-14 10-24c10 10 14 24 10 40M78 64c4-16-4-26-6-40c-6 6-6 12-6 12c-4-10-10-14-10-24c-10 10-14 24-10 40" fill="#FF6B3D" opacity=".5"/></g>',
-    holy:'<circle cx="42" cy="34" r="34" fill="#FFF3B0" opacity=".35" class="dc-pulse"/>', aura:`<circle cx="42" cy="36" r="32" fill="${(DC_EL[c.el] || DC_EL.light).c}" opacity=".28" class="dc-pulse"/>`}[A.fx] || '';
+    holy:dcSoftAura('#FFF3B0', 1), aura:dcSoftAura((DC_EL[c.el] || DC_EL.light).c)}[A.fx] || '';
   return `${fx}${K.back || ''}<svg x="12" y="2" width="60" height="69" viewBox="-34 -38 68 78" overflow="visible">${ch}</svg>${K.front || ''}`;
 }
 function dcTrainArt(A){ const c = Object.values(DC_CARDS).find(x => x.art === A) || {art:A, lv:3}; return dcTrainFull(c, 'idle'); }
@@ -3790,14 +3795,14 @@ function dcHeroArt(H, mood){
     lance:`<path d="M66 62L74 4" stroke="#C9A227" stroke-width="2.4"/><path d="M74 4l-3 8l5 1z" fill="#E8F0FF" stroke="#8CA6C8" stroke-width=".6"/><path class="dc-flagw" d="M73 12l-10 3l9 4z" fill="#E5484D"/>`,
     sshield:`<g class="dc-swing" style="transform-origin:60px 48px"><path d="M60 48L70 14l3 1l-8 34z" fill="#E8F0FF" stroke="#8CA6C8" stroke-width=".7"/><path d="M56 47l9 3" stroke="#C9A227" stroke-width="2.4" stroke-linecap="round"/></g><path d="M14 38c0-4 4-6 10-6s10 2 10 6c0 10-4 16-10 18c-6-2-10-8-10-18z" fill="${o1}" stroke="#FFD23F" stroke-width="1.4"/><path d="M24 36v16M18 42h12" stroke="#FFD23F" stroke-width="1.4"/>`}[H.weapon] || '';
   const cape = H.cape ? `<path class="dc-cape" style="transform-origin:42px 38px" d="M30 38c-6 8-10 16-12 26h48c-2-10-6-18-12-26z" fill="${H.cape}"/>` : '';
-  const aura = H.fx ? `<circle cx="42" cy="34" r="32" fill="${H.fx}" opacity=".25" class="dc-pulse"/>` : '';
+  const aura = H.fx ? dcSoftAura(H.fx) : '';
   return `<defs><linearGradient id="o${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o1}"/><stop offset="1" stop-color="${o2}"/></linearGradient><radialGradient id="s${u}" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${sk}"/><stop offset="1" stop-color="#E8B89A"/></radialGradient></defs>
     ${aura}<ellipse cx="42" cy="63" rx="16" ry="2.6" fill="#000" opacity=".25"/>${wings}${cape}${hairBack}
     ${H.tail ? `<path class="dc-tailf" style="transform-origin:42px 56px" d="M33 54c0 6 4 8 9 8s9-2 9-8zM42 60l-8 5l8-1l8 1z" fill="${H.tail}" stroke="#fff" stroke-width=".6"/>` : '<path d="M36 57v5h5v-5zM43 57v5h5v-5z" fill="#4A3A5A"/>'}<path d="M31 40c-3 6-3 14-2 19h26c1-5 1-13-2-19c-3-2-6-3-11-3s-8 1-11 3z" fill="url(#o${u})" stroke="${o2}" stroke-width=".8"/>
-    <path d="M38 40l4 5l4-5" stroke="#FFD23F" stroke-width="1.2" fill="none"/><path d="M31 48h22" stroke="#5B3A1E" stroke-width="2"/><rect x="40" y="46.6" width="4" height="3" rx=".6" fill="#FFD23F"/>
+    <path d="M47 39c4 2 6 3 6 3c2 6 2 12 2 17h-6c1-6 0-14-2-20z" fill="#000" opacity=".14"/><path d="M33 42c-1 4-1 9 0 13" stroke="#fff" stroke-width="1.2" opacity=".35" fill="none" stroke-linecap="round"/><path d="M38 40l4 5l4-5" stroke="#FFD23F" stroke-width="1.2" fill="none"/><path d="M31 48h22" stroke="#5B3A1E" stroke-width="2"/><rect x="40" y="46.6" width="4" height="3" rx=".6" fill="#FFD23F"/>
     <ellipse cx="28" cy="48" rx="3.4" ry="5" fill="url(#o${u})" transform="rotate(14 28 48)"/><ellipse cx="56" cy="48" rx="3.4" ry="5" fill="url(#o${u})" transform="rotate(-14 56 48)"/><circle cx="27" cy="52" r="2.4" fill="${sk}"/><circle cx="57" cy="52" r="2.4" fill="${sk}"/>
     <circle cx="42" cy="24" r="14" fill="url(#s${u})" stroke="#C98A6A" stroke-width=".6"/>${eyes}<ellipse cx="32.6" cy="29.4" rx="2.6" ry="1.5" fill="#FF8FB1" opacity=".55"/><ellipse cx="51.4" cy="29.4" rx="2.6" ry="1.5" fill="#FF8FB1" opacity=".55"/>${mouth}
-    ${hairTop}${hairFront}${hat}${H.patch ? '<path d="M44 22h8v6q-4 2-8 0z" fill="#1A1420"/><path d="M28 20l24-1" stroke="#1A1420" stroke-width=".9"/>' : ''}${weapon}`;
+    <path d="M30 31q12 7 24 0" stroke="#C98A6A" stroke-width="0" fill="none"/>${hairTop}${hairFront}<path d="M30 14q5-6 13-6" stroke="#fff" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/><path d="M31.5 17q2-3 5-4" stroke="#fff" stroke-width="1" fill="none" opacity=".35" stroke-linecap="round"/>${hat}${H.patch ? '<path d="M44 22h8v6q-4 2-8 0z" fill="#1A1420"/><path d="M28 20l24-1" stroke="#1A1420" stroke-width=".9"/>' : ''}${weapon}`;
 }
 /* ---------- การ์ดใหม่ ---------- */
 Object.assign(DC_CARDS, {
@@ -3886,7 +3891,7 @@ const DC_LORE = {
 const dcLore = id => { const c = DC_CARDS[id]; return DC_LORE[id] || (c && DC_LORE[c.base]) || ''; };
 /* ===== ดวลการ์ด: กรอบพรีเมียม ลายพิเศษ ดูการ์ด 3 มิติ ฟอยล์ วิวัฒนาการ ===== */
 /* ภาพตัวละครบนสนามและในฉากต่อสู้ (รองรับน้องรถไฟมีของประจำตัว และทีมผู้กล้า) */
-function dcFigArt(c, mood){ const A = c.art;
+function dcFigArt0(c, mood){ const A = c.art;
   if (A.epic) return `<svg viewBox="0 0 84 66" class="dc-mfig dc-epicf md-${mood || 'idle'}">${dcEpicArt(A.epic, 'fig')}</svg>`;
   if (c.side === 't') return `<svg viewBox="0 -4 84 74" class="dc-mfig dc-trf md-${mood || 'idle'}" overflow="visible">${dcTrainFull(c, mood)}</svg>`;
   if (A.hero) return `<svg viewBox="0 -2 84 68" class="dc-mfig md-${mood || 'idle'}" overflow="visible">${dcHeroArt(A.hero, mood)}</svg>`;
@@ -4008,7 +4013,7 @@ function dcTrainFull(c, mood){
   const A = c.art, K = DC_KIT[c.base || c.id] || DC_KIT[c.kit] || {};
   const fx = {fire:'<path d="M10 60c-4-10 2-16 2-24c4 4 4 8 4 8c2-6 6-8 6-14c6 6 8 14 6 22" fill="#FF8A3D" opacity=".45"/><path d="M74 60c4-10-2-16-2-24c-4 4-4 8-4 8c-2-6-6-8-6-14c-6 6-8 14-6 22" fill="#FF8A3D" opacity=".45"/>',
     fire2:'<g class="dc-flk" style="transform-origin:42px 64px"><path d="M4 64c-4-16 4-26 6-40c6 6 6 12 6 12c4-10 10-14 10-24c10 10 14 24 10 40M80 64c4-16-4-26-6-40c-6 6-6 12-6 12c-4-10-10-14-10-24c-10 10-14 24-10 40" fill="#FF6B3D" opacity=".45"/></g>',
-    holy:'<circle cx="42" cy="34" r="34" fill="#FFF3B0" opacity=".35" class="dc-pulse"/>', aura:`<circle cx="42" cy="36" r="32" fill="${(DC_EL[c.el] || DC_EL.light).c}" opacity=".25" class="dc-pulse"/>`}[A.fx] || '';
+    holy:dcSoftAura('#FFF3B0', 1), aura:dcSoftAura((DC_EL[c.el] || DC_EL.light).c)}[A.fx] || '';
   return `${fx}${K.back || ''}${dcTrainBody(c, mood || 'idle')}${K.front || ''}`;
 }
 
@@ -4292,6 +4297,28 @@ function dcMenuHtml(){ dcTradeMode = 0; const sd = dcStory(), tw = dcTowerGet();
 function dcMenuBind(body){ const q = s => body.querySelector(s); if (!q('.dc-pre')) return; q('[data-dcstory]').onclick = dcStoryMap; q('[data-dcpack]').onclick = dcPackShop; q('[data-dcdeck]').onclick = dcDeckBuilder; q('[data-dcbook]').onclick = dcBook;
   q('[data-dctower]').onclick = dcTowerMap; q('[data-dctrade]').onclick = () => { dcTradeMode = 1; hostRoom('dc'); };
   q('[data-dcvoice]').onclick = e => { const on = !dcVoiceOn(); dcPut('dutyDcVoice', on ? 1 : 0); e.currentTarget.textContent = on ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'; if (on) dcSay('เปิดเสียงพากย์แล้ว ดวลกันเลย', 1); }; }
+/* ===== ดวลการ์ด: ออร่าตามระดับ แสงเรือง และประกายรอบตัวละคร ===== */
+let dcAuU = 0;
+/* ออร่านุ่มแทนวงกลมทึบ */
+function dcSoftAura(col, holy){ const id = 'au' + (++dcAuU);
+  return `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${col}" stop-opacity="${holy ? .7 : .55}"/><stop offset=".55" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="42" cy="34" r="36" fill="url(#${id})" class="dc-pulse"/>${[0, 1, 2, 3, 4, 5].map(i => `<circle class="dc-orb" style="--d:${-i * .5}s;--r:${i * 60}deg" cx="72" cy="34" r="1.3" fill="#fff"/>`).join('')}`; }
+/* ออร่าระดับ SR UR LR วาดไว้ด้านหลังตัวละคร */
+function dcRarAura(c){ const r = c.r, E = DC_EL[c.el] || DC_EL.light, id = 'ra' + (++dcAuU);
+  if (r === 'SR') return `<g class="dc-rau"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#FFE88A" stop-opacity=".5"/><stop offset="1" stop-color="#FFE88A" stop-opacity="0"/></radialGradient></defs><ellipse cx="42" cy="40" rx="34" ry="28" fill="url(#${id})"/></g>`;
+  if (r === 'UR' || r === 'FU') { const col = r === 'FU' ? '#C9A2FF' : '#FFD23F';
+    return `<g class="dc-rau"><defs><radialGradient id="${id}"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset=".7" stop-color="${E.c}" stop-opacity=".15"/><stop offset="1" stop-color="${E.c}" stop-opacity="0"/></radialGradient></defs>
+      <radialGradient id="${id}r" gradientUnits="userSpaceOnUse" cx="42" cy="36" r="46"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient><circle cx="42" cy="36" r="40" fill="url(#${id})"/><g class="dc-raur">${Array.from({length:12}, (_, i) => { const t = i * Math.PI / 6; return `<path d="M42 36L${(42 + Math.cos(t) * 46).toFixed(1)} ${(36 + Math.sin(t) * 46).toFixed(1)}L${(42 + Math.cos(t + .12) * 46).toFixed(1)} ${(36 + Math.sin(t + .12) * 46).toFixed(1)}z" fill="url(#${id}r)"/>`; }).join('')}</g>
+      ${[0, 1, 2, 3].map(i => `<path class="dc-rasp" style="animation-delay:${i * .45}s" d="M${[14, 70, 20, 66][i]} ${[18, 22, 50, 48][i]}l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2-2.8l-2.8-1.2l2.8-1.2z" fill="#fff"/>`).join('')}</g>`; }
+  if (r === 'LR') { const C = ['#FF8FB8', '#FFE36E', '#8FE0B0', '#9ED8FF', '#C9A2FF', '#FFB58A'];
+    return `<g class="dc-rau lr"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".4" stop-color="#FFE36E" stop-opacity=".35"/><stop offset="1" stop-color="#FF8FB8" stop-opacity="0"/></radialGradient></defs>
+      <radialGradient id="${id}r" gradientUnits="userSpaceOnUse" cx="42" cy="36" r="52"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="42" cy="36" r="44" fill="url(#${id})"/><g class="dc-raur">${Array.from({length:18}, (_, i) => { const t = i * Math.PI / 9; return `<path d="M42 36L${(42 + Math.cos(t) * 52).toFixed(1)} ${(36 + Math.sin(t) * 52).toFixed(1)}L${(42 + Math.cos(t + .1) * 52).toFixed(1)} ${(36 + Math.sin(t + .1) * 52).toFixed(1)}z" fill="${C[i % 6]}" opacity=".45" style="mask:none"/><path d="M42 36L${(42 + Math.cos(t) * 52).toFixed(1)} ${(36 + Math.sin(t) * 52).toFixed(1)}L${(42 + Math.cos(t + .1) * 52).toFixed(1)} ${(36 + Math.sin(t + .1) * 52).toFixed(1)}z" fill="url(#${id}r)"/>`; }).join('')}</g>
+      <circle cx="42" cy="36" r="38" fill="none" stroke="#FFE36E" stroke-width=".8" stroke-dasharray="2 4" class="dc-raur2" opacity=".8"/>
+      ${[0, 1, 2, 3, 4, 5].map(i => `<path class="dc-rasp" style="animation-delay:${i * .3}s" d="M${[10, 74, 16, 70, 42, 30][i]} ${[14, 18, 52, 50, -6, 4][i]}l1.4 3.2l3.2 1.4l-3.2 1.4l-1.4 3.2l-1.4-3.2l-3.2-1.4l3.2-1.4z" fill="${C[i]}"/>`).join('')}</g>`; }
+  return ''; }
+/* รูปตัวละคร: ใส่ออร่าระดับไว้ข้างหลัง */
+function dcFigArt(c, mood){ const svg = dcFigArt0(c, mood), au = c && c.k === 'm' ? dcRarAura(c) : ''; if (!au) return svg;
+  const i = svg.indexOf('>') + 1; return svg.slice(0, i) + au + svg.slice(i); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6227,6 +6254,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-trg,.dc-trn2{position:absolute;top:36%;width:min(38vw,170px);transform:translate(-50%,-50%)}.dc-trg{left:30%;animation:dcTrG 1.4s ease-in-out both}.dc-trn2{left:70%;animation:dcTrN 1.4s ease-in-out both}
 @keyframes dcTrG{50%{transform:translate(-50%,-90%) scale(.9)}100%{left:70%;transform:translate(-50%,-50%) scale(.6);opacity:0}}
 @keyframes dcTrN{50%{transform:translate(-50%,-10%) scale(.9)}100%{left:50%;transform:translate(-50%,-50%) scale(1.25);filter:drop-shadow(0 0 24px #FFE36E)}}
+
+/* ===== ออร่าตัวละคร ===== */
+.dc-orb{transform-origin:42px 34px;animation:dcOrb 3.2s linear var(--d) infinite;opacity:.85}
+@keyframes dcOrb{from{transform:scaleY(.45) rotate(var(--r))}to{transform:scaleY(.45) rotate(calc(var(--r) + 360deg))}}
+.dc-raur{transform-origin:42px 36px;animation:dcSpinBg 9s linear infinite}.dc-raur2{transform-origin:42px 36px;animation:dcSpinBg 14s linear infinite reverse}
+.dc-rau.lr .dc-raur{animation-duration:6s}
+.dc-rasp{transform-box:fill-box;transform-origin:center;animation:dcRasp 1.8s ease-in-out infinite}@keyframes dcRasp{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1.2);opacity:1}}
+.dc-tail{animation:dcTailW 1.1s ease-in-out infinite alternate}@keyframes dcTailW{to{transform:rotate(12deg)}}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

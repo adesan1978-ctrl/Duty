@@ -561,7 +561,7 @@ const MS_CHEST = [
   {d:'ได้คูปองลดค่าเช่าครึ่งราคา 1 ใบ', a:'hand', v:'half'},
   {d:'ได้การ์ดประกันภัย กันแผ่นดินไหวได้ 1 ครั้ง', a:'hand', v:'shield'},
 ];
-const msFmt = n => '฿' + Math.round(n).toLocaleString('en-US');
+const msFmt = n => (n < 0 ? '-฿' : '฿') + Math.abs(Math.round(n)).toLocaleString('en-US');
 const MS_HAND = {
   quake:{n:'แผ่นดินไหว', d:'ลดตึกในเมืองของเพื่อน 1 ขั้น กดใช้ตอนเป็นตาเรา'},
   shield:{n:'ประกันภัย', d:'กันแผ่นดินไหวได้ 1 ครั้ง ใช้เองอัตโนมัติ'},
@@ -583,6 +583,16 @@ const MS_MISS = [
   {k:'six', d:'มีที่ดินรวมกัน 6 แห่ง', f:(st, w) => msOwnBy(st, w).length >= 6},
 ];
 const MS_BONUS = 3000;
+const MS_EVENTS = [
+  {k:'oil', t:'ราคาน้ำมันพุ่ง!', d:'ค่าเช่าสนามบินคูณ 2 ไปอีก 2 รอบ', dur:1},
+  {k:'asia', t:'ปีท่องเที่ยวเอเชีย!', d:'เมืองในเอเชียค่าเช่าเพิ่มครึ่งหนึ่ง ไปอีก 2 รอบ', dur:1},
+  {k:'euro', t:'เทศกาลท่องเที่ยวยุโรป!', d:'เมืองในยุโรปค่าเช่าเพิ่มครึ่งหนึ่ง ไปอีก 2 รอบ', dur:1},
+  {k:'sale', t:'ลดราคาที่ดิน!', d:'ซื้อเมืองที่ยังว่างลด 30% ไปอีก 2 รอบ', dur:1},
+  {k:'build', t:'ค่าก่อสร้างลดครึ่ง!', d:'สร้างบ้านและตึกจ่ายครึ่งราคา ไปอีก 2 รอบ', dur:1},
+  {k:'crisis', t:'วิกฤตเศรษฐกิจ!', d:'ทุกคนเสียภาษี 10% ของเงินสด', dur:0},
+  {k:'boom', t:'เศรษฐกิจบูม!', d:'ทุกคนรับเงินพิเศษ ฿1,000', dur:0},
+];
+const msEv = (st, k) => st.ev && st.ev.k === k && st.round <= st.ev.end;
 const MS = {
   init(n, max){
     const bag = MS_MISS.map((m, k) => k).sort(() => Math.random() - .5);
@@ -592,8 +602,8 @@ const MS = {
   rent(st, i, dice){
     const T = MS_T[i], o = st.own[i]; if (!o) return 0;
     const fe = st.fest && st.fest.i === i ? 2 : 1;
-    if (T.t === 'city') return fe * MS.rentCity(st, i);
-    return MS.rentOther(st, i, dice);
+    if (T.t === 'city') { const em = (msEv(st, 'asia') && MS_ASIA.includes(i)) || (msEv(st, 'euro') && MS_EURO.includes(i)) ? 1.5 : 1; return Math.round(fe * em * MS.rentCity(st, i)); }
+    return MS.rentOther(st, i, dice) * (T.t === 'air' && msEv(st, 'oil') ? 2 : 1);
   },
   rentCity(st, i){ const T = MS_T[i], o = st.own[i];
     { const base = T.p * .14, full = MS_T.every((x, j) => x.g !== T.g || (st.own[j] && st.own[j].o === o.o)); return Math.round(base * MS_MUL[o.lv] * (o.lv === 0 && full ? 2 : 1)); }
@@ -608,8 +618,22 @@ const MS = {
   worth(st, w){ let v = st.p[w].cash; Object.entries(st.own).forEach(([i, o]) => { if (o.o === w) v += MS_T[i].p + o.lv * MS.upCost(+i); }); return v; },
   log(st, t){ st.log = [t].concat(st.log).slice(0, 6); st.msg = t; },
   name(st, w, names){ return (names && names[w]) || 'ผู้เล่น ' + (w + 1); },
+  /* มูลค่าที่ขายคืนธนาคารได้ (ครึ่งราคา) */
+  sellVal(st, i){ const o = st.own[i]; return o.lv ? Math.round(MS.upCost(i) / 2) : Math.round(MS_T[i].p / 2); },
+  assets(st, w){ return msOwnBy(st, w).reduce((a, i) => a + Math.round(MS_T[i].p / 2) + st.own[i].lv * Math.round(MS.upCost(i) / 2), 0); },
+  botSell(st, w){ const L = msOwnBy(st, w); if (!L.length) return -1;
+    const b = L.filter(i => st.own[i].lv > 0).sort((a, c) => MS_T[a].p - MS_T[c].p); if (b.length) return b[0];
+    const full = i => MS_T[i].t === 'city' && MS_T.every((x, j) => x.g !== MS_T[i].g || (st.own[j] && st.own[j].o === w));
+    return L.sort((a, c) => (full(a) - full(c)) || (MS_T[a].p - MS_T[c].p))[0]; },
+  sellOne(st, w, i){ const o = st.own[i], v = MS.sellVal(st, i); if (o.lv) o.lv--; else delete st.own[i]; st.p[w].cash += v; return v; },
   pay(st, w, amt, to){
     const P = st.p[w]; P.cash -= amt; if (to != null) st.p[to].cash += amt;
+    if (P.cash < 0 && MS.assets(st, w) + P.cash >= 0) {
+      /* ยังมีที่ดินพอขายใช้หนี้: ผู้เล่นตานี้เลือกขายเอง ส่วนคนอื่นขายอัตโนมัติ */
+      if (w === st.turn && !P.out) { st.debt = {w}; return; }
+      while (P.cash < 0) { const i = MS.botSell(st, w); if (i < 0) break; MS.sellOne(st, w, i); }
+      MS.log(st, `${MS.name(st, w, st.nm)} เงินไม่พอ ขายที่ดินคืนธนาคารอัตโนมัติ`); return;
+    }
     if (P.cash < 0) { /* ล้มละลาย: ทรัพย์สินคืนธนาคาร เงินที่ติดลบถือว่าจ่ายไม่ครบ */ if (to != null) st.p[to].cash += P.cash; P.out = true; P.cash = 0;
       Object.keys(st.own).forEach(i => { if (st.own[i].o === w) delete st.own[i]; }); st.bk = w; }
   },
@@ -624,12 +648,12 @@ const MS = {
     st.pend = null;
     if (T.t === 'city' || T.t === 'air' || T.t === 'util') {
       const o = st.own[i];
-      if (!o) { st.phase = 'buy'; st.pend = {i, cost:T.p}; MS.log(st, `${nm} มาถึง ${T.n} ราคา ${msFmt(T.p)}`); return; }
-      if (o.o === w) { if (T.t === 'city' && o.lv < 4) { st.phase = 'build'; st.pend = {i, cost:MS.upCost(i)}; MS.log(st, `${nm} กลับมาที่ ${T.n} ของตัวเอง`); return; } MS.log(st, `${nm} พักที่ ${T.n} ของตัวเอง`); return MS.after(st, w); }
+      if (!o) { const c = msEv(st, 'sale') ? Math.round(T.p * .7) : T.p; st.phase = 'buy'; st.pend = {i, cost:c, sale:c !== T.p}; MS.log(st, `${nm} มาถึง ${T.n} ราคา ${msFmt(c)}`); return; }
+      if (o.o === w) { if (T.t === 'city' && o.lv < 4) { st.phase = 'build'; st.pend = {i, cost:msEv(st, 'build') ? Math.round(MS.upCost(i) / 2) : MS.upCost(i), sale:msEv(st, 'build')}; MS.log(st, `${nm} กลับมาที่ ${T.n} ของตัวเอง`); return; } MS.log(st, `${nm} พักที่ ${T.n} ของตัวเอง`); return MS.after(st, w); }
       let r = MS.rent(st, i, st.dice), note = st.fest && st.fest.i === i ? ' (ช่วงเทศกาล x2)' : '';
       const hk = (P.hand || []).indexOf('half'); if (hk >= 0 && r >= 1000) { P.hand.splice(hk, 1); r = Math.round(r / 2); note += ' ใช้คูปองลดครึ่ง'; }
       MS.pay(st, w, r, o.o); MS.log(st, `${nm} จ่ายค่าเช่า ${T.n} ${msFmt(r)} ให้ ${MS.name(st, o.o, names)}${note}`); st.fx = {k:'rent', w, to:o.o, v:r, seq:st.seq};
-      if (!P.out && T.t === 'city' && o.lv < 4) { const cost = MS.takeCost(i, o.lv); if (P.cash >= cost) { st.phase = 'takeover'; st.pend = {i, cost, from:o.o}; return; } }
+      if (!P.out && !st.debt && T.t === 'city' && o.lv < 4) { const cost = MS.takeCost(i, o.lv); if (P.cash >= cost) { st.phase = 'takeover'; st.pend = {i, cost, from:o.o}; return; } }
       return MS.after(st, w);
     }
     if (T.t === 'tax') { MS.pay(st, w, T.p); MS.log(st, `${nm} จ่ายภาษีเดินทาง ${msFmt(T.p)}`); return MS.after(st, w); }
@@ -663,6 +687,8 @@ const MS = {
   toJail(st, w){ const P = st.p[w]; P.pos = MS_JAIL; P.jail = 3; st.dbl = 0; st.mv = {w, path:[MS_JAIL], seq:st.seq, jump:1}; },
   after(st, w, noAgain){
     st.phase = 'roll'; st.pend = null;
+    if (st.debt && st.debt.w === w && st.p[w].cash < 0) { st.phase = 'debt'; st.debt.na = !!noAgain; MS.log(st, `${MS.name(st, w, st.nm)} เงินไม่พอจ่าย ต้องขายที่ดินหรือรื้อตึกคืนธนาคาร`); return; }
+    st.debt = null;
     MS.checks(st, w); if (st.winner != null) return;
     if (MS.alive(st).length <= 1 || st.p[w].out) { if (MS.alive(st).length <= 1) return MS.finish(st); }
     if (!noAgain && st.dice[0] === st.dice[1] && st.dbl > 0 && st.dbl < 3 && !st.p[w].out && !st.p[w].jail) { st.again = true; return; }
@@ -677,6 +703,13 @@ const MS = {
   },
   festTick(st){
     if (st.fest && st.round > st.fest.end) { st.fest = null; }
+    if (st.ev && st.round > st.ev.end) st.ev = null;
+    if (st.round >= 5 && st.round % 5 === 0 && st.round < st.max) {
+      const E = MS_EVENTS[Math.floor(Math.random() * MS_EVENTS.length)];
+      st.ev = {k:E.k, end:st.round + E.dur, seq:st.seq}; MS.log(st, `ข่าวโลก: ${E.t} ${E.d}`);
+      if (E.k === 'crisis') MS.alive(st).forEach(j => { const P = st.p[j], t = Math.round(P.cash * .1 / 10) * 10; if (t > 0) P.cash -= t; });
+      if (E.k === 'boom') MS.alive(st).forEach(j => { st.p[j].cash += 1000; });
+    }
     if (!st.fest && st.round >= 3 && st.round % 3 === 0 && st.round < st.max) {
       const C = MS_T.map((x, j) => x.t === 'city' ? j : -1).filter(j => j >= 0), own = C.filter(j => st.own[j]), pool = own.length && Math.random() < .7 ? own : C, i = pool[Math.floor(Math.random() * pool.length)];
       st.fest = {i, end:st.round + 1, seq:st.seq}; MS.log(st, `เทศกาลที่ ${MS_T[i].n}! ค่าเช่าเมืองนี้คูณ 2 ไปอีก 2 รอบ`);
@@ -703,6 +736,15 @@ const MS = {
     const st = MS.cp(st0, names), P = st.p[w]; if (st.turn !== w || st.phase !== 'roll' || !P.tour || P.jail || st.winner != null || to === P.pos || MS_T[to].t === 'tour') return null;
     st.seq++; st.card = null; st.fx = null; st.bk = null; st.wheel = null; st.warn = null; st.mdone = null; P.tour = 0; st.dice = [0, 0]; st.dbl = 0;
     MS.log(st, `${MS.name(st, w, names)} บินไป ${MS_T[to].n}`); MS.moveTo(st, w, to); st.mv.fly = 1; MS.land(st, w, names); return st;
+  },
+  /* ขายที่ดินหรือรื้อตึกคืนธนาคาร ตอนติดหนี้ */
+  sell(st0, w, i, names){
+    const st = MS.cp(st0, names), P = st.p[w], o = st.own[i]; if (st.turn !== w || st.phase !== 'debt' || !o || o.o !== w) return null;
+    st.seq++; st.card = null; st.fx = null; st.mv = null; st.wheel = null; st.warn = null; st.mdone = null;
+    const lv = o.lv, v = MS.sellOne(st, w, i); st.fx = {k:'sell', w, i, v, lv, seq:st.seq};
+    MS.log(st, `${MS.name(st, w, names)} ${lv ? 'รื้อ' + MS_LV[lv] + 'ที่' : 'ขาย'} ${MS_T[i].n} คืนธนาคาร ได้ ${msFmt(v)}`);
+    if (P.cash >= 0) { const na = st.debt && st.debt.na; st.debt = null; MS.after(st, w, na); }
+    return st;
   },
   /* การ์ดแผ่นดินไหว */
   quake(st0, w, i, names){
@@ -755,6 +797,7 @@ const MS = {
           else if (o && o.o === w && T.t === 'city' && o.lv < 4 && P.cash - MS.upCost(j) >= 2500 && T.p * .5 > bp) { bp = T.p * .5; best = j; } });
         return {a:'fly', i:best >= 0 ? best : 0}; }
       if (P.jail && !P.free && P.cash > 6000 && Math.random() < .6) return {a:'pay'}; return {a:'roll'}; }
+    if (st.phase === 'debt') return {a:'sell', i:MS.botSell(st, w)};
     if (st.phase === 'takeover') { const {i, cost} = st.pend, T = MS_T[i]; const groupHelp = MS_T.some((x, j) => j !== i && x.g === T.g && st.own[j] && st.own[j].o === w); return {a:'decide', yes:P.cash - cost >= 2500 && (groupHelp || Math.random() < .3)}; }
     if (st.phase === 'buy' || st.phase === 'build') {
       const {i, cost} = st.pend, T = MS_T[i], left = P.cash - cost;
@@ -842,8 +885,10 @@ function msView(){
   body.querySelectorAll('.ms-prow [data-pw]').forEach(b => b.onclick = () => msAssets(+b.dataset.pw));
   { const [tk, tn] = msTod(Math.min(st_.round, st_.max)), Stg = body.querySelector('#msStage');
     body.querySelector('#msRd').innerHTML = `<i class="ms-todic" title="${tn}">${MS_TODIC[tk]}</i>รอบ ${Math.min(st_.round, st_.max)}/${st_.max}`;
+    { const E = msEvOf(st_), rd = body.querySelector('.ms-rd'); let ep = rd.querySelector('.ms-evp'); if (E && MS_EVSHORT[E.k]) { if (!ep) { ep = document.createElement('small'); ep.className = 'ms-evp'; rd.appendChild(ep); } ep.textContent = 'ข่าว: ' + MS_EVSHORT[E.k]; } else if (ep) ep.remove(); }
     ['day', 'eve', 'night'].forEach(x => Stg.classList.toggle('tod-' + x, x === tk)); }
-  { const ob = gRoot.querySelector('.ms-buy'); if (ob) ob.remove(); }
+  gRoot.querySelectorAll('.ms-buy').forEach(x => x.remove());
+  if (S.mode === 'online') msOnlineWatch();
   /* แอนิเมชัน: ลูกเต๋า เดิน แล้วค่อยโชว์ผล */
   const newSeq = S.msShown.seq !== st_.seq; S.msShown.seq = st_.seq;
   let delay = 0;
@@ -867,7 +912,8 @@ function msView(){
   setTimeout(() => { if (!S || S.st !== st_) return;
     bub.innerHTML = st_.msg ? `<span>${gEsc(st_.msg)}</span>` : ''; bub.classList.remove('ms-bpop'); void bub.offsetWidth; bub.classList.add('ms-bpop');
     if (newSeq) {
-      msMoneyFx(body, st_, st_.fx); msFunFx(body, st_);
+      msMoneyFx(body, st_, st_.fx); msFunFx(body, st_); msEvFx(st_);
+      if (st_.fx && st_.fx.k === 'sell') { msFlash(st_.fx.i, '#8E88A0'); gSfx('pop'); }
       if (st_.card) msCardPop(st_.card);
       if (st_.fx && st_.fx.k === 'rent') { msFloat(body, st_.fx.w, '-' + msFmt(st_.fx.v), 'r'); msFloat(body, st_.fx.to, '+' + msFmt(st_.fx.v), 'g'); gSfx('no'); msFlash(st_.p[st_.fx.w].pos, '#E5484D'); msBotSay(st_.fx); }
       if (st_.fx && st_.fx.k === 'buy') { gSfx('ok'); msFlash(st_.fx.i, MS_PC[st_.fx.w].b, true); msLmFx(st_.fx.i, 'rise'); }
@@ -940,7 +986,8 @@ function msAssets(w){
 function msActions(body){
   const st_ = S.st, A = body.querySelector('#msAct'), me = msCanAct(), w = st_.turn, P = st_.p[w];
   if (st_.winner != null) { A.innerHTML = ''; return; }
-  if (!me) { A.innerHTML = `<p class="ms-wait">${S.mode === 'online' ? `รอ ${gEsc(S.names[w] || 'เพื่อน')} เล่น` : `${gEsc(S.names[w] || 'บอท')} กำลังคิด...`}</p>`; msSubRow(A, st_, false); if (S.msPick) { msPickMode(null); msPickBanner(); } return; }
+  if (S.mode === 'online' && st_.auto && st_.auto[S.me]) { A.innerHTML = ''; msAutoBar(A, st_); return; }
+  if (!me) { A.innerHTML = `<p class="ms-wait">${st_.phase === 'debt' ? `${gEsc(S.names[w] || 'เพื่อน')} เงินไม่พอ กำลังขายที่ดินใช้หนี้` : st_.auto && st_.auto[w] ? `บอทกำลังเล่นแทน ${gEsc(S.names[w] || 'เพื่อน')}` : S.mode === 'online' ? `รอ ${gEsc(S.names[w] || 'เพื่อน')} เล่น` : `${gEsc(S.names[w] || 'บอท')} กำลังคิด...`}</p>`; msSubRow(A, st_, false); if (S.msPick) { msPickMode(null); msPickBanner(); } return; }
   if (st_.phase === 'roll') {
     const tour = P.tour && !P.jail;
     A.innerHTML = `<button type="button" class="ms-roll${tour ? ' alt' : ''}" data-roll>${msDie(5)}<b>${tour ? 'ไม่บิน ทอยลูกเต๋าแทน' : st_.again ? 'ทอยอีกครั้ง (เลขคู่)' : P.jail ? 'ทอยหาเลขคู่' : 'ทอยลูกเต๋า'}</b></button>${P.jail && P.cash >= MS_FINE ? `<button type="button" class="gm-btn" data-pay>จ่ายค่าปรับ ${msFmt(MS_FINE)}</button>` : ''}`;
@@ -949,6 +996,8 @@ function msActions(body){
     const pb = A.querySelector('[data-pay]'); if (pb) pb.onclick = () => { const ns = MS.payJail(S.st, w, S.names); if (ns) commit(ns); };
     if (tour && S.msPick !== 'quake') msPickMode('tour'); else if (!tour && S.msPick === 'tour') msPickMode(null);
     msPickBanner();
+  } else if (st_.phase === 'debt') {
+    A.innerHTML = '<p class="ms-wait me">เงินไม่พอจ่าย เลือกขายที่ดินหรือรื้อตึกก่อนนะ</p>'; msPickMode(null); msPickBanner(); msDebtSheet(st_, w);
   } else if (st_.phase === 'buy' || st_.phase === 'build' || st_.phase === 'takeover') {
     A.innerHTML = `<p class="ms-wait me">เลือกเลยว่าจะ${st_.phase === 'build' ? 'สร้าง' : 'ซื้อ'}ไหม</p>`; msPickMode(null); msPickBanner();
     msBuyCard(st_, w);
@@ -970,7 +1019,7 @@ function msBuyCard(st, w){
     <header><small>${take ? `ซื้อต่อจาก ${gEsc(S.names[st.pend.from] || '')} ได้ในราคา 2 เท่า` : build ? 'กลับมาที่เมืองของเรา' : T.t === 'city' ? 'เมืองกลุ่มสี' + MS_GRP[T.g].n : T.t === 'air' ? 'สนามบินนานาชาติ' : 'สาธารณูปโภค'}</small><b>${T.fl ? msFlag(T.fl) : ''}${T.n}</b></header>
     <div class="ms-bstage"><i class="ms-ray"></i><span class="ms-blm${build ? ' lv' + (o.lv + 1) : ''}">${msLmSvg(i)}</span><i class="ms-bpl"></i></div>
     ${build ? `<p class="ms-bup">${MS_LV[o.lv]} <svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>${MS_LV[o.lv + 1]}</b></p>` : ''}
-    <div class="ms-bprice"><small>${build ? 'ค่าสร้าง' : take ? 'ราคาซื้อต่อ' : 'ราคา'}</small><b>${msFmt(cost)}</b></div>
+    <div class="ms-bprice"><small>${build ? 'ค่าสร้าง' : take ? 'ราคาซื้อต่อ' : 'ราคา'}</small><b>${msFmt(cost)}</b>${st.pend.sale ? `<i class="ms-sale">${build ? 'ลดครึ่งราคา' : 'ลด 30%'} จากข่าวโลก</i>` : ''}</div>
     <p class="ms-bsub">${take ? `เพิ่งจ่ายค่าเช่าไปแล้ว ซื้อต่อแล้วเมืองนี้${o.lv ? ' พร้อม' + MS_LV[o.lv] : ''}จะเป็นของเรา` : build ? `ค่าเช่าจาก ${msFmt(T.p * .14 * MS_MUL[o.lv])} ขึ้นเป็น <b>${msFmt(T.p * .14 * MS_MUL[o.lv + 1])}</b>` : 'ค่าเช่าที่เพื่อนต้องจ่ายเมื่อมาตก'}</p>
     ${msRentRows(i, build ? o.lv + 1 : take ? o.lv : T.t === 'city' ? 0 : -1)}
     ${grp.length ? `<div class="ms-grp"><small>กลุ่มเดียวกัน ซื้อครบได้ค่าเช่าคูณ 2</small>${grp.map(j => { const oo = st.own[j]; return `<span class="${j === i ? 'me' : ''}" style="${oo ? `--oc:${MS_PC[oo.o].b};--od:${MS_PC[oo.o].d}` : ''}">${MS_T[j].fl ? msFlag(MS_T[j].fl) : ''}${MS_T[j].n}<em>${j === i ? 'เมืองนี้' : oo ? gEsc(S.names[oo.o] || '') : 'ว่าง'}</em></span>`; }).join('')}</div>` : ''}
@@ -1377,6 +1426,50 @@ function msRankSheet(){
       box.innerHTML = L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>${v.pts} แต้ม</em></div>`).join('') : '<p class="ms-note">สัปดาห์นี้ยังไม่มีใครเล่น เป็นคนแรกเลย!</p>';
     } catch(e) { console.warn(e); box.innerHTML = '<p class="ms-note">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; } })();
 }
+
+/* ---------- ข่าวโลก ---------- */
+const msEvOf = st => st.ev && st.round <= st.ev.end ? MS_EVENTS.find(e => e.k === st.ev.k) : null;
+const MS_EVSHORT = {oil:'สนามบิน x2', asia:'เอเชีย +50%', euro:'ยุโรป +50%', sale:'ที่ดินลด 30%', build:'สร้างลดครึ่ง'};
+function msEvFx(st){
+  if (st.ev && st.ev.seq === st.seq) { const E = MS_EVENTS.find(e => e.k === st.ev.k); if (E) { msBanner('ms-news', 'ข่าวโลก: ' + E.t, E.d); gSfx(E.k === 'crisis' ? 'no' : 'win'); } }
+}
+/* ---------- ติดหนี้: เลือกขายที่ดินหรือรื้อตึกคืนธนาคาร ---------- */
+function msDebtSheet(st, w){
+  const old = gRoot.querySelector('.ms-debt'); if (old) old.remove();
+  const P = st.p[w], L = msOwnBy(st, w).sort((a, b) => (st.own[b].lv - st.own[a].lv) || (MS_T[a].p - MS_T[b].p));
+  const b = document.createElement('div'); b.className = 'ms-buy ms-debt';
+  b.innerHTML = `<div class="ms-bc ms-dbc" style="--gc:#E5484D"><header><small>เงินไม่พอจ่าย</small><b>ติดลบ ${msFmt(-P.cash)}</b></header>
+    <p class="ms-dsub">ขายที่ดินหรือรื้อตึกคืนธนาคาร ได้เงินคืนครึ่งราคา<br>ขายจนเงินไม่ติดลบ แล้วเกมจะเล่นต่อเอง</p>
+    <div class="ms-dlist">${L.map(i => { const o = st.own[i], T = MS_T[i], v = MS.sellVal(st, i);
+      return `<button type="button" data-sell="${i}" style="--gc:${T.g != null ? MS_GRP[T.g].c : '#8E88A0'}"><span class="ms-dlm2">${msLmSvg(i)}</span><span class="ms-dtx"><b>${T.n}</b><small>${o.lv ? 'รื้อ' + MS_LV[o.lv] : T.t === 'city' ? 'ขายที่ดิน' : 'ขายกิจการ'}</small></span><em>+${msFmt(v)}</em></button>`; }).join('')}</div></div>`;
+  gRoot.appendChild(b); gSfx('no');
+  b.querySelectorAll('[data-sell]').forEach(x => x.onclick = () => { const ns = MS.sell(S.st, w, +x.dataset.sell, S.names); if (ns) { b.remove(); commit(ns); } });
+}
+
+/* ---------- ออนไลน์: เพื่อนหลุดหรือไม่เล่นนาน ให้บอทเล่นแทน ---------- */
+const MS_AFK = 60000;
+function msProxyOf(st, w){ for (let k = 1; k < st.n; k++) { const j = (w + k) % st.n; if (!st.p[j].out && !(st.auto && st.auto[j])) return j; } return -1; }
+function msOnlineWatch(){
+  if (!S || S.k !== 'ms' || S.mode !== 'online') return;
+  const st = S.st; if (!S.msAfk || S.msAfk.seq !== st.seq || S.msAfk.turn !== st.turn) S.msAfk = {seq:st.seq, turn:st.turn, t:Date.now()};
+  if (S.msAfkT) return;
+  S.msAfkT = setInterval(() => {
+    if (!S || S.k !== 'ms' || S.mode !== 'online' || !gRoot || !gRoot.querySelector('.ms-wrap')) { clearInterval(S && S.msAfkT); if (S) S.msAfkT = null; return; }
+    const st = S.st, w = st.turn; if (st.winner != null || w === S.me) return;
+    const auto = st.auto && st.auto[w], lim = auto ? 2500 : MS_AFK, left = lim - (Date.now() - S.msAfk.t);
+    const A = gRoot.querySelector('#msAct .ms-wait'); if (A && !auto && left < 25000 && left > 0) A.textContent = `รอ ${S.names[w] || 'เพื่อน'} อยู่ ถ้าไม่เล่นใน ${Math.ceil(left / 1000)} วินาที บอทจะเล่นแทน`;
+    if (left > 0 || msProxyOf(st, w) !== S.me) return;
+    const b = MS.bot(st, w); let ns = b.a === 'pay' ? MS.payJail(st, w, S.names) : b.a === 'decide' ? MS.decide(st, w, b.yes, S.names) : b.a === 'fly' ? MS.fly(st, w, b.i, S.names) : b.a === 'quake' ? MS.quake(st, w, b.i, S.names) : b.a === 'sell' ? MS.sell(st, w, b.i, S.names) : MS.roll(st, w, S.names);
+    if (!ns) ns = MS.roll(st, w, S.names) || MS.decide(st, w, false, S.names); if (!ns) return;
+    if (!auto) { ns.auto = Object.assign({}, ns.auto || {}, {[w]:1}); MS.log(ns, `${S.names[w] || 'เพื่อน'} ไม่ได้เล่นนาน บอทช่วยเล่นแทนก่อนนะ`); }
+    S.msAfk = {seq:ns.seq, turn:ns.turn, t:Date.now()}; commit(ns);
+  }, 1000);
+}
+function msAutoBar(A, st){
+  const me = S.me; if (S.mode !== 'online' || !(st.auto && st.auto[me])) return;
+  A.insertAdjacentHTML('afterbegin', '<div class="ms-autob"><span>บอทกำลังเล่นแทนเราอยู่</span><button type="button" data-back2>กลับมาเล่นเอง</button></div>');
+  A.querySelector('[data-back2]').onclick = () => { const ns = JSON.parse(JSON.stringify(S.st)); ns.auto = Object.assign({}, ns.auto || {}, {[me]:0}); ns.seq++; ns.mv = null; ns.fx = null; ns.card = null; ns.wheel = null; ns.warn = null; ns.mdone = null; MS.log(ns, `${S.names[me] || ''} กลับมาเล่นเองแล้ว`); commit(ns); };
+}
 /* ---------- วิธีเล่น ไพ่ชมพู กับ ขบวนป่วน ---------- */
 const HELP = {
   pc:{t:'วิธีเล่นไพ่ชมพู', goal:'ลงไพ่ในมือให้หมดก่อนคนอื่น', steps:[
@@ -1403,6 +1496,9 @@ const HELP = {
       'ชนะทันทีได้ 3 ทาง: มีเมืองครบ 3 กลุ่มสี มีเมืองครบทั้งแถว หรือมีสนามบินครบ 4 แห่ง ใครเหลืออีกเมืองเดียวจะมีเตือนให้ทุกคนรู้',
       'ทุกคนได้ภารกิจลับคนละข้อ ดูได้ที่แถบล่างจอ ทำสำเร็จรับโบนัส ฿3,000',
       'ทุก 3 รอบจะมีเทศกาลที่เมืองหนึ่ง ค่าเช่าเมืองนั้นคูณ 2 ไปอีก 2 รอบ',
+      'ทุก 5 รอบจะมีข่าวโลก เช่น ราคาน้ำมันพุ่ง ที่ดินลดราคา หรือวิกฤตเศรษฐกิจ ดูข่าวที่กำลังเกิดได้ใต้ป้ายบอกรอบ',
+      'เงินไม่พอจ่ายยังไม่ล้มละลาย ให้ขายที่ดินหรือรื้อตึกคืนธนาคารได้ครึ่งราคา ล้มละลายเมื่อขายทุกอย่างแล้วยังไม่พอ',
+      'เล่นออนไลน์แล้วเพื่อนหลุดหรือไม่เล่นเกิน 1 นาที บอทจะเล่นแทนให้ก่อน เพื่อนกลับมากดเล่นเองต่อได้',
       'การ์ดโชคบางใบเก็บไว้ในมือได้ แผ่นดินไหวกดใช้ถล่มตึกเพื่อนตอนเป็นตาเรา ส่วนประกันภัยกับคูปองลดค่าเช่าครึ่งราคาจะใช้เองอัตโนมัติ',
       'แตะแลนด์มาร์กหรือช่องไหนบนกระดานก็ได้ ดูราคาและตารางค่าเช่า แตะชื่อเพื่อนดูว่าเพื่อนมีที่ไหนบ้าง',
       'กดปุ่มจานสีมุมขวาบนเพื่อเปลี่ยนธีมกระดานและตัวเดิน ส่วนปุ่ม ⋯ มีสถิติ เหรียญรางวัล และอันดับประจำสัปดาห์'],
@@ -1498,7 +1594,7 @@ function scheduleBot(){
   botTimer = setTimeout(() => {
     if (!isBotTurn()) return;
     if (S.k === 'bm') { const w = actor(), b = BM.bot(S.st, w); let ns = b.a === 'put' ? BM.putBack(S.st, w, b.pos) : b.a === 'play' ? BM.play(S.st, w, b.ids, b.target) : BM.draw(S.st, w); if (!ns) ns = BM.draw(S.st, w); if (ns) commit(ns); return; }
-    if (S.k === 'ms') { const w = S.st.turn, b = MS.bot(S.st, w); let ns = b.a === 'pay' ? MS.payJail(S.st, w, S.names) : b.a === 'decide' ? MS.decide(S.st, w, b.yes, S.names) : b.a === 'fly' ? MS.fly(S.st, w, b.i, S.names) : b.a === 'quake' ? MS.quake(S.st, w, b.i, S.names) : MS.roll(S.st, w, S.names); if (!ns) ns = MS.roll(S.st, w, S.names) || MS.decide(S.st, w, false, S.names); if (ns) commit(ns); return; }
+    if (S.k === 'ms') { const w = S.st.turn, b = MS.bot(S.st, w); let ns = b.a === 'pay' ? MS.payJail(S.st, w, S.names) : b.a === 'decide' ? MS.decide(S.st, w, b.yes, S.names) : b.a === 'fly' ? MS.fly(S.st, w, b.i, S.names) : b.a === 'quake' ? MS.quake(S.st, w, b.i, S.names) : b.a === 'sell' ? MS.sell(S.st, w, b.i, S.names) : MS.roll(S.st, w, S.names); if (!ns) ns = MS.roll(S.st, w, S.names) || MS.decide(S.st, w, false, S.names); if (ns) commit(ns); return; }
     if (S.k === 'pc') { const w = S.st.turn, b = PC.bot(S.st, w); const ns = b.a === 'play' ? PC.play(S.st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(S.st, w) : PC.pass(S.st, w); if (ns) commit(ns); return; }
     const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
     let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
@@ -2578,6 +2674,21 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-cq{margin:10px 0 0;font-size:14px;line-height:1.5}
 .ms-pre .gm-lv{margin-bottom:6px}
 .ms-prebtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ms-prebtn .gm-btn{margin:0;font-size:13px}
+
+/* ข่าวโลก ติดหนี้ บอทเล่นแทน */
+.ms-ban.ms-news .ms-banc{background:linear-gradient(160deg,#3E5FD6,#7E5BC9)}
+.ms-evp{display:block;margin-top:3px;padding:2px 9px;border-radius:999px;background:#3E5FD6;color:#fff!important;font-size:10.5px!important;font-weight:700;white-space:nowrap;animation:gmPop .4s both}
+.ms-sale{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:#E5484D;color:#fff;font-style:normal;font-size:12px;font-weight:800}
+.ms-dbc header{padding-bottom:14px}.ms-dbc header b{font-size:24px}
+.ms-dsub{margin:10px 14px 8px;font-size:12.5px;color:#6A5A70;line-height:1.5}
+.ms-dlist{display:flex;flex-direction:column;gap:6px;padding:0 12px;max-height:46vh;overflow:auto}
+.ms-dlist button{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:14px;border:none;border-left:5px solid var(--gc);background:#FAF5F8;cursor:pointer;font:inherit;color:#3B2340;text-align:left}
+.ms-dlist button:active{transform:scale(.98)}
+.ms-dlm2{width:30px;height:40px;flex:none}.ms-dlm2 svg{width:100%;height:100%}
+.ms-dtx{flex:1;min-width:0;display:flex;flex-direction:column}.ms-dtx b{font-size:14px}.ms-dtx small{font-size:11.5px;color:#8A7590}
+.ms-dlist em{font-style:normal;font-weight:900;color:#1F9A55;font-size:14px}
+.ms-autob{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:16px;background:#FFF4C6;color:#7A4A00;font-weight:700;font-size:13px}
+.ms-autob button{border:none;border-radius:12px;padding:8px 12px;background:#E0699B;color:#fff;font:800 13px inherit;cursor:pointer}
 /* การ์ดซื้อเมืองใบใหญ่ */
 .ms-buy{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#2A163245;animation:gmIn .25s both}
 .ms-buy.bye{opacity:0;transition:opacity .2s}

@@ -3495,15 +3495,16 @@ async function dcBattle(o){
   const ult = A.lv >= 7, wait = dcSk(o), mineA = o.p === me;
   const b = document.createElement('div'); b.className = 'dc-bt' + (ult ? ' ult env-' + A.el : '') + (o.ko ? ' ko' : '');
   b.style.setProperty('--ea', EA.c); b.style.setProperty('--eb', ET.c); b.style.setProperty('--ead', EA.d); b.style.setProperty('--ebd', ET.d);
-  const tgtHtml = T ? `<span class="dc-btf">${dcFigArt(T, 'idle')}</span>${o.dpos === 'def' ? '<i class="dc-btsh"></i>' : ''}<b class="dc-btchip ${o.dpos === 'def' ? 'd' : 'a'}">${o.dpos === 'def' ? 'DEF ' + T.def : 'ATK ' + T.atk}</b><small class="dc-btn2">${gEsc(T.n)}</small>`
-    : `<span class="dc-btf duel">${S.dcStage != null && 1 - o.p !== me ? `<span class="dc-btcard">${dcCard(DC_STAGES[S.dcStage].av)}</span>` : 1 - o.p === me ? pcChibi(PC_MYCOL[pcMe().col] || PC_MYCOL[3], {e:'big', m:'o', sweat:1}, {sz:120, fit:pcMe().fit}) : pcChibi(PC_MYCOL[4], {e:'big', m:'o', sweat:1}, {sz:120})}</span><b class="dc-btchip lp">แต้มชีวิต ${(S.dcD || S.st).lp[1 - o.p]}</b><small class="dc-btn2">${gEsc(dcName(1 - o.p))}</small>`;
-  b.innerHTML = `<div class="dc-btbg"><i class="dc-btha"></i><i class="dc-bthb"></i><i class="dc-btsl"></i><i class="dc-btenv"></i></div>
-    <div class="dc-btT">${tgtHtml}</div><div class="dc-btA"><span class="dc-btf">${dcFigArt(A, 'atk')}</span><b class="dc-btchip a${o.team ? ' up' : ''}">ATK ${A.atk + (o.team ? 500 : 0)}</b><small class="dc-btn2">${gEsc(A.n)}</small></div>
+  const lpT = (S.dcD || S.st).lp[1 - o.p];
+  const tgtHtml = T ? `${dcPlat(T)}<span class="dc-btf">${dcFigArt(T, 'idle')}</span>${o.dpos === 'def' ? '<i class="dc-btsh"></i>' : ''}`
+    : `<span class="dc-plat duel" style="--pc:#FF8FB8"><i class="dc-platb"></i></span><span class="dc-btf duel">${S.dcStage != null && 1 - o.p !== me ? `<span class="dc-btcard">${dcCard(DC_STAGES[S.dcStage].av)}</span>` : 1 - o.p === me ? pcChibi(PC_MYCOL[pcMe().col] || PC_MYCOL[3], {e:'big', m:'o', sweat:1}, {sz:120, fit:pcMe().fit}) : pcChibi(PC_MYCOL[4], {e:'big', m:'o', sweat:1}, {sz:120})}</span>`;
+  b.innerHTML = `<div class="dc-btbg">${dcStageHtml(A.el, T ? T.el : 'dark', ult)}</div><i class="dc-lbx t"></i><i class="dc-lbx b"></i>${dcHud(A, T, o, lpT)}
+    <div class="dc-btT">${tgtHtml}</div><div class="dc-btA">${dcPlat(A)}<span class="dc-btf rise">${dcFigArt(A, 'atk')}</span></div>
     <b class="dc-btsk">${gEsc(o.ko ? 'ท่าปิดฉาก! ' : '')}${gEsc(dcSkillName(o.id))}</b><small class="dc-btskip">แตะเพื่อข้าม</small>`;
   document.body.appendChild(b); b.onclick = () => { o.skip = 1; if (o.wk) o.wk(); };
   const fA = b.querySelector('.dc-btA .dc-btf'), fT = b.querySelector('.dc-btT .dc-btf'), boxA = b.querySelector('.dc-btA'), boxT = b.querySelector('.dc-btT');
   try {
-    dcSnd('atk'); await wait(420);
+    dcSnd('atk'); await wait(620);
     const PA = dcCenter(fA), PT = dcCenter(fT), dx = PT.x - PA.x, dy = PT.y - PA.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
     /* ชาร์จพลัง */
     dcCharge(PA, EA.c); fA.animate([{transform:'none'}, {transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`, filter:`drop-shadow(0 0 16px ${EA.c}) brightness(1.3)`}], {duration:420, fill:'forwards', easing:'ease-in'});
@@ -3518,12 +3519,15 @@ async function dcBattle(o){
     /* ปะทะ */
     if (!o.skip) await new Promise(r => setTimeout(r, 90));
     dcHitFx(A.el, PT.x, PT.y); dcSparks(PT.x, PT.y, EA.c, ult ? 28 : 16); dcFlashScreen('#fff', ult ? 300 : 180); dcSnd('hit'); gVib(ult ? [80, 40, 120] : [40, 20, 40]);
+    const big = ult || o.ko || (o.res && o.res.dmg && o.res.dmg.n >= 1500); dcShock(PT.x, PT.y, EA.c, big); if (big) dcCrack(PT.x, PT.y);
+    const bg = b.querySelector('.dc-btbg'); if (bg) bg.animate([{transform:'scale(1)'}, {transform:`scale(1.12) translate(${-ux * 10}px,${-uy * 10}px)`, offset:.25}, {transform:'scale(1)'}], {duration:700, easing:'ease-out'});
     b.animate([{transform:'none'}, {transform:`translate(${ux * 12}px,${uy * 12}px)`}, {transform:`translate(${-ux * 6}px,${-uy * 6}px)`}, {transform:'none'}], {duration:420});
     const R = o.res || {}, loserA = o.out === 'lose' || o.out === 'tie', loserT = o.out === 'win' || o.out === 'tie';
     if (loserA || o.out === 'bounce') { dcSwapMood(fA, A, 'hurt'); dcReact(fA, -ux, -uy, true); }
     if (T && (loserT || o.out === 'block' || o.out === 'bounce')) { if (loserT) dcSwapMood(fT, T, 'hurt'); dcReact(fT, ux, uy, loserT, o.dpos === 'def' && !loserT); }
     if (!T) { dcSwapMood(fT, null, 'hurt'); dcReact(fT, ux, uy, true); }
     if (R.dmg) { const tgt = R.dmg.p === o.p ? boxA : boxT, C = dcCenter(tgt); const n = document.createElement('b'); n.className = 'dc-btdmg' + (R.dmg.n >= 1500 ? ' crit' : ''); n.textContent = '-' + R.dmg.n; n.style.left = C.x + 'px'; n.style.top = (C.y - 30) + 'px'; document.body.appendChild(n); setTimeout(() => n.remove(), 1300); }
+    { const Rd = o.res && o.res.dmg; if (T && loserT) dcHudHit(b, 't', 1); if (loserA) dcHudHit(b, 'a', 1); if (!T && Rd) dcHudHit(b, 't', Math.min(1, Rd.n / Math.max(1, lpT))); else if (T && Rd && !loserT && Rd.p !== o.p) dcHudHit(b, 't', .3); if (Rd && Rd.p === o.p && !loserA) dcHudHit(b, 'a', .3); }
     if (o.out === 'block') { const C = dcCenter(boxT); dcFloat(boxT, 'กันได้!', 'blk'); }
     await wait(480);
     /* ผลลัพธ์ */
@@ -4011,6 +4015,38 @@ function dcEntrance(p, z, type){
   if (type === 'sky') { const s = mk('dc-skysh', `left:${C.x}px;top:${bot}px`); setTimeout(() => s.remove(), 1200); setTimeout(() => { dcDust(p, z, true); }, 820); return 1200; }
   return 1000;
 }
+/* ===== ดวลการ์ด: ฉากสนามต่อสู้แบบเต็ม (ท้องฟ้า ฉากหลัง พื้นสนาม แท่นเวท อนุภาค HUD) ===== */
+const DC_SCN = {
+  fire:{sky:['#2A0604', '#7A1A06', '#F2602A'], far:`<path d="M0 230L60 170L95 190L150 90L175 110L200 80L230 120L270 150L330 120L400 180V300H0z" fill="#3A0A06"/><path d="M150 90L175 110L200 80L190 95L175 88z" fill="#FFB547"/><path d="M178 92q-6 40-30 80q20-10 40-60z" fill="#FF6B3D" opacity=".75"/><path d="M0 250L70 215L130 235L200 205L280 230L340 210L400 235V300H0z" fill="#1E0402"/>`, glow:'#FF6B3D', pt:'ember'},
+  water:{sky:['#041330', '#0E3A7A', '#3FA9F5'], far:`<circle cx="300" cy="70" r="30" fill="#E8F6FF" opacity=".9"/><circle cx="300" cy="70" r="46" fill="#CDEBFF" opacity=".15"/><path d="M0 200q50-12 100 0t100 0t100 0t100 0V300H0z" fill="#0A2A5A"/><path class="dc-scw" d="M0 215q25-8 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V300H0z" fill="#123E7A"/><path d="M40 200l10-40l6 10l8-28l10 58z" fill="#06203F"/><path d="M330 200l8-30l6 10l6-20l8 40z" fill="#06203F"/>`, glow:'#3FA9F5', pt:'bubble'},
+  wind:{sky:['#0B2E3A', '#1F7A6A', '#A8EFC6'], far:`<g class="dc-scc"><ellipse cx="80" cy="60" rx="40" ry="10" fill="#fff" opacity=".35"/><ellipse cx="300" cy="40" rx="55" ry="12" fill="#fff" opacity=".3"/></g><path d="M250 110h70l-10 22h-50z" fill="#2F7A55"/><path d="M262 132l14 26l16-26z" fill="#5A4030"/><path d="M60 140h50l-8 16h-34z" fill="#2F7A55"/><path d="M0 220q80-60 160-20t140-10t100 10V300H0z" fill="#1F6A48"/><path d="M0 245q100-40 200-10t200-10V300H0z" fill="#0E3A28"/>`, glow:'#4FC487', pt:'leaf'},
+  light:{sky:['#3A2A08', '#C98A14', '#FFF1B0'], far:`<g class="dc-scr" style="transform-origin:200px 60px">${Array.from({length:12}, (_, i) => `<path d="M200 60L${200 + Math.cos(i * .524) * 420} ${60 + Math.sin(i * .524) * 420}L${200 + Math.cos(i * .524 + .14) * 420} ${60 + Math.sin(i * .524 + .14) * 420}z" fill="#FFF6D8" opacity=".14"/>`).join('')}</g><circle cx="200" cy="60" r="26" fill="#FFF6D8"/><path d="M90 230V140h14v90M296 230V140h14v90M140 230V120h12v110M248 230V120h12v110" fill="#E8C880" opacity=".75"/><path d="M80 140h240l-20-24H100z" fill="#E8C880" opacity=".8"/><path d="M0 230h400V300H0z" fill="#8A6010"/>`, glow:'#FFC93C', pt:'spark'},
+  dark:{sky:['#05020D', '#1A0B33', '#4E2C94'], far:`<circle cx="90" cy="70" r="28" fill="#C9A2FF" opacity=".85"/><circle cx="100" cy="64" r="26" fill="#1A0B33"/><path d="M200 230V120l10-20l10 20v-30l12-24l12 24v30l10-20l10 20v110z" fill="#0A0418"/><path d="M226 130h12v12h-12z" fill="#FF3B4A" opacity=".8"/><path d="M0 240l40-30l30 20l50-40l40 30l50-20l60 30l50-30l80 40V300H0z" fill="#0A0418"/>`, glow:'#8A5CD8', pt:'mote'},
+};
+function dcStageHtml(el, el2, ult){
+  const s = DC_SCN[el] || DC_SCN.dark, g2 = (DC_SCN[el2] || s).glow;
+  const pts = Array.from({length:22}, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;top:${(i * 53 + 7) % 100}%;--d:${(i % 7) * .45}s;--s:${.6 + (i % 4) * .25}"></i>`).join('');
+  return `<div class="dc-sg sc-${el}${ult ? ' ult' : ''}" style="--g1:${s.glow};--g2:${g2}">
+    <div class="dc-sgsky" style="background:linear-gradient(180deg,${s.sky[0]},${s.sky[1]} 55%,${s.sky[2]})"></div>
+    <svg class="dc-sgfar" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">${s.far}</svg>
+    <div class="dc-sgfl"><i></i></div><i class="dc-sgfog"></i>
+    <div class="dc-sgpt pt-${s.pt}">${pts}</div><i class="dc-sgvig"></i>
+    ${ult ? '<i class="dc-sgult"></i>' : ''}</div>`;
+}
+const dcPlat = c => `<span class="dc-plat" style="--pc:${DC_EL[c.el].c}"><svg viewBox="-50 -50 100 100"><circle r="46" fill="none" stroke="currentColor" stroke-width="2"/><circle r="38" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3"/>${Array.from({length:6}, (_, i) => `<path d="M0 -38L${(Math.sin(i * 1.047 + .52) * 38).toFixed(1)} ${(-Math.cos(i * 1.047 + .52) * 38).toFixed(1)}" stroke="currentColor" stroke-width=".8" transform="rotate(${i * 60})"/>`).join('')}<circle r="20" fill="currentColor" opacity=".18"/></svg><span class="dc-platc">${dcCard(c.id)}</span><i class="dc-platb"></i></span>`;
+function dcHud(A, T, o, lpT){
+  const tv = T ? (o.dpos === 'def' ? T.def : T.atk) : lpT, tl = T ? (o.dpos === 'def' ? 'DEF' : 'ATK') : 'LP';
+  const pct = v => Math.max(8, Math.min(100, v / (T ? 3500 : 8000) * 100)).toFixed(0);
+  return `<div class="dc-hud"><div class="dc-hb a"><b>${gEsc(A.n)}</b><span class="dc-hbar"><i style="width:${pct(A.atk)}%"></i></span><small>ATK ${A.atk + (o.team ? 500 : 0)}  ธาตุ${DC_EL[A.el].n}</small></div>
+    <b class="dc-hvs">VS</b>
+    <div class="dc-hb t"><b>${gEsc(T ? T.n : dcName(1 - o.p))}</b><span class="dc-hbar"><i data-v="${tv}" style="width:${pct(tv)}%"></i></span><small>${tl} ${tv}${T ? '  ธาตุ' + DC_EL[T.el].n : ''}</small></div></div>`;
+}
+/* แท่งพลังลดตอนโดน */
+function dcHudHit(b, side, frac){ const i = b.querySelector(`.dc-hb.${side} .dc-hbar i`); if (!i) return; const w = parseFloat(i.style.width) || 0; i.parentNode.classList.add('hit'); i.style.width = Math.max(0, w * (1 - frac)).toFixed(0) + '%'; }
+/* คลื่นกระแทก + รอยร้าว */
+function dcShock(x, y, col, big){ const w = document.createElement('i'); w.className = 'dc-shock' + (big ? ' big' : ''); w.style.cssText = `left:${x}px;top:${y}px;--sc:${col}`; document.body.appendChild(w); setTimeout(() => w.remove(), 700); }
+function dcCrack(x, y){ const c = document.createElement('div'); c.className = 'dc-crack'; const L = Array.from({length:9}, (_, i) => { const a = i * .7 + Math.random() * .4; let px = x, py = y, d = `M${x} ${y}`; for (let k = 0; k < 4; k++) { px += Math.cos(a + (Math.random() - .5) * .6) * (40 + Math.random() * 50); py += Math.sin(a + (Math.random() - .5) * .6) * (40 + Math.random() * 50); d += `L${px.toFixed(0)} ${py.toFixed(0)}`; } return d; }).join('');
+  c.innerHTML = `<svg width="100%" height="100%"><path d="${L}" fill="none" stroke="#000" stroke-width="5" opacity=".35"/><path d="${L}" fill="none" stroke="#fff" stroke-width="2"/></svg>`; document.body.appendChild(c); setTimeout(() => c.remove(), 1100); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -5789,6 +5825,71 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-dk button{width:44px;border:none;background:none;padding:0;cursor:pointer}
 .dc-wait{display:flex;flex-direction:column;align-items:center;gap:10px;padding:60px 20px;text-align:center}.dc-wait span{width:90px;animation:dcFloatPk 1.6s ease-in-out infinite}.dc-wait small{color:#C9B2F5}
 .gh-fan .dc-svg{width:100%}
+
+/* ===== ฉากสนามต่อสู้เต็มรูปแบบ ===== */
+.dc-sg{position:absolute;inset:0;overflow:hidden}
+.dc-sgsky{position:absolute;inset:0}
+.dc-sgfar{position:absolute;left:0;right:0;bottom:44%;width:100%;height:46%;animation:dcSgPan 9s ease-in-out infinite alternate}
+@keyframes dcSgPan{to{transform:translateX(-3%) scale(1.04)}}
+.dc-scw{animation:dcScW 2.4s linear infinite}@keyframes dcScW{to{transform:translateX(-50px)}}
+.dc-scc{animation:dcScC 14s linear infinite}@keyframes dcScC{to{transform:translateX(60px)}}
+.dc-scr{animation:dcSpinBg 30s linear infinite}
+.dc-sgfl{position:absolute;left:-40%;right:-40%;bottom:-6%;height:52%;perspective:320px;perspective-origin:50% 0}
+.dc-sgfl i{position:absolute;inset:0;transform:rotateX(62deg);transform-origin:50% 0;background:
+ linear-gradient(0deg,#000a,transparent 70%),
+ repeating-linear-gradient(90deg,transparent 0 46px,color-mix(in srgb,var(--g1) 70%,transparent) 46px 48px),
+ repeating-linear-gradient(0deg,transparent 0 46px,color-mix(in srgb,var(--g1) 55%,transparent) 46px 48px),
+ radial-gradient(60% 80% at 50% 20%,color-mix(in srgb,var(--g1) 45%,#0A0518),#0A0518);
+ animation:dcFlR 1.6s linear infinite;box-shadow:inset 0 30px 40px -10px var(--g1)}
+@keyframes dcFlR{to{background-position:0 0,0 0,0 48px,0 0}}
+.dc-sgfog{position:absolute;left:0;right:0;bottom:40%;height:16%;background:linear-gradient(0deg,transparent,color-mix(in srgb,var(--g1) 50%,transparent),transparent);filter:blur(6px);opacity:.7}
+.dc-sgvig{position:absolute;inset:0;background:radial-gradient(90% 75% at 50% 52%,transparent 55%,#000c);pointer-events:none}
+.dc-sgult{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 50%,color-mix(in srgb,var(--g1) 30%,transparent) 0 6deg,transparent 6deg 18deg);mix-blend-mode:screen;animation:dcSpinBg 5s linear infinite;opacity:.8}
+.dc-sgpt{position:absolute;inset:0;pointer-events:none}
+.dc-sgpt i{position:absolute;width:7px;height:7px;border-radius:50%;transform:scale(var(--s));animation:dcPtUp 3.2s linear var(--d) infinite;opacity:0}
+.pt-ember i{background:#FFD23F;box-shadow:0 0 8px #FF6B3D,0 0 2px #fff}
+.pt-bubble i{background:transparent;border:1.5px solid #CDEBFFcc;width:10px;height:10px}
+.pt-leaf i{background:#8FE0B0;border-radius:0 80% 0 80%;width:9px;height:6px;animation-name:dcPtLeaf;animation-duration:2.6s}
+.pt-spark i{background:#fff;box-shadow:0 0 10px #FFE36E;border-radius:1px;transform:rotate(45deg) scale(var(--s))}
+.pt-mote i{background:#C9A2FF;box-shadow:0 0 10px #8A5CD8}
+@keyframes dcPtUp{0%{opacity:0;translate:0 30px}20%{opacity:1}100%{opacity:0;translate:12px -140px}}
+@keyframes dcPtLeaf{0%{opacity:0;translate:-40px 0;rotate:0deg}20%{opacity:1}100%{opacity:0;translate:160px 60px;rotate:540deg}}
+.dc-lbx{position:absolute;left:0;right:0;height:7vh;background:#000;z-index:6;animation:dcLbx .35s cubic-bezier(.2,1,.3,1) both}
+.dc-lbx.t{top:0}.dc-lbx.b{bottom:0;--y:100%}@keyframes dcLbx{from{transform:translateY(var(--y,-100%))}}
+.dc-hud{position:absolute;top:calc(7vh + 6px);left:8px;right:8px;z-index:7;display:flex;align-items:center;gap:6px;animation:dcHudIn .45s cubic-bezier(.2,1.3,.4,1) .15s both}
+@keyframes dcHudIn{from{transform:translateY(-60px);opacity:0}}
+.dc-hb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dc-hb b{font:900 13px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-hb small{font:800 11px system-ui,sans-serif;color:#FFE9A8;text-shadow:0 1px 2px #000}
+.dc-hb.t{align-items:flex-end;text-align:right}
+.dc-hbar{position:relative;display:block;width:100%;height:12px;border-radius:3px;background:#0009;border:2px solid #fff;box-shadow:0 2px 0 #0006;overflow:hidden;transform:skewX(-18deg)}
+.dc-hb.t .dc-hbar{transform:skewX(18deg)}
+.dc-hbar i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(180deg,#FFF3A0,#FFC93C 45%,#E2861E);transition:width .5s cubic-bezier(.3,1,.4,1) .15s}
+.dc-hb.t .dc-hbar i{left:auto;right:0;background:linear-gradient(180deg,#B8F0FF,#3FA9F5 45%,#1F6FB0)}
+.dc-hbar::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#fff6,transparent 50%)}
+.dc-hbar.hit{animation:dcHbHit .4s}@keyframes dcHbHit{30%{background:#E5484D;border-color:#FFE36E}}
+.dc-hvs{flex:none;font:900 26px var(--head,inherit);color:#FFE36E;-webkit-text-stroke:1.5px #A8160A;paint-order:stroke fill;text-shadow:0 0 14px #FF6B3D,0 3px 0 #000;animation:dcVsP .6s cubic-bezier(.3,1.8,.5,1) .3s both}
+@keyframes dcVsP{from{transform:scale(3) rotate(-20deg);opacity:0}}
+.dc-btA{left:3%;bottom:calc(7vh + 4%);width:min(50vw,260px);animation:none}
+.dc-btT{right:4%;top:calc(7vh + 13%);width:min(46vw,240px);animation:dcBtT .5s ease-out both}
+@keyframes dcBtT{from{opacity:0;transform:scale(.8)}}
+.dc-plat{position:absolute;left:50%;bottom:-8%;width:118%;aspect-ratio:1;transform:translateX(-50%) perspective(260px) rotateX(70deg);color:var(--pc);z-index:0;pointer-events:none;filter:drop-shadow(0 0 8px var(--pc))}
+.dc-btT .dc-plat{bottom:-14%}
+.dc-plat svg{position:absolute;inset:0;width:100%;height:100%;animation:dcSpinBg 7s linear infinite}
+.dc-platc{position:absolute;left:50%;top:50%;width:34%;transform:translate(-50%,-50%);opacity:.95;filter:brightness(1.15) drop-shadow(0 0 6px var(--pc))}
+.dc-platc .dc-card,.dc-platc svg{width:100%!important;height:auto!important}
+.dc-platb{position:absolute;left:24%;right:24%;top:50%;height:300%;transform-origin:50% 0;transform:rotateX(-90deg);background:linear-gradient(0deg,transparent,color-mix(in srgb,var(--pc) 55%,transparent));filter:blur(4px);animation:dcPlB .9s ease-out both}
+@keyframes dcPlB{0%{opacity:0;transform:rotateX(-90deg) scaleY(.2)}40%{opacity:1}100%{opacity:.35}}
+.dc-plat.duel{width:90%}
+.dc-btf.rise{animation:dcRise .6s cubic-bezier(.2,1.4,.4,1) .12s both}
+@keyframes dcRise{0%{transform:translateY(45%) scale(.15,.05);opacity:0;filter:brightness(5) drop-shadow(0 0 20px #fff)}55%{opacity:1;transform:translateY(-8%) scale(1.08,1.12);filter:brightness(2.2)}100%{transform:none;filter:drop-shadow(0 10px 14px #000a)}}
+.dc-btsk{top:44%;z-index:8}
+.dc-btskip{z-index:8;bottom:calc(7vh - 18px)}
+.dc-shock{position:fixed;z-index:9640;width:30px;height:30px;margin:-15px;border-radius:50%;border:6px solid var(--sc);box-shadow:0 0 20px var(--sc),inset 0 0 20px var(--sc);pointer-events:none;animation:dcShock .6s ease-out forwards}
+.dc-shock.big{border-width:10px;animation-duration:.75s}
+@keyframes dcShock{to{transform:scale(9);opacity:0;border-width:1px}}
+.dc-crack{position:fixed;inset:0;z-index:9645;pointer-events:none;animation:dcCrk 1.1s ease-in forwards}
+@keyframes dcCrk{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

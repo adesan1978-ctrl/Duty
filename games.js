@@ -4822,13 +4822,19 @@ function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return 
   const look = (r, p) => { r.g.rotation.y = Math.atan2(p.x - r.wrap.position.x, p.z - r.wrap.position.z) * .55; };
   rA.g.rotation.y = .55; if (rT) rT.g.rotation.y = -.45;
   [[rA, A], [rT, T]].forEach(([r, c]) => { if (!r) return; const pl = add(d3Plat(DC_EL[c.el].c)); pl.position.set(r.home.x, .02, r.home.z); pl.scale.setScalar(r.sc * .9); r.plat = pl; });
+  [[rA, A], [rT, T]].forEach(([r, c]) => { if (!r) return; const au = d3Aura(c); if (au) { au.userData.d3tmp = 1; au.position.copy(r.home); au.scale.setScalar(r.sc); S.sc.add(au); r.aura = au; } });
+  const dust = d3Dust(S.sc, DC_EL[A.el].l || 0xFFFFFF, 60); let shake = 0, lastFl = 0;
   b.insertBefore(D3.cv, b.querySelector('.dc-lbx')); b.classList.add('d3on'); if (fA) fA.classList.add('d3h'); if (fT && T) fT.classList.add('d3h');
   let run = 1; const t0 = performance.now();
   const loop = () => { if (!run || !b.isConnected) return; const t = (performance.now() - t0) / 1000;
     d3Sync(rA, fA); d3Anim(rA, t); if (rT) { d3Sync(rT, fT); d3Anim(rT, t); }
     [rA, rT].forEach(r => { if (r && r.plat) r.plat.rotation.z = t * .6; });
     S.key.intensity = 1.25 + ((rA.flash || 0) + (rT ? rT.flash || 0 : 0)) * 1.2;
-    S.cam.position.x = Math.sin(t * .35) * .25; S.cam.lookAt(.3, .9, -1.2);
+    d3DustTick(dust, t); [rA, rT].forEach(r => { if (r && r.aura) { r.aura.position.set(r.wrap.position.x, 0, r.wrap.position.z); r.aura.visible = r.wrap.visible; d3AuraAnim(r.aura, t); } });
+    const fl = rT ? rT.flash || 0 : 0; if (fl > .8 && lastFl <= .8) shake = 1; lastFl = fl; shake *= .9;
+    const intro = Math.min(1, t / .55), e = 1 - Math.pow(1 - intro, 3);
+    S.cam.position.set(Math.sin(t * .35) * .3 + (1 - e) * -1.6 + (Math.random() - .5) * shake * .25, 3.1 - (1 - e) * 1.3 + (Math.random() - .5) * shake * .2, 9 - (1 - e) * 3.2);
+    S.cam.lookAt(.3 - (1 - e) * 1.2, .9, -1.2 + (1 - e) * 2);
     S.rd.render(S.sc, S.cam); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   return {stop(){ run = 0; }}; }
@@ -4854,16 +4860,20 @@ function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (
   if (!document.querySelector('.dc-bt')) {
     const seen = {}, t = performance.now() / 1000;
     stg.querySelectorAll('.dc-fig[data-u]').forEach(f => { const key = f.dataset.u + ':' + f.dataset.id; seen[key] = 1; let r = DF.M[key];
-      if (!r) { r = d3Build(f.dataset.id); if (!r) return; r.wrap.userData.d3tmp = 1; SS.sc.add(r.wrap); const c = DC_CARDS[f.dataset.id]; r.plat = d3Plat(DC_EL[c.el].c); r.plat.userData.d3tmp = 1; SS.sc.add(r.plat); DF.M[key] = r; }
+      if (!r) { r = d3Build(f.dataset.id); if (!r) return; r.wrap.userData.d3tmp = 1; SS.sc.add(r.wrap); const c = DC_CARDS[f.dataset.id]; r.plat = d3Plat(DC_EL[c.el].c); r.plat.userData.d3tmp = 1; SS.sc.add(r.plat); r.aura = d3Aura(c); if (r.aura) SS.sc.add(r.aura); r.born = performance.now(); r.fxCol = DC_EL[c.el].c; DF.M[key] = r; }
       const a = f.querySelector('.dc-fart'), rc = (a || f).getBoundingClientRect(), fr = f.getBoundingClientRect(); if (!rc.width) { r.wrap.visible = false; return; }
       const px = rc.left - R0.left + rc.width / 2, py = rc.bottom - R0.top - rc.height * .04, v = new THREE.Vector3(px / R0.width * 2 - 1, -py / R0.height * 2 + 1, .5).unproject(SS.cam), d = v.sub(SS.cam.position).normalize(), gp = SS.cam.position.clone().add(d.multiplyScalar(-SS.cam.position.y / d.y));
       const base = new THREE.Vector3(fr.left - R0.left + fr.width / 2, 0, 0); r.wrap.position.copy(gp); r.wrap.visible = +getComputedStyle(a || f).opacity > .2;
       const top = gp.clone(); top.y = 1.9; top.project(SS.cam); const bot = gp.clone().project(SS.cam), hpx = Math.max(1, (top.y - bot.y) / 2 * R0.height); const sc = rc.height * (f.classList.contains('mine') ? .8 : .85) / hpx; r.wrap.scale.setScalar(sc);
       const mine = f.classList.contains('mine'), def = f.classList.contains('def'); r.g.rotation.y = def ? (mine ? 1.2 : -1.2) : mine ? .25 : -.15;
       d3SetMood(r, f.classList.contains('ouch') ? 'hurt' : f.classList.contains('cheer') ? 'win' : f.classList.contains('lunge') ? 'atk' : 'idle');
+      if (r.born && DF.ready) { d3SummonFx(SS.sc, gp, r.fxCol, sc); r.born = 0; } else if (r.born) r.born = 0;
+      if (r.aura) { r.aura.position.set(gp.x, 0, gp.z); r.aura.scale.setScalar(sc); r.aura.visible = r.wrap.visible; d3AuraAnim(r.aura, t); }
       d3Anim(r, t); r.plat.position.set(gp.x, .02, gp.z); r.plat.scale.setScalar(sc * .8); r.plat.rotation.z = t * .5; r.plat.visible = r.wrap.visible; });
-    Object.keys(DF.M).forEach(k => { if (!seen[k]) { const r = DF.M[k]; [r.wrap, r.plat].forEach(o => { SS.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && !m.userData.face) m.material.map.dispose(); m.material.dispose(); } }); }); delete DF.M[k]; } });
+    Object.keys(DF.M).forEach(k => { if (!seen[k]) { const r = DF.M[k]; [r.wrap, r.plat, r.aura].filter(Boolean).forEach(o => { SS.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && !m.userData.face) m.material.map.dispose(); m.material.dispose(); } }); }); delete DF.M[k]; } });
     if (DF.board && DF.board.userData.board !== dcArenaK()) { SS.sc.remove(DF.board); DF.board.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); if (m.material.emissiveMap) m.material.emissiveMap.dispose(); m.material.dispose(); } }); DF.board = d3Board(SS, dcArenaK()); }
+    DF.ready = 1; d3FxTick(SS.sc); if (!DF.dust || DF.dustK !== dcArenaK()) { if (DF.dust) SS.sc.remove(DF.dust); DF.dustK = dcArenaK(); const F = D3ARF[DF.dustK]; DF.dust = d3Dust(SS.sc, F[1], 70); DF.dust.userData.d3tmp = 0; SS.sc.fog = new THREE.Fog(F[0], 13, 26); }
+    d3DustTick(DF.dust, t);
     if (DF.board) DF.board.children.forEach(o => { if (o.userData.spin) { o.rotation.y = t * 1.2; o.position.y = 2.6 + Math.sin(t * 2 + o.position.x) * .12; } if (o.userData.train) { o.position.x = ((t * 2.2) % 26) - 13; } });
     SS.rd.render(SS.sc, SS.cam); }
   requestAnimationFrame(d3FieldTick); }
@@ -4905,6 +4915,31 @@ function d3Board(SS, k){ const T = THREE, [tx, et] = d3BoardTex(k), grp = new T.
   if (k === 'ice') corners.forEach(([px, pz]) => { for (let j = 0; j < 4; j++) { const c = d3M(new T.OctahedronGeometry(.4 + j * .1), d3Mat(0xBFEFFF, {glass:true, op:.75, em:0x3FA9F5, ei:.4}), px + (j - 1.5) * .3, .6 + j * .25, pz + (j % 2) * .3); c.scale.y = 2.4; c.rotation.z = (j - 1.5) * .3; grp.add(c); } light(0x9EE8FF, px, 1.8, pz, 1); });
   if (k === 'sakura') corners.forEach(([px, pz]) => { grp.add(d3C(.18, .28, 2.2, mat(0x6A4028, {r:.9}), px, 1.1, pz, 10)); for (let j = 0; j < 7; j++) grp.add(d3S(.55 + (j % 3) * .15, mat(j % 2 ? 0xFFB8D2 : 0xFF9AC0, {r:.85}), px + Math.cos(j) * .6, 2.5 + Math.sin(j * 2) * .3, pz + Math.sin(j) * .6, 1, .8, 1, 12)); light(0xFFE0B0, px, 1.4, pz, .6); });
   grp.userData.board = k; SS.sc.add(grp); return grp; }
+/* ---------- เอฟเฟกต์ 3 มิติเพิ่ม: ออร่าตามระดับ เสาแสงอัญเชิญ ฝุ่นแสงลอยในอากาศ ---------- */
+let D3SP = null;
+function d3SparkTex(){ if (D3SP) return D3SP; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(32, 4); x.lineTo(32, 60); x.moveTo(4, 32); x.lineTo(60, 32); x.stroke(); return D3SP = new THREE.CanvasTexture(cv); }
+function d3Aura(c){ const T = THREE, r = c.r, g = new T.Group(); if (!['SR', 'UR', 'LR', 'FU'].includes(r)) return null; const col = r === 'LR' ? 0xFFE36E : r === 'FU' ? 0xC9A2FF : r === 'UR' ? 0xFFD23F : 0xFFF3B0;
+  const n = r === 'SR' ? 10 : r === 'UR' ? 18 : 28, pos = new Float32Array(n * 3), cols = new Float32Array(n * 3), C = [0xFF8FB8, 0xFFE36E, 0x8FE0B0, 0x9ED8FF, 0xC9A2FF];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283, rr = .9 + (i % 3) * .2; pos.set([Math.cos(a) * rr, .2 + (i * .37 % 1.8), Math.sin(a) * rr], i * 3); const cc = new T.Color(r === 'LR' ? C[i % 5] : col); cols.set([cc.r, cc.g, cc.b], i * 3); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(cols, 3));
+  const pts = new T.Points(geo, new T.PointsMaterial({size:r === 'SR' ? .14 : .2, map:d3SparkTex(), vertexColors:true, transparent:true, depthWrite:false, blending:T.AdditiveBlending})); pts.userData.orbit = 1; g.add(pts);
+  if (r !== 'SR') { const beam = new T.Mesh(new T.CylinderGeometry(.7, 1.0, 3.2, 32, 1, true), new T.MeshBasicMaterial({color:col, transparent:true, opacity:.12, side:T.DoubleSide, depthWrite:false, blending:T.AdditiveBlending})); beam.position.y = 1.6; beam.userData.beam = 1; g.add(beam);
+    const ring = new T.Mesh(new T.TorusGeometry(1.05, .03, 8, 60), new T.MeshBasicMaterial({color:col, transparent:true, opacity:.8, blending:T.AdditiveBlending})); ring.rotation.x = Math.PI / 2; ring.position.y = .06; ring.userData.ring = 1; g.add(ring); }
+  g.userData.face = 1; return g; }
+function d3AuraAnim(a, t){ if (!a) return; a.children.forEach(o => { if (o.userData.orbit) { o.rotation.y = t * .8; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, (.2 + ((i * .37 + t * .35) % 1.8))); p.needsUpdate = true; } if (o.userData.beam) o.material.opacity = .1 + Math.sin(t * 3) * .04; if (o.userData.ring) o.scale.setScalar(1 + Math.sin(t * 2.4) * .05); }); }
+/* เสาแสงตอนอัญเชิญ */
+function d3SummonFx(scene, pos, col, sc){ const T = THREE, g = new T.Group(); g.position.copy(pos); g.scale.setScalar(sc || 1); g.userData.d3tmp = 1; g.userData.born = performance.now();
+  const beam = new T.Mesh(new T.CylinderGeometry(.5, .9, 7, 32, 1, true), new T.MeshBasicMaterial({color:col, transparent:true, opacity:.6, side:T.DoubleSide, depthWrite:false, blending:T.AdditiveBlending})); beam.position.y = 3.5; g.add(beam);
+  const ring = new T.Mesh(new T.RingGeometry(.2, .35, 48), new T.MeshBasicMaterial({color:col, transparent:true, opacity:.9, side:T.DoubleSide, blending:T.AdditiveBlending, depthWrite:false})); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; g.add(ring);
+  scene.add(g); (D3.fx = D3.fx || []).push(g); return g; }
+function d3FxTick(scene){ if (!D3.fx) return; const now = performance.now(); D3.fx = D3.fx.filter(g => { const k = (now - g.userData.born) / 900; if (k >= 1 || !g.parent) { if (g.parent) g.parent.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); return false; }
+  const [beam, ring] = g.children; beam.material.opacity = .6 * (1 - k); beam.scale.set(1 - k * .7, 1, 1 - k * .7); ring.scale.setScalar(1 + k * 9); ring.material.opacity = .9 * (1 - k); return true; }); }
+/* ฝุ่นแสงลอยในอากาศ และหมอกให้ฉากมีระยะลึก */
+function d3Dust(scene, col, n){ const T = THREE, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) pos.set([(Math.random() - .5) * 14, Math.random() * 5, (Math.random() - .5) * 16], i * 3);
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const p = new T.Points(geo, new T.PointsMaterial({size:.09, color:col, map:d3SparkTex(), transparent:true, opacity:.8, depthWrite:false, blending:T.AdditiveBlending})); p.userData.dust = 1; p.userData.d3tmp = 1; scene.add(p); return p; }
+function d3DustTick(p, t){ if (!p) return; const a = p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + .006; if (y > 5) y = 0; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t + i) * .002); } a.needsUpdate = true; }
+const D3ARF = {magic:[0x2A1850, 0xD8B0FF], pink:[0xE8E0F0, 0xFFC8E0], lava:[0x2A0804, 0xFFB070], ice:[0xCDE8F5, 0xFFFFFF], sakura:[0xD8EED0, 0xFFD0E4]};
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

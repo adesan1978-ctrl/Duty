@@ -450,6 +450,28 @@ html,body{overflow-x:clip}
 .lmeta{font-size:12px;color:var(--sub)}
 .lgo{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13.5px;border-radius:999px;padding:6px 14px}
 .lsoon{border:1.5px dashed var(--line);border-radius:22px;padding:16px;font-size:13.5px;color:var(--sub);text-align:center}
+.lccard .lcrow,.lcov .lcrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.lcrow .nm{flex:1;min-width:0;font-weight:600}.lcrow .nm small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.lcrow .tm{font-size:13px;color:var(--sub);white-space:nowrap}
+.lcp{min-width:38px;text-align:center;border-radius:9px;padding:4px 6px;font-weight:700;font-size:12px;background:#EEE;color:#333}
+.lc-LN,.lcc-LN{background:#FFF1B8;color:#6A5200}.lc-LM,.lcc-LM{background:#FFE0C2;color:#7A3D00}.lc-C,.lcc-C{background:#E4DAFB;color:#4B2C8F}.lc-DC,.lcc-DC{background:#D9EEFB;color:#1F5C85}.lc-D,.lcc-D{background:#DDF3E1;color:#2E6B3B}.lc-off,.lcc-off{background:#F1EEF3;color:#77707E}
+.lcbtn{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:14px;font:inherit;text-align:left;cursor:pointer}
+.lcbtn span{flex:1}.lcbtn small{display:block;color:var(--sub);font-size:12.5px}
+.lcov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.lcbody{flex:1;overflow:auto;padding:6px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+.lcday{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-radius:16px;padding:8px;margin:6px 0 4px}
+.lcday button{border:0;background:var(--accent-soft);color:var(--accent);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer}.lcday button:disabled{opacity:.35}
+.lcg{background:var(--card);border-radius:16px;padding:6px 14px 4px;margin-top:10px}.lcg h3{margin:8px 0 2px;font-size:14px;color:var(--accent)}
+.lct{margin:18px 0 8px;font-size:15px}
+.lctbl{overflow:auto;border-radius:14px;background:var(--card);max-height:70vh}
+.lctbl table{border-collapse:separate;border-spacing:0;font-size:12px}
+.lctbl th,.lctbl td{padding:5px 6px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
+.lctbl thead th{position:sticky;top:0;background:var(--card);z-index:2;cursor:pointer}
+.lctbl tbody th{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;font-weight:600}
+.lctbl thead th:first-child{left:0;z-index:3}
+.lctbl td i{display:block;font-style:normal;font-size:10px;opacity:.8}
+.lctbl .on{outline:2px solid var(--accent);outline-offset:-2px}
+:root[data-theme="dark"] .lcp,:root[data-theme="dark"] .lctbl td{filter:brightness(.85)}
 .lesson{position:fixed;inset:0;z-index:60;background:#E9E1D3;display:flex;flex-direction:column}
 .lesson-h{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 4px}
 .lesson-h button{border:0;background:#fff;color:#2A2632;border-radius:999px;min-height:40px;padding:0 14px;font:inherit;font-weight:700;display:inline-flex;align-items:center;gap:4px;box-shadow:0 2px 8px rgba(70,50,30,.15);cursor:pointer}
@@ -2701,6 +2723,7 @@ function viewToday(p){
     ${mm.length ? `<div class="mates">${mList}</div>${mm.length > 6 ? `<button class="link" id="allmates" type="button">ดูทั้งหมด ${mm.length} คน ${I('right')}</button>` : ''}` : `<div class="empty">${isWork(mi) ? 'ไม่มีคนอื่นในจุดและกะเดียวกัน' : 'ไม่มีคนอื่นหยุดแบบเดียวกันวันนี้'}</div>`}
     <button type="button" class="thxbtn" data-open-thx>${I('users')}ส่งการ์ดขอบคุณเพื่อน</button>
   </section>
+  ${lcCard(p, d)}
   <section class="sec fade"><div class="sec-h"><h2>สิ่งที่กำลังจะมาถึง</h2></div><div class="ups">${ups}</div></section>
   <section class="card fade" aria-label="ภาพรวมเดือน">
     <div class="sec-h"><h2>ภาพรวม${MONTH.thFull}</h2></div>
@@ -2791,8 +2814,92 @@ function viewTeam(p){
   </div>
   <div class="search fade">${I('search')}<input id="tq" type="search" placeholder="ค้นหาชื่อหรือรหัสเพื่อน" value="${esc(q)}" aria-label="ค้นหาชื่อหรือรหัสเพื่อน"></div>
   ${q ? '' : `<div class="tkf fade" role="group" aria-label="กรองตามกะ">${[['','ทั้งหมด'],['M','เช้า'],['A','บ่าย'],['N','ดึก'],['oth','อบรม อื่นๆ'],['rest','หยุด ลา']].map(([k, t]) => `<button type="button" data-tk="${k}" aria-pressed="${st.teamK === k}">${t}</button>`).join('')}</div>`}
+  ${LC[MONTH.key] ? `<button type="button" class="lcbtn fade" data-open-lc="${d}">${I('users')}<span><b>ตาราง Duty LC</b><small>LC คนไหนอยู่ตำแหน่งไหน กะอะไร</small></span>${I('right')}</button>` : ''}
   <p class="muted small fade" style="margin:0">แตะแต่ละจุดเพื่อดูรายชื่อ กลุ่มที่มีกรอบชมพูคือกลุ่มของคุณ</p>
   <div class="sec fade" id="tbody">${body}</div>`;
+}
+
+/* ---------- ตาราง Duty LC (lc-ปปปป-ดด.json บอมถอดจากรูปตาราง LC ที่มดส่งมา) ----------
+   ตำแหน่ง LN = Line PK01-PK11, LM = Line PK12-PK30, C = Commu, DC = Depot
+   กะ 1 = 06.30-14.30, 2 = 14.30-22.30, 3 = 22.30-06.30, 1+2 = 06.30-18.30 (OT 4 ชม.), 2+3 = 18.30-06.30 (OT 4 ชม.), D = โค้ชชิ่ง 08.30-17.30
+   แถวล่างของแต่ละคนในตาราง LC (เช่น 1+2, 2+3, LM1+LM2) แอปถือเป็นงานเพิ่มในตำแหน่งเดียวกัน */
+const LC = {};
+const LC_POS = {LN:'LN ไลน์ PK01-PK11', LM:'LM ไลน์ PK12-PK30', C:'C คอมมิว', DC:'DC Depot'};
+const LC_ORD = {LN:1, LM:2, C:3, DC:4, D:5};
+const LC_T = {'1':['06.30','14.30'], '2':['14.30','22.30'], '3':['22.30','06.30'], '1+2':['06.30','18.30'], '2+3':['18.30','06.30']};
+async function mergeLC(bust){
+  await Promise.all(MONTHS.map(M => fetch('lc-' + M.key + '.json' + bust).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && Array.isArray(j.people)) LC[M.key] = j; })));
+}
+// คืนรายการงานของ LC วันนั้น [{pos, sh, s, e}] s,e เป็นนาทีนับจากเที่ยงคืนของวันนั้น
+function lcSlots(code, sub){
+  const out = [];
+  const add = (pos, sh) => { const t = LC_T[sh]; if (!t) return; const s = tm(t[0]); let e = tm(t[1]); if (e <= s) e += 1440; out.push({pos, sh, s, e}); };
+  const tm = x => { const [h, m] = x.split('.').map(Number); return h * 60 + m; };
+  const main = /^(LN|LM|DC|C)(\d)(?:\+(\d))?$/.exec(code || '');
+  if (main) add(main[1], main[3] ? main[2] + '+' + main[3] : main[2]);
+  else if (code === 'D') out.push({pos:'D', sh:'D', s:510, e:1050});
+  if (sub && main) {
+    const m2 = /^(?:(LN|LM|DC|C))?(\d)(?:\+(?:LN|LM|DC|C)?(\d))?$/.exec(sub);
+    if (m2) add(m2[1] || main[1], m2[3] ? m2[2] + '+' + m2[3] : m2[2]);
+  }
+  return out;
+}
+const lcIsOff = c => !c || c === 'X' || c === 'XC' || /^PH/.test(c) || /^AL/.test(c);
+function lcCodeLabel(c){ if (!c) return '-'; if (c === 'X') return 'หยุด'; if (c === 'XC') return 'หยุด (XC)'; if (/^PH/.test(c)) return 'หยุดนักขัตฤกษ์ ' + c; if (c === 'AL') return 'ลาพักร้อน'; if (c === 'D') return 'โค้ชชิ่ง'; return c; }
+const fmtM = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + '.' + String(m % 60).padStart(2, '0'); };
+// LC ที่ทำงานคาบเกี่ยวกับช่วงเวลา [a,b) (นาทีนับจากเที่ยงคืนวัน d) รวมกะดึกของเมื่อวานที่ยังไม่เลิก
+function lcOnDuty(M, d, a, b){
+  const J = LC[M.key]; if (!J) return [];
+  const res = [];
+  J.people.forEach(([nm, codes, subs]) => {
+    for (const [dd, off] of [[d, 0], [d - 1, -1440]]) {
+      if (dd < 1 || dd > codes.length) continue;
+      lcSlots(codes[dd - 1], subs[dd - 1]).forEach(x => { const s = x.s + off, e = x.e + off; if (s < b && e > a) res.push({nm, pos:x.pos, sh:x.sh, s, e}); });
+    }
+  });
+  return res.sort((x, y) => (LC_ORD[x.pos] - LC_ORD[y.pos]) || x.s - y.s);
+}
+function lcCard(p, d){
+  if (!LC[MONTH.key]) return '';
+  const mi = cache(p)[d - 1];
+  let a = 0, b = 1440, head = 'LC วันนี้';
+  if (isWork(mi)) { const s = startAt(d, mi), e = endAt(d, mi); if (s && e) { const base = new Date(MONTH.y, MONTH.m, d); a = (s - base) / 60e3; b = (e - base) / 60e3; head = 'LC ที่อยู่ช่วงกะของคุณ'; } }
+  else return `<button type="button" class="lcbtn fade" data-open-lc="${d}">${I('users')}<span><b>ตาราง Duty LC</b><small>ดูว่าวันนี้ LC คนไหนอยู่ตำแหน่งไหน</small></span>${I('right')}</button>`;
+  const list = lcOnDuty(MONTH, d, a, b).filter(x => x.pos !== 'D');
+  const rows = list.map(x => `<div class="lcrow"><span class="lcp lc-${x.pos}">${esc(x.pos)}</span><span class="nm">${esc(x.nm)}<small>${esc(LC_POS[x.pos] || '')}</small></span><span class="tm">${fmtM(x.s)}-${fmtM(x.e)}</span></div>`).join('');
+  return `<section class="card sec fade lccard" aria-label="${head}"><div class="sec-h"><h2>${head} <span class="muted small">${esc(fmtM(a))}-${esc(fmtM(b))} น.</span></h2></div>
+    ${rows || '<div class="empty">ไม่พบ LC ในช่วงเวลานี้</div>'}
+    <button type="button" class="link" data-open-lc="${d}">ดูตาราง LC ทั้งเดือน ${I('right')}</button></section>`;
+}
+function openLC(d){
+  let M = MONTH, day = d || todayInMonth() || 1;
+  const draw = () => {
+    const J = LC[M.key];
+    if (!J) { layer.innerHTML = ''; return; }
+    const groups = {}; J.people.forEach(([nm, codes, subs]) => { const c = codes[day - 1], sb = subs[day - 1];
+      const sl = lcSlots(c, sb); if (!sl.length) { (groups.off = groups.off || []).push([nm, lcCodeLabel(c)]); return; }
+      sl.forEach(x => { const k = x.pos === 'D' ? 'D' : x.sh; (groups[k] = groups[k] || []).push([nm, x.pos === 'D' ? 'โค้ชชิ่ง 08.30-17.30' : x.pos + ' ' + (LC_POS[x.pos] || '').replace(/^\S+\s/, ''), x.pos]); }); });
+    const order = [['1', 'กะเช้า 06.30-14.30'], ['1+2', 'เช้าต่อ OT 06.30-18.30'], ['2', 'กะบ่าย 14.30-22.30'], ['2+3', 'มาก่อน OT 18.30-06.30'], ['3', 'กะดึก 22.30-06.30'], ['D', 'โค้ชชิ่ง'], ['off', 'หยุด ลา']];
+    const sect = order.filter(([k]) => groups[k]).map(([k, t]) => `<div class="lcg"><h3>${esc(t)}</h3>${groups[k].sort((x, y) => (LC_ORD[x[2]] || 9) - (LC_ORD[y[2]] || 9)).map(([nm, w, pos]) => `<div class="lcrow"><span class="lcp lc-${pos || 'off'}">${esc(pos || '-')}</span><span class="nm">${esc(nm)}</span><span class="tm">${esc(w)}</span></div>`).join('')}</div>`).join('');
+    const days = J.people[0][1].length;
+    const th = Array.from({length: days}, (_, i) => `<th class="${i + 1 === day ? 'on' : ''}" data-lcd="${i + 1}">${i + 1}</th>`).join('');
+    const trs = J.people.map(([nm, codes, subs]) => `<tr><th>${esc(nm)}</th>${codes.map((c, i) => `<td class="${i + 1 === day ? 'on ' : ''}lcc-${(/^(LN|LM|DC|C)/.exec(c) || [lcIsOff(c) ? 'off' : 'D'])[0]}">${esc(c)}${subs[i] ? `<i>${esc(subs[i])}</i>` : ''}</td>`).join('')}</tr>`).join('');
+    layer.innerHTML = `<div class="lcov" role="dialog" aria-modal="true" aria-label="ตาราง Duty LC">
+      <div class="lesson-h"><button type="button" id="lcx">${I('left')}กลับ</button><b>ตาราง Duty LC ${esc(M.thFull)} ${esc(String(M.be))}</b></div>
+      <div class="lcbody">
+        <div class="lcday"><button type="button" id="lcp" ${day <= 1 ? 'disabled' : ''}>${I('left')}</button><b>${esc(dLabel(day))}</b><button type="button" id="lcn" ${day >= days ? 'disabled' : ''}>${I('right')}</button></div>
+        ${sect}
+        <h3 class="lct">ตารางทั้งเดือน <span class="muted small">แตะวันที่หัวตารางเพื่อดูรายวัน</span></h3>
+        <div class="lctbl"><table><thead><tr><th>ชื่อ</th>${th}</tr></thead><tbody>${trs}</tbody></table></div>
+        <p class="muted small">LN ไลน์ PK01-PK11, LM ไลน์ PK12-PK30, C คอมมิว, DC Depot | เลข 1 เช้า 2 บ่าย 3 ดึก | ตัวเล็กใต้รหัสคืองานเพิ่มหรือ OT | ที่มา ${esc(J.src || 'ตาราง Duty LC')} หน้างานจริงยึดตามที่ LC แจ้ง</p>
+      </div></div>`;
+    document.getElementById('lcx').onclick = () => { layer.innerHTML = ''; };
+    document.getElementById('lcp').onclick = () => { day--; draw(); };
+    document.getElementById('lcn').onclick = () => { day++; draw(); };
+    layer.querySelectorAll('[data-lcd]').forEach(t => t.onclick = () => { day = +t.dataset.lcd; draw(); layer.querySelector('.lcbody').scrollTop = 0; });
+    const on = layer.querySelector('.lctbl th.on'); if (on) on.scrollIntoView({block:'nearest', inline:'center'});
+  };
+  draw();
 }
 
 /* ---------- sheet ---------- */
@@ -5500,7 +5607,7 @@ function bindMore(){
   if (th) th.onclick = () => { const b = document.querySelector('[aria-label*="โหมด"], #theme, #themeBtn'); if (b) b.click(); };
 }
 
-function bind(p){ if (st.tab === 'cal' && window.cpBind) cpBind(p); if (p && st.tab === 'today') { bindLine(p); bindFunNew(); } app.querySelectorAll('[data-open-t3]').forEach(b => b.onclick = openTrain3d); app.querySelectorAll('[data-open-cab]').forEach(b => b.onclick = () => { loadTT(); openCab(); }); { const sc = app.querySelector('[data-open-story]'); if (sc) sc.onclick = openStory; } hcdStart(); bindMore(); bindExtras(p); { const a = document.getElementById('abk'); if (a) a.onclick = () => { try { sessionStorage.removeItem('dutyAdminView'); } catch(e){} renderAdminPick(); }; const x = document.getElementById('aex'); if (x) x.onclick = adminExit; } if (!adminNow()) { festConfetti(); checkUnlocks(p); petTick(); festFx(); rideTick(); if (rideGet() && !rideT) rideT = setInterval(rideTick, 5000); setTimeout(() => restFireworks(), 900); { const pc = app.querySelector('[data-open-pet]'); if (pc) pc.onclick = () => openPet(); } bindCalB(); vapeInvite(); remInvite(); bindNy(); bindToys(); } soonState(); const aw = document.getElementById('avw'); if (aw) aw.onclick = openWard;
+function bind(p){ app.querySelectorAll('[data-open-lc]').forEach(x => x.onclick = () => openLC(+x.dataset.openLc)); if (st.tab === 'cal' && window.cpBind) cpBind(p); if (p && st.tab === 'today') { bindLine(p); bindFunNew(); } app.querySelectorAll('[data-open-t3]').forEach(b => b.onclick = openTrain3d); app.querySelectorAll('[data-open-cab]').forEach(b => b.onclick = () => { loadTT(); openCab(); }); { const sc = app.querySelector('[data-open-story]'); if (sc) sc.onclick = openStory; } hcdStart(); bindMore(); bindExtras(p); { const a = document.getElementById('abk'); if (a) a.onclick = () => { try { sessionStorage.removeItem('dutyAdminView'); } catch(e){} renderAdminPick(); }; const x = document.getElementById('aex'); if (x) x.onclick = adminExit; } if (!adminNow()) { festConfetti(); checkUnlocks(p); petTick(); festFx(); rideTick(); if (rideGet() && !rideT) rideT = setInterval(rideTick, 5000); setTimeout(() => restFireworks(), 900); { const pc = app.querySelector('[data-open-pet]'); if (pc) pc.onclick = () => openPet(); } bindCalB(); vapeInvite(); remInvite(); bindNy(); bindToys(); } soonState(); const aw = document.getElementById('avw'); if (aw) aw.onclick = openWard;
   bindMonths(); bindRoute(); bindRules(); loadRules();
   app.querySelectorAll('[data-rules]').forEach(b => b.onclick = () => openRules(b.dataset.rules));
   if (!p) { document.getElementById('out').onclick = () => { if (adminNow()) { adminExit(); return; } store('dutyId', null); st.id = null; renderLogin(); }; document.getElementById('theme').onclick = openLook; app.querySelectorAll('[data-news]').forEach(b => b.onclick = () => setTab('news')); app.querySelectorAll('[data-poster]').forEach(b => b.onclick = () => openPoster(+b.dataset.poster)); app.querySelectorAll('[data-lesson]').forEach(b => b.onclick = () => openLesson(+b.dataset.lesson)); app.querySelectorAll('[data-book]').forEach(b => b.onclick = () => { const [si, k] = b.dataset.book.split(':').map(Number); b.classList.add('pull'); setTimeout(() => { b.classList.remove('pull'); openBook(si, k); }, 240); }); return; }
@@ -5840,7 +5947,7 @@ async function boot(){
     DATA.codes = codesRes.ok ? await codesRes.json() : {};
     try { const lr = await fetch('loop.json' + bust); if (lr.ok) LOOP = await lr.json(); } catch (e) { LOOP = null; }
     MONTHS = await loadMonths(bust);
-    await mergeTAS(bust);
+    await mergeTAS(bust); await mergeLC(bust);
     await mergeAL(bust); await mergeOTX(bust);
     if (LOOP) { MONTHS = MONTHS.concat(loopMonths(MONTHS)).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m)); }
     mergeFixed();

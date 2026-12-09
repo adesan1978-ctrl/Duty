@@ -3085,8 +3085,8 @@ function dcHandOk(st, c){ const me = S.me, k = DC_CARDS[c.id]; if (!k) return fa
   if (k.k === 'r') return st.trap[me].some(t => !t);
   if (k.fx === 'buff800') return st.mon[me].some(Boolean); if (k.fx === 'kill') return st.mon[1 - me].some(Boolean);
   return DC.spellOk(st, me, c.id); }
-function dcFanHand(H){ const L = [...H.children], n = L.length; if (!n) { H.style.height = '0px'; return; } const W = (H.clientWidth || 360) - 12, cw = Math.min(82, W / Math.max(3.4, n * .78), (window.innerHeight || 700) * .105);
-  const step = n > 1 ? Math.min(cw * .86, (W - cw) / (n - 1)) : 0, x0 = 6 + (W - (cw + step * (n - 1))) / 2;
+function dcFanHand(H){ const L = [...H.children], n = L.length; if (!n) { H.style.height = '0px'; return; } const W = (H.clientWidth || 360) - 30, cw = Math.min(116, W / Math.max(3.1, n * .7), (window.innerHeight || 700) * .14);
+  const step = n > 1 ? Math.min(cw * .86, (W - cw) / (n - 1)) : 0, x0 = 15 + (W - (cw + step * (n - 1))) / 2;
   L.forEach((b, i) => { const k = i - (n - 1) / 2; b.style.width = cw + 'px'; b.style.left = (x0 + i * step) + 'px'; b.style.setProperty('--rot', (k * 3) + 'deg'); b.style.zIndex = i + 1; }); H.style.height = (cw * 1.46 + 18) + 'px'; }
 
 /* แตะต่าง ๆ */
@@ -5032,6 +5032,129 @@ function d3Surface(r, c){ const A = c.art || {}, k = A.m || (A.epic === 'pdragon
 function d3Glows(r){ const add = []; r.g.traverse(o => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= .9 && o.material.emissive.getHex() !== 0) add.push(o); });
   add.slice(0, 12).forEach(o => { const bs = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); if (bs.radius > .3) return; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:d3SparkTex(), color:o.material.emissive.clone(), transparent:true, opacity:.55, depthWrite:false, blending:THREE.AdditiveBlending}));
     const sz = Math.max(.25, bs.radius * 4.5); sp.scale.set(sz, sz, 1); sp.userData.face = 1; sp.userData.glow = 1; o.add(sp); }); }
+/* ===== ดวลการ์ด: การ์ดชุดใหม่ "สายสีเหลืองมาแล้ว" ===== */
+const DC_NEW = {
+  t15:{k:'m', n:'น้องโมโนเรลสีเหลือง', side:'t', el:'light', lv:4, atk:1600, def:1300, r:'R', fx:'draw1', fxt:'ลงสนามแล้วจั่วการ์ด 1 ใบ', art:{col:2, fit:'cap', fx:'light'}},
+  t16:{k:'m', n:'น้องรถไฟกลางคืน', side:'t', el:'dark', lv:5, atk:2000, def:1600, r:'SR', fx:'burn500', fxt:'ลงสนามแล้วยิงไฟหน้ารถใส่คู่ต่อสู้ 500', art:{col:4, fit:'glass', fx:'aura'}},
+  m21:{k:'m', n:'นกฮูกนักปราชญ์', side:'m', el:'light', lv:3, atk:1100, def:1300, r:'N', fx:'draw1', fxt:'ลงสนามแล้วจั่วการ์ด 1 ใบ', art:{m:'owl', a:'#E8D3A8', b:'#7A5A2E'}},
+  m22:{k:'m', n:'เพนกวินพายุหิมะ', side:'m', el:'water', lv:3, atk:1200, def:1000, r:'N', art:{m:'penguin', a:'#9ED8FF', b:'#1F4F8A'}},
+  m23:{k:'m', n:'ยูนิคอร์นสายรุ้ง', side:'m', el:'light', lv:5, atk:1900, def:1800, r:'SR', fx:'heal1000', fxt:'ลงสนามแล้วฟื้นแต้มชีวิต 1000', art:{m:'unicorn', a:'#FFF6FB', b:'#C98AF0'}},
+  m24:{k:'m', n:'นาคาสายฟ้า', side:'m', el:'wind', lv:6, atk:2400, def:1900, r:'SR', fx:'pierce', fxt:'ตีทะลวง ตีตัวตั้งรับแล้วยังทำดาเมจส่วนต่าง', art:{m:'naga', a:'#FFE36E', b:'#2F7A5A'}},
+  m25:{k:'m', n:'จิ้งจอกเก้าหาง', side:'m', el:'fire', lv:7, atk:2700, def:2200, r:'UR', fx:'purge', fxt:'ลงสนามแล้วเผาทำลายมอนสเตอร์ศัตรูที่ ATK 1500 ลงไปทุกตัว', art:{m:'fox', a:'#FFB547', b:'#C9301A'}},
+  m26:{k:'m', n:'หมีแพนด้านักสู้', side:'m', el:'wind', lv:4, atk:1500, def:1500, r:'R', art:{m:'panda', a:'#FFFFFF', b:'#2A2430'}},
+  s09:{k:'s', n:'ฝนดาวตก', r:'SR', fx:'meteor', fxt:'ดาวตกถล่มคู่ต่อสู้ 1500', art:{s:'meteor'}},
+  s10:{k:'s', n:'ชาร์จพลัง', r:'N', fx:'refresh', fxt:'ฟื้นแต้มชีวิต 500 และจั่วการ์ด 1 ใบ', art:{s:'charge'}},
+  s11:{k:'s', n:'ตั๋วรายเดือน', r:'R', fx:'draw3', fxt:'จั่วการ์ด 3 ใบ แต่เสียแต้มชีวิต 500', art:{s:'ticket'}},
+  r05:{k:'r', n:'โล่ดูดพลัง', r:'R', on:'attack', fx:'negate_heal', fxt:'เมื่อโดนโจมตี ยกเลิกการโจมตีนั้น และฟื้นแต้มชีวิต 800', art:{s:'absorb'}},
+};
+Object.keys(DC_NEW).forEach(k => { const c = DC_NEW[k]; c.id = k; DC_CARDS[k] = c; DC_IDS.push(k);
+  if (c.k === 'm') { const a = Object.assign({}, c, {id:k + '_a', alt:1, base:k}); DC_CARDS[k + '_a'] = a; DC_ALTS.push(k + '_a'); } });
+/* ภาพเวทและกับดักใบใหม่ */
+const dcSpellArt0 = dcSpellArt;
+dcSpellArt = function(k){ return ({
+  meteor:'<circle cx="42" cy="36" r="30" fill="#2A1650" opacity=".35"/>' + [[58, 10, 1], [40, 18, .8], [66, 30, .7]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0L-26 26" stroke="#FFD23F" stroke-width="8" stroke-linecap="round" opacity=".6"/><circle cx="-26" cy="26" r="9" fill="#FF8A3D"/><circle cx="-28" cy="28" r="5" fill="#FFE36E"/></g>`).join('') + '<path d="M8 62q34-14 68 0" stroke="#FF6B3D" stroke-width="4" fill="none"/>',
+  charge:'<rect x="24" y="14" width="34" height="48" rx="6" fill="#fff" stroke="#2F8F6A" stroke-width="3"/><rect x="34" y="8" width="14" height="7" rx="2" fill="#2F8F6A"/><rect x="29" y="34" width="24" height="23" rx="3" fill="#4FC487"/><path d="M44 20l-8 14h7l-4 12l10-16h-7z" fill="#FFD23F" stroke="#fff" stroke-width="1.4"/>',
+  ticket:'<rect x="10" y="20" width="64" height="34" rx="6" fill="#FFD23F" stroke="#fff" stroke-width="3"/><path d="M28 20v34" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><circle cx="19" cy="37" r="5" fill="#E86FB0"/><text x="52" y="43" text-anchor="middle" font-size="14" font-weight="900" fill="#7A4A00">30 วัน</text>',
+  absorb:'<path d="M42 8l26 10v18c0 16-12 26-26 30c-14-4-26-14-26-30V18z" fill="#8A5CD8" stroke="#fff" stroke-width="3"/><path d="M42 22c-6 8-10 12-10 18a10 10 0 0 0 20 0c0-6-4-10-10-18z" fill="#FF8FB8"/><path d="M14 64q8-8 14 0M56 64q8-8 14 0" stroke="#FF8FB8" stroke-width="3" fill="none"/>',
+}[k]) || dcSpellArt0(k); };
+/* กติกาของการ์ดใหม่ */
+const dcSpellOk0 = DC.spellOk; DC.spellOk = function(st, p, id, t){ const f = DC_CARDS[id].fx; if (f === 'draw3') return st.lp[p] > 500 && st.deck[p].length >= 3; return dcSpellOk0.call(DC, st, p, id, t); };
+const dcSpell0 = DC.spell; DC.spell = function(st0, p, u, t){ const h = st0.hand[p] && st0.hand[p].find(x => x.u === u), f = h && DC_CARDS[h.id] && DC_CARDS[h.id].fx;
+  if (f !== 'meteor' && f !== 'refresh' && f !== 'draw3') return dcSpell0.call(DC, st0, p, u, t);
+  const st = DC.cp(st0); if (st.phase !== 'play' || st.turn !== p || st.resp || !DC.spellOk(st, p, h.id, t)) return null; const hi = st.hand[p].findIndex(x => x.u === u);
+  st.hand[p].splice(hi, 1); st.gy[p].push(h.id); DC.push(st, {k:'spell', p, id:h.id, t});
+  if (f === 'meteor') DC.dmg(st, 1 - p, 1500, 'spell');
+  if (f === 'refresh') { DC.heal(st, p, 500); DC.draw(st, p, 1); }
+  if (f === 'draw3') { DC.dmg(st, p, 500, 'spell'); DC.draw(st, p, 3); }
+  DC.flush(st); return st; };
+const dcAtkTrap0 = DC.useAtkTrap; DC.useAtkTrap = function(st, q, ti, p, z){ const t = st.trap[q][ti]; if (!t || DC_CARDS[t.id].fx !== 'negate_heal') return dcAtkTrap0.call(DC, st, q, ti, p, z);
+  st.trap[q][ti] = null; st.gy[q].push(t.id); DC.push(st, {k:'trap', p:q, id:t.id, z, ap:p}); DC.push(st, {k:'negate', p:q}); DC.heal(st, q, 800); };
+const dcBot0 = DC.bot; DC.bot = function(st, p){ if (st.phase === 'play' && st.turn === p && !st.resp) for (const h of st.hand[p]) { const c = DC_CARDS[h.id]; if (!c || c.k !== 's') continue;
+    if (c.fx === 'meteor') return {a:'spell', u:h.u};
+    if (c.fx === 'refresh' && (st.lp[p] <= 3500 || st.hand[p].length < 4)) return {a:'spell', u:h.u};
+    if (c.fx === 'draw3' && st.lp[p] > 2000 && st.hand[p].length < 4 && DC.spellOk(st, p, h.id)) return {a:'spell', u:h.u}; }
+  return dcBot0.call(DC, st, p); };
+/* ===== ท่าไม้ตายและเอฟเฟกต์ของการ์ดชุดใหม่ ===== */
+DC_GOD.m25 = {k:'lion', n:'เทพจิ้งจอกเพลิงเก้าหาง', a:'#FFF3A0', b:'#FF8A3D', c:'#9A1F0A', eye:'#FFE36E'};
+DC_GOD.m24 = {k:'dragon', n:'พญานาคสายฟ้า', a:'#FFFBE0', b:'#FFE36E', c:'#2F7A5A', eye:'#FFFFFF'};
+DC_ULT_FX.m25 = async (b, A, T) => { dcSnd('boss'); dcCharge(A, '#FF8A3D'); await dcW(250);
+  const P = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, s = {x:A.x + Math.cos(a) * 46, y:A.y + Math.sin(a) * 30}; P.push(dcW(i * 70).then(() => dcProjectile('fire', s, {x:T.x + (Math.random() - .5) * 40, y:T.y + (Math.random() - .5) * 30}, false)).then(() => { dcBurst(T.x, T.y, 'fire', .7); dcSparks(T.x, T.y, '#FFB547', 8); })); }
+  await Promise.all(P); dcHitFx('fire', T.x, T.y); dcShakeDir(T.x - A.x, T.y - A.y, 1.6); await dcW(200); };
+DC_ULT_FX.m24 = async (b, A, T) => { dcSnd('boss'); dcCharge(A, '#FFE36E'); await dcW(300); for (let i = 0; i < 3; i++) { const bolt = document.createElement('div'); bolt.className = 'dc-skybolt'; bolt.style.left = (T.x + (i - 1) * 26) + 'px'; bolt.style.top = T.y + 'px'; document.body.appendChild(bolt); setTimeout(() => bolt.remove(), 700); dcFlashScreen('#FFFBE0', 90); dcBurst(T.x, T.y, 'wind', .8); await dcW(160); } dcShakeDir(0, 1, 1.4); };
+const dcSpellFx0 = dcSpellFx; dcSpellFx = async function(e){ const f = DC_CARDS[e.id].fx, p = e.p, q = 1 - p, bar = i => gRoot.querySelector(`[data-bar="${i}"]`);
+  if (f === 'meteor') { const B = dcCenter(bar(q)); dcFlashScreen('#2A1650', 220); const P = [];
+    for (let i = 0; i < 6; i++) P.push(dcW(i * 130).then(() => { const x = B.x + (i - 2.5) * 38; return dcProjectile('fire', {x:x + 160, y:B.y - 380}, {x, y:B.y}, true); }).then(() => { dcHitFx('fire', B.x + (i - 2.5) * 38, B.y); dcBurst(B.x + (i - 2.5) * 38, B.y, 'fire', .8); }));
+    await Promise.all(P); dcShakeDir(0, p === S.me ? -1 : 1, 1.8); await dcW(250); return; }
+  if (f === 'refresh') { const B = dcCenter(bar(p)); dcCharge(B, '#7CF2A8'); dcSparks(B.x, B.y, '#7CF2A8', 14); await dcW(420); return; }
+  if (f === 'draw3') { const B = dcCenter(bar(p)); dcSparks(B.x, B.y, '#FFD23F', 16); dcHitFx('light', B.x, B.y); await dcW(380); return; }
+  return dcSpellFx0(e); };
+Object.assign(DC_SKILL, {t15:'ไฟเหลืองนำทาง', t16:'ไฟหน้ารถพิฆาตราตรี', m21:'ปีกปัญญา', m22:'พายุหิมะหมุน', m23:'ลำแสงสายรุ้ง', m24:'สายฟ้านาคราช', m25:'เพลิงจิ้งจอกเก้าดวง', m26:'หมัดไผ่สะท้านป่า'});
+/* ===== ดวลการ์ด: ภารกิจรายวัน และบอสประจำสัปดาห์ ===== */
+const DC_QPOOL = [
+  {id:'win1', t:'ชนะการดวล 1 ครั้ง', k:'win', g:1, c:40},
+  {id:'win3', t:'ชนะการดวล 3 ครั้ง', k:'win', g:3, c:100},
+  {id:'sum5', t:'อัญเชิญมอนสเตอร์ 5 ตัว', k:'sum', g:5, c:40},
+  {id:'spl3', t:'ใช้การ์ดเวท 3 ใบ', k:'spl', g:3, c:40},
+  {id:'trp2', t:'วางกับดัก 2 ใบ', k:'trp', g:2, c:30},
+  {id:'atk8', t:'สั่งโจมตี 8 ครั้ง', k:'atk', g:8, c:40},
+  {id:'dir3', t:'โจมตีตรงใส่คู่ต่อสู้ 3 ครั้ง', k:'dir', g:3, c:50},
+  {id:'twr1', t:'ผ่านหอคอย 1 ชั้น', k:'twr', g:1, c:50},
+  {id:'fus1', t:'ใช้การ์ดรวมร่าง 1 ครั้ง', k:'fus', g:1, c:60},
+  {id:'big1', t:'อัญเชิญมอนสเตอร์ 6 ดาวขึ้นไป 1 ตัว', k:'big', g:1, c:50},
+];
+const dcToday = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function dcDaily(){ let D = dcGet('dutyDcDaily', null); const day = dcToday();
+  if (!D || D.d !== day) { let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const P = DC_QPOOL.slice(), pick = [];
+    while (pick.length < 3) { h = (h * 1103515245 + 12345) >>> 0; const i = h % P.length; const q = P.splice(i, 1)[0]; if (pick.some(x => x.k === q.k)) continue; pick.push(q); }
+    D = {d:day, q:pick.map(q => ({id:q.id, n:0, ok:0})), bonus:0}; dcPut('dutyDcDaily', D); } return D; }
+function dcQAdd(k, n){ const D = dcDaily(); let ch = 0, done = [];
+  D.q.forEach(x => { const Q = DC_QPOOL.find(q => q.id === x.id); if (!Q || Q.k !== k || x.n >= Q.g) return; x.n = Math.min(Q.g, x.n + (n || 1)); ch = 1; if (x.n >= Q.g) done.push(Q); });
+  if (ch) dcPut('dutyDcDaily', D); done.forEach(Q => dcQToast(Q)); }
+function dcQToast(Q){ if (!gRoot) return; const t = document.createElement('div'); t.className = 'dc-qtoast'; t.innerHTML = `<small>ภารกิจสำเร็จ</small><b>${gEsc(Q.t)}</b><em>รับรางวัลได้ที่เมนู</em>`; document.body.appendChild(t); gSfx('win'); setTimeout(() => t.remove(), 2600); }
+const dcQOn = () => S && S.k === 'dc' && S.mode !== 'local';
+/* นับจากการกระทำของเราเอง */
+const dcQSum = DC.summon; DC.summon = function(st0, p, u, pos, trib){ const h = st0.hand && st0.hand[p] && st0.hand[p].find(x => x.u === u), r = dcQSum.apply(DC, arguments);
+  if (r && dcQOn() && p === S.me) { dcQAdd('sum'); if (h && DC_CARDS[h.id] && DC_CARDS[h.id].lv >= 6) dcQAdd('big'); } return r; };
+const dcQSpl = DC.spell; DC.spell = function(st0, p, u, t){ const h = st0.hand && st0.hand[p] && st0.hand[p].find(x => x.u === u), r = dcQSpl.apply(DC, arguments);
+  if (r && dcQOn() && p === S.me) { dcQAdd('spl'); if (h && DC_CARDS[h.id].fx === 'fusion') dcQAdd('fus'); } return r; };
+const dcQTrp = DC.setTrap; DC.setTrap = function(st0, p){ const r = dcQTrp.apply(DC, arguments); if (r && dcQOn() && p === S.me) dcQAdd('trp'); return r; };
+const dcQAtk = DC.attack; DC.attack = function(st0, p, z, tz){ const r = dcQAtk.apply(DC, arguments); if (r && dcQOn() && p === S.me) { dcQAdd('atk'); if (tz < 0) dcQAdd('dir'); } return r; };
+/* ---------- บอสประจำสัปดาห์ ---------- */
+const DC_WBOSS = [{id:'x04', n:'ราชันย์ปีศาจเงา'}, {id:'m10', n:'มังกรสายฟ้าดำ'}, {id:'b11', n:'พญาครุฑ'}, {id:'m25', n:'จิ้งจอกเก้าหาง'}, {id:'n01', n:'หุ่นยนต์ผู้พิทักษ์'}, {id:'m09', n:'มังกรเพลิงแห่งนรก'}];
+const DC_WB_LP = 8000;
+const dcWeek = () => Math.floor((Date.now() / 864e5 + 3) / 7);
+const dcWBoss = () => DC_WBOSS[dcWeek() % DC_WBOSS.length];
+const dcWBGet = () => { const w = dcGet('dutyDcWBoss', null); return w && w.w === dcWeek() ? w : {w:dcWeek(), won:0, tries:0, best:0}; };
+function dcStartWBoss(){ const B = dcWBoss(), d0 = dcMyDeck(), d1 = dcBotDeck(2); for (let i = 0; i < 4; i++) d1[i] = B.id; const s1 = {}; d1.forEach(id => { if (DC_CARDS[id] && DC_CARDS[id].k === 'm') s1[id] = 3; });
+  const w = dcWBGet(); w.tries++; dcPut('dutyDcWBoss', w);
+  S = {k:'dc', mode:'bot', me:0, names:[myName(), 'บอส ' + B.n], level:2, dcWBoss:1, sel:null}; S.st = DC.init({d0, s0:dcStarsFor(d0), d1, s1, lv:2}); S.st.lp[1] = DC_WB_LP; S.st.first = 0; play(); }
+function dcWBossPop(){ const B = dcWBoss(), w = dcWBGet(), C = DC_CARDS[B.id], left = 7 - ((Date.now() / 864e5 + 3) % 7);
+  const b = dcPop(`<b class="dc-pt">บอสประจำสัปดาห์</b><div class="dc-wbfig">${dcFigArt(C, 'idle')}</div><b class="dc-wbn">${gEsc(B.n)}</b>
+    <p class="dc-note">บอสมีแต้มชีวิต ${DC_WB_LP} และมอนสเตอร์ทุกตัวได้ 3 ดาว ล้มได้ครั้งแรกของสัปดาห์รับ 300 เหรียญกับการ์ดตำนาน 1 ใบ บอสเปลี่ยนตัวในอีก ${Math.ceil(left)} วัน</p>
+    <p class="dc-wbst">${w.won ? 'สัปดาห์นี้ล้มบอสแล้ว ท้าซ้ำได้เพื่อเก็บเหรียญ' : `ท้าไปแล้ว ${w.tries} ครั้ง${w.best ? ` ทำดาเมจสูงสุด ${w.best}` : ''}`}</p>
+    <div class="dc-shb"><button type="button" class="dc-btn main" data-go>ท้าบอส</button><button type="button" class="dc-btn" data-x>ปิด</button></div>`, 'dc-wbp');
+  b.querySelector('[data-go]').onclick = () => { b.remove(); gSfx('tap'); dcStartWBoss(); }; const x = b.querySelector('[data-x]'); if (x) x.onclick = () => b.remove(); }
+/* ---------- หน้าเมนูภารกิจ ---------- */
+function dcDailyHtml(){ const D = dcDaily(), all = D.q.every(x => x.ok);
+  return D.q.map(x => { const Q = DC_QPOOL.find(q => q.id === x.id), full = x.n >= Q.g; return `<div class="dc-qrow${x.ok ? ' ok' : full ? ' full' : ''}"><div><b>${gEsc(Q.t)}</b><i><em style="width:${x.n / Q.g * 100}%"></em></i><small>${x.n}/${Q.g}</small></div>${x.ok ? '<span>รับแล้ว</span>' : full ? `<button type="button" class="gm-btn main sm" data-qc="${x.id}">รับ ${Q.c}</button>` : `<span>${Q.c} เหรียญ</span>`}</div>`; }).join('')
+    + `<div class="dc-qrow bonus${D.bonus ? ' ok' : all ? ' full' : ''}"><div><b>ทำครบ 3 ภารกิจ</b><small>โบนัส 100 เหรียญ</small></div>${D.bonus ? '<span>รับแล้ว</span>' : all ? '<button type="button" class="gm-btn main sm" data-qb>รับ 100</button>' : '<span>100 เหรียญ</span>'}</div>`; }
+const dcMenuHtml1 = dcMenuHtml; dcMenuHtml = function(){ const B = dcWBoss(), w = dcWBGet();
+  return `<section class="gm-mode dc-pre dc-dq"><h3>ภารกิจวันนี้</h3><div class="dc-qlist">${dcDailyHtml()}</div></section>
+  <section class="gm-mode dc-pre dc-wb"><h3>บอสประจำสัปดาห์</h3><div class="dc-wbrow"><span class="dc-wbmini">${dcFigArt(DC_CARDS[B.id], 'idle')}</span><p>${gEsc(B.n)} แต้มชีวิต ${DC_WB_LP}<br><small>${w.won ? 'ล้มได้แล้วสัปดาห์นี้' : 'ล้มได้รับการ์ดตำนาน'}</small></p></div><button type="button" class="gm-btn main" data-dcwb>ท้าบอส</button></section>` + dcMenuHtml1(); };
+function dcQBind(body){ body.querySelectorAll('[data-qc]').forEach(b => b.onclick = () => { const D = dcDaily(), x = D.q.find(q => q.id === b.dataset.qc), Q = DC_QPOOL.find(q => q.id === x.id); if (!x || x.ok || x.n < Q.g) return;
+    x.ok = 1; dcPut('dutyDcDaily', D); dcAddCoin(Q.c); gSfx('win'); gToast(`ได้ ${Q.c} เหรียญการ์ด`); const L = body.querySelector('.dc-qlist'); if (L) { L.innerHTML = dcDailyHtml(); dcQBind(body); } const cl = body.querySelector('.dc-coinl'); if (cl) cl.innerHTML = `${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด`; });
+  const bb = body.querySelector('[data-qb]'); if (bb) bb.onclick = () => { const D = dcDaily(); if (D.bonus || !D.q.every(x => x.ok)) return; D.bonus = 1; dcPut('dutyDcDaily', D); dcAddCoin(100); gSfx('win'); pcConfetti && pcConfetti(); gToast('ได้โบนัส 100 เหรียญการ์ด'); const L = body.querySelector('.dc-qlist'); if (L) { L.innerHTML = dcDailyHtml(); dcQBind(body); } const cl = body.querySelector('.dc-coinl'); if (cl) cl.innerHTML = `${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด`; }; }
+const dcMenuBind1 = dcMenuBind; dcMenuBind = function(body){ dcMenuBind1(body); if (!body.querySelector('.dc-pre')) return; dcQBind(body); const wb = body.querySelector('[data-dcwb]'); if (wb) wb.onclick = () => { gSfx('tap'); dcWBossPop(); }; };
+/* ---------- จบเกม: นับภารกิจ และรางวัลบอส ---------- */
+const dcEndPop1 = dcEndPop; dcEndPop = function(){ if (!S || S.k !== 'dc') return dcEndPop1(); const st = S.st, win = st.winner === S.me; let add = '';
+  if (S.dcQd !== st.seq) { S.dcQd = st.seq; S.dcAdd = '';
+    if (win && dcQOn()) { dcQAdd('win'); if (S.dcTower != null) dcQAdd('twr'); }
+    if (S.dcWBoss) { const w = dcWBGet(), dmg = DC_WB_LP - Math.max(0, st.lp[1]); w.best = Math.max(w.best || 0, dmg);
+      if (win && !w.won) { w.won = 1; const pool = DC_PACK().filter(id => DC_CARDS[id].r === 'UR'), id = pool[Math.floor(Math.random() * pool.length)] || 'x04', col = dcCol(); col[id] = (col[id] || 0) + 1; dcPut('dutyDcCol', col); dcAddCoin(300);
+        add = `<div class="dc-endre"><small>ล้มบอสประจำสัปดาห์ได้ 300 เหรียญ และการ์ดตำนาน</small><span>${dcCard(id)}</span></div>`; }
+      else if (!win) add = `<p class="dc-note">ทำดาเมจใส่บอสได้ ${dmg} จาก ${DC_WB_LP}</p>`;
+      dcPut('dutyDcWBoss', w); } S.dcAdd = add; }
+  dcEndPop1(); add = S.dcAdd; if (add && gRoot && gRoot.querySelector('.dc-end') && !gRoot.querySelector('.dc-end .dc-wbadd')) { add = '<div class="dc-wbadd">' + add + '</div>'; const c = gRoot && gRoot.querySelector('.dc-end .dc-endc'); if (c) { const d = document.createElement('div'); d.innerHTML = add; const tt = c.querySelector('.dc-endt'); (tt && tt.nextSibling ? c.insertBefore(d, tt.nextSibling) : c.appendChild(d)); } } };
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [
@@ -5948,7 +6071,7 @@ window.openGames = function(join){ if (join) joinRoom(String(join).toUpperCase()
 (function(){
   const css = `
 html.gm-lock,html.gm-lock body{overflow:hidden}
-.gm-root{position:fixed;inset:0;z-index:9000;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0%,#FFE9F2,#FFF7EE 55%,#F3F7FF);color:#3B2340;padding-bottom:calc(24px + env(safe-area-inset-bottom));animation:gmIn .3s ease both}
+.gm-root{position:fixed;inset:0;z-index:9000;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0%,#FFE9F2,#FFF7EE 55%,#F3F7FF);color:#3B2340;padding-bottom:calc(24px + env(safe-area-inset-bottom));animation:gmIn .3s ease backwards}
 @keyframes gmIn{from{opacity:0;transform:translateY(12px)}}
 .gm-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#FFF4F8f0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 #F3C7D9}
 .gm-top b{display:block;font:700 19px var(--head,inherit);color:#7A1F48}.gm-top small{font-size:13px;color:#7B6475}
@@ -7846,6 +7969,38 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 #dcStg.f3on #dcB{position:relative;z-index:1}
 #dcStg.f3on .dc-floor{opacity:0}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
+
+/* ===== อ่านง่ายขึ้น ===== */
+.dc-fnm{top:-12px;left:-10px;right:-10px;font:900 11px/1.15 system-ui,sans-serif;padding:2px 4px;border-radius:8px;background:#140A30cc;text-shadow:none;width:max-content;max-width:calc(100% + 20px);margin:0 auto}
+.dc-fstar{font-size:10px}
+.dc-fst{bottom:-6px;gap:3px}
+.dc-fst em{font:900 12.5px/1 system-ui,sans-serif;padding:4px 6px;border-radius:7px;border:1.5px solid #ffffff22}
+.dc-fst em.a{color:#FFB3B5}.dc-fst em.d{color:#B8D4FF}
+.dc-fst em.on.a,.dc-fst em.on.d{color:#fff;border-color:#fff8;box-shadow:0 2px 6px #0007}
+.dc-stage .dc-zl{font-size:11px;font-weight:800;color:#E3D6FFcc}
+.dc-mid p{font-size:13.5px;font-weight:800}
+.dc-stage.t-me .dc-mid p{color:#FFF3B0;text-shadow:0 0 8px #FFD23F88}
+.dc-hc{filter:drop-shadow(0 6px 8px #000a)}
+.dc-hc.ok::after{content:'';position:absolute;left:8%;right:8%;bottom:-7px;height:4px;border-radius:4px;background:#FFD23F;box-shadow:0 0 8px #FFD23F}
+.dc-hc:not(.ok){filter:drop-shadow(0 6px 8px #000a) saturate(.75) brightness(.85)}
+
+/* ภารกิจรายวัน และบอสประจำสัปดาห์ */
+.dc-qlist{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dc-qrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#FFF;border:1.5px solid #EAD7F2}
+.dc-qrow>div{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.dc-qrow b{font-size:13px;color:#4A2E5C}.dc-qrow small{font-size:11px;color:#9A86B0;text-align:right}
+.dc-qrow i{grid-column:1/-1;height:6px;border-radius:6px;background:#EFE6F5;overflow:hidden}.dc-qrow i em{display:block;height:100%;background:linear-gradient(90deg,#FF8FB8,#FFD23F);border-radius:6px}
+.dc-qrow>span{font-size:11.5px;font-weight:800;color:#C78A10;white-space:nowrap}
+.dc-qrow.full{border-color:#FFC93C;box-shadow:0 0 10px #FFD23F66;background:#FFFBEA}.dc-qrow.ok{opacity:.6}.dc-qrow.ok>span{color:#2E9663}
+.dc-qrow.bonus{background:linear-gradient(90deg,#E86FB022,#FFD23F22)}
+.gm-btn.sm{padding:6px 12px;font-size:12.5px;min-height:0}
+.dc-wbrow{display:flex;align-items:center;gap:10px;margin:6px 0}.dc-wbrow p{margin:0;font-weight:800;color:#4A2E5C;font-size:14px}.dc-wbrow small{font-weight:700;color:#C94C84}
+.dc-wbmini{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:16px;background:radial-gradient(circle,#8A5CD8,#2A1650);box-shadow:0 0 14px #E5484D88}.dc-wbmini .dc-fig{--cw:44px}
+.dc-wbp .dc-wbfig{display:grid;place-items:center;margin:4px auto;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#E5484D66,transparent 70%)}.dc-wbp .dc-wbfig .dc-fig{--cw:100px}
+.dc-wbn{display:block;text-align:center;font-size:20px;color:#C94C84}.dc-wbst{text-align:center;font-weight:800;color:#FF8FB8}
+.dc-qtoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:9900;display:flex;flex-direction:column;align-items:center;padding:8px 18px;border-radius:16px;background:linear-gradient(180deg,#3A1F6E,#1A0B33);border:2.5px solid #FFD23F;box-shadow:0 0 20px #FFD23F88;color:#fff;animation:msNews 2.6s both;pointer-events:none;text-align:center}
+.dc-qtoast small{font-size:10.5px;font-weight:900;color:#1A0B33;background:#FFD23F;border-radius:99px;padding:0 8px}.dc-qtoast b{font-size:14px;margin-top:2px}.dc-qtoast em{font-style:normal;font-size:10.5px;color:#C9B2F5}
+.gm-end.dc-pop{position:fixed;z-index:9600;overflow:auto}.dc-pop .gm-endc{max-height:calc(100dvh - 40px);overflow:auto}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

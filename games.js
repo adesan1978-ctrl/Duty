@@ -4576,8 +4576,8 @@ function d3RBox(w, h, d, r, mat){ const s = new THREE.Shape(), x = -w / 2, y = -
   const g = new THREE.ExtrudeGeometry(s, {depth:d - .16, bevelEnabled:true, bevelThickness:.08, bevelSize:.08, bevelSegments:4, curveSegments:10}); g.translate(0, 0, -(d - .16) / 2); return d3M(g, mat); }
 const d3G = (...ch) => { const g = new THREE.Group(); ch.forEach(c => c && g.add(c)); return g; };
 /* ---------- หน้าตา: วาดตาและปากลงผิวทรงกลม ---------- */
-function d3FaceTex(st, mood, ec, flat){ const cv = document.createElement('canvas'); cv.width = flat ? 256 : 512; cv.height = 256; const x = cv.getContext('2d'), cx = 128, cy = flat ? 110 : st === 'fierce' ? 116 : 132; if (flat) x.scale(1.5, 1.5), x.translate(-43, -40);
-  const eye = (ex, ey, w, h) => { if (mood === 'blink' && st !== 'glow') { x.strokeStyle = '#1A0E24'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - w, ey + 2); x.quadraticCurveTo(ex, ey + h * .6, ex + w, ey + 2); x.stroke(); return; } if (mood === 'hurt') { x.strokeStyle = '#2A1830'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - w, ey - h * .5); x.lineTo(ex + w * .6, ey); x.lineTo(ex - w, ey + h * .5); x.stroke(); return; }
+function d3FaceTex(st, mood, ec, flat, noEye){ const cv = document.createElement('canvas'); cv.width = flat ? 256 : 512; cv.height = 256; const x = cv.getContext('2d'), cx = 128, cy = flat ? 110 : st === 'fierce' ? 116 : 132; if (flat) x.scale(1.5, 1.5), x.translate(-43, -40);
+  const eye = (ex, ey, w, h) => { if (noEye && st !== 'glow' && mood !== 'blink' && mood !== 'hurt') return; if (mood === 'blink' && st !== 'glow') { x.strokeStyle = '#1A0E24'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - w, ey + 2); x.quadraticCurveTo(ex, ey + h * .6, ex + w, ey + 2); x.stroke(); return; } if (mood === 'hurt') { x.strokeStyle = '#2A1830'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - w, ey - h * .5); x.lineTo(ex + w * .6, ey); x.lineTo(ex - w, ey + h * .5); x.stroke(); return; }
     if (st === 'glow') { const g = x.createRadialGradient(ex, ey, 0, ex, ey, w * 1.8); g.addColorStop(0, '#fff'); g.addColorStop(.3, ec); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(ex - w * 2, ey - w * 2, w * 4, w * 4); return; }
     x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex, ey, w * 1.12, h * 1.1, 0, 0, 6.283); x.fill();
     const g = x.createLinearGradient(0, ey - h, 0, ey + h); g.addColorStop(0, '#1A0E24'); g.addColorStop(.55, ec); g.addColorStop(1, '#fff'); x.fillStyle = g; x.beginPath(); x.ellipse(ex, ey + 1, w * .9, h, 0, 0, 6.283); x.fill();
@@ -4594,8 +4594,16 @@ function d3FaceTex(st, mood, ec, flat){ const cv = document.createElement('canva
     else { x.moveTo(cx - 7, cy + H + 10); x.quadraticCurveTo(cx, cy + H + 17, cx + 7, cy + H + 10); x.stroke(); } }
   const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
 const D3FC = {};
-function d3FaceT(st, mood, ec, flat){ const k = [st, mood, ec, flat ? 1 : 0].join('|'); return D3FC[k] || (D3FC[k] = d3FaceTex(st, mood, ec, flat)); }
-function d3Face(r, st, ec, x, y, z){ const m = new THREE.MeshStandardMaterial({map:d3FaceT(st, 'idle', ec), transparent:true, roughness:.35, depthWrite:false}); const f = d3S(r * 1.012, m, x, y, z); f.castShadow = false; f.userData.face = {st, ec}; return f; }
+function d3FaceT(st, mood, ec, flat, ne){ const k = [st, mood, ec, flat ? 1 : 0, ne ? 1 : 0].join('|'); return D3FC[k] || (D3FC[k] = d3FaceTex(st, mood, ec, flat, ne)); }
+function d3Eyes(r, st, ec){ const T = THREE, g = new T.Group(), big = st === 'big', e = r * (big ? .26 : st === 'small' ? .16 : .2), yaw = big ? .36 : .32, pit = st === 'fierce' ? .06 : st === 'normal' ? .12 : -.1;
+  const wht = new T.MeshPhysicalMaterial({color:0xFFFFFF, roughness:.15, clearcoat:1, clearcoatRoughness:.05}), irisC = new T.Color(ec).convertSRGBToLinear(), iris = new T.MeshPhysicalMaterial({color:irisC, roughness:.2, clearcoat:1, emissive:irisC, emissiveIntensity:.15}), pup = new T.MeshStandardMaterial({color:0x050208, roughness:.2}), hl = new T.MeshBasicMaterial({color:0xFFFFFF});
+  [-1, 1].forEach(sd => { const eg = new T.Group(), dir = new T.Vector3(Math.sin(yaw * sd) * Math.cos(pit), Math.sin(pit), Math.cos(yaw * sd) * Math.cos(pit)); eg.position.copy(dir.clone().multiplyScalar(r * .96)); eg.lookAt(dir.clone().multiplyScalar(r * 3));
+    const w = new T.Mesh(new T.SphereGeometry(e, 20, 14), wht); w.scale.set(1, 1.25, .5); const ir = new T.Mesh(new T.SphereGeometry(e * .8, 20, 14), iris); ir.scale.set(1, 1.2, .4); ir.position.z = e * .2; ir.position.y = -e * .08;
+    const pp = new T.Mesh(new T.SphereGeometry(e * .4, 14, 10), pup); pp.scale.set(1, 1.2, .3); pp.position.set(0, -e * .1, e * .34); const h1 = new T.Mesh(new T.SphereGeometry(e * .2, 10, 8), hl); h1.position.set(-e * .32 * sd, e * .32, e * .42); const h2 = new T.Mesh(new T.SphereGeometry(e * .09, 8, 6), hl); h2.position.set(e * .3 * sd, -e * .38, e * .4);
+    eg.add(w, ir, pp, h1, h2); eg.userData.face = 1; [w, ir, pp, h1, h2].forEach(m => { m.userData.face = 1; m.castShadow = false; }); g.add(eg); });
+  return g; }
+function d3Face(r, st, ec, x, y, z){ const ne = st !== 'glow' && st !== 'none', m = new THREE.MeshStandardMaterial({map:d3FaceT(st, 'idle', ec, 0, ne), transparent:true, roughness:.35, depthWrite:false}); const f = d3S(r * 1.012, m, x, y, z); f.castShadow = false; f.userData.face = {st, ec, ne};
+  if (ne) { const eyes = d3Eyes(r, st, ec); f.add(eyes); f.userData.eyes = eyes; } return f; }
 /* ---------- ตัวละครแต่ละแบบ ---------- */
 const d3hex = c => new THREE.Color(c);
 function d3Train(c){ const C = PC_MYCOL[c.art.col] || PC_MYCOL[0], sh = DC_SHAPE[c.base || c.id] || 'mono', R = {}, g = new THREE.Group();
@@ -4770,7 +4778,7 @@ function d3Build(id){ const c = DC_CARDS[id]; if (!c) return null; const A = c.a
   if (!D3.cs) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(0,0,0,.55)'); g2.addColorStop(.6, 'rgba(0,0,0,.2)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); D3.cs = new THREE.CanvasTexture(cv); }
   const sw = Math.max(.6, Math.min(1.6, (box.max.x - box.min.x) * s * .45)), cs = new THREE.Mesh(new THREE.PlaneGeometry(sw * 2, sw * 1.6), new THREE.MeshBasicMaterial({map:D3.cs, transparent:true, depthWrite:false})); cs.rotation.x = -Math.PI / 2; cs.position.y = .015; cs.userData.face = 1; wrap.add(cs); r.cs = cs; r.t0 = Math.random() * 10; r.mood = 'idle'; return r; }
 function d3SetMood(r, mood){ if (!r || !r.R.face) return; r.want = mood; d3ApplyFace(r, mood); }
-function d3ApplyFace(r, mood){ if (r.mood === mood) return; r.mood = mood; const f = r.R.face, u = f.userData.face || {st:'big', ec:'#4A3A80'}; f.userData.face = u; f.material.map = d3FaceT(u.st, mood, u.ec, u.flat); f.material.needsUpdate = true; }
+function d3ApplyFace(r, mood){ if (r.mood === mood) return; r.mood = mood; const f = r.R.face, u = f.userData.face || {st:'big', ec:'#4A3A80'}; f.userData.face = u; f.material.map = d3FaceT(u.st, mood, u.ec, u.flat, u.ne); f.material.needsUpdate = true; const ey = f.userData.eyes; if (ey) { ey.visible = mood !== 'hurt'; ey.children.forEach(e => e.scale.y = mood === 'blink' ? .08 : mood === 'win' ? .55 : 1); } }
 /* ขยับร่างกายตามเวลา */
 function d3Anim(r, t){ const R = r.R, k = t + r.t0, b = Math.sin(k * 2.4);
   const bl = (k * 1000) % 4200 < 130; if (R.face && (r.want || 'idle') === 'idle') d3ApplyFace(r, bl ? 'blink' : 'idle');

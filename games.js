@@ -2966,7 +2966,7 @@ const dcGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); r
 const dcPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 function dcCol(){ let c = dcGet('dutyDcCol', null); if (!c) { c = {}; DC_STARTER.forEach(id => c[id] = (c[id] || 0) + 1); dcPut('dutyDcCol', c); } if (!dcGet('dutyDcGift1', 0)) { c.f01 = (c.f01 || 0) + 1; dcPut('dutyDcCol', c); dcPut('dutyDcGift1', 1); } return c; }
 const dcCoin = () => { const v = dcGet('dutyDcCoin', 300); return typeof v === 'number' ? v : 300; };
-const dcAddCoin = n => dcPut('dutyDcCoin', Math.max(0, dcCoin() + n));
+const dcAddCoin = n => { dcPut('dutyDcCoin', Math.max(0, dcCoin() + n)); try { document.querySelectorAll('.dc-coinl').forEach(cl => { cl.innerHTML = `${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด`; }); } catch(e){} };
 function dcMyDeck(){ const d = dcGet('dutyDcDeck', null), col = dcCol(); if (Array.isArray(d) && d.length === DC_DECK && dcDeckOk(d, col)) return d.slice(); return DC_STARTER.slice(); }
 function dcDeckOk(d, col){ const cnt = {}; for (const id of d) { if (!DC_CARDS[id]) return false; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > 3 || cnt[id] > (col[id] || 0)) return false; } return d.length === DC_DECK; }
 /* เด็คบอทตามระดับ */

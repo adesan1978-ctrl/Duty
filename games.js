@@ -5384,7 +5384,7 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
     const out = el.classList.contains('out'); if (out && r.g.visible && !r.sink) r.sink = .001; if (r.sink) { r.sink += dt / 1.4; r.g.scale.setScalar(1.15 * Math.max(0, 1 - r.sink)); r.g.rotation.y += dt * 9; r.g.position.y -= dt * .8; if (r.sink >= 1) { r.g.visible = false; } return; }
     r.g.visible = !out && at >= 0; if (at < 0) return; const fly = el.classList.contains('flying'), jump = el.classList.contains('jump');
     if (r.at !== at) { const tgt = m3Slot(S, at, w); if (r.at < 0) { r.g.position.copy(tgt); r.t = 1; } else { r.from.copy(r.g.position); r.to.copy(tgt); r.t = 0; r.dur = fly ? 1.05 : jump ? .5 : .2; r.arc = fly ? 3.2 : jump ? 1 : .45; const d = r.to.clone().sub(r.from); if (d.lengthSq() > .001) r.yaw = Math.atan2(d.x, d.z); } r.at = at; }
-    if (r.t < 1) { r.pf = (r.pf || 0) + dt; if (r.pf > .07) { r.pf = 0; m3Smoke(r); } if (r.t + dt / r.dur >= 1) { const at0 = r.at; setTimeout(() => { const q = M3.S && M3.S.tk[w]; if (q && q.t >= 1 && q.at === at0) m3Ring(q.g.position, MS_PC[w].b, .5); }, 300); }
+    if (r.t < 1) { r.pf = (r.pf || 0) + dt; if (r.pf > .07) { r.pf = 0; m3Smoke(r); } if (r.t + dt / r.dur >= 1) { const at0 = r.at; setTimeout(() => { const q = M3.S && M3.S.tk[w]; if (q && q.t >= 1 && q.at === at0) { m3Ring(q.g.position, MS_PC[w].b, .5); m3Land(w, at0); } }, 300); }
       r.t = Math.min(1, r.t + dt / r.dur); const e = r.t, p = r.from.clone().lerp(r.to, e); p.y += Math.sin(e * Math.PI) * r.arc; r.g.position.copy(p); r.wh.forEach(q => { q.rotation.x += dt * 22; }); mover = r; }
     let dy = r.yaw - r.body.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.body.rotation.y += dy * Math.min(1, dt * 12);
     const turn = el.classList.contains('turn'); r.mk.visible = turn; if (turn) { r.mk.position.y = 1.05 + Math.sin(t * 4) * .08; r.mk.rotation.y = t * 2; }
@@ -5401,8 +5401,8 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
     return true; });
   m3FxTick(S, dt, t);
   /* กล้อง: ตามตัวที่กำลังเดิน */
-  const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1900; S.fp = mover.g.position.clone(); }
-  const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * .62 : S.fitD) * S.zoom;
+  const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1900; S.fp = mover.g.position.clone(); S.fZoom = .62; }
+  const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * (S.fZoom || .62) : S.fitD) * S.zoom;
   const cs = S.fUntil > now ? 1.5 : 1.2; S.ctgt.lerp(want, Math.min(1, dt * cs)); S.cdist += (wd - S.cdist) * Math.min(1, dt * cs); m3CamPos(S, S.cdist, S.ctgt);
   if (S.shake && S.shake.until > now) { const k = (S.shake.until - now) / 700 * S.shake.amp; S.cam.position.x += (Math.random() - .5) * k; S.cam.position.y += (Math.random() - .5) * k; S.cam.updateMatrixWorld(true); }
   S.rd.render(S.sc, S.cam); }
@@ -5540,7 +5540,7 @@ function m3Smoke(r){ const S = M3.S; if (!S) return; const p = new THREE.Vector3
 function m3Text(pos, txt, col, big){ const S = M3.S; if (!S) return; const fs = big ? 64 : 52;
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = `900 ${fs}px Mali,'IBM Plex Sans Thai',sans-serif`; const w = Math.ceil(x.measureText(txt).width) + 28; c.width = w; c.height = fs + 26;
   x.font = `900 ${fs}px Mali,'IBM Plex Sans Thai',sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 10; x.strokeStyle = '#fff'; x.strokeText(txt, w / 2, c.height / 2); x.fillStyle = col; x.fillText(txt, w / 2, c.height / 2);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true})); const h = big ? .75 : .55; sp.scale.set(h * w / c.height, h, 1); sp.position.copy(pos); sp.renderOrder = 10; S.sc.add(sp);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true, toneMapped:false, fog:false})); const h = big ? .75 : .55; sp.scale.set(h * w / c.height, h, 1); sp.position.copy(pos); sp.renderOrder = 10; S.sc.add(sp);
   S.fx.push({k:'txt', m:sp, y0:pos.y, a:0}); }
 const m3FxTick2 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick2(S, dt, t);
   S.fx = S.fx.filter(f => { if (f.k !== 'txt') return true; f.a += dt; const e = f.a / 1.6; f.m.position.y = f.y0 + Math.min(1, e * 2.2) * .9; f.m.material.opacity = e < .7 ? 1 : Math.max(0, 1 - (e - .7) / .3); const sc = e < .12 ? .4 + e / .12 * .7 : 1.1 - Math.min(.1, (e - .12)); f.m.scale.multiplyScalar(1); if (e >= 1) { S.sc.remove(f.m); f.m.material.map.dispose(); f.m.material.dispose(); return false; } return true; });
@@ -5614,6 +5614,33 @@ const m3FxTick4 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick4(S, dt, t); 
 const m3Sync3 = m3Sync; m3Sync = function(S, st){ m3Sync3(S, st); m3EvSync(S, st);
   if (st.ev && st.ev.seq === st.seq && S.evSeq !== st.seq) { S.evSeq = st.seq; if (st.ev.k === 'crisis') m3Rain(S, 'rain'); else if (st.ev.k === 'boom') m3Rain(S, 'coin'); }
   if (!S.introDone) { S.introDone = 1; S.pitch0 = S.pitch; if (st.round <= 1 && st.seq <= 2) S.intro = performance.now(); } };
+/* ===== เดินเข้าเมืองแล้วเห็นรายละเอียด ===== */
+function m3CityCard(S, i, w){ const st = S.st, T = MS_T[i], o = st.own[i], W = 560, H = 330, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), F = (wt, px) => `${wt} ${px}px Mali,'IBM Plex Sans Thai',sans-serif`;
+  const gc = T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#5C6B9E' : '#E0A93A', nm = k => S.names[k] || 'ผู้เล่น ' + (k + 1);
+  x.shadowColor = '#0006'; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = '#FFFDF7'; m3RR(x, 14, 10, W - 28, H - 30, 34); x.fill(); x.shadowColor = 'transparent';
+  x.save(); m3RR(x, 14, 10, W - 28, H - 30, 34); x.clip(); const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, gc); g.addColorStop(1, gc + 'CC'); x.fillStyle = g; x.fillRect(0, 0, W, 118); x.restore();
+  x.lineWidth = 6; x.strokeStyle = o ? MS_PC[o.o].d : gc; m3RR(x, 14, 10, W - 28, H - 30, 34); x.stroke();
+  const fl = T.fl ? m3Img(msFlag(T.fl), () => {}) : null; if (fl) { x.drawImage(fl, 40, 36, 84, 56); }
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; m3Fit(x, T.n, 60, W - (fl ? 170 : 90)); x.lineWidth = 8; x.strokeStyle = '#0003'; x.strokeText(T.n, fl ? 142 : 46, 66); x.fillText(T.n, fl ? 142 : 46, 66);
+  const L = []; if (!o) { L.push(['ยังว่างอยู่', 'ราคา ' + msFmt(T.p), '#2E9663']); }
+  else { const me = o.o === w, lv = T.t === 'city' ? MS_LV[o.lv] : ''; L.push([me ? 'เมืองของ ' + nm(o.o) : 'เจ้าของ: ' + nm(o.o), lv, MS_PC[o.o].d]);
+    const r = MS.rent(st, i, st.dice ? st.dice[0] + st.dice[1] : 7); L.push([me ? 'ค่าเช่าที่เก็บได้' : 'ค่าเช่า', msFmt(r), me ? '#2E9663' : '#E5484D']); }
+  if (st.fest && st.fest.i === i) L.push(['เทศกาล', 'ค่าเช่า x2', '#D9480F']);
+  L.slice(0, 2).forEach(([a, b, col], k) => { const y = 160 + k * 66; x.textAlign = 'left'; x.fillStyle = '#6E5A80'; x.font = F(700, 34); x.fillText(a, 44, y); x.textAlign = 'right'; x.fillStyle = col; x.font = F(900, 42); x.fillText(b, W - 44, y); });
+  if (L[2]) { x.textAlign = 'center'; x.fillStyle = L[2][2]; x.font = F(900, 30); x.fillText('เทศกาล ค่าเช่า x2', W / 2, H - 46); }
+  const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, depthTest:false, transparent:true, toneMapped:false, fog:false})); const h = 2.4; sp.scale.set(h * W / H, h, 1); sp.renderOrder = 12; return sp; }
+function m3Land(w, i){ const S = M3.S; if (!S || !S.st) return; const T = MS_T[i]; if (!(T.t === 'city' || T.t === 'air' || T.t === 'util')) return; const t = S.tiles[i];
+  if (S.card) { S.sc.remove(S.card.m); S.card.m.material.map.dispose(); S.card.m.material.dispose(); } const m = m3CityCard(S, i, w), tp = new THREE.Vector3(t.c.x, 0, t.c.z), dir = tp.clone().multiplyScalar(-1).setY(0), L = dir.length(); if (L > .01) dir.multiplyScalar(Math.min(2.6, L * .6) / L); const cp = tp.clone().add(dir); m.position.set(cp.x, 2.3, cp.z); S.sc.add(m); S.card = {m, a:0, y:2.3};
+  m3Pop(i); m3Burst(new THREE.Vector3(t.c.x, 1.2, t.c.z), [MS_PC[w].b, '#FFFFFF', '#FFD23F'], 30, 2, .9, 2);
+  if (msCamOn() && (!S.user || performance.now() - S.user > 4000)) { S.fUntil = performance.now() + 2800; S.fp = tp.clone().lerp(cp, .5).setY(1.2); S.fZoom = .5; } }
+const m3FxTick5 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick5(S, dt, t); const c = S.card; if (!c) return; c.a += dt;
+  const e = Math.min(1, c.a / .35), out = c.a > 2.9 ? Math.min(1, (c.a - 2.9) / .35) : 0; c.m.material.opacity = e * (1 - out); const sc = .6 + .4 * (1 - Math.pow(1 - e, 3)); c.m.scale.set(2.4 * 560 / 330 * sc, 2.4 * sc, 1); c.m.position.y = c.y + Math.sin(c.a * 2.4) * .05;
+  if (out >= 1) { S.sc.remove(c.m); c.m.material.map.dispose(); c.m.material.dispose(); S.card = null; } };
+/* เมืองที่ยังไม่มีตึก: โชว์แลนด์มาร์กย่อส่วนแบบใสๆ ให้รู้ว่าเมืองนี้คืออะไร */
+const m3Bld2 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld2(S, t, i, o); const T = MS_T[i]; if (T.t !== 'city' || (o && o.lv > 0) || !M3LM[i]) return;
+  const mini = M3LM[i](), mat = new THREE.MeshStandardMaterial({color:m3C(o ? MS_PC[o.o].b : MS_GRP[T.g].c), roughness:.3, transparent:true, opacity:o ? .9 : .5, metalness:.1});
+  mini.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = false; } m.userData.i = i; }); const s = Math.min(t.c.w, t.c.d * .8) * (o ? .62 : .55); mini.scale.setScalar(s); if (o) mini.position.x = -.12 * s;
+  t.bg.add(mini); };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6692,7 +6719,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-dbl{font:900 44px var(--head,inherit);color:#FFD23F;-webkit-text-stroke:3px #C94C84;paint-order:stroke;text-shadow:0 4px 0 #C94C84,0 0 20px #fff;animation:msDbl 1.5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes msDbl{0%{transform:scale(.2) rotate(-20deg);opacity:0}25%{transform:scale(1.25) rotate(4deg);opacity:1}40%{transform:scale(1)}85%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
 .ms-fs .ms-tall .ms-prow .ms-av .ms-tk-svg{width:118%;height:118%;margin-top:16%}
-.ms-stage.real .ms-dice{visibility:hidden}
+.ms-stage.real .ms-dice{display:none!important}
 .ms-fs .ms-tall .ms-act{min-height:132px;justify-content:flex-start}
 .ms-3dctl{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);z-index:7;display:flex;gap:8px;padding:4px;border-radius:16px;background:#ffffff55;backdrop-filter:blur(3px)}
 .ms-3dctl button{width:36px;height:36px;border-radius:12px;border:2px solid #fff;background:#ffffffd9;color:#C94C84;display:grid;place-items:center;box-shadow:0 3px 8px #0003;cursor:pointer;padding:0;backdrop-filter:blur(4px)}

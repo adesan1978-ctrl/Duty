@@ -1121,7 +1121,7 @@ function msPt(i, fy){ const C = gRoot && gRoot.querySelector('#msCam'), t = C &&
 const MS_ZOOM = 1.75;
 const msCamOn = () => { try { return localStorage.getItem('dutyMsCam') !== '0'; } catch(e) { return true; } };
 function msCam(i, z){
-  const C = gRoot && gRoot.querySelector('#msCam'); if (!C) return;
+  const C = gRoot && gRoot.querySelector('#msCam'); if (!C || gRoot.querySelector('#msStage.real')) return;
   if (i == null || !z || z <= 1) { C.style.transform = ''; C.classList.remove('zoom'); return; }
   const P = msPt(i, .45); if (!P) return; const W = C.offsetWidth, H = C.offsetHeight;
   /* ขอบกระดานจริงบนจอ (หลังเอียง) แปลงกลับเป็นพิกัดในกล้อง เพื่อไม่ให้เลื่อนเลยขอบกระดาน */
@@ -1144,7 +1144,7 @@ function msMore(){
   const nb = b.querySelector('[data-new]'); if (nb) nb.onclick = () => { if (confirm('เริ่มเกมใหม่ไหม')) { b.remove(); S.st = newState('ms', S.names.length); S.msShown = null; gRoot.querySelector('.ms-wrap').remove(); play(); } };
   b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
 }
-function msPlace(el, i, w){ el.dataset.at = i; const P = msPt(i, .56); if (!P) return; el.style.left = P.x + 'px'; el.style.top = P.y + 'px'; el.style.width = P.w + 'px'; el.style.zIndex = P.row * 10 + 6; }
+function msPlace(el, i, w){ el.dataset.at = i; if (gRoot && gRoot.querySelector('#msStage.real')) return; const P = msPt(i, .56); if (!P) return; el.style.left = P.x + 'px'; el.style.top = P.y + 'px'; el.style.width = P.w + 'px'; el.style.zIndex = P.row * 10 + 6; }
 function msRelayout(ms){ const end = Date.now() + (ms || 0); const go = () => { if (!gRoot || !gRoot.querySelector('#msStage')) return;
     gRoot.querySelectorAll('.ms-tk').forEach(e => { if (e.dataset.at != null) msPlace(e, +e.dataset.at); }); msLmLayout();
     if (Date.now() < end) requestAnimationFrame(go); }; go(); }
@@ -5187,7 +5187,7 @@ const msBot0 = MS.bot; MS.bot = function(st, w){ const r = msBot0.call(MS, st, w
 const msIsTall = () => innerHeight / innerWidth > 1.25;
 function msTall(body){ const W = body.querySelector('.ms-wrap'); if (!W) return false; const t = msIsTall(); if (W.classList.contains('ms-tall') !== t) { W.classList.toggle('ms-tall', t); msRelayout(600); } return t; }
 let msTallRz = null; window.addEventListener('resize', () => { clearTimeout(msTallRz); msTallRz = setTimeout(() => { if (typeof S !== 'undefined' && S && S.k === 'ms' && gRoot && gRoot.querySelector('.ms-wrap')) { const W = gRoot.querySelector('.ms-wrap'); if (W.classList.contains('ms-tall') !== msIsTall()) play(); } }, 200); });
-function msLmLayout(){
+function msLmLayout(){ const St0 = gRoot && gRoot.querySelector('#msStage'); if (St0 && St0.classList.contains('real')) return;
   const St = gRoot && gRoot.querySelector('#msStage'); if (!St) return; const d3 = St.classList.contains('d3'), tall = !!St.closest('.ms-tall');
   St.querySelectorAll('.ms-lm').forEach(e => { const i = +e.dataset.ti, P = msPt(i, d3 ? (tall ? .5 : .58) : .62); if (!P) return; let w = P.w * (d3 ? .86 : .62);
     if (tall) { const t = gRoot.querySelector(`#msCam .ms-tile[data-ti="${i}"]`), C = gRoot.querySelector('#msCam'); let z = 1; try { const tf = getComputedStyle(C).transform; if (tf && tf !== 'none') z = new DOMMatrix(tf).a || 1; } catch(x){}
@@ -5196,6 +5196,17 @@ function msLmLayout(){
 /* ===== เศรษฐี 3D จริง: กระดานลอยกลางทะเล ตึกโต แลนด์มาร์ก รถไฟ ===== */
 let ms3Mode = (() => { try { return localStorage.getItem('dutyMsReal') !== '0'; } catch(e) { return true; } })();
 const M3 = {S:null, ok:null};
+/* รวมชิ้นส่วนที่ไม่ขยับให้เป็นก้อนเดียว ลดภาระเครื่อง */
+function m3Merge(root){ const T = THREE; root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), by = new Map(), drop = [];
+  root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.userData.keep || o.material.transparent) return; let p = o.parent, k = 0; while (p && p !== root) { if (p.userData.keep) k = 1; p = p.parent; } if (k) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (!g.attributes.normal) g.computeVertexNormals(); if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    const L = by.get(o.material) || []; L.push({g, cs:o.castShadow}); by.set(o.material, L); drop.push(o); });
+  drop.forEach(o => o.parent.remove(o));
+  by.forEach((L, mat) => { let n = 0; L.forEach(x => { n += x.g.attributes.position.count; }); const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let k = 0;
+    L.forEach(x => { const a = x.g.attributes; P.set(a.position.array, k * 3); N.set(a.normal.array, k * 3); U.set(a.uv.array, k * 2); k += a.position.count; x.g.dispose(); });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.computeBoundingSphere();
+    const m = new T.Mesh(g, mat); m.castShadow = L.some(x => x.cs); m.receiveShadow = true; root.add(m); });
+  return root; }
 const m3C = c => new THREE.Color(c).convertSRGBToLinear();
 const M3MAT = {};
 function m3m(c, o){ o = o || {}; const k = c + JSON.stringify(o); if (M3MAT[k]) return M3MAT[k];
@@ -5268,13 +5279,13 @@ function m3Grid(asp){ const BW = 11, ec = 1.35, u = BW / (2 * ec + 7), tall = as
 /* ---------- สร้างฉาก ---------- */
 function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeight; if (W < 50 || H < 50) return null;
   const cv = document.createElement('canvas'); cv.className = 'ms-3d'; const rd = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:false});
-  rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
+  rd.setPixelRatio(Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFShadowMap; rd.shadowMap.autoUpdate = false;
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(28, W / H, .1, 500), G = m3Grid(H / W);
   const S = {rd, sc, cam, cv, G, tiles:[], tk:[], fx:[], yaw:0, pitch:G.tall ? 1.17 : .98, zoom:1, tgt:new T.Vector3(), ctgt:new T.Vector3(), pan:new T.Vector3(), cdist:30, asp:H / W, t0:performance.now(), clouds:[], boats:[], tod:''};
   S.hemi = new T.HemisphereLight(0xffffff, 0x88aacc, .75); sc.add(S.hemi);
-  const sun = new T.DirectionalLight(0xfff2dd, 1.25); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048); const sh = sun.shadow.camera; sh.left = -12; sh.right = 12; sh.top = 14; sh.bottom = -14; sh.near = 1; sh.far = 50; sun.shadow.bias = -.0006; sc.add(sun); S.sun = sun;
+  const sun = new T.DirectionalLight(0xfff2dd, 1.25); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sh = sun.shadow.camera; sh.left = -12; sh.right = 12; sh.top = 14; sh.bottom = -14; sh.near = 1; sh.far = 50; sun.shadow.bias = -.0006; sc.add(sun); S.sun = sun;
   /* ทะเล */
-  const sg = new T.PlaneGeometry(220, 220, 70, 70); sg.rotateX(-Math.PI / 2); S.seaG = sg; S.seaB = Float32Array.from(sg.attributes.position.array);
+  const sg = new T.PlaneGeometry(220, 220, 36, 36); sg.rotateX(-Math.PI / 2); S.seaG = sg; S.seaB = Float32Array.from(sg.attributes.position.array);
   S.seaM = new T.MeshStandardMaterial({color:m3C('#2FA4E7'), roughness:.28, metalness:.15, flatShading:true}); const sea = new T.Mesh(sg, S.seaM); sea.position.y = -.75; sea.receiveShadow = true; sc.add(sea);
   /* ตัวกระดาน (เกาะ) */
   const slab = (w, d, h, r, mat, y) => { const s = new T.Shape(), x0 = -w / 2, z0 = -d / 2; s.moveTo(x0 + r, z0); s.lineTo(x0 + w - r, z0); s.quadraticCurveTo(x0 + w, z0, x0 + w, z0 + r); s.lineTo(x0 + w, z0 + d - r); s.quadraticCurveTo(x0 + w, z0 + d, x0 + w - r, z0 + d); s.lineTo(x0 + r, z0 + d); s.quadraticCurveTo(x0, z0 + d, x0, z0 + d - r); s.lineTo(x0, z0 + r); s.quadraticCurveTo(x0, z0, x0 + r, z0);
@@ -5288,24 +5299,28 @@ function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeigh
   /* ช่อง */
   G.ppu = 190; MS_T.forEach((_, i) => { const c = G.cell(i), cvT = document.createElement('canvas'); cvT.width = Math.round(Math.min(400, c.w * G.ppu)); cvT.height = Math.round(Math.min(560, c.d * G.ppu));
     const tex = new T.CanvasTexture(cvT); tex.encoding = T.sRGBEncoding; tex.anisotropy = Math.min(16, rd.capabilities.getMaxAnisotropy()); const side = m3m('#FFFFFF', {r:.5}), top = new T.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:new T.Color(.42, .42, .42), roughness:.85, toneMapped:false});
-    const m = new T.Mesh(new T.BoxGeometry(c.w - .08, .16, c.d - .08), [side, side, top, side, side, side]); m.position.set(c.x, .55, c.z); m.receiveShadow = true; m.castShadow = true; m.userData.i = i; sc.add(m);
+    const m = new T.Mesh(new T.PlaneGeometry(c.w - .08, c.d - .08).rotateX(-Math.PI / 2), top); m.position.set(c.x, .631, c.z); m.receiveShadow = true; m.castShadow = false; m.userData.i = i; sc.add(m);
     const bg = new T.Group(); bg.position.set(c.x, .63, c.z - c.d * .1); sc.add(bg); S.tiles[i] = {m, cv:cvT, tex, top, c, bg, key:'', bk:'', pk:0}; });
+  S.sideIM = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({color:0xffffff, roughness:.5}), MS_N); S.sideIM.receiveShadow = true; sc.add(S.sideIM);
+  MS_T.forEach((_, i) => m3Side(S, i, '#FFFFFF', .55));
   /* เกาะรอบๆ ต้นมะพร้าว ประภาคาร */
   const palm = (x, z, s, k) => { const g = new T.Group(); let y = 0; for (let j = 0; j < 5; j++) { const p = C3(.07 - j * .008, .08 - j * .008, .3, '#9C6B3E', Math.sin(j * .5 + k) * .05 * j, y, 0, 7); g.add(p); y += .28; }
     for (let j = 0; j < 6; j++) { const l = m3Mesh(new T.ConeGeometry(.12, .9, 4), m3m('#3DB46D', {f:1}), 0, y, 0); l.rotation.z = Math.PI / 2.4; l.rotation.y = j * 1.05; l.translateY(.38); g.add(l); } g.add(S3(.07, '#7A4A2E', .05, y - .05, .04)); g.position.set(x, 0, z); g.scale.setScalar(s); return g; };
   const isl = (x, z, r, n, lh) => { const g = new T.Group(); g.add(C3(r, r * 1.25, .55, '#F2D7A0', 0, -.75, 0, 14, {f:1})); g.add(S3(r * .78, '#5DC26A', 0, -.2, 0, .35, {f:1}));
     for (let j = 0; j < n; j++) g.add(palm(Math.cos(j * 2.3) * r * .45, Math.sin(j * 2.3) * r * .45, .9 + (j % 2) * .25, j));
+    m3Merge(g); g.traverse(m => { m.castShadow = false; });
     if (lh) { let y = -.25; for (let j = 0; j < 5; j++) { g.add(C3(.3 - j * .03, .32 - j * .03, .36, j % 2 ? '#FFFFFF' : '#E5484D', r * .3, y, 0, 14)); y += .36; } g.add(C3(.2, .2, .26, m3m('#FFF6C8', {e:'#FFE36E', ei:1}), r * .3, y, 0)); g.add(m3Mesh(new T.ConeGeometry(.26, .3, 12), m3m('#3E4A5E'), r * .3, y + .41, 0));
       const beam = new T.Mesh(new T.ConeGeometry(1.1, 9, 18, 1, true), new T.MeshBasicMaterial({color:0xFFF3B0, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide, blending:T.AdditiveBlending})); beam.geometry.translate(0, -4.5, 0); beam.rotation.z = Math.PI / 2; const piv = new T.Group(); piv.position.set(r * .3, y + .13, 0); piv.add(beam); g.add(piv); S.beam = {piv, m:beam.material}; }
     g.position.set(x, 0, z); sc.add(g); return g; };
   const ex = G.BW / 2 + 2.6, ez = G.BH / 2 + 2.6; isl(-ex - 1, -ez + 1.5, 2, 3, 1); isl(ex + 1.6, -ez - .5, 1.6, 2); isl(ex + .5, ez + .6, 2.2, 3); isl(-ex - .4, ez + 1.4, 1.4, 2); isl(-ex - 6, 0, 2.6, 4); isl(ex + 6.5, 1, 2.4, 3); isl(0, -ez - 5, 2.8, 4);
   /* เรือ เมฆ เครื่องบิน */
   for (let j = 0; j < 3; j++) { const b = G3(B3(.9, .3, .36, '#FFFFFF', 0, -.2), B3(.5, .25, .3, '#E86FB0', 0, .1)); const sail = m3Mesh(new T.ConeGeometry(.35, 1, 3), m3m(j % 2 ? '#FFD25E' : '#9CCBF5', {f:1}), .1, .75, 0); sail.scale.z = .15; b.add(sail); sc.add(b); S.boats.push({b, r:Math.max(G.BW, G.BH) / 2 + 4.2 + j * 1.6, a:j * 2.1, s:.05 + j * .02}); }
-  for (let j = 0; j < 7; j++) { const c = new T.Group(); for (let k = 0; k < 4; k++) c.add(S3(.7 + Math.random() * .5, m3m('#FFFFFF', {r:1}), k * .8 - 1.2, Math.random() * .3, Math.random() * .4, .7)); c.children.forEach(m => { m.castShadow = false; }); const a = j * .9; c.position.set(Math.cos(a) * (G.BW + 8), 8 + (j % 3), Math.sin(a) * (G.BH + 8)); sc.add(c); S.clouds.push(c); }
+  for (let j = 0; j < 7; j++) { const c = new T.Group(); for (let k = 0; k < 4; k++) c.add(S3(.7 + Math.random() * .5, m3m('#FFFFFF', {r:1}), k * .8 - 1.2, Math.random() * .3, Math.random() * .4, .7)); c.children.forEach(m => { m.castShadow = false; }); const a = j * .9; c.position.set(Math.cos(a) * (G.BW + 8), 8 + (j % 3), Math.sin(a) * (G.BH + 8)); m3Merge(c); c.traverse(m => { m.castShadow = false; }); sc.add(c); S.clouds.push(c); }
   { const p = new T.Group(), fu = C3(.12, .1, 1.2, '#FFFFFF'); fu.rotation.x = Math.PI / 2; fu.position.set(0, 0, 0); p.add(fu, B3(1.4, .05, .26, '#FFFFFF', 0, -.02, .05), B3(.5, .04, .14, '#FFFFFF', 0, -.02, -.5), B3(.04, .3, .16, '#E86FB0', 0, 0, -.52));
     const pv = new T.Group(); pv.add(p); p.position.set(Math.max(G.BW, G.BH) * 1.6, 7, 0); p.scale.setScalar(.7); sc.add(pv); S.plane = pv; }
   /* อินพุต */
   m3Input(S); m3Fitcam(S); Stg.appendChild(cv); return S; }
+function m3Side(S, i, col, y){ const c = S.tiles[i].c, o = new THREE.Object3D(); o.position.set(c.x, y, c.z); o.scale.set(c.w - .08, .16, c.d - .08); o.updateMatrix(); S.sideIM.setMatrixAt(i, o.matrix); S.sideIM.setColorAt(i, m3C(col)); S.sideIM.instanceMatrix.needsUpdate = true; if (S.sideIM.instanceColor) S.sideIM.instanceColor.needsUpdate = true; S.tiles[i].yy = y; S.tiles[i].m.position.y = y + .081; }
 function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c.height, night = S.tod === 'night';
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#3A3F86' : '#BFE6FF'); g.addColorStop(1, night ? '#2A2D66' : '#8ED0F5'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = night ? '#ffffff10' : '#ffffff40'; for (let k = 0; k < 140; k++) { x.beginPath(); x.arc((k * 97) % W, (k * 61 % H), 3, 0, 7); x.fill(); }
@@ -5344,10 +5359,10 @@ function m3Train(w){ const c = MS_PC[w], g = new THREE.Group(), body = new THREE
   const fc = document.createElement('canvas'); fc.width = 128; fc.height = 64; const x = fc.getContext('2d'); x.fillStyle = '#2A1830'; [[40, 30], [88, 30]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 9, 12, 0, 0, 7); x.fill(); }); x.fillStyle = '#fff'; [[43, 25], [91, 25]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill(); }); x.fillStyle = '#FF8FB8aa'; [[22, 44], [106, 44]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 9, 5, 0, 0, 7); x.fill(); }); x.strokeStyle = '#2A1830'; x.lineWidth = 3.5; x.beginPath(); x.arc(64, 40, 7, .2, Math.PI - .2); x.stroke();
   const ft = new THREE.CanvasTexture(fc); ft.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(.34, .17), new THREE.MeshBasicMaterial({map:ft, transparent:true})); face.position.set(0, .26, .445); body.add(face);
   [-.12, .12].forEach(z => body.add(B3(.37, .1, .12, m3m('#BFE6FF', {m:.2, r:.15, e:'#7EC8F0', ei:.15}), 0, .34, z - .06)));
-  const wh = []; [[-.22, -.18], [.22, -.18], [-.22, .18], [.22, .18]].forEach(([x0, z]) => { const wg = new THREE.Group(); wg.position.set(x0, .1, z); const t = m3Mesh(new THREE.CylinderGeometry(.09, .09, .06, 16), m3m('#2E2838')); t.rotation.z = Math.PI / 2; wg.add(t); const hub = m3Mesh(new THREE.BoxGeometry(.07, .15, .03), m3m('#D9DEE6', {m:.6})); hub.position.x = x0 > 0 ? .02 : -.02; wg.add(hub); body.add(wg); wh.push(wg); });
+  const wh = []; [[-.22, -.18], [.22, -.18], [-.22, .18], [.22, .18]].forEach(([x0, z]) => { const wg = new THREE.Group(); wg.userData.keep = 1; wg.position.set(x0, .1, z); const t = m3Mesh(new THREE.CylinderGeometry(.09, .09, .06, 16), m3m('#2E2838')); t.rotation.z = Math.PI / 2; wg.add(t); const hub = m3Mesh(new THREE.BoxGeometry(.07, .15, .03), m3m('#D9DEE6', {m:.6})); hub.position.x = x0 > 0 ? .02 : -.02; wg.add(hub); body.add(wg); wh.push(wg); });
   body.add(C3(.05, .065, .16, '#3B3346', 0, .4, .2, 10), C3(.075, .05, .04, c.d, 0, .56, .2, 10));
   const mk = m3Mesh(new THREE.OctahedronGeometry(.13), m3m(c.d, {e:c.b, ei:.5, f:1}), 0, 1.05, 0); mk.scale.y = 1.4; g.add(mk);
-  g.scale.setScalar(1.15); return {g, body, wh, mk, w, at:-1, from:new THREE.Vector3(), to:new THREE.Vector3(), t:1, dur:.25, arc:.5, yaw:0}; }
+  m3Merge(body); g.scale.setScalar(1.15); return {g, body, wh, mk, w, at:-1, from:new THREE.Vector3(), to:new THREE.Vector3(), t:1, dur:.25, arc:.5, yaw:0}; }
 function m3Slot(S, i, w){ const c = S.G.cell(i), n = S.st ? S.st.n : 4, k = [[-.24, -.2], [.24, -.2], [-.24, .22], [.24, .22]][w]; const s = Math.min(c.w, c.d);
   return new THREE.Vector3(c.x + k[0] * s * (n > 1 ? 1 : 0), .64, c.z + c.d * .06 + k[1] * s * (n > 1 ? 1 : 0)); }
 /* ---------- อัปเดตตามสถานะเกม ---------- */
@@ -5360,19 +5375,19 @@ function m3Bld(S, t, i, o){ const T = MS_T[i], g = t.bg; while (g.children.lengt
   if (T.t === 'air') b = M3AIR(); else if (T.t === 'util' && M3UTIL[i]) b = M3UTIL[i]();
   else if (T.t === 'city' && o) { const c = MS_PC[o.o].d; if (o.lv >= 4) b = M3LM[i] ? M3LM[i]() : m3Hotel(c); else if (o.lv === 3) b = m3Hotel(c); else if (o.lv > 0) b = o.lv === 1 ? m3House(c, 0, 0) : G3(m3House(c, -.17, .02), m3House(c, .17, -.02));
     else { const f = G3(C3(.012, .012, .5, '#8A93A8'), B3(.2, .12, .01, c, .1, .36)); b = f; } }
-  if (!b) return; b.traverse(m => { m.userData.i = i; }); b.userData.i = i; b.scale.setScalar(s * (o && o.lv >= 4 ? 1.08 : 1)); g.add(b); g.userData.i = i; t.b = b; }
+  if (!b) return; m3Merge(b); b.traverse(m => { m.userData.i = i; }); b.userData.i = i; b.scale.setScalar(s * (o && o.lv >= 4 ? 1.08 : 1)); g.add(b); g.userData.i = i; t.b = b; }
 /* ---------- เอฟเฟกต์ ---------- */
 function m3Flash(i, col, big){ const S = M3.S; if (!S || !S.tiles[i]) return; const t = S.tiles[i]; S.fx.push({k:'fl', t, c:new THREE.Color(col), a:0});
   if (big) for (let k = 0; k < 12; k++) { const m = m3Mesh(new THREE.CylinderGeometry(.09, .09, .025, 14), m3m('#FFD25E', {m:.7, r:.25, e:'#B8860B', ei:.2}), t.c.x, .8, t.c.z); S.sc.add(m); const a = k / 12 * Math.PI * 2; S.fx.push({k:'coin', m, v:new THREE.Vector3(Math.cos(a) * 1.6, 4 + Math.random() * 2, Math.sin(a) * 1.6), a:0}); } }
 function m3Pop(i){ const S = M3.S; if (!S || !S.tiles[i] || !S.tiles[i].b) return; S.fx.push({k:'pop', b:S.tiles[i].b, s:S.tiles[i].b.scale.x, a:0}); }
 /* ---------- ลูป ---------- */
-function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Kill(); return; } requestAnimationFrame(m3Loop); if (document.hidden) return;
+function m3Loop(){ const S = M3.S; if (!S || M3.loopS !== S) return; if (!S.cv.isConnected) { m3Kill(); return; } requestAnimationFrame(m3Loop); if (document.hidden) return;
   const now = performance.now(), dt = Math.min(.05, (now - (S.last || now)) / 1000), t = (now - S.t0) / 1000; S.last = now;
   const Stg = S.cv.parentElement, tod = Stg.classList.contains('tod-night') ? 'night' : Stg.classList.contains('tod-eve') ? 'eve' : 'day';
   if (tod !== S.tod) { S.tod = tod; const bg = {day:'#AEE2FF', eve:'#FFC9A8', night:'#151A44'}[tod]; S.sc.background = m3C(bg); S.sc.fog = new THREE.Fog(m3C(bg), 40, 120); S.sun.intensity = {day:1.25, eve:.95, night:.35}[tod]; S.sun.color = new THREE.Color({day:0xfff2dd, eve:0xffb98a, night:0x9fb4ff}[tod]); S.hemi.intensity = {day:.75, eve:.6, night:.35}[tod];
     S.seaM.color = m3C({day:'#2FA4E7', eve:'#3C8FD0', night:'#1C3C7A'}[tod]); M3WIN().emissiveIntensity = tod === 'night' ? 1.4 : tod === 'eve' ? .7 : .25; if (S.beam) S.beam.m.opacity = tod === 'night' ? .22 : tod === 'eve' ? .08 : 0; m3Mid(S); S.tiles.forEach(x => { x.key = ''; }); if (S.st) m3Sync(S, S.st); }
   /* คลื่น */
-  if (!S.lowSea || S.fr % 3 === 0) { const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * 1.3) * .14 + Math.cos(z * .3 + t * 1.1) * .12; } S.seaG.attributes.position.needsUpdate = true; if (S.fr % 2 === 0) S.seaG.computeVertexNormals(); }
+  if (S.fr % (S.lowSea ? 4 : 2) === 0) { const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * 1.3) * .14 + Math.cos(z * .3 + t * 1.1) * .12; } S.seaG.attributes.position.needsUpdate = true; }
   S.foam.material.opacity = .4 + Math.sin(t * 1.6) * .15; S.foam.scale.x = (S.G.BW + 2.2) / 2 * (1 + Math.sin(t * 1.6) * .012);
   S.boats.forEach(o => { o.a += o.s * dt; o.b.position.set(Math.cos(o.a) * o.r, -.55 + Math.sin(t * 2 + o.r) * .06, Math.sin(o.a) * o.r * (S.G.BH / S.G.BW)); o.b.rotation.y = -o.a; o.b.rotation.z = Math.sin(t * 1.7 + o.r) * .06; });
   S.clouds.forEach((c, k) => { c.position.x += dt * .25; if (c.position.x > 40) c.position.x = -40; });
@@ -5405,6 +5420,7 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
   const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * (S.fZoom || .62) : S.fitD) * S.zoom;
   const cs = S.fUntil > now ? 1.5 : 1.2; S.ctgt.lerp(want, Math.min(1, dt * cs)); S.cdist += (wd - S.cdist) * Math.min(1, dt * cs); m3CamPos(S, S.cdist, S.ctgt);
   if (S.shake && S.shake.until > now) { const k = (S.shake.until - now) / 700 * S.shake.amp; S.cam.position.x += (Math.random() - .5) * k; S.cam.position.y += (Math.random() - .5) * k; S.cam.updateMatrixWorld(true); }
+  if (S.rd.shadowMap.enabled && (S.fr % (S.lowSh ? 6 : 3) === 0 || S.fr < 5)) S.rd.shadowMap.needsUpdate = true;
   S.rd.render(S.sc, S.cam); }
 function m3Kill(){ const S = M3.S; if (!S) return; M3.S = null; M3.seq = null; try { S.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.tiles.forEach(t => t.tex.dispose()); S.rd.dispose(); S.rd.forceContextLoss && S.rd.forceContextLoss(); } catch(e){} if (S.cv.parentElement) S.cv.remove(); }
 /* ---------- เชื่อมกับหน้าจอเดิม ---------- */
@@ -5415,7 +5431,7 @@ function ms3Sync(){ if (!gRoot || !S || S.k !== 'ms') return; const Stg = gRoot.
   if (!window.THREE) { dc3Load().then(() => ms3Sync()).catch(() => { M3.ok = false; ms3Sync(); }); return; }
   const asp = Stg.clientHeight / Math.max(1, Stg.clientWidth);
   if (M3.S && (M3.S.cv.parentElement !== Stg || (asp > 1.2) !== M3.S.G.tall)) m3Kill();
-  if (!M3.S) { try { M3.S = m3Build(Stg); } catch(e) { console.error(e); M3.ok = false; m3Kill(); ms3Sync(); return; } if (!M3.S) { setTimeout(ms3Sync, 200); return; } M3.ok = true; requestAnimationFrame(m3Loop);
+  if (!M3.S) { try { M3.S = m3Build(Stg); } catch(e) { console.error(e); M3.ok = false; m3Kill(); ms3Sync(); return; } if (!M3.S) { setTimeout(ms3Sync, 200); return; } M3.ok = true; M3.loopS = M3.S; requestAnimationFrame(m3Loop);
     try { const ro = new ResizeObserver(() => { const s = M3.S; if (!s) return; const w = Stg.clientWidth, h = Stg.clientHeight; if (w < 50 || h < 50) return; if ((h / w > 1.2) !== s.G.tall) { m3Kill(); ms3Sync(); return; } s.rd.setSize(w, h, false); s.cam.aspect = w / h; s.cam.updateProjectionMatrix(); m3Fitcam(s); }); ro.observe(Stg); } catch(e){}
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (M3.S) { M3.S.tiles.forEach(t => { t.key = ''; }); m3Mid(M3.S); m3Sync(M3.S, S.st); } }); }
   Stg.classList.add('real'); M3.S.names = S.names.slice(); m3Sync(M3.S, S.st); }
@@ -5493,7 +5509,7 @@ function m3Deco(S){ const T = THREE, G = S.G; S.deco = 1; S.spin = S.spin || [];
   const bg = new T.SphereGeometry(.07, 10, 8); S.bulbs = [0, 1].map(k => { const m = new T.InstancedMesh(bg, new T.MeshStandardMaterial({color:m3C(k ? '#FFE36E' : '#FF8FB8'), emissive:m3C(k ? '#FFD23F' : '#FF6FA8'), emissiveIntensity:1}), P.length); let n = 0;
     P.forEach((p, j) => { if (j % 2 !== k) return; const o = new T.Object3D(); o.position.set(p[0], .3, p[1]); o.updateMatrix(); m.setMatrixAt(n++, o.matrix); }); m.count = n; S.sc.add(m); return m; });
   /* แถบสีกลุ่มเมืองแบบนูน */
-  S.tiles.forEach((t, i) => { const Tt = MS_T[i]; if (Tt.g == null) return; const c = t.c; const b = m3Mesh(new T.BoxGeometry(c.w - .12, .05, c.d * .1), m3m(MS_GRP[Tt.g].c, {r:.4}), 0, 0, 0); b.position.set(0, .105, -c.d / 2 + .04 + c.d * .05); t.m.add(b); });
+  S.tiles.forEach((t, i) => { const Tt = MS_T[i]; if (Tt.g == null) return; const c = t.c; const b = m3Mesh(new T.BoxGeometry(c.w - .12, .05, c.d * .1), m3m(MS_GRP[Tt.g].c, {r:.4}), 0, 0, 0); b.position.set(0, .024, -c.d / 2 + .04 + c.d * .05); b.castShadow = false; t.m.add(b); });
   /* ลูกโลกกลางกระดาน */
   const midD = G.BH - (G.cell(16).d + G.cell(8).d), midW = G.BW - (G.cell(8).w + G.cell(24).w), r = Math.min(midW, midD) * (G.tall ? .14 : .1), gz = -midD * (G.tall ? .2 : .1);
   const gt = m3Tex(512, 256, (x, w, h) => { x.fillStyle = '#3FA9F5'; x.fillRect(0, 0, w, h); x.fillStyle = '#7ED687'; [[70, 70, 55, 40], [100, 150, 30, 50], [250, 80, 40, 50], [260, 170, 35, 45], [360, 80, 80, 45], [420, 180, 35, 22], [150, 30, 30, 14]].forEach(([a, b, rx, ry]) => { for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(a + Math.sin(k * 2.1) * rx * .5, b + Math.cos(k * 1.7) * ry * .4, rx * .6, ry * .6, k, 0, 7); x.fill(); } }); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, w, 12); x.fillRect(0, h - 12, w, 12); });
@@ -5528,9 +5544,8 @@ function m3DecoTick(S, dt, t){ if (!S.deco) return;
     else if (s.k === 'bob') o.position.x = Math.sin(t * 3) * .06; else if (s.k === 'coin') { o.rotation.z = t * 3 + s.p; o.position.y = .5 + Math.sin(t * 2.4 + s.p * 1.3) * .08; }
     else if (s.k === 'wheel') o.rotation.z = t * .8; }); }
 const m3Bld1 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld1(S, t, i, o);
-  if (!t.sideM) { t.sideM = new THREE.MeshStandardMaterial({color:m3C('#FFFFFF'), roughness:.5}); t.m.material = [t.sideM, t.sideM, t.top, t.sideM, t.sideM, t.sideM]; }
-  t.sideM.color = m3C(o ? MS_PC[o.o].d : '#FFFFFF'); t.m.position.y = o ? .6 : .55; t.bg.position.y = o ? .68 : .63;
-  if (!t.b && !t.prop) { const p = m3Prop(S, i, t); if (p) { t.prop = p; p.traverse(m => { m.userData.i = i; }); t.bg.position.z = t.c.z; t.bg.add(p); } } else if (t.prop && !t.bg.children.includes(t.prop)) t.bg.add(t.prop); };
+  m3Side(S, i, o ? MS_PC[o.o].d : '#FFFFFF', o ? .6 : .55); t.bg.position.y = o ? .68 : .63;
+  if (!t.b && !t.prop) { const p = m3Prop(S, i, t); if (p) { (S.spin || []).forEach(x => { let q = x.o; while (q) { if (q === p) { x.o.userData.keep = 1; break; } q = q.parent; } }); m3Merge(p); t.prop = p; p.traverse(m => { m.userData.i = i; }); t.bg.position.z = t.c.z; t.bg.add(p); } } else if (t.prop && !t.bg.children.includes(t.prop)) t.bg.add(t.prop); };
 const m3FxTick1 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick1(S, dt, t); m3DecoTick(S, dt, t); };
 const ms3Sync1 = ms3Sync; ms3Sync = function(){ const had = M3.S; ms3Sync1(); const Sx = M3.S; if (Sx && !Sx.deco) { m3Deco(Sx); Sx.tiles.forEach(t => { t.bk = ''; }); m3Sync(Sx, S.st); } };
 /* ===== ความรู้สึกแบบเกม: ควันรถไฟ ตัวเลขเงินลอย เปลี่ยนตา ภาพตึกตัวอย่าง ===== */
@@ -5558,8 +5573,7 @@ function m3Ghost(S, st){ const pend = (st.phase === 'buy' || st.phase === 'build
   b.traverse(m => { if (m.isMesh) { m.material = S.ghostM; m.castShadow = false; } }); const s = Math.min(t.c.w, t.c.d * .8) * 1.02; b.scale.setScalar(s * 1.05);
   const g = new THREE.Group(); g.add(b); g.position.set(t.bg.position.x, t.bg.position.y + .05, t.bg.position.z); g.userData.y = g.position.y; S.sc.add(g); S.ghost = g; }
 const m3Sync2 = m3Sync; m3Sync = function(S, st){ m3Sync2(S, st); m3Ghost(S, st);
-  S.tiles.forEach((t, i) => { if (!t.sideM) return; const o = st.own[i], T = MS_T[i], full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o));
-    t.sideM.color = m3C(full ? '#F2C14E' : o ? MS_PC[o.o].d : '#FFFFFF'); t.sideM.emissive = m3C(full ? '#B8860B' : '#000000'); t.sideM.metalness = full ? .6 : 0; }); };
+  S.tiles.forEach((t, i) => { const o = st.own[i], T = MS_T[i], full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o)); m3Side(S, i, full ? '#F2C14E' : o ? MS_PC[o.o].d : '#FFFFFF', t.yy || .55); }); };
 const msFloat0 = msFloat; msFloat = function(body, w, t, c){ msFloat0(body, w, t, c); const S = M3.S; if (S && S.tk[w] && S.tk[w].g.visible) { const p = S.tk[w].g.position.clone(); p.y += 1.1; m3Text(p, t, c === 'r' ? '#E5484D' : '#2E9663', /\d{2},\d{3}|[5-9],\d{3}/.test(t)); } };
 
 /* ปุ่มซูมบนกระดาน */
@@ -5608,8 +5622,13 @@ function m3Podium(S){ const st = S.st, A = st.p.map((p, w) => w).filter(w => !st
     const r = S.tk[w]; if (r) { r.t = 1; r.pod = 1; r.sink = 0; S.podium.push({r, at:new THREE.Vector3(X[k], .48 + H[k], z), win:k === 0, k}); if (k === 0) { const cr = m3Mesh(new THREE.CylinderGeometry(.22, .18, .16, 5, 1, true), m3m('#FFD23F', {m:.8, r:.2, e:'#B8860B', ei:.3})); cr.material.side = THREE.DoubleSide; cr.position.y = .82; r.g.add(cr); r.mk.visible = false; } } });
   S.podHome = new THREE.Vector3(0, 1.4, z); S.home = S.podHome.clone(); S.fitD *= .48; S.pan.set(0, 0, 0); S.zoom = 1; m3Rain(S, 'coin'); }
 /* ความลื่น: ถ้าเฟรมเรตต่ำ ลดความละเอียดลงเอง */
-function m3Perf(S, dt){ if (S.perfDone) return; S.pf2 = (S.pf2 || []); S.pf2.push(dt); if (S.pf2.length < 90) return; const a = S.pf2.slice(20).reduce((x, y) => x + y, 0) / (S.pf2.length - 20); S.perfDone = 1;
-  if (a > 1 / 38) { S.rd.setPixelRatio(Math.min(1.25, devicePixelRatio || 1)); if (a > 1 / 26) { S.rd.shadowMap.enabled = false; S.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); S.lowSea = 1; } const W = S.cv.clientWidth, H = S.cv.clientHeight; S.rd.setSize(W, H, false); } }
+function m3Perf(S, dt){ S.pw = S.pw || {n:0, s:0, lv:0, t:0}; const q = S.pw; q.n++; q.s += dt; if (q.s < 2) return; const fps = q.n / q.s; q.n = 0; q.s = 0; if (++q.t < 2) return;
+  if (fps < 45 && q.lv < 4) { q.lv++; const lv = q.lv;
+    if (lv === 1) { S.rd.setPixelRatio(Math.min(1.25, devicePixelRatio || 1)); S.lowSh = 1; }
+    else if (lv === 2) { S.rd.setPixelRatio(1); S.lowSea = 1; S.clouds.forEach(c => { c.visible = false; }); }
+    else if (lv === 3) { S.rd.shadowMap.enabled = false; S.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+    else if (lv === 4) { S.rd.setPixelRatio(.8); (S.boats || []).forEach(b => { b.b.visible = false; }); }
+    S.rd.setSize(S.cv.clientWidth, S.cv.clientHeight, false); } }
 const m3FxTick4 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick4(S, dt, t); if (!document.hidden) m3Perf(S, dt); };
 const m3Sync3 = m3Sync; m3Sync = function(S, st){ m3Sync3(S, st); m3EvSync(S, st);
   if (st.ev && st.ev.seq === st.seq && S.evSeq !== st.seq) { S.evSeq = st.seq; if (st.ev.k === 'crisis') m3Rain(S, 'rain'); else if (st.ev.k === 'boom') m3Rain(S, 'coin'); }
@@ -5639,7 +5658,7 @@ const m3FxTick5 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick5(S, dt, t); 
 /* เมืองที่ยังไม่มีตึก: โชว์แลนด์มาร์กย่อส่วนแบบใสๆ ให้รู้ว่าเมืองนี้คืออะไร */
 const m3Bld2 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld2(S, t, i, o); const T = MS_T[i]; if (T.t !== 'city' || (o && o.lv > 0) || !M3LM[i]) return;
   const mini = M3LM[i](), mat = new THREE.MeshStandardMaterial({color:m3C(o ? MS_PC[o.o].b : MS_GRP[T.g].c), roughness:.3, transparent:true, opacity:o ? .9 : .5, metalness:.1});
-  mini.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = false; } m.userData.i = i; }); const s = Math.min(t.c.w, t.c.d * .8) * (o ? .62 : .55); mini.scale.setScalar(s); if (o) mini.position.x = -.12 * s;
+  mini.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = false; } }); mat.transparent = false; m3Merge(mini); mat.transparent = true; mini.traverse(m => { m.userData.i = i; }); const s = Math.min(t.c.w, t.c.d * .8) * (o ? .62 : .55); mini.scale.setScalar(s); if (o) mini.position.x = -.12 * s;
   t.bg.add(mini); };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
@@ -6710,7 +6729,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @media (min-width:640px){.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl b{font-size:12.5px}.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl small{font-size:11px}}
 
 /* 3D จริง */
-.ms-stage.real .ms-cam{visibility:hidden}
+.ms-stage.real .ms-cam{display:none}
 .ms-stage.real .ms-cam *{pointer-events:none!important}
 .ms-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;border-radius:18px;z-index:1}
 .ms-stage.real .ms-ovl{z-index:5}

@@ -5387,8 +5387,8 @@ function m3Loop(){ const S = M3.S; if (!S || M3.loopS !== S) return; if (!S.cv.i
   if (tod !== S.tod) { S.tod = tod; const bg = {day:'#AEE2FF', eve:'#FFC9A8', night:'#151A44'}[tod]; S.sc.background = m3C(bg); S.sc.fog = new THREE.Fog(m3C(bg), 40, 120); S.sun.intensity = {day:1.25, eve:.95, night:.35}[tod]; S.sun.color = new THREE.Color({day:0xfff2dd, eve:0xffb98a, night:0x9fb4ff}[tod]); S.hemi.intensity = {day:.75, eve:.6, night:.35}[tod];
     S.seaM.color = m3C({day:'#2FA4E7', eve:'#3C8FD0', night:'#1C3C7A'}[tod]); M3WIN().emissiveIntensity = tod === 'night' ? 1.4 : tod === 'eve' ? .7 : .25; if (S.beam) S.beam.m.opacity = tod === 'night' ? .22 : tod === 'eve' ? .08 : 0; m3Mid(S); S.tiles.forEach(x => { x.key = ''; }); if (S.st) m3Sync(S, S.st); }
   /* คลื่น */
-  if (S.fr % (S.lowSea ? 4 : 2) === 0) { const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * 1.3) * .14 + Math.cos(z * .3 + t * 1.1) * .12; } S.seaG.attributes.position.needsUpdate = true; }
-  S.foam.material.opacity = .4 + Math.sin(t * 1.6) * .15; S.foam.scale.x = (S.G.BW + 2.2) / 2 * (1 + Math.sin(t * 1.6) * .012);
+  if (!S.lowSea || S.fr % 2 === 0) { const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * .9) * .1 + Math.cos(z * .3 + t * .8) * .08; } S.seaG.attributes.position.needsUpdate = true; }
+  S.foam.material.opacity = .45 + Math.sin(t * .8) * .08;
   S.boats.forEach(o => { o.a += o.s * dt; o.b.position.set(Math.cos(o.a) * o.r, -.55 + Math.sin(t * 2 + o.r) * .06, Math.sin(o.a) * o.r * (S.G.BH / S.G.BW)); o.b.rotation.y = -o.a; o.b.rotation.z = Math.sin(t * 1.7 + o.r) * .06; });
   S.clouds.forEach((c, k) => { c.position.x += dt * .25; if (c.position.x > 40) c.position.x = -40; });
   S.plane.rotation.y = t * .25; if (S.beam) S.beam.piv.rotation.y = t * 1.2;
@@ -5407,7 +5407,7 @@ function m3Loop(){ const S = M3.S; if (!S || M3.loopS !== S) return; if (!S.cv.i
   if (S.st && S.fr % 20 === 5 && S.tiles.some(x => !x.key)) m3Sync(S, S.st);
   /* ช่องที่เลือกได้ (ทัวร์/แผ่นดินไหว) */
   if (!(S.fr = (S.fr || 0) + 1) || S.fr % 8 === 0) S.tiles.forEach((x, i) => { const d = gRoot && gRoot.querySelector(`#msB .ms-tile[data-ti="${i}"]`); x.pk = d && d.classList.contains('pk') ? 1 : 0; const h = d && d.classList.contains('here'); x.here = h; });
-  S.tiles.forEach(x => { const e = x.top.emissive; const b0 = (S.tod === 'night' ? .3 : .42) * (S.dark ? .5 : 1) * (S.flash && performance.now() - S.flash < 120 ? 2 : 1); if (x.pk) e.setRGB(b0 + .3 + Math.sin(t * 6) * .25, b0 + .2, b0 - .1); else if (x.here) { const q = .12 + Math.sin(t * 3) * .08; e.setRGB(b0 + q, b0 + q, b0 + q); } else if (!x.fl) e.setRGB(b0, b0, b0); });
+  S.tiles.forEach(x => { const e = x.top.emissive; const b0 = (S.tod === 'night' ? .3 : .42) * (S.dark ? .5 : 1) * (S.flash && performance.now() - S.flash < 120 ? 2 : 1); if (x.pk) e.setRGB(b0 + .3 + Math.sin(t * 6) * .25, b0 + .2, b0 - .1); else if (x.here) { const q = .1 + Math.sin(t * 1.5) * .05; e.setRGB(b0 + q, b0 + q, b0 + q); } else if (!x.fl) e.setRGB(b0, b0, b0); });
   /* เอฟเฟกต์ */
   S.fx = S.fx.filter(f => { f.a += dt;
     if (f.k === 'fl') { const k = Math.max(0, 1 - f.a / 1.1), p = Math.abs(Math.sin(f.a * 9)) * k; f.t.fl = k > 0; f.t.top.emissive.setRGB(.42 + f.c.r * p * .7, .42 + f.c.g * p * .7, .42 + f.c.b * p * .7); if (k <= 0) f.t.fl = false; return k > 0; }
@@ -5418,7 +5418,7 @@ function m3Loop(){ const S = M3.S; if (!S || M3.loopS !== S) return; if (!S.cv.i
   /* กล้อง: ตามตัวที่กำลังเดิน */
   const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1900; S.fp = mover.g.position.clone(); S.fZoom = .62; }
   const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * (S.fZoom || .62) : S.fitD) * S.zoom;
-  const cs = S.fUntil > now ? 1.5 : 1.2; S.ctgt.lerp(want, Math.min(1, dt * cs)); S.cdist += (wd - S.cdist) * Math.min(1, dt * cs); m3CamPos(S, S.cdist, S.ctgt);
+  const cs = S.fUntil > now ? 1.5 : 1.2; S.ctgt.lerp(want, Math.min(1, dt * cs)); S.cdist += (wd - S.cdist) * Math.min(1, dt * cs); if (S.ctgt.distanceTo(want) < .002) S.ctgt.copy(want); if (Math.abs(S.cdist - wd) < .005) S.cdist = wd; m3CamPos(S, S.cdist, S.ctgt);
   if (S.shake && S.shake.until > now) { const k = (S.shake.until - now) / 700 * S.shake.amp; S.cam.position.x += (Math.random() - .5) * k; S.cam.position.y += (Math.random() - .5) * k; S.cam.updateMatrixWorld(true); }
   S.rd.render(S.sc, S.cam); }
 function m3Kill(){ const S = M3.S; if (!S) return; M3.S = null; M3.seq = null; try { S.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.tiles.forEach(t => t.tex.dispose()); S.rd.dispose(); S.rd.forceContextLoss && S.rd.forceContextLoss(); } catch(e){} if (S.cv.parentElement) S.cv.remove(); }
@@ -5431,7 +5431,7 @@ function ms3Sync(){ if (!gRoot || !S || S.k !== 'ms') return; const Stg = gRoot.
   const asp = Stg.clientHeight / Math.max(1, Stg.clientWidth);
   if (M3.S && (M3.S.cv.parentElement !== Stg || (asp > 1.2) !== M3.S.G.tall)) m3Kill();
   if (!M3.S) { try { M3.S = m3Build(Stg); } catch(e) { console.error(e); M3.ok = false; m3Kill(); ms3Sync(); return; } if (!M3.S) { setTimeout(ms3Sync, 200); return; } M3.ok = true; M3.loopS = M3.S; requestAnimationFrame(m3Loop);
-    try { const ro = new ResizeObserver(() => { const s = M3.S; if (!s) return; const w = Stg.clientWidth, h = Stg.clientHeight; if (w < 50 || h < 50) return; if ((h / w > 1.2) !== s.G.tall) { m3Kill(); ms3Sync(); return; } s.rd.setSize(w, h, false); s.cam.aspect = w / h; s.cam.updateProjectionMatrix(); m3Fitcam(s); }); ro.observe(Stg); } catch(e){}
+    try { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { const s = M3.S; if (!s) return; const w = Stg.clientWidth, h = Stg.clientHeight; if (w < 50 || h < 50) return; if (s.lw && Math.abs(s.lw - w) < 3 && Math.abs(s.lh - h) < 3) return; s.lw = w; s.lh = h; if ((h / w > 1.2) !== s.G.tall) { m3Kill(); ms3Sync(); return; } s.rd.setSize(w, h, false); s.cam.aspect = w / h; s.cam.updateProjectionMatrix(); m3Fitcam(s); }, 180); }); ro.observe(Stg); } catch(e){}
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (M3.S) { M3.S.tiles.forEach(t => { t.key = ''; }); m3Mid(M3.S); m3Sync(M3.S, S.st); } }); }
   Stg.classList.add('real'); M3.S.names = S.names.slice(); m3Sync(M3.S, S.st); }
 const msView0 = msView; msView = function(){ msView0(); try { ms3Sync(); } catch(e) { console.error(e); } };
@@ -5535,7 +5535,7 @@ function m3Prop(S, i, t){ S.spin = S.spin || []; const T = MS_T[i], s = Math.min
   g.scale.setScalar(s * .78); return g; }
 function m3DecoTick(S, dt, t){ if (!S.deco) return;
   if (S.skyTod !== S.tod && S.tod) { S.skyTod = S.tod; if (S.sky.material.map) S.sky.material.map.dispose(); S.sky.material.map = m3SkyTex(S.tod); S.sky.material.needsUpdate = true; }
-  if (S.bulbs) { const ph = Math.floor(t * 3) % 2, nt = S.tod === 'night' ? 2.2 : 1.2; S.bulbs.forEach((m, k) => { m.material.emissiveIntensity = k === ph ? nt : .12; }); }
+  if (S.bulbs) { const nt = S.tod === 'night' ? 1.8 : 1; S.bulbs.forEach((m, k) => { m.material.emissiveIntensity = .35 + (nt - .35) * (.5 + .5 * Math.sin(t * 1.6 + k * Math.PI)); }); }
   (S.spin || []).forEach(s => { const o = s.o;
     if (s.k === 'globe') o.rotation.y += dt * .35; else if (s.k === 'orbit') o.rotation.y -= dt * .7;
     else if (s.k === 'card') { o.rotation.set(-.75, Math.sin(t * 1.3 + s.p) * .45, 0); o.position.y = .62 + Math.sin(t * 2 + s.p) * .08; }
@@ -5622,7 +5622,7 @@ function m3Podium(S){ const st = S.st, A = st.p.map((p, w) => w).filter(w => !st
   S.podHome = new THREE.Vector3(0, 1.4, z); S.home = S.podHome.clone(); S.fitD *= .48; S.pan.set(0, 0, 0); S.zoom = 1; m3Rain(S, 'coin'); }
 /* ความลื่น: ถ้าเฟรมเรตต่ำ ลดความละเอียดลงเอง */
 function m3Perf(S, dt){ S.pw = S.pw || {n:0, s:0, lv:0, t:0}; const q = S.pw; q.n++; q.s += dt; if (q.s < 2) return; const fps = q.n / q.s; q.n = 0; q.s = 0; if (++q.t < 2) return;
-  if (fps < 45 && q.lv < 4) { q.lv++; const lv = q.lv;
+  if (performance.now() - S.t0 > 6000 && fps < 40 && q.lv < 4) { q.lv++; const lv = q.lv;
     if (lv === 1) { S.rd.setPixelRatio(Math.min(1.25, devicePixelRatio || 1)); S.lowSh = 1; }
     else if (lv === 2) { S.rd.setPixelRatio(1); S.lowSea = 1; S.clouds.forEach(c => { c.visible = false; }); }
     else if (lv === 3) { S.rd.shadowMap.enabled = false; S.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }

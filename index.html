@@ -2294,6 +2294,7 @@ function info(code, d){
   if (code[0] === 'R') return {kind:'trn', name:'อบรม', time:'', loc:'สอบถาม TAS'};
   if (/^T\d{3}$/.test(code)) return {kind:'trn', name:'OJT ฝึกงานหน้างาน', time:'', loc:'ตามที่ TAS หรือพี่เลี้ยงแจ้ง', note:code + ' คือ Duty สำหรับ OJT (ฝึกงานจริงหน้างานกับพี่เลี้ยง) เวลาและจุดเข้างานให้ยืนยันกับ TAS ก่อนทุกครั้ง'};
   if (code[0] === 'T') return {kind:'tst', name:'งาน Test', time:'', loc:'ตามแผนงาน Test'};
+  if (typeof lcRule === 'function') { const lr = lcRule(code); if (lr) return lr; }
   const ts = tasRule(code, d); if (ts) return ts;
   const r = shiftRule(code);
   if (r) return r;
@@ -2641,7 +2642,7 @@ function heroHTML(p, d){
 
 function mates(p, d){
   const me = cache(p)[d-1], k = groupKey(me);
-  return DATA.people.filter(q => q !== p && groupKey(cache(q)[d-1]) === k);
+  return DATA.people.filter(q => q !== p && !!q.lc === !!p.lc && groupKey(cache(q)[d-1]) === k);
 }
 function upcoming(p){
   const inf = cache(p), t = todayInMonth(), from = t || 1, out = [];
@@ -2785,15 +2786,16 @@ function viewCal(p){
 }
 
 function viewTeam(p){
+  const PEO = DATA.people.filter(x => !!x.lc === !!(p && p.lc));
   const d = st.teamDay, q = st.teamQ.trim();
   const groups = {};
-  DATA.people.forEach(x => { const i = cache(x)[d-1]; const k = groupKey(i); (groups[k] = groups[k] || {i, list:[]}).list.push(x); });
+  PEO.forEach(x => { const i = cache(x)[d-1]; const k = groupKey(i); (groups[k] = groups[k] || {i, list:[]}).list.push(x); });
   const arr = Object.values(groups).sort((a,b) => shiftOrder(a.i.kind) - shiftOrder(b.i.kind) || (a.i.time||'').localeCompare(b.i.time||'') || b.list.length - a.list.length);
-  const working = DATA.people.filter(x => isWork(cache(x)[d-1])).length;
+  const working = PEO.filter(x => isWork(cache(x)[d-1])).length;
   const myKey = groupKey(cache(p)[d-1]);
   let body = '';
   if (q) {
-    const hits = DATA.people.filter(x => x[1].includes(q) || x[0].startsWith(q));
+    const hits = PEO.filter(x => x[1].includes(q) || x[0].startsWith(q));
     body = `<section class="card sec"><h2>ผลการค้นหา ${hits.length} คน</h2><div class="mates">${hits.slice(0,40).map(x => { const i = cache(x)[d-1]; return `<div class="mate${x===p?' me':''}"><span class="av sm">${esc(initial(x[1]))}</span><span class="nm">${esc(x[1])}<br><span class="muted small">${esc(i.name)}${i.time?' '+esc(i.time):''}${i.loc && !isRest(i)?', '+esc(i.loc):''}</span></span><span class="chip ${tag(i)}">${esc(short(x[2][d-1]))}</span></div>`; }).join('') || '<div class="empty">ไม่พบชื่อหรือรหัสนี้</div>'}</div></section>`;
   } else {
     const kf = st.teamK, arrF = !kf ? arr : arr.filter(g => kf === 'rest' ? !isWork(g.i) : kf === 'oth' ? (isWork(g.i) && !['M','A','N'].includes(g.i.kind)) : g.i.kind === kf);
@@ -2809,8 +2811,8 @@ function viewTeam(p){
   <section class="sec fade">${dayStrip(p, d, 'data-tday')}</section>
   <div class="facts2 fade" style="margin-top:0">
     <div><b>${working}</b><small>คนทำงาน</small></div>
-    <div><b>${DATA.people.filter(x => cache(x)[d-1].kind === 'off').length}</b><small>หยุด X</small></div>
-    <div><b>${DATA.people.filter(x => ['hol','al'].includes(cache(x)[d-1].kind)).length}</b><small>หยุดประจำปี / ลา</small></div>
+    <div><b>${PEO.filter(x => cache(x)[d-1].kind === 'off').length}</b><small>หยุด X</small></div>
+    <div><b>${PEO.filter(x => ['hol','al'].includes(cache(x)[d-1].kind)).length}</b><small>หยุดประจำปี / ลา</small></div>
   </div>
   <div class="search fade">${I('search')}<input id="tq" type="search" placeholder="ค้นหาชื่อหรือรหัสเพื่อน" value="${esc(q)}" aria-label="ค้นหาชื่อหรือรหัสเพื่อน"></div>
   ${q ? '' : `<div class="tkf fade" role="group" aria-label="กรองตามกะ">${[['','ทั้งหมด'],['M','เช้า'],['A','บ่าย'],['N','ดึก'],['oth','อบรม อื่นๆ'],['rest','หยุด ลา']].map(([k, t]) => `<button type="button" data-tk="${k}" aria-pressed="${st.teamK === k}">${t}</button>`).join('')}</div>`}
@@ -2828,7 +2830,34 @@ const LC_POS = {LN:'LN ไลน์ PK01-PK11', LM:'LM ไลน์ PK12-PK30', 
 const LC_ORD = {LN:1, LM:2, C:3, DC:4, D:5};
 const LC_T = {'1':['06.30','14.30'], '2':['14.30','22.30'], '3':['22.30','06.30'], '1+2':['06.30','18.30'], '2+3':['18.30','06.30']};
 async function mergeLC(bust){
-  await Promise.all(MONTHS.map(M => fetch('lc-' + M.key + '.json' + bust).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && Array.isArray(j.people)) LC[M.key] = j; })));
+  await Promise.all(MONTHS.map(M => fetch('lc-' + M.key + '.json' + bust).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    if (!j || !Array.isArray(j.people)) return; LC[M.key] = j;
+    // ให้ LC เข้าแอปด้วยรหัสพนักงานได้ รวมแถวล่าง (งานเพิ่ม) เข้ากับรหัสหลักเมื่อเป็นตำแหน่งเดียวกัน
+    j.people.forEach(([id, nm, codes, subs]) => {
+      if (!id || M.byId[id]) return;
+      const cs = codes.slice(0, M.days).map((c, k) => lcJoin(c, subs[k]));
+      while (cs.length < M.days) cs.push('');
+      const p = [String(id), nm + ' (LC)', cs]; p.lc = true; p.lcSub = subs; M.people.push(p); M.byId[p[0]] = p;
+    });
+  })));
+}
+function lcJoin(c, sub){
+  const m = /^(LN|LM|DC|C)(\d)(?:\+(\d))?$/.exec(c || ''); if (!m || !sub) return c;
+  const n = new Set([m[2], m[3]].filter(Boolean));
+  const ms = /^(?:(LN|LM|DC|C))?(\d)(?:\+(?:LN|LM|DC|C)?(\d))?$/.exec(sub); if (!ms || (ms[1] && ms[1] !== m[1])) return c;
+  [ms[2], ms[3]].filter(Boolean).forEach(x => n.add(x));
+  const a = [...n].sort(); if (a.length === 2 && +a[1] - +a[0] === 1) return m[1] + a[0] + '+' + a[1];
+  return c;
+}
+function lcRule(code){
+  if (/^PH\d{1,2}$/.test(code)) return {kind:'hol', name:'วันหยุดนักขัตฤกษ์', time:'', loc:''};
+  if (code === 'XC') return {kind:'off', name:'วันหยุด (XC)', time:'', loc:''};
+  if (code === 'D') return {kind:'trn', name:'โค้ชชิ่ง', time:'08.30', end:'17.30', loc:'ตามที่แจ้ง', lcx:true};
+  const m = /^(LN|LM|DC|C)(\d)(?:\+(\d))?$/.exec(code); if (!m) return null;
+  const sh = m[3] ? m[2] + '+' + m[3] : m[2], t = LC_T[sh]; if (!t) return null;
+  const kind = sh === '1' || sh === '1+2' ? 'M' : sh === '2' ? 'A' : 'N';
+  const nm = {'1':'กะเช้า', '2':'กะบ่าย', '3':'กะดึก', '1+2':'กะเช้า ต่อ OT', '2+3':'มาก่อน OT ต่อกะดึก'}[sh];
+  return {kind, name:nm, time:t[0], end:t[1], loc:LC_POS[m[1]], sub:'', lcx:true};
 }
 // คืนรายการงานของ LC วันนั้น [{pos, sh, s, e}] s,e เป็นนาทีนับจากเที่ยงคืนของวันนั้น
 function lcSlots(code, sub){
@@ -2851,7 +2880,7 @@ const fmtM = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m /
 function lcOnDuty(M, d, a, b){
   const J = LC[M.key]; if (!J) return [];
   const res = [];
-  J.people.forEach(([nm, codes, subs]) => {
+  J.people.forEach(([, nm, codes, subs]) => {
     for (const [dd, off] of [[d, 0], [d - 1, -1440]]) {
       if (dd < 1 || dd > codes.length) continue;
       lcSlots(codes[dd - 1], subs[dd - 1]).forEach(x => { const s = x.s + off, e = x.e + off; if (s < b && e > a) res.push({nm, pos:x.pos, sh:x.sh, s, e}); });
@@ -2876,14 +2905,14 @@ function openLC(d){
   const draw = () => {
     const J = LC[M.key];
     if (!J) { layer.innerHTML = ''; return; }
-    const groups = {}; J.people.forEach(([nm, codes, subs]) => { const c = codes[day - 1], sb = subs[day - 1];
+    const groups = {}; J.people.forEach(([, nm, codes, subs]) => { const c = codes[day - 1], sb = subs[day - 1];
       const sl = lcSlots(c, sb); if (!sl.length) { (groups.off = groups.off || []).push([nm, lcCodeLabel(c)]); return; }
       sl.forEach(x => { const k = x.pos === 'D' ? 'D' : x.sh; (groups[k] = groups[k] || []).push([nm, x.pos === 'D' ? 'โค้ชชิ่ง 08.30-17.30' : x.pos + ' ' + (LC_POS[x.pos] || '').replace(/^\S+\s/, ''), x.pos]); }); });
     const order = [['1', 'กะเช้า 06.30-14.30'], ['1+2', 'เช้าต่อ OT 06.30-18.30'], ['2', 'กะบ่าย 14.30-22.30'], ['2+3', 'มาก่อน OT 18.30-06.30'], ['3', 'กะดึก 22.30-06.30'], ['D', 'โค้ชชิ่ง'], ['off', 'หยุด ลา']];
     const sect = order.filter(([k]) => groups[k]).map(([k, t]) => `<div class="lcg"><h3>${esc(t)}</h3>${groups[k].sort((x, y) => (LC_ORD[x[2]] || 9) - (LC_ORD[y[2]] || 9)).map(([nm, w, pos]) => `<div class="lcrow"><span class="lcp lc-${pos || 'off'}">${esc(pos || '-')}</span><span class="nm">${esc(nm)}</span><span class="tm">${esc(w)}</span></div>`).join('')}</div>`).join('');
-    const days = J.people[0][1].length;
+    const days = J.people[0][2].length;
     const th = Array.from({length: days}, (_, i) => `<th class="${i + 1 === day ? 'on' : ''}" data-lcd="${i + 1}">${i + 1}</th>`).join('');
-    const trs = J.people.map(([nm, codes, subs]) => `<tr><th>${esc(nm)}</th>${codes.map((c, i) => `<td class="${i + 1 === day ? 'on ' : ''}lcc-${(/^(LN|LM|DC|C)/.exec(c) || [lcIsOff(c) ? 'off' : 'D'])[0]}">${esc(c)}${subs[i] ? `<i>${esc(subs[i])}</i>` : ''}</td>`).join('')}</tr>`).join('');
+    const trs = J.people.map(([, nm, codes, subs]) => `<tr><th>${esc(nm)}</th>${codes.map((c, i) => `<td class="${i + 1 === day ? 'on ' : ''}lcc-${(/^(LN|LM|DC|C)/.exec(c) || [lcIsOff(c) ? 'off' : 'D'])[0]}">${esc(c)}${subs[i] ? `<i>${esc(subs[i])}</i>` : ''}</td>`).join('')}</tr>`).join('');
     layer.innerHTML = `<div class="lcov" role="dialog" aria-modal="true" aria-label="ตาราง Duty LC">
       <div class="lesson-h"><button type="button" id="lcx">${I('left')}กลับ</button><b>ตาราง Duty LC ${esc(M.thFull)} ${esc(String(M.be))}</b></div>
       <div class="lcbody">

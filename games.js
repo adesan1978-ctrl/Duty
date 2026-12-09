@@ -4678,6 +4678,15 @@ const D3SPEC = {
   fox:{ear:'cone', snout:.32, tail:'nine', legs:2, face:'fierce'}, lion:{ear:'round', snout:.24, tail:'thin', legs:4, mane:1, face:'fierce'}, bunny:{ear:'long', snout:.1, legs:2, robe:0x6A3FB8, face:'big'}, penguin:{ear:'none', beak:1, legs:2, belly:1, face:'big', egg:1},
   owl:{ear:'tuft', beak:1, legs:2, wings:'owl', face:'big', egg:1}, eagle:{ear:'none', beak:2, legs:2, wings:'bird', face:'fierce', noArms:1, fan:1}, garuda:{ear:'none', beak:1, legs:2, wings:'bird', face:'fierce', crown:1, armor:1}, bat:{ear:'cone', snout:0, legs:0, wings:'bat', face:'glow', egg:1, float:1},
   unicorn:{horse:1, face:'big'}};
+/* ปีกขนนกเป็นแผง: ขนแต่ละเส้นซ้อนกัน 3 แถว */
+function d3FeatherWing(s, sz, cols){ const g = new THREE.Group(); const rows = [[11, .8, cols[0]], [9, .58, cols[1] || cols[0]], [7, .36, cols[2] || cols[0]]];
+  rows.forEach(([n, len, col], ri) => { const m = d3Mat(col, {ds:true, r:.65}); for (let i = 0; i < n; i++) { const t = i / (n - 1), L = len * (1 - t * .35) * sz, f = d3Shape([[0, 0], [.13 * sz, -L * .2], [.1 * sz, -L * .9], [0, -L * 1.08], [-.1 * sz, -L * .9], [-.13 * sz, -L * .2]], .02, m, 0);
+    f.position.set(s * (.1 + t * 1.15) * sz, (.6 + Math.sin(t * Math.PI) * .12 - ri * .07) * sz, ri * .02); f.rotation.z = s * (.1 + t * .9); g.add(f); } });
+  g.add(d3Tube([[0, .5 * sz, 0], [s * .6 * sz, .62 * sz, 0], [s * 1.25 * sz, .52 * sz, 0]], .06 * sz, d3Mat(cols[0], {r:.6}), t => 1 - t * .5)); return g; }
+/* ปีกค้างคาว มังกร: มีกระดูกนิ้วและพังผืดบาง */
+function d3BoneWing(s, sz, memC, boneC){ const g = new THREE.Group(), mem = d3Mat(memC, {ds:true, r:.55, op:.92}), bone = d3Mat(boneC, {r:.5});
+  const P = [[0, 0], [s * .5 * sz, .7 * sz], [s * 1.5 * sz, 1.0 * sz], [s * 1.35 * sz, .5 * sz], [s * 1.15 * sz, .6 * sz], [s * .95 * sz, .15 * sz], [s * .7 * sz, .3 * sz], [s * .4 * sz, -.1 * sz]]; g.add(d3Shape(P, .015, mem, 0));
+  const tip = [s * .5 * sz, .7 * sz]; g.add(d3Tube([[0, 0, .02], [tip[0], tip[1], .02]], .05 * sz, bone)); [P[2], P[4], P[6]].forEach(q => g.add(d3Tube([[tip[0], tip[1], .02], [q[0], q[1], .02]], .025 * sz, bone, t => 1 - t * .6))); g.add(d3K(.05 * sz, .18 * sz, d3Mat(0xFFF0D8), tip[0], tip[1] + .08 * sz, .02)); return g; }
 function d3Beast(c){ const A = c.art, k = A.m, P = D3SPEC[k] || {}, g = new THREE.Group(), R = {}, main = d3Mat(A.a, {r:P.rough || .7}), sec = d3Mat(A.b, {r:.75}), light = d3Mat(k === 'panda' ? 0xFFFFFF : 0xFFF6EE, {r:.8}), ec = A.e || (P.face === 'glow' ? '#FF3B4A' : '#4A2A10');
   if (P.horse) return d3Horse(c);
   const bodyY = P.legs === 4 ? .62 : .72, bs = P.chunk ? 1.15 : 1;
@@ -4690,7 +4699,7 @@ function d3Beast(c){ const A = c.art, k = A.m, P = D3SPEC[k] || {}, g = new THRE
   if (P.legs === 2) { R.legs = [-1, 1].map(s => { const l = d3Cap(.13 * bs, .2, legM, s * .22, .2, .05); g.add(l); g.add(d3S(.16 * bs, P.beak ? d3Mat(0xFFA43D) : sec, s * .22, .05, .14, 1, .5, 1.3)); return l; }); }
   if (!P.egg && P.legs && !P.noArms) { R.armL = d3G(d3Cap(.1 * bs, .3, legM, 0, -.18, 0), d3S(.13 * bs, legM, 0, -.38, 0)); R.armL.position.set(-.55 * bs, bodyY + .25, .1); R.armR = R.armL.clone(); R.armR.position.x = .55 * bs; g.add(R.armL, R.armR); }
   if (P.wings) [-1, 1].forEach(s => { const wsc = P.fan ? 1.35 : 1, pts0 = P.wings === 'bat' ? [[0, 0], [s * .5, .5], [s * 1.2, .55], [s * 1.05, .2], [s * .85, .3], [s * .7, 0], [s * .5, .15], [s * .3, -.15]] : P.wings === 'owl' ? [[0, 0], [s * .3, .2], [s * .42, -.3], [s * .2, -.5]] : [[0, 0], [s * .6, .5], [s * 1.3, .6], [s * 1.2, .3], [s * 1.0, .2], [s * .9, -.05], [s * .5, -.1]], pts = pts0.map(([a, b]) => [a * wsc, b * wsc]);
-    const w = d3Shape(pts, .05, P.wings === 'bat' ? d3Mat(0x3A2A6A, {ds:true, r:.6}) : P.armor ? d3Mat(0xFFB300, {ds:true, r:.4, m:.4}) : sec, 1); w.position.set(s * .35, bodyY + .25, -.15); g.add(w); (R.wings = R.wings || []).push(w); w.userData.s = s; });
+    const w = P.wings === 'bat' ? d3BoneWing(s, .85, 0x3A2A6A, 0x2A1A4A) : P.wings === 'owl' ? d3Shape(pts, .05, sec, 1) : d3FeatherWing(s, wsc, P.armor ? [0xFFB300, A.a, A.b] : [A.b, A.a, 0xFFF6E8]); w.position.set(s * .35, bodyY + (P.wings === 'bird' ? -.15 : .25), -.15); if (P.wings === 'bird') w.rotation.z = s * .38; g.add(w); (R.wings = R.wings || []).push(w); w.userData.s = s; });
   const hy = P.egg ? bodyY + .5 : bodyY + .78, hz = P.legs === 4 ? .55 : .05, hr = P.egg ? 0 : .42;
   const head = new THREE.Group(); head.position.set(0, hy, hz); g.add(head); R.head = head;
   if (hr) { head.add(d3S(hr, k === 'panda' ? light : main, 0, 0, 0)); head.add(d3Face(hr, P.face === 'glow' ? 'glow' : P.face === 'fierce' ? 'fierce' : 'big', ec)); R.face = head.children[1]; }
@@ -4768,7 +4777,7 @@ function d3Dragon(c){ const A = c.art, g = new THREE.Group(), R = {}, sc = d3Mat
   const f = d3Face(.34, 'fierce', A.e || '#FFE36E'); head.add(f); R.face = f;
   for (let i = 0; i < 6; i++) { const sp = d3K(.07, .22, bel, 0, 1.45 - i * .12 + (i < 2 ? .15 : 0), .1 - i * .22); sp.rotation.x = -.3; g.add(sp); }
   const tail = d3Tube([[0, .8, -.6], [0, .5, -1.1], [.3, .3, -1.5], [.6, .35, -1.6]], .2, sc, t => 1 - t * .85); g.add(tail); R.tail = tail; g.add(d3K(.12, .25, bel, .68, .36, -1.62).rotateZ(-Math.PI / 2));
-  [-1, 1].forEach(s => { const w = d3Shape([[0, 0], [s * .5, .7], [s * 1.5, 1.0], [s * 1.35, .5], [s * 1.15, .6], [s * .95, .15], [s * .7, .3], [s * .4, -.1]], .04, d3Mat(A.b, {ds:true, r:.5}), 1); w.position.set(s * .25, 1.15, -.15); g.add(w); (R.wings = R.wings || []).push(w); });
+  [-1, 1].forEach(s => { const w = d3BoneWing(s, 1, A.b, A.a); w.position.set(s * .25, 1.15, -.15); g.add(w); (R.wings = R.wings || []).push(w); });
   return {g, R, kind:'dragon'}; }
 function d3Epic(c){ const e = c.art.epic;
   if (e === 'pdragon') { const r = d3Dragon({art:{a:0xFF7EB8, b:0xFFD6EA, e:'#FFE36E'}}); d3Fit(r.R.head, 'crown', .3); return r; }

@@ -2720,7 +2720,7 @@ function viewToday(p){
   ${wxSlot(p, d)}
   ${nx ? `<div class="nextline fade">${I(KIND_ICON[nx.kind])}<span>วันถัดไป <b>${esc(isRest(nx) ? nx.name : p[2][d] + ' ' + nx.name)}</b>${nx.time ? ' เข้างาน ' + esc(nx.time) : ''}${nx.loc && !isRest(nx) ? ' ที่ ' + esc(nx.loc) : ''}${rest ? '<br>' + esc(rest) : ''}</span></div>` : ''}
   ${shiftTip(p, d)}${restTip(p, d)}
-  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
+  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
   <section class="card sec fade" aria-label="${mtitle}">
     <div class="sec-h"><h2>${mtitle} <span class="muted small">${esc(gt.t)}</span></h2>${mm.length ? `<div class="stack">${mm.slice(0,4).map(q=>`<span class="av sm">${esc(initial(q[1]))}</span>`).join('')}</div>` : ''}</div>
     ${mm.length ? `<div class="mates">${mList}</div>${mm.length > 6 ? `<button class="link" id="allmates" type="button">ดูทั้งหมด ${mm.length} คน ${I('right')}</button>` : ''}` : `<div class="empty">${isWork(mi) ? 'ไม่มีคนอื่นในจุดและกะเดียวกัน' : 'ไม่มีคนอื่นหยุดแบบเดียวกันวันนี้'}</div>`}
@@ -2778,7 +2778,7 @@ function viewCal(p){
     <span class="chip tM">${I('sun')}เช้า</span><span class="chip tA">${I('sunset')}บ่าย</span><span class="chip tN">${I('moon')}ดึก</span>
     <span class="chip toff">${I('coffee')}หยุด X</span><span class="chip thol">${I('gift')}หยุดประจำปี / ลา</span><span class="chip ttrn">${I('book')}อบรม / OJT / CCR</span>
   </div>
-  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
+  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
   <p class="muted small fade" style="margin:0">แตะวันที่เพื่อดูเวลาเข้างาน จุดรับรถ เพื่อนร่วมกะ ติดสติกเกอร์ และเขียนโน้ต</p>
   <button type="button" class="sumbtn fade" data-open-sum style="margin-top:0">${I('gift')}สรุป${MONTH.thFull}ของฉัน</button>
   <section class="acts fade">
@@ -2951,7 +2951,7 @@ function openSheet(p, d){
       ${mm.length ? `<div class="mates">${mm.map(q => `<div class="mate"><span class="av sm">${esc(initial(q[1]))}</span><span class="nm">${esc(q[1])}</span><span class="cd">${esc(q[2][d-1])}</span></div>`).join('')}</div>` : '<div class="empty">ไม่มีคนอื่นในกลุ่มเดียวกัน</div>'}
     </section>
     ${dayTips(p, d)}
-    ${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}
+    ${`<div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}
     <button class="primary" id="goDay" type="button">เปิดดูในหน้าวันนี้ ${I('arrow')}</button>
   </div></div>`;
   const close = () => { layer.innerHTML = ''; document.removeEventListener('keydown', esck); };

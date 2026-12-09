@@ -2498,7 +2498,7 @@ function renderLogin(msg){
         <div>${I('users')}รู้ว่าใคร<br>อยู่กะเดียวกัน</div>
         <div>${I('calplus')}ลงปฏิทิน<br>มือถือได้</div>
       </div>
-      <div style="margin-top:14px">${`<div class="warn" role="note">${I('shield')}<span>${CHECK_NOTE}</span></div>`}</div>
+      <div style="margin-top:14px">${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
       <p class="foot">ระบบจำรหัสไว้ในเครื่องนี้ ครั้งหน้าเปิดมาเห็น Duty ทันที</p>
       <button type="button" class="migpaste" onclick="migPaste()">ย้ายมาจากแอปเดิม กดวางข้อมูลที่คัดลอกไว้</button>
     </div>
@@ -2720,7 +2720,7 @@ function viewToday(p){
   ${wxSlot(p, d)}
   ${nx ? `<div class="nextline fade">${I(KIND_ICON[nx.kind])}<span>วันถัดไป <b>${esc(isRest(nx) ? nx.name : p[2][d] + ' ' + nx.name)}</b>${nx.time ? ' เข้างาน ' + esc(nx.time) : ''}${nx.loc && !isRest(nx) ? ' ที่ ' + esc(nx.loc) : ''}${rest ? '<br>' + esc(rest) : ''}</span></div>` : ''}
   ${shiftTip(p, d)}${restTip(p, d)}
-  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${CHECK_NOTE}</span></div>`}</div>
+  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
   <section class="card sec fade" aria-label="${mtitle}">
     <div class="sec-h"><h2>${mtitle} <span class="muted small">${esc(gt.t)}</span></h2>${mm.length ? `<div class="stack">${mm.slice(0,4).map(q=>`<span class="av sm">${esc(initial(q[1]))}</span>`).join('')}</div>` : ''}</div>
     ${mm.length ? `<div class="mates">${mList}</div>${mm.length > 6 ? `<button class="link" id="allmates" type="button">ดูทั้งหมด ${mm.length} คน ${I('right')}</button>` : ''}` : `<div class="empty">${isWork(mi) ? 'ไม่มีคนอื่นในจุดและกะเดียวกัน' : 'ไม่มีคนอื่นหยุดแบบเดียวกันวันนี้'}</div>`}
@@ -2778,7 +2778,7 @@ function viewCal(p){
     <span class="chip tM">${I('sun')}เช้า</span><span class="chip tA">${I('sunset')}บ่าย</span><span class="chip tN">${I('moon')}ดึก</span>
     <span class="chip toff">${I('coffee')}หยุด X</span><span class="chip thol">${I('gift')}หยุดประจำปี / ลา</span><span class="chip ttrn">${I('book')}อบรม / OJT / CCR</span>
   </div>
-  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${CHECK_NOTE}</span></div>`}</div>
+  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
   <p class="muted small fade" style="margin:0">แตะวันที่เพื่อดูเวลาเข้างาน จุดรับรถ เพื่อนร่วมกะ ติดสติกเกอร์ และเขียนโน้ต</p>
   <button type="button" class="sumbtn fade" data-open-sum style="margin-top:0">${I('gift')}สรุป${MONTH.thFull}ของฉัน</button>
   <section class="acts fade">
@@ -2793,7 +2793,8 @@ function viewTeam(p){
   const groups = {};
   PEO.forEach(x => { const i = cache(x)[d-1]; const k = groupKey(i); (groups[k] = groups[k] || {i, list:[]}).list.push(x); });
   const arr = Object.values(groups).sort((a,b) => shiftOrder(a.i.kind) - shiftOrder(b.i.kind) || (a.i.time||'').localeCompare(b.i.time||'') || b.list.length - a.list.length);
-  const working = PEO.filter(x => isWork(cache(x)[d-1])).length;
+  const SAME = PEO.filter(x => !!x.lc === !!(p && p.lc));
+  const working = SAME.filter(x => isWork(cache(x)[d-1])).length;
   const myKey = groupKey(cache(p)[d-1]);
   let body = '';
   if (q) {
@@ -2813,8 +2814,8 @@ function viewTeam(p){
   <section class="sec fade">${dayStrip(p, d, 'data-tday')}</section>
   <div class="facts2 fade" style="margin-top:0">
     <div><b>${working}</b><small>คนทำงาน</small></div>
-    <div><b>${PEO.filter(x => cache(x)[d-1].kind === 'off').length}</b><small>หยุด X</small></div>
-    <div><b>${PEO.filter(x => ['hol','al'].includes(cache(x)[d-1].kind)).length}</b><small>หยุดประจำปี / ลา</small></div>
+    <div><b>${SAME.filter(x => cache(x)[d-1].kind === 'off').length}</b><small>หยุด X</small></div>
+    <div><b>${SAME.filter(x => ['hol','al'].includes(cache(x)[d-1].kind)).length}</b><small>หยุดประจำปี / ลา</small></div>
   </div>
   <div class="search fade">${I('search')}<input id="tq" type="search" placeholder="ค้นหาชื่อหรือรหัสเพื่อน" value="${esc(q)}" aria-label="ค้นหาชื่อหรือรหัสเพื่อน"></div>
   ${q ? '' : `<div class="tkf fade" role="group" aria-label="กรองตามกะ">${[['','ทั้งหมด'],['M','เช้า'],['A','บ่าย'],['N','ดึก'],['oth','อบรม อื่นๆ'],['rest','หยุด ลา']].map(([k, t]) => `<button type="button" data-tk="${k}" aria-pressed="${st.teamK === k}">${t}</button>`).join('')}</div>`}
@@ -2948,7 +2949,7 @@ function openSheet(p, d){
       ${mm.length ? `<div class="mates">${mm.map(q => `<div class="mate"><span class="av sm">${esc(initial(q[1]))}</span><span class="nm">${esc(q[1])}</span><span class="cd">${esc(q[2][d-1])}</span></div>`).join('')}</div>` : '<div class="empty">ไม่มีคนอื่นในกลุ่มเดียวกัน</div>'}
     </section>
     ${dayTips(p, d)}
-    ${`<div class="warn" role="note">${I('shield')}<span>${CHECK_NOTE}</span></div>`}
+    ${`<div class="warn" role="note">${I('shield')}<span>${p && p.lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}
     <button class="primary" id="goDay" type="button">เปิดดูในหน้าวันนี้ ${I('arrow')}</button>
   </div></div>`;
   const close = () => { layer.innerHTML = ''; document.removeEventListener('keydown', esck); };
@@ -4083,7 +4084,7 @@ function checkUnlocks(p){
     if (sum('DEPOT') >= 10) unlock(w, 'depot'); if (sum('PK10') >= 10) unlock(w, 'concert'); if (sum('N') >= 10) unlock(w, 'night');
     if (t && isRest(inf[t-1]) && !w.rest.includes(today)) w.rest.push(today);
     if (w.rest.length >= 5) unlock(w, 'beach');
-    if (NOTICES && NOTICES.briefs && NOTICES.briefs.length && myPend().length === 0) unlock(w, 'grad');
+    if (NOTICES && NOTICES.briefs && NOTICES.briefs.length && myPend().length === 0 && !p.lc) unlock(w, 'grad');
   }
   saveWard(w); showUnlock();
 }
@@ -5785,9 +5786,10 @@ function defaultMonth(){
 }
 function prelimNote(){ return MONTH && MONTH.prelim ? `<div class="prelim fade" role="note">${I('cal')}<span><b>ตารางล่วงหน้า${MONTH.thFull}</b> เป็นตารางพื้นฐานตามรอบหมุนเวียน ใช้ดูวันหยุดวางแผนได้ แต่ TAS อาจปรับวันหยุดนักขัตฤกษ์ วันลา และแลกกะอีกครั้ง${MONTH.noHol ? ' ปีนี้ยังไม่ได้ใส่วันหยุดนักขัตฤกษ์ วันหยุดราชการจึงยังเป็นรหัสวันธรรมดา' : ''}</span></div>` : ''; }
 function monthSwitch(){
-  if (MONTHS.length < 2) return '';
+  const MS = ALL[st.id] && ALL[st.id].lc ? MONTHS.filter(m => m.byId[st.id]) : MONTHS;
+  if (MS.length < 2) return '';
   const k = new Date().getFullYear() * 12 + new Date().getMonth();
-  return `<div class="mswitch fade" role="tablist" aria-label="เลือกเดือน">${MONTHS.map(m => { const mk = m.y * 12 + m.m; return `<button type="button" role="tab" data-month="${m.key}" aria-selected="${m === MONTH}">${m.th} ${m.be}${mk === k ? '<i>เดือนนี้</i>' : mk === k + 1 ? '<i>เดือนหน้า</i>' : mk > k ? '<i>ล่วงหน้า</i>' : ''}</button>`; }).join('')}</div>`;
+  return `<div class="mswitch fade" role="tablist" aria-label="เลือกเดือน">${MS.map(m => { const mk = m.y * 12 + m.m; return `<button type="button" role="tab" data-month="${m.key}" aria-selected="${m === MONTH}">${m.th} ${m.be}${mk === k ? '<i>เดือนนี้</i>' : mk === k + 1 ? '<i>เดือนหน้า</i>' : mk > k ? '<i>ล่วงหน้า</i>' : ''}</button>`; }).join('')}</div>`;
 }
 function bindMonths(){
   { const ms = app.querySelector('.mswitch'), sel = ms && ms.querySelector('[aria-selected="true"]'); if (ms && sel && ms.scrollWidth > ms.clientWidth) { ms.style.scrollBehavior = 'auto'; ms.scrollLeft = sel.offsetLeft - (ms.clientWidth - sel.offsetWidth) / 2; ms.style.scrollBehavior = ''; } }
@@ -5797,6 +5799,7 @@ function bindMonths(){
   });
 }
 function viewNoMonth(){
+  if (ALL[st.id] && ALL[st.id].lc) return `<section class="card sec fade"><h2>ยังไม่มีตาราง LC ${MONTH.thFull}</h2><p class="muted" style="margin:0">เลือกเดือนอื่นด้านบน ตาราง LC จะขึ้นเมื่อทีมสายสีชมพูอัปเดตเข้าแอปแล้ว</p></section>`;
   return `<section class="card sec fade"><h2>ไม่มีชื่อของคุณในตาราง${MONTH.thFull}</h2><p class="muted" style="margin:0">ลองเลือกเดือนอื่นด้านบน หรือสอบถาม TAS ว่าตารางเดือนนี้ลงชื่อคุณไว้หรือยัง</p></section>`;
 }
 async function loadMonths(bust){

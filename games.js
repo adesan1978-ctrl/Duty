@@ -5303,14 +5303,14 @@ function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeigh
   for (let j = 0; j < 3; j++) { const b = G3(B3(.9, .3, .36, '#FFFFFF', 0, -.2), B3(.5, .25, .3, '#E86FB0', 0, .1)); const sail = m3Mesh(new T.ConeGeometry(.35, 1, 3), m3m(j % 2 ? '#FFD25E' : '#9CCBF5', {f:1}), .1, .75, 0); sail.scale.z = .15; b.add(sail); sc.add(b); S.boats.push({b, r:Math.max(G.BW, G.BH) / 2 + 4.2 + j * 1.6, a:j * 2.1, s:.05 + j * .02}); }
   for (let j = 0; j < 7; j++) { const c = new T.Group(); for (let k = 0; k < 4; k++) c.add(S3(.7 + Math.random() * .5, m3m('#FFFFFF', {r:1}), k * .8 - 1.2, Math.random() * .3, Math.random() * .4, .7)); c.children.forEach(m => { m.castShadow = false; }); const a = j * .9; c.position.set(Math.cos(a) * (G.BW + 8), 8 + (j % 3), Math.sin(a) * (G.BH + 8)); sc.add(c); S.clouds.push(c); }
   { const p = new T.Group(), fu = C3(.12, .1, 1.2, '#FFFFFF'); fu.rotation.x = Math.PI / 2; fu.position.set(0, 0, 0); p.add(fu, B3(1.4, .05, .26, '#FFFFFF', 0, -.02, .05), B3(.5, .04, .14, '#FFFFFF', 0, -.02, -.5), B3(.04, .3, .16, '#E86FB0', 0, 0, -.52));
-    const pv = new T.Group(); pv.add(p); p.position.set(G.BW * .75, 6.5, 0); sc.add(pv); S.plane = pv; }
+    const pv = new T.Group(); pv.add(p); p.position.set(Math.max(G.BW, G.BH) * 1.6, 7, 0); p.scale.setScalar(.7); sc.add(pv); S.plane = pv; }
   /* อินพุต */
   m3Input(S); m3Fitcam(S); Stg.appendChild(cv); return S; }
 function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c.height, night = S.tod === 'night';
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#3A3F86' : '#BFE6FF'); g.addColorStop(1, night ? '#2A2D66' : '#8ED0F5'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = night ? '#ffffff10' : '#ffffff40'; for (let k = 0; k < 140; k++) { x.beginPath(); x.arc((k * 97) % W, (k * 61 % H), 3, 0, 7); x.fill(); }
   const im = m3Img(MS_MAP.replace('<g class="ms-land"', `<g fill="${night ? '#4B3C8A' : '#C8F0B8'}" stroke="#fff"`).replace(/<g class="ms-plane">[\s\S]*?<\/g>\s*<\/svg>/, '</svg>'), () => m3Mid(S)); if (im) { x.globalAlpha = night ? .5 : .85; const s = Math.max(W, H) * 1.02; x.drawImage(im, (W - s) / 2, (H - s) / 2, s, s); x.globalAlpha = 1; }
-  x.save(); x.translate(W / 2, H * .5); x.fillStyle = night ? '#ffffff22' : '#ffffffb0'; x.beginPath(); x.ellipse(0, 0, W * .3, W * .15, 0, 0, 7); x.fill();
+  x.save(); x.translate(W / 2, H * .74); x.scale(.8, .8); x.fillStyle = night ? '#ffffff22' : '#ffffffb0'; x.beginPath(); x.ellipse(0, 0, W * .3, W * .15, 0, 0, 7); x.fill();
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${W * .13}px Mali,'IBM Plex Sans Thai',sans-serif`; x.lineWidth = W * .018; x.strokeStyle = '#fff'; x.strokeText('เศรษฐี', 0, -W * .02); x.fillStyle = '#E0699B'; x.fillText('เศรษฐี', 0, -W * .02);
   x.font = `800 ${W * .05}px Mali,'IBM Plex Sans Thai',sans-serif`; x.fillStyle = '#3E7CC9'; x.fillText('รอบโลก', 0, W * .075); x.restore(); if (S.midTex) S.midTex.needsUpdate = true; }
 /* ---------- กล้อง ---------- */
@@ -5468,6 +5468,60 @@ function m3Event(st){ const S = M3.S, fx = st.fx; if (!S) return;
 const ms3Sync0 = ms3Sync; ms3Sync = function(){ ms3Sync0(); const Sx = M3.S; if (!Sx || !S || !S.st) return; if (!Sx.stars) m3Stars(Sx);
   if (M3.seq !== S.st.seq) { const first = M3.seq == null; M3.seq = S.st.seq; const st = S.st; if (first) { Sx.lastOwn = {}; Object.keys(st.own).forEach(i => { Sx.lastOwn[i] = st.own[i].o; }); } else setTimeout(() => { if (M3.S === Sx) m3Event(st); }, Math.max(0, (S.msDelay || 0) - 50)); } };
 const msRollAnim1 = msRollAnim; msRollAnim = function(body, d){ msRollAnim1(body, d); if (M3.S) m3Dice(d); };
+/* ===== ตกแต่งกระดานแบบเกมเต็มรูปแบบ ===== */
+function m3Tex(w, h, f){ const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+function m3SkyTex(tod){ const C = {day:['#5DB8F5', '#BFE8FF', '#FFFFFF'], eve:['#6C5CC9', '#FF9E7A', '#FFE0B0'], night:['#0B0F33', '#1E2A66', '#3A3F86']}[tod];
+  return m3Tex(16, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, C[0]); g.addColorStop(.42, C[1]); g.addColorStop(.5, C[2]); g.addColorStop(1, C[2]); x.fillStyle = g; x.fillRect(0, 0, w, h); }); }
+function m3Deco(S){ const T = THREE, G = S.G; S.deco = 1; S.spin = S.spin || [];
+  /* ท้องฟ้า */
+  S.sky = new T.Mesh(new T.SphereGeometry(190, 24, 16), new T.MeshBasicMaterial({side:T.BackSide, fog:false, depthWrite:false})); S.sky.renderOrder = -1; S.sc.add(S.sky); S.skyTod = '';
+  /* ขอบทอง + ไฟวิ่งรอบกระดาน */
+  const W2 = (G.BW + .5) / 2 + .1, D2 = (G.BH + .5) / 2 + .1, gold = m3m('#F2C14E', {m:.8, r:.25});
+  [[0, -D2, G.BW + .9, .1], [0, D2, G.BW + .9, .1], [-W2, 0, .1, G.BH + .9], [W2, 0, .1, G.BH + .9]].forEach(([x, z, w, d]) => S.sc.add(m3Mesh(new T.BoxGeometry(w, .12, d), gold, x, .24, z)));
+  const P = [], R = .26, step = .42, bw = W2 - R, bd = D2 - R; for (let x = -bw; x <= bw + .01; x += step) { P.push([x, -bd], [x, bd]); } for (let z = -bd + step; z < bd - .01; z += step) { P.push([-bw, z], [bw, z]); }
+  const bg = new T.SphereGeometry(.07, 10, 8); S.bulbs = [0, 1].map(k => { const m = new T.InstancedMesh(bg, new T.MeshStandardMaterial({color:m3C(k ? '#FFE36E' : '#FF8FB8'), emissive:m3C(k ? '#FFD23F' : '#FF6FA8'), emissiveIntensity:1}), P.length); let n = 0;
+    P.forEach((p, j) => { if (j % 2 !== k) return; const o = new T.Object3D(); o.position.set(p[0], .3, p[1]); o.updateMatrix(); m.setMatrixAt(n++, o.matrix); }); m.count = n; S.sc.add(m); return m; });
+  /* แถบสีกลุ่มเมืองแบบนูน */
+  S.tiles.forEach((t, i) => { const Tt = MS_T[i]; if (Tt.g == null) return; const c = t.c; const b = m3Mesh(new T.BoxGeometry(c.w - .12, .05, c.d * .1), m3m(MS_GRP[Tt.g].c, {r:.4}), 0, 0, 0); b.position.set(0, .105, -c.d / 2 + .04 + c.d * .05); t.m.add(b); });
+  /* ลูกโลกกลางกระดาน */
+  const midD = G.BH - (G.cell(16).d + G.cell(8).d), midW = G.BW - (G.cell(8).w + G.cell(24).w), r = Math.min(midW, midD) * (G.tall ? .14 : .1), gz = -midD * (G.tall ? .2 : .1);
+  const gt = m3Tex(512, 256, (x, w, h) => { x.fillStyle = '#3FA9F5'; x.fillRect(0, 0, w, h); x.fillStyle = '#7ED687'; [[70, 70, 55, 40], [100, 150, 30, 50], [250, 80, 40, 50], [260, 170, 35, 45], [360, 80, 80, 45], [420, 180, 35, 22], [150, 30, 30, 14]].forEach(([a, b, rx, ry]) => { for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(a + Math.sin(k * 2.1) * rx * .5, b + Math.cos(k * 1.7) * ry * .4, rx * .6, ry * .6, k, 0, 7); x.fill(); } }); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, w, 12); x.fillRect(0, h - 12, w, 12); });
+  const ped = G3(C3(r * .7, r * .9, .18, '#F2C14E', 0, 0, 0, 24, {m:.7, r:.3}), C3(r * .12, r * .16, r * .5, '#F2C14E', 0, .18, 0, 12, {m:.7, r:.3}));
+  const glb = m3Mesh(new T.SphereGeometry(r, 32, 20), new T.MeshStandardMaterial({map:gt, roughness:.45})); glb.position.y = .18 + r * .5 + r; glb.rotation.z = .4;
+  const orb = new T.Group(); orb.position.y = glb.position.y; const ring = new T.Mesh(new T.TorusGeometry(r * 1.35, .025, 8, 60), m3m('#FFFFFF', {op:.75})); ring.rotation.x = Math.PI / 2; orb.add(ring);
+  const pl = G3(C3(.06, .05, .5, '#FFFFFF'), B3(.6, .03, .12, '#FFFFFF', 0, .2), B3(.03, .14, .08, '#E86FB0', 0, .42)); pl.children[0].rotation.x = 0; pl.rotation.x = Math.PI / 2; pl.position.set(r * 1.35, 0, 0); orb.add(pl); orb.rotation.z = .25;
+  const gg = G3(ped, glb, orb); gg.position.set(0, .48, gz); S.sc.add(gg); S.spin.push({o:glb, k:'globe'}, {o:orb, k:'orbit'});
+  m3Stars && !S.stars && m3Stars(S); }
+/* ของประจำช่องพิเศษ */
+function m3Prop(S, i, t){ S.spin = S.spin || []; const T = MS_T[i], s = Math.min(t.c.w, t.c.d), g = new THREE.Group();
+  if (T.t === 'chance') { const card = m3Mesh(new THREE.BoxGeometry(.5, .7, .04), [m3m('#B48BF0'), m3m('#B48BF0'), m3m('#B48BF0'), m3m('#B48BF0'), new THREE.MeshStandardMaterial({map:M3.qt || (M3.qt = m3Tex(128, 180, (x, w, h) => { x.fillStyle = '#B48BF0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 8; m3RR(x, 8, 8, w - 16, h - 16, 16); x.stroke(); x.fillStyle = '#fff'; x.font = '900 110px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', w / 2, h / 2 + 6); })), roughness:.4}), m3m('#8A5CD8')]);
+    card.position.y = .7; g.add(card); S.spin.push({o:card, k:'card', p:i}); }
+  else if (T.t === 'chest') { g.add(B3(.5, .28, .34, '#C98A5A'), B3(.52, .05, .36, '#F2C14E', 0, .1, 0, {m:.7}), B3(.08, .12, .02, '#F2C14E', 0, .12, .18, {m:.7})); const lid = new THREE.Group(); lid.position.set(0, .28, -.17); const lm = m3Mesh(new THREE.CylinderGeometry(.17, .17, .5, 16, 1, false, 0, Math.PI), m3m('#E0A870')); lm.rotation.z = Math.PI / 2; lm.position.z = .17; lid.add(lm); g.add(lid); const glow = S3(.12, m3m('#FFE36E', {e:'#FFD23F', ei:1.2}), 0, .3, 0); g.add(glow); S.spin.push({o:lid, k:'lid', p:i}, {o:glow, k:'glow', p:i}); }
+  else if (T.t === 'tax') { for (let k = 0; k < 5; k++) g.add(C3(.16, .16, .05, '#FFD25E', (k % 2) * .03, k * .055, 0, 18, {m:.7, r:.25})); g.add(C3(.16, .16, .05, '#FFD25E', .26, 0, .1, 18, {m:.7, r:.25}), C3(.16, .16, .05, '#FFD25E', .26, .055, .1, 18, {m:.7, r:.25})); }
+  else if (T.t === 'start') { const sh = new THREE.Shape(); sh.moveTo(-.5, .12); sh.lineTo(.1, .12); sh.lineTo(.1, .3); sh.lineTo(.5, 0); sh.lineTo(.1, -.3); sh.lineTo(.1, -.12); sh.lineTo(-.5, -.12); sh.closePath();
+    const ar = m3Mesh(new THREE.ExtrudeGeometry(sh, {depth:.12, bevelEnabled:true, bevelSize:.03, bevelThickness:.03, bevelSegments:2}), m3m('#E5484D', {r:.35})); ar.rotation.set(-Math.PI / 2, 0, Math.PI); ar.position.y = .05; g.add(ar); S.spin.push({o:ar, k:'bob', p:i});
+    for (let k = 0; k < 3; k++) { const c = C3(.13, .13, .04, '#FFD25E', -.3 + k * .3, .5, .35, 18, {m:.7, r:.25}); c.rotation.x = Math.PI / 2; g.add(c); S.spin.push({o:c, k:'coin', p:k}); } }
+  else if (T.t === 'jail') { g.add(B3(.7, .06, .6, '#8E88A0')); for (let k = 0; k < 6; k++) g.add(C3(.025, .025, .6, '#5A5470', -.3 + k * .12, .06, .28, 8, {m:.6})); for (let k = 0; k < 6; k++) g.add(C3(.025, .025, .6, '#5A5470', -.3 + k * .12, .06, -.28, 8, {m:.6})); g.add(B3(.7, .06, .6, '#8E88A0', 0, .66)); }
+  else if (T.t === 'wheel') { const wt = M3.wt || (M3.wt = m3Tex(256, 256, (x, w, h) => { const C = ['#FF8FB8', '#FFD23F', '#9ED8FF', '#8FE0B0', '#B48BF0', '#FFB547', '#FF8FB8', '#9ED8FF']; C.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(128, 128); x.arc(128, 128, 126, k * Math.PI / 4, (k + 1) * Math.PI / 4); x.fill(); }); x.fillStyle = '#fff'; x.beginPath(); x.arc(128, 128, 20, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.stroke(); }));
+    const wh = m3Mesh(new THREE.CylinderGeometry(.42, .42, .08, 32), [m3m('#F2C14E', {m:.7}), new THREE.MeshStandardMaterial({map:wt, roughness:.5}), new THREE.MeshStandardMaterial({map:wt, roughness:.5})]); wh.rotation.x = Math.PI / 2; const piv = new THREE.Group(); piv.position.y = .62; piv.add(wh); g.add(C3(.04, .06, .62, '#8A93A8'), B3(.5, .06, .3, '#8A93A8'), piv); const pin = m3Mesh(new THREE.ConeGeometry(.07, .16, 3), m3m('#E5484D'), 0, 1.07, .05); pin.rotation.z = Math.PI; g.add(pin); S.spin.push({o:piv, k:'wheel', p:i}); }
+  else if (T.t === 'tour') { const gl = m3Mesh(new THREE.SphereGeometry(.3, 24, 16), new THREE.MeshStandardMaterial({map:M3.gt2 || (M3.gt2 = m3Tex(256, 128, (x, w, h) => { x.fillStyle = '#3FA9F5'; x.fillRect(0, 0, w, h); x.fillStyle = '#7ED687'; [[40, 40, 30, 22], [130, 50, 26, 30], [190, 60, 40, 25], [70, 90, 16, 22]].forEach(([a, b, rx, ry]) => { x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fill(); }); })), roughness:.5})); gl.position.y = .7; g.add(C3(.05, .08, .4, '#F2C14E', 0, 0, 0, 12, {m:.7}), gl); S.spin.push({o:gl, k:'globe'}); }
+  else return null;
+  g.scale.setScalar(s * .78); return g; }
+function m3DecoTick(S, dt, t){ if (!S.deco) return;
+  if (S.skyTod !== S.tod && S.tod) { S.skyTod = S.tod; if (S.sky.material.map) S.sky.material.map.dispose(); S.sky.material.map = m3SkyTex(S.tod); S.sky.material.needsUpdate = true; }
+  if (S.bulbs) { const ph = Math.floor(t * 3) % 2, nt = S.tod === 'night' ? 2.2 : 1.2; S.bulbs.forEach((m, k) => { m.material.emissiveIntensity = k === ph ? nt : .12; }); }
+  (S.spin || []).forEach(s => { const o = s.o;
+    if (s.k === 'globe') o.rotation.y += dt * .35; else if (s.k === 'orbit') o.rotation.y -= dt * .7;
+    else if (s.k === 'card') { o.rotation.set(-.75, Math.sin(t * 1.3 + s.p) * .45, 0); o.position.y = .62 + Math.sin(t * 2 + s.p) * .08; }
+    else if (s.k === 'lid') o.rotation.x = -(.15 + Math.max(0, Math.sin(t * 1.4 + s.p)) * .55); else if (s.k === 'glow') o.material.emissiveIntensity = .6 + Math.max(0, Math.sin(t * 1.4 + s.p)) * 1.4;
+    else if (s.k === 'bob') o.position.x = Math.sin(t * 3) * .06; else if (s.k === 'coin') { o.rotation.z = t * 3 + s.p; o.position.y = .5 + Math.sin(t * 2.4 + s.p * 1.3) * .08; }
+    else if (s.k === 'wheel') o.rotation.z = t * .8; }); }
+const m3Bld1 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld1(S, t, i, o);
+  if (!t.sideM) { t.sideM = new THREE.MeshStandardMaterial({color:m3C('#FFFFFF'), roughness:.5}); t.m.material = [t.sideM, t.sideM, t.top, t.sideM, t.sideM, t.sideM]; }
+  t.sideM.color = m3C(o ? MS_PC[o.o].d : '#FFFFFF'); t.m.position.y = o ? .6 : .55; t.bg.position.y = o ? .68 : .63;
+  if (!t.b && !t.prop) { const p = m3Prop(S, i, t); if (p) { t.prop = p; p.traverse(m => { m.userData.i = i; }); t.bg.position.z = t.c.z; t.bg.add(p); } } else if (t.prop && !t.bg.children.includes(t.prop)) t.bg.add(t.prop); };
+const m3FxTick1 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick1(S, dt, t); m3DecoTick(S, dt, t); };
+const ms3Sync1 = ms3Sync; ms3Sync = function(){ const had = M3.S; ms3Sync1(); const Sx = M3.S; if (Sx && !Sx.deco) { m3Deco(Sx); Sx.tiles.forEach(t => { t.bk = ''; }); m3Sync(Sx, S.st); } };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

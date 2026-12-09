@@ -5193,6 +5193,223 @@ function msLmLayout(){
     if (tall) { const t = gRoot.querySelector(`#msCam .ms-tile[data-ti="${i}"]`), C = gRoot.querySelector('#msCam'); let z = 1; try { const tf = getComputedStyle(C).transform; if (tf && tf !== 'none') z = new DOMMatrix(tf).a || 1; } catch(x){}
       const h = t ? t.getBoundingClientRect().height / z : P.w; w = Math.min(w, h * (d3 ? .5 : .42)); e.classList.toggle('sm', h < P.w * 1.3); }
     e.style.left = P.x + 'px'; e.style.top = P.y + 'px'; e.style.width = w + 'px'; e.style.height = w * 1.3 + 'px'; e.style.zIndex = P.row * 10 + 3; }); }
+/* ===== เศรษฐี 3D จริง: กระดานลอยกลางทะเล ตึกโต แลนด์มาร์ก รถไฟ ===== */
+let ms3Mode = (() => { try { return localStorage.getItem('dutyMsReal') !== '0'; } catch(e) { return true; } })();
+const M3 = {S:null, ok:null};
+const m3C = c => new THREE.Color(c).convertSRGBToLinear();
+const M3MAT = {};
+function m3m(c, o){ o = o || {}; const k = c + JSON.stringify(o); if (M3MAT[k]) return M3MAT[k];
+  const m = new THREE.MeshStandardMaterial({color:m3C(c), roughness:o.r != null ? o.r : .62, metalness:o.m || 0, flatShading:!!o.f, transparent:!!o.op, opacity:o.op || 1});
+  if (o.e) { m.emissive = m3C(o.e); m.emissiveIntensity = o.ei || 1; }
+  return M3MAT[k] = m; }
+function m3Mesh(g, mat, x, y, z){ const m = new THREE.Mesh(g, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; m.receiveShadow = true; return m; }
+const B3 = (w, h, d, c, x, y, z, o) => m3Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'string' ? m3m(c, o) : c, x, (y || 0) + h / 2, z);
+const C3 = (rt, rb, h, c, x, y, z, seg, o) => m3Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), typeof c === 'string' ? m3m(c, o) : c, x, (y || 0) + h / 2, z);
+const S3 = (r, c, x, y, z, sy, o) => { const m = m3Mesh(new THREE.SphereGeometry(r, 18, 12), typeof c === 'string' ? m3m(c, o) : c, x, y, z); if (sy) m.scale.y = sy; return m; };
+const L3 = (pts, c, seg, o) => m3Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg || 20), typeof c === 'string' ? m3m(c, o) : c);
+const A3 = (g, m) => { g.add(m); return m; };
+const G3 = (...a) => { const g = new THREE.Group(); a.forEach(x => x && g.add(x)); return g; };
+function m3Roof(w, h, d, c, y){ const m = m3Mesh(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4), m3m(c, {f:1}), 0, y + h / 2); m.rotation.y = Math.PI / 4; m.scale.set(w, h, d); return m; }
+/* ---------- แลนด์มาร์กของแต่ละเมือง (สูงราว 1 หน่วย) ---------- */
+const M3WIN = () => m3m('#FFF3B8', {e:'#FFD25E', ei:.25});
+const M3LM = {
+  1:() => { const g = G3(); [[.62, .2], [.48, .18], [.34, .16]].forEach(([w, h], k) => { const y = k * .27; g.add(B3(w * .8, h, w * .8, '#F6E6C8', 0, y)); g.add(m3Roof(w * 1.25, .12, w * 1.25, '#C9302C', y + h)); }); g.add(C3(.02, .02, .2, '#FFD25E', 0, .9)); return g; },
+  3:() => G3(B3(.62, .36, .42, '#F2E2C4'), m3Roof(.7, .22, .5, '#B45A3C', .36), B3(.2, .62, .2, '#EBD7B0', .26, 0, -.02), m3Roof(.26, .2, .26, '#B45A3C', .62), B3(.12, .2, .02, '#7A4A2E', 0, 0, .22)),
+  5:() => { const g = G3(B3(.7, .14, .7, '#F4EEE2')); g.add(L3([[0, 1.05], [.03, .98], [.06, .85], [.12, .7], [.1, .62], [.16, .55], [.14, .46], [.22, .38], [.2, .3], [.28, .22], [.3, .14], [0, .14]], '#F1D27A', 12, {m:.5, r:.35})); [-.26, .26].forEach(x => A3(g, L3([[0, .5], [.05, .4], [.09, .28], [.1, .14], [0, .14]], '#F1D27A', 10, {m:.5, r:.35})).position.set(x, 0, .22)); return g; },
+  7:() => { const g = G3(); [-.24, 0, .24].forEach(x => g.add(B3(.15, .78, .2, '#DDE7F0', x, 0, 0, {m:.3, r:.2}))); const t = B3(.8, .06, .26, '#C9D6E2', 0, .78); t.scale.y = 1; g.add(t); g.add(S3(.07, '#7EC8F0', .36, .82, 0, .5)); return g; },
+  9:() => { const g = G3(B3(.36, .14, .36, '#4E8F8A')); for (let k = 0; k < 7; k++) A3(g, C3(.15, .11, .12, '#6FB7AE', 0, .14 + k * .115, 0, 4, {m:.4, r:.3, f:1})).rotation.y = Math.PI / 4; g.add(C3(.012, .02, .22, '#DDE', 0, .95)); return g; },
+  11:() => G3(S3(.36, '#4FAA5A', 0, 0, 0, .45), C3(.035, .05, .62, '#F4F4F8', 0, .1), C3(.12, .09, .08, '#E5484D', 0, .62), C3(.1, .12, .05, '#F4F4F8', 0, .7), C3(.008, .012, .22, '#C9C9D6', 0, .75)),
+  13:() => G3(B3(.2, .92, .2, '#5C8FD6', -.16, 0, -.08, {m:.4, r:.2}), B3(.18, .68, .18, '#8CC3F2', .14, 0, -.12, {m:.4, r:.2}), B3(.16, .5, .16, '#B9DCF7', .08, 0, .16, {m:.4, r:.2}), C3(.008, .01, .16, '#ddd', -.16, .92)),
+  15:() => { const g = G3(L3([[.32, 0], [.2, .22], [.13, .42], [.08, .62], [.04, .85], [.012, 1.05], [0, 1.05]], '#E8462E', 4, {f:1})); g.children[0].rotation.y = Math.PI / 4; [.22, .5].forEach(y => A3(g, C3(.2 - y * .26, .2 - y * .26, .05, '#F6F6F6', 0, y, 0, 4)).rotation.y = Math.PI / 4); return g; },
+  17:() => { const g = G3(); [[.2, .3], [.16, .28], [.12, .26], [.08, .24], [.05, .2]].reduce((y, [r, h]) => { g.add(C3(r * .8, r, h, '#D9E2EC', 0, y, 0, 6, {m:.6, r:.25})); return y + h; }, 0); g.add(C3(.005, .02, .3, '#E8EEF4', 0, 1.28, 0, 6, {m:.6})); return g; },
+  19:() => { const g = G3(B3(.6, .26, .5, '#EDE3D0'), S3(.22, '#7FA6C9', 0, .26, 0, .9, {r:.4}), C3(.01, .01, .14, '#FFD25E', 0, .45)); [[-.36, -.28], [.36, -.28], [-.36, .28], [.36, .28]].forEach(([x, z]) => { g.add(C3(.035, .04, .7, '#F4EEE2', x, 0, z)); g.add(m3Mesh(new THREE.ConeGeometry(.05, .16, 10), m3m('#7FA6C9'), x, .78, z)); }); return g; },
+  21:() => { const g = G3(); const r = m3m('#D9B98C', {r:.8}); r.side = THREE.DoubleSide; g.add(C3(.4, .42, .32, r, 0, 0, 0, 22)); g.children[0].geometry = new THREE.CylinderGeometry(.4, .42, .32, 22, 1, true); g.add(C3(.36, .4, .46, r, 0, 0, 0, 22)); g.children[1].geometry = new THREE.CylinderGeometry(.36, .36, .46, 22, 1, true, 0, Math.PI * 1.4); g.add(m3Mesh(new THREE.CircleGeometry(.4, 22).rotateX(-Math.PI / 2), m3m('#E8D2A8'), 0, .02)); return g; },
+  23:() => G3(B3(.62, .36, .36, '#E9DDC8'), m3Roof(.66, .18, .4, '#6C4A3A', .36), B3(.14, .72, .14, '#D8C8AE', -.22, 0, 0), B3(.14, .72, .14, '#D8C8AE', .22, 0, 0), m3Mesh(new THREE.ConeGeometry(.11, .34, 8), m3m('#3E3A46'), -.22, .89, 0), m3Mesh(new THREE.ConeGeometry(.11, .34, 8), m3m('#3E3A46'), .22, .89, 0)),
+  25:() => { const g = G3(L3([[.42, 0], [.3, .08], [.22, .2], [.16, .34], [.12, .5], [.08, .68], [.05, .85], [.02, 1.02], [.005, 1.12], [0, 1.12]], '#8B6A4E', 4, {f:1, r:.7}), C3(.24, .24, .035, '#7A5C42', 0, .34, 0, 4)); g.children.forEach(c => c.rotation.y = Math.PI / 4); return g; },
+  27:() => { const g = G3(B3(.26, .9, .26, '#D8B77E'), m3Roof(.3, .3, .3, '#3E4A5E', .9), C3(.006, .01, .12, '#FFD25E', 0, 1.2)); [[0, .132, 0], [0, -.132, Math.PI], [.132, 0, Math.PI / 2], [-.132, 0, -Math.PI / 2]].forEach(([x, z, r]) => { const f = m3Mesh(new THREE.CircleGeometry(.08, 18), m3m('#FFF8E0', {e:'#FFF0B0', ei:.2}), x, .72, z); f.rotation.y = r; g.add(f); }); g.add(B3(.5, .3, .3, '#CDAA70', .22, 0, .05)); return g; },
+  29:() => G3(B3(.36, .3, .36, '#B6A48C'), C3(.07, .11, .42, '#5FB7A0', 0, .3), S3(.06, '#5FB7A0', 0, .78, 0), m3Mesh(new THREE.ConeGeometry(.085, .05, 7), m3m('#5FB7A0', {f:1}), 0, .83), C3(.02, .02, .26, '#5FB7A0', .08, .62), S3(.035, '#FFD25E', .08, .92, 0, 1.2, {e:'#FFB020', ei:.8})),
+  31:() => { const g = G3(B3(.86, .1, .52, '#EFE3CC')); [[-.24, .36], [0, .44], [.24, .32]].forEach(([x, s]) => { const m = m3Mesh(new THREE.SphereGeometry(s, 16, 8, 0, Math.PI, 0, Math.PI / 2), m3m('#FAFAF6', {r:.3})); m.material.side = THREE.DoubleSide; m.position.set(x, .1, 0); m.rotation.y = -Math.PI / 2; m.scale.set(.55, 1.1, 1); g.add(m); }); return g; },
+};
+const M3AIR = () => { const g = G3(C3(.07, .09, .6, '#E8ECF2'), C3(.16, .12, .14, '#7EC8F0', 0, .6, 0, 10, {m:.3, r:.2}), C3(.17, .17, .03, '#3E4A5E', 0, .74, 0, 10));
+  const p = G3(C3(.04, .04, .46, '#FFFFFF'), B3(.5, .02, .1, '#FFFFFF', 0, .2), B3(.18, .02, .06, '#FFFFFF', 0, .02)); p.children[0].rotation.x = 0; p.rotation.x = Math.PI / 2; p.position.set(.28, .1, .2); p.rotation.z = .3; g.add(p); return g; };
+const M3UTIL = {10:() => G3(L3([[.26, 0], [.2, .2], [.17, .38], [.19, .55], [0, .55]], '#D9DEE6', 20), B3(.3, .3, .3, '#A8B2C0', .26, 0, .1), C3(.03, .03, .5, '#8A93A8', .36, 0, .1), S3(.1, '#FFFFFF', 0, .7, 0, .7, {op:.7}), S3(.08, '#FFFFFF', .05, .82, 0, .7, {op:.5})),
+  26:() => { const g = G3(S3(.22, '#7EC8F0', 0, .62, 0, .85, {m:.3, r:.3})); [[-.12, -.12], [.12, -.12], [-.12, .12], [.12, .12]].forEach(([x, z]) => g.add(C3(.02, .02, .5, '#8A93A8', x, 0, z, 6))); return g; }};
+const m3House = (c, x, z) => G3(B3(.24, .18, .24, '#FFF6EA', x, 0, z), m3Roof(.3, .16, .3, c, .18).translateX(x).translateZ(z));
+function m3Hotel(c){ const g = G3(B3(.46, .58, .4, c), B3(.5, .04, .44, '#FFFFFF', 0, .58)); const W = M3WIN();
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) g.add(B3(.08, .08, .01, W, -.14 + x * .14, .1 + y * .15, .205)); return g; }
+/* ---------- ป้ายบนช่อง (วาดด้วย canvas) ---------- */
+const M3IMG = {};
+function m3Img(svg, done){ if (M3IMG[svg]) return M3IMG[svg].ok ? M3IMG[svg].im : null; const im = new Image(); M3IMG[svg] = {im, ok:0};
+  im.onload = () => { M3IMG[svg].ok = 1; done && done(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); return null; }
+function m3Fit(x, t, max, w, wt){ let s = max; do { x.font = `${wt || 800} ${s}px Mali,'IBM Plex Sans Thai',system-ui,sans-serif`; s -= 2; } while (x.measureText(t).width > w && s > 10); }
+function m3RR(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function m3TileTex(t, i, st){ const T = MS_T[i], o = st.own[i], cv = t.cv, x = cv.getContext('2d'), W = cv.width, H = cv.height, redo = () => { t.key = ''; };
+  const night = M3.S && M3.S.tod === 'night', own = o ? MS_PC[o.o] : null, full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o));
+  x.clearRect(0, 0, W, H); m3RR(x, 4, 4, W - 8, H - 8, 22); x.fillStyle = own ? own.b : night ? '#E9E4F4' : '#FFFDF7'; x.fill();
+  if (own) { x.save(); x.clip(); x.fillStyle = '#ffffff88'; x.fillRect(0, H * .62, W, H); x.restore(); }
+  x.lineWidth = 6; x.strokeStyle = full ? '#FFC93C' : own ? own.d : '#E6D9E2'; m3RR(x, 4, 4, W - 8, H - 8, 22); x.stroke();
+  if (T.g != null) { x.save(); m3RR(x, 4, 4, W - 8, H - 8, 22); x.clip(); x.fillStyle = MS_GRP[T.g].c; x.fillRect(0, 0, W, H * .13); x.restore(); }
+  if (T.fl) { const im = m3Img(msFlag(T.fl), redo); if (im) x.drawImage(im, 14, H * .16, W * .3, W * .2); }
+  const prop = T.t === 'city' || T.t === 'air' || T.t === 'util';
+  if (!prop) { const ic = MS_IC[T.t === 'tour' ? 'air' : T.t === 'wheel' ? 'chance' : T.t] || MS_IC.chance, im = m3Img(T.t === 'wheel' ? msWheelIc() : ic, redo); const s = Math.min(W, H) * .58; if (im) x.drawImage(im, (W - s) / 2, H * .38 - s / 2, s, s); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#3B2340';
+  const nm = T.s || T.n, u0 = Math.min(W, H), pf = Math.min(u0 * .17, 40), nf = Math.min(u0 * .24, 58), py = H - 10 - pf * .62;
+  m3Fit(x, nm, nf, W * .9); const nfa = parseFloat(x.font.split(' ')[1]); x.fillText(nm, W / 2, py - pf * .55 - nfa * .58);
+  let sub = ''; if (T.p && T.t !== 'tax') sub = o ? (full ? 'ครบชุด x2' : o.lv ? MS_LV[o.lv] : S.names[o.o] || 'เจ้าของ') : msFmt(T.p); else if (T.t === 'tax') sub = '-' + msFmt(T.p);
+  if (st.fest && st.fest.i === i) sub = 'เทศกาล x2';
+  if (sub) { m3Fit(x, sub, pf, W * .88, 700); x.fillStyle = st.fest && st.fest.i === i ? '#D9480F' : own ? '#3B2340' : '#8A7590'; x.fillText(sub, W / 2, py); }
+  t.tex.needsUpdate = true; }
+const msWheelIc = () => `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#FFD25E" stroke="#E86FB0" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(k => `<path d="M20 20L${20 + 15 * Math.cos(k * 1.047)} ${20 + 15 * Math.sin(k * 1.047)}" stroke="#E86FB0" stroke-width="2"/>`).join('')}<circle cx="20" cy="20" r="4" fill="#E86FB0"/></svg>`;
+/* ---------- ขนาดกระดาน ---------- */
+function m3Grid(asp){ const BW = 11, ec = 1.35, u = BW / (2 * ec + 7), tall = asp > 1.2, BH = tall ? BW * Math.min(1.9, asp * 1.2) : BW, er = 1.45, v = tall ? BH / (2 * er + 7) : u, erw = tall ? er : ec;
+  const cw = [ec, 1, 1, 1, 1, 1, 1, 1, ec].map(k => k * u), rh = [erw, 1, 1, 1, 1, 1, 1, 1, erw].map(k => k * v);
+  const cx = [], rz = []; cw.reduce((a, w, k) => { cx[k] = a + w / 2 - BW / 2; return a + w; }, 0); rh.reduce((a, h, k) => { rz[k] = a + h / 2 - BH / 2; return a + h; }, 0);
+  return {BW, BH, tall, cell:i => { const [r, c] = msRC(i); return {x:cx[c], z:rz[r], w:cw[c], d:rh[r]}; }}; }
+/* ---------- สร้างฉาก ---------- */
+function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeight; if (W < 50 || H < 50) return null;
+  const cv = document.createElement('canvas'); cv.className = 'ms-3d'; const rd = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:false});
+  rd.setPixelRatio(Math.min(innerWidth < 700 ? 1.7 : 2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(38, W / H, .1, 400), G = m3Grid(H / W);
+  const S = {rd, sc, cam, cv, G, tiles:[], tk:[], fx:[], yaw:0, pitch:G.tall ? 1.1 : .92, zoom:1, tgt:new T.Vector3(), ctgt:new T.Vector3(), cdist:30, asp:H / W, t0:performance.now(), clouds:[], boats:[], tod:''};
+  S.hemi = new T.HemisphereLight(0xffffff, 0x88aacc, .75); sc.add(S.hemi);
+  const sun = new T.DirectionalLight(0xfff2dd, 1.25); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048); const sh = sun.shadow.camera; sh.left = -12; sh.right = 12; sh.top = 14; sh.bottom = -14; sh.near = 1; sh.far = 50; sun.shadow.bias = -.0006; sc.add(sun); S.sun = sun;
+  /* ทะเล */
+  const sg = new T.PlaneGeometry(220, 220, 70, 70); sg.rotateX(-Math.PI / 2); S.seaG = sg; S.seaB = Float32Array.from(sg.attributes.position.array);
+  S.seaM = new T.MeshStandardMaterial({color:m3C('#2FA4E7'), roughness:.28, metalness:.15, flatShading:true}); const sea = new T.Mesh(sg, S.seaM); sea.position.y = -.75; sea.receiveShadow = true; sc.add(sea);
+  /* ตัวกระดาน (เกาะ) */
+  const slab = (w, d, h, r, mat, y) => { const s = new T.Shape(), x0 = -w / 2, z0 = -d / 2; s.moveTo(x0 + r, z0); s.lineTo(x0 + w - r, z0); s.quadraticCurveTo(x0 + w, z0, x0 + w, z0 + r); s.lineTo(x0 + w, z0 + d - r); s.quadraticCurveTo(x0 + w, z0 + d, x0 + w - r, z0 + d); s.lineTo(x0 + r, z0 + d); s.quadraticCurveTo(x0, z0 + d, x0, z0 + d - r); s.lineTo(x0, z0 + r); s.quadraticCurveTo(x0, z0, x0 + r, z0);
+    const g = new T.ExtrudeGeometry(s, {depth:h, bevelEnabled:true, bevelThickness:.08, bevelSize:.1, bevelSegments:3, curveSegments:8}); g.rotateX(Math.PI / 2); const m = m3Mesh(g, mat, 0, y, 0); sc.add(m); return m; };
+  slab(G.BW + 1.6, G.BH + 1.6, .55, 1.1, m3m('#F2D7A0', {r:.9}), -.2);
+  slab(G.BW + .5, G.BH + .5, .35, .6, m3m('#FFFFFF', {r:.5}), .12);
+  const foam = new T.Mesh(new T.RingGeometry(1, 1.12, 64), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.55})); foam.rotation.x = -Math.PI / 2; foam.scale.set((G.BW + 2.2) / 2, (G.BH + 2.2) / 2, 1); foam.position.y = -.6; sc.add(foam); S.foam = foam;
+  /* กลางกระดาน */
+  const midW = G.BW - G.cell(1).w * 0 - (G.cell(8).w + G.cell(24).w) - .1, midD = G.BH - (G.cell(16).d + G.cell(8).d) - .1, mc = document.createElement('canvas'); mc.width = 1024; mc.height = Math.round(1024 * midD / midW);
+  S.midCv = mc; S.midTex = new T.CanvasTexture(mc); S.midTex.encoding = T.sRGBEncoding; S.midTex.anisotropy = 4; const mid = new T.Mesh(new T.PlaneGeometry(midW, midD), new T.MeshStandardMaterial({map:S.midTex, roughness:.8})); mid.rotation.x = -Math.PI / 2; mid.position.y = .48; mid.receiveShadow = true; sc.add(mid); m3Mid(S);
+  /* ช่อง */
+  G.ppu = 150; MS_T.forEach((_, i) => { const c = G.cell(i), cvT = document.createElement('canvas'); cvT.width = Math.round(Math.min(360, c.w * G.ppu)); cvT.height = Math.round(Math.min(480, c.d * G.ppu));
+    const tex = new T.CanvasTexture(cvT); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4; const side = m3m('#FFFFFF', {r:.5}), top = new T.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:new T.Color(.42, .42, .42), roughness:.85, toneMapped:false});
+    const m = new T.Mesh(new T.BoxGeometry(c.w - .08, .16, c.d - .08), [side, side, top, side, side, side]); m.position.set(c.x, .55, c.z); m.receiveShadow = true; m.castShadow = true; m.userData.i = i; sc.add(m);
+    const bg = new T.Group(); bg.position.set(c.x, .63, c.z - c.d * .1); sc.add(bg); S.tiles[i] = {m, cv:cvT, tex, top, c, bg, key:'', bk:'', pk:0}; });
+  /* เกาะรอบๆ ต้นมะพร้าว ประภาคาร */
+  const palm = (x, z, s, k) => { const g = new T.Group(); let y = 0; for (let j = 0; j < 5; j++) { const p = C3(.07 - j * .008, .08 - j * .008, .3, '#9C6B3E', Math.sin(j * .5 + k) * .05 * j, y, 0, 7); g.add(p); y += .28; }
+    for (let j = 0; j < 6; j++) { const l = m3Mesh(new T.ConeGeometry(.12, .9, 4), m3m('#3DB46D', {f:1}), 0, y, 0); l.rotation.z = Math.PI / 2.4; l.rotation.y = j * 1.05; l.translateY(.38); g.add(l); } g.add(S3(.07, '#7A4A2E', .05, y - .05, .04)); g.position.set(x, 0, z); g.scale.setScalar(s); return g; };
+  const isl = (x, z, r, n, lh) => { const g = new T.Group(); g.add(C3(r, r * 1.25, .55, '#F2D7A0', 0, -.75, 0, 14, {f:1})); g.add(S3(r * .78, '#5DC26A', 0, -.2, 0, .35, {f:1}));
+    for (let j = 0; j < n; j++) g.add(palm(Math.cos(j * 2.3) * r * .45, Math.sin(j * 2.3) * r * .45, .9 + (j % 2) * .25, j));
+    if (lh) { let y = -.25; for (let j = 0; j < 5; j++) { g.add(C3(.3 - j * .03, .32 - j * .03, .36, j % 2 ? '#FFFFFF' : '#E5484D', r * .3, y, 0, 14)); y += .36; } g.add(C3(.2, .2, .26, m3m('#FFF6C8', {e:'#FFE36E', ei:1}), r * .3, y, 0)); g.add(m3Mesh(new T.ConeGeometry(.26, .3, 12), m3m('#3E4A5E'), r * .3, y + .41, 0));
+      const beam = new T.Mesh(new T.ConeGeometry(1.1, 9, 18, 1, true), new T.MeshBasicMaterial({color:0xFFF3B0, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide, blending:T.AdditiveBlending})); beam.geometry.translate(0, -4.5, 0); beam.rotation.z = Math.PI / 2; const piv = new T.Group(); piv.position.set(r * .3, y + .13, 0); piv.add(beam); g.add(piv); S.beam = {piv, m:beam.material}; }
+    g.position.set(x, 0, z); sc.add(g); return g; };
+  const ex = G.BW / 2 + 2.6, ez = G.BH / 2 + 2.6; isl(-ex - 1, -ez + 1.5, 2, 3, 1); isl(ex + 1.6, -ez - .5, 1.6, 2); isl(ex + .5, ez + .6, 2.2, 3); isl(-ex - .4, ez + 1.4, 1.4, 2); isl(-ex - 6, 0, 2.6, 4); isl(ex + 6.5, 1, 2.4, 3); isl(0, -ez - 5, 2.8, 4);
+  /* เรือ เมฆ เครื่องบิน */
+  for (let j = 0; j < 3; j++) { const b = G3(B3(.9, .3, .36, '#FFFFFF', 0, -.2), B3(.5, .25, .3, '#E86FB0', 0, .1)); const sail = m3Mesh(new T.ConeGeometry(.35, 1, 3), m3m(j % 2 ? '#FFD25E' : '#9CCBF5', {f:1}), .1, .75, 0); sail.scale.z = .15; b.add(sail); sc.add(b); S.boats.push({b, r:Math.max(G.BW, G.BH) / 2 + 4.2 + j * 1.6, a:j * 2.1, s:.05 + j * .02}); }
+  for (let j = 0; j < 7; j++) { const c = new T.Group(); for (let k = 0; k < 4; k++) c.add(S3(.7 + Math.random() * .5, m3m('#FFFFFF', {r:1}), k * .8 - 1.2, Math.random() * .3, Math.random() * .4, .7)); c.children.forEach(m => { m.castShadow = false; }); const a = j * .9; c.position.set(Math.cos(a) * (G.BW + 8), 8 + (j % 3), Math.sin(a) * (G.BH + 8)); sc.add(c); S.clouds.push(c); }
+  { const p = new T.Group(), fu = C3(.12, .1, 1.2, '#FFFFFF'); fu.rotation.x = Math.PI / 2; fu.position.set(0, 0, 0); p.add(fu, B3(1.4, .05, .26, '#FFFFFF', 0, -.02, .05), B3(.5, .04, .14, '#FFFFFF', 0, -.02, -.5), B3(.04, .3, .16, '#E86FB0', 0, 0, -.52));
+    const pv = new T.Group(); pv.add(p); p.position.set(G.BW * .75, 6.5, 0); sc.add(pv); S.plane = pv; }
+  /* อินพุต */
+  m3Input(S); m3Fitcam(S); Stg.appendChild(cv); return S; }
+function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c.height, night = S.tod === 'night';
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#3A3F86' : '#BFE6FF'); g.addColorStop(1, night ? '#2A2D66' : '#8ED0F5'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = night ? '#ffffff10' : '#ffffff40'; for (let k = 0; k < 140; k++) { x.beginPath(); x.arc((k * 97) % W, (k * 61 % H), 3, 0, 7); x.fill(); }
+  const im = m3Img(MS_MAP.replace('<g class="ms-land"', `<g fill="${night ? '#4B3C8A' : '#C8F0B8'}" stroke="#fff"`).replace(/<g class="ms-plane">[\s\S]*?<\/g>\s*<\/svg>/, '</svg>'), () => m3Mid(S)); if (im) { x.globalAlpha = night ? .5 : .85; const s = Math.max(W, H) * 1.02; x.drawImage(im, (W - s) / 2, (H - s) / 2, s, s); x.globalAlpha = 1; }
+  x.save(); x.translate(W / 2, H * .5); x.fillStyle = night ? '#ffffff22' : '#ffffffb0'; x.beginPath(); x.ellipse(0, 0, W * .3, W * .15, 0, 0, 7); x.fill();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${W * .13}px Mali,'IBM Plex Sans Thai',sans-serif`; x.lineWidth = W * .018; x.strokeStyle = '#fff'; x.strokeText('เศรษฐี', 0, -W * .02); x.fillStyle = '#E0699B'; x.fillText('เศรษฐี', 0, -W * .02);
+  x.font = `800 ${W * .05}px Mali,'IBM Plex Sans Thai',sans-serif`; x.fillStyle = '#3E7CC9'; x.fillText('รอบโลก', 0, W * .075); x.restore(); if (S.midTex) S.midTex.needsUpdate = true; }
+/* ---------- กล้อง ---------- */
+function m3CamPos(S, dist, tgt){ const p = new THREE.Vector3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch)).multiplyScalar(dist).add(tgt); S.cam.position.copy(p); S.cam.lookAt(tgt); S.cam.updateMatrixWorld(true); }
+function m3Fitcam(S){ const G = S.G, pts = []; [-1, 1].forEach(a => [-1, 1].forEach(b => [0, 1.4].forEach(y => pts.push(new THREE.Vector3(a * (G.BW / 2 + .3), y, b * (G.BH / 2 + .3))))));
+  const tg = new THREE.Vector3(0, .5, G.tall ? .25 : .15); let lo = 4, hi = 120; for (let k = 0; k < 26; k++) { const d = (lo + hi) / 2; m3CamPos(S, d, tg); const ok = pts.every(p => { const v = p.clone().project(S.cam); return Math.abs(v.x) < .97 && v.y < .9 && v.y > -.98; }); if (ok) hi = d; else lo = d; }
+  S.fitD = hi; S.home = tg; if (!S.cdist || S.cdist === 30) { S.cdist = hi; S.ctgt.copy(tg); } }
+function m3Input(S){ const cv = S.cv, P = new Map(); let st = null, moved = 0, pinch = 0;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, {x:e.clientX, y:e.clientY}); moved = 0; if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } st = {x:e.clientX, y:e.clientY, yaw:S.yaw, pitch:S.pitch}; });
+  cv.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) S.zoom = Math.min(1.6, Math.max(.4, S.zoom * pinch / d)); pinch = d; moved = 9; S.user = performance.now(); return; }
+    const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 7) moved = Math.max(moved, 8);
+    if (moved > 7) { S.yaw = st.yaw - dx * .008; S.pitch = Math.min(1.5, Math.max(.55, st.pitch + dy * .006)); S.user = performance.now(); } });
+  const up = e => { const was = P.has(e.pointerId); P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!was || moved > 7 || P.size) return; const r = cv.getBoundingClientRect(), v = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(v, S.cam);
+    const hit = rc.intersectObjects(S.tiles.map(t => t.m).concat(S.tiles.map(t => t.bg)), true)[0]; if (!hit) return; let o = hit.object; while (o && o.userData.i == null && o.parent) o = o.parent; const i = o && o.userData.i != null ? o.userData.i : S.tiles.findIndex(t => t.bg === o || (hit.object.parent && t.bg === hit.object.parent));
+    if (i >= 0) { gSfx('tap'); msTileTap(i); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); });
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.zoom = Math.min(1.6, Math.max(.4, S.zoom * (e.deltaY > 0 ? 1.08 : .93))); S.user = performance.now(); }, {passive:false});
+  cv.addEventListener('dblclick', () => { S.yaw = 0; S.pitch = S.G.tall ? 1.1 : .92; S.zoom = 1; }); }
+/* ---------- รถไฟ (ตัวเดิน) ---------- */
+function m3Train(w){ const c = MS_PC[w], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  body.add(B3(.42, .26, .62, c.b, 0, .1, 0, {r:.35}), B3(.44, .06, .64, c.d, 0, .1), B3(.36, .14, .4, '#FFFFFF', 0, .36, -.06, {r:.3}), B3(.38, .04, .44, c.d, 0, .5, -.06));
+  const nose = m3Mesh(new THREE.SphereGeometry(.21, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m3m(c.b, {r:.35}), 0, .23, .31); nose.rotation.x = Math.PI / 2; nose.scale.set(1, .9, .62); body.add(nose);
+  const fc = document.createElement('canvas'); fc.width = 128; fc.height = 64; const x = fc.getContext('2d'); x.fillStyle = '#2A1830'; [[40, 30], [88, 30]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 9, 12, 0, 0, 7); x.fill(); }); x.fillStyle = '#fff'; [[43, 25], [91, 25]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill(); }); x.fillStyle = '#FF8FB8aa'; [[22, 44], [106, 44]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 9, 5, 0, 0, 7); x.fill(); }); x.strokeStyle = '#2A1830'; x.lineWidth = 3.5; x.beginPath(); x.arc(64, 40, 7, .2, Math.PI - .2); x.stroke();
+  const ft = new THREE.CanvasTexture(fc); ft.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(.34, .17), new THREE.MeshBasicMaterial({map:ft, transparent:true})); face.position.set(0, .26, .445); body.add(face);
+  [-.12, .12].forEach(z => body.add(B3(.37, .1, .12, m3m('#BFE6FF', {m:.2, r:.15, e:'#7EC8F0', ei:.15}), 0, .34, z - .06)));
+  const wh = []; [[-.22, -.18], [.22, -.18], [-.22, .18], [.22, .18]].forEach(([x0, z]) => { const wg = new THREE.Group(); wg.position.set(x0, .1, z); const t = m3Mesh(new THREE.CylinderGeometry(.09, .09, .06, 16), m3m('#2E2838')); t.rotation.z = Math.PI / 2; wg.add(t); const hub = m3Mesh(new THREE.BoxGeometry(.07, .15, .03), m3m('#D9DEE6', {m:.6})); hub.position.x = x0 > 0 ? .02 : -.02; wg.add(hub); body.add(wg); wh.push(wg); });
+  const mk = m3Mesh(new THREE.OctahedronGeometry(.13), m3m(c.d, {e:c.b, ei:.5, f:1}), 0, 1.05, 0); mk.scale.y = 1.4; g.add(mk);
+  g.scale.setScalar(1.15); return {g, body, wh, mk, w, at:-1, from:new THREE.Vector3(), to:new THREE.Vector3(), t:1, dur:.25, arc:.5, yaw:0}; }
+function m3Slot(S, i, w){ const c = S.G.cell(i), n = S.st ? S.st.n : 4, k = [[-.24, -.2], [.24, -.2], [-.24, .22], [.24, .22]][w]; const s = Math.min(c.w, c.d);
+  return new THREE.Vector3(c.x + k[0] * s * (n > 1 ? 1 : 0), .64, c.z + c.d * .06 + k[1] * s * (n > 1 ? 1 : 0)); }
+/* ---------- อัปเดตตามสถานะเกม ---------- */
+function m3Sync(S, st){ S.st = st; const night = S.tod === 'night';
+  S.tiles.forEach((t, i) => { const o = st.own[i], T = MS_T[i], full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o));
+    const k = [o ? o.o : -1, o ? o.lv : -1, full ? 1 : 0, st.fest && st.fest.i === i ? 1 : 0, night ? 1 : 0, (S.names || []).join()].join('|'); if (k !== t.key) { t.key = k; m3TileTex(t, i, st); }
+    const bk = T.t === 'city' ? (o ? o.o + ':' + o.lv : 'x') : T.t; if (bk !== t.bk) { t.bk = bk; m3Bld(S, t, i, o); } });
+  S.names = S.names || []; }
+function m3Bld(S, t, i, o){ const T = MS_T[i], g = t.bg; while (g.children.length) g.remove(g.children[0]); const s = Math.min(t.c.w, t.c.d * .8) * 1.02; let b = null;
+  if (T.t === 'air') b = M3AIR(); else if (T.t === 'util' && M3UTIL[i]) b = M3UTIL[i]();
+  else if (T.t === 'city' && o) { const c = MS_PC[o.o].d; if (o.lv >= 4) b = M3LM[i] ? M3LM[i]() : m3Hotel(c); else if (o.lv === 3) b = m3Hotel(c); else if (o.lv > 0) b = o.lv === 1 ? m3House(c, 0, 0) : G3(m3House(c, -.17, .02), m3House(c, .17, -.02));
+    else { const f = G3(C3(.012, .012, .5, '#8A93A8'), B3(.2, .12, .01, c, .1, .36)); b = f; } }
+  if (!b) return; b.traverse(m => { m.userData.i = i; }); b.userData.i = i; b.scale.setScalar(s * (o && o.lv >= 4 ? 1.08 : 1)); g.add(b); g.userData.i = i; t.b = b; }
+/* ---------- เอฟเฟกต์ ---------- */
+function m3Flash(i, col, big){ const S = M3.S; if (!S || !S.tiles[i]) return; const t = S.tiles[i]; S.fx.push({k:'fl', t, c:new THREE.Color(col), a:0});
+  if (big) for (let k = 0; k < 12; k++) { const m = m3Mesh(new THREE.CylinderGeometry(.09, .09, .025, 14), m3m('#FFD25E', {m:.7, r:.25, e:'#B8860B', ei:.2}), t.c.x, .8, t.c.z); S.sc.add(m); const a = k / 12 * Math.PI * 2; S.fx.push({k:'coin', m, v:new THREE.Vector3(Math.cos(a) * 1.6, 4 + Math.random() * 2, Math.sin(a) * 1.6), a:0}); } }
+function m3Pop(i){ const S = M3.S; if (!S || !S.tiles[i] || !S.tiles[i].b) return; S.fx.push({k:'pop', b:S.tiles[i].b, s:S.tiles[i].b.scale.x, a:0}); }
+/* ---------- ลูป ---------- */
+function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Kill(); return; } requestAnimationFrame(m3Loop); if (document.hidden) return;
+  const now = performance.now(), dt = Math.min(.05, (now - (S.last || now)) / 1000), t = (now - S.t0) / 1000; S.last = now;
+  const Stg = S.cv.parentElement, tod = Stg.classList.contains('tod-night') ? 'night' : Stg.classList.contains('tod-eve') ? 'eve' : 'day';
+  if (tod !== S.tod) { S.tod = tod; const bg = {day:'#AEE2FF', eve:'#FFC9A8', night:'#151A44'}[tod]; S.sc.background = m3C(bg); S.sc.fog = new THREE.Fog(m3C(bg), 40, 120); S.sun.intensity = {day:1.25, eve:.95, night:.35}[tod]; S.sun.color = new THREE.Color({day:0xfff2dd, eve:0xffb98a, night:0x9fb4ff}[tod]); S.hemi.intensity = {day:.75, eve:.6, night:.35}[tod];
+    S.seaM.color = m3C({day:'#2FA4E7', eve:'#3C8FD0', night:'#1C3C7A'}[tod]); M3WIN().emissiveIntensity = tod === 'night' ? 1.4 : tod === 'eve' ? .7 : .25; if (S.beam) S.beam.m.opacity = tod === 'night' ? .22 : tod === 'eve' ? .08 : 0; m3Mid(S); S.tiles.forEach(x => { x.key = ''; }); if (S.st) m3Sync(S, S.st); }
+  /* คลื่น */
+  const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * 1.3) * .14 + Math.cos(z * .3 + t * 1.1) * .12; } S.seaG.attributes.position.needsUpdate = true; S.seaG.computeVertexNormals();
+  S.foam.material.opacity = .4 + Math.sin(t * 1.6) * .15; S.foam.scale.x = (S.G.BW + 2.2) / 2 * (1 + Math.sin(t * 1.6) * .012);
+  S.boats.forEach(o => { o.a += o.s * dt; o.b.position.set(Math.cos(o.a) * o.r, -.55 + Math.sin(t * 2 + o.r) * .06, Math.sin(o.a) * o.r * (S.G.BH / S.G.BW)); o.b.rotation.y = -o.a; o.b.rotation.z = Math.sin(t * 1.7 + o.r) * .06; });
+  S.clouds.forEach((c, k) => { c.position.x += dt * .25; if (c.position.x > 40) c.position.x = -40; });
+  S.plane.rotation.y = t * .25; if (S.beam) S.beam.piv.rotation.y = t * 1.2;
+  /* ตัวเดิน: ตามตำแหน่งจาก DOM */
+  const TK = gRoot && gRoot.querySelectorAll('.ms-tk[data-w]'); let mover = null;
+  if (TK) TK.forEach(el => { const w = +el.dataset.w, at = el.dataset.at != null ? +el.dataset.at : -1; let r = S.tk[w]; if (!r) { r = S.tk[w] = m3Train(w); S.sc.add(r.g); }
+    r.g.visible = !el.classList.contains('out') && at >= 0; if (at < 0) return; const fly = el.classList.contains('flying'), jump = el.classList.contains('jump');
+    if (r.at !== at) { const tgt = m3Slot(S, at, w); if (r.at < 0) { r.g.position.copy(tgt); r.t = 1; } else { r.from.copy(r.g.position); r.to.copy(tgt); r.t = 0; r.dur = fly ? 1.05 : jump ? .5 : .2; r.arc = fly ? 3.2 : jump ? 1 : .45; const d = r.to.clone().sub(r.from); if (d.lengthSq() > .001) r.yaw = Math.atan2(d.x, d.z); } r.at = at; }
+    if (r.t < 1) { r.t = Math.min(1, r.t + dt / r.dur); const e = r.t, p = r.from.clone().lerp(r.to, e); p.y += Math.sin(e * Math.PI) * r.arc; r.g.position.copy(p); r.wh.forEach(q => { q.rotation.x += dt * 22; }); mover = r; }
+    let dy = r.yaw - r.body.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.body.rotation.y += dy * Math.min(1, dt * 12);
+    const turn = el.classList.contains('turn'); r.mk.visible = turn; if (turn) { r.mk.position.y = 1.05 + Math.sin(t * 4) * .08; r.mk.rotation.y = t * 2; }
+    r.body.position.y = turn && r.t >= 1 ? Math.abs(Math.sin(t * 3.2)) * .04 : 0; });
+  if (S.st && S.fr % 20 === 5 && S.tiles.some(x => !x.key)) m3Sync(S, S.st);
+  /* ช่องที่เลือกได้ (ทัวร์/แผ่นดินไหว) */
+  if (!(S.fr = (S.fr || 0) + 1) || S.fr % 8 === 0) S.tiles.forEach((x, i) => { const d = gRoot && gRoot.querySelector(`#msB .ms-tile[data-ti="${i}"]`); x.pk = d && d.classList.contains('pk') ? 1 : 0; const h = d && d.classList.contains('here'); x.here = h; });
+  S.tiles.forEach(x => { const e = x.top.emissive; const b0 = S.tod === 'night' ? .3 : .42; if (x.pk) e.setRGB(b0 + .3 + Math.sin(t * 6) * .25, b0 + .2, b0 - .1); else if (x.here) { const q = .12 + Math.sin(t * 3) * .08; e.setRGB(b0 + q, b0 + q, b0 + q); } else if (!x.fl) e.setRGB(b0, b0, b0); });
+  /* เอฟเฟกต์ */
+  S.fx = S.fx.filter(f => { f.a += dt;
+    if (f.k === 'fl') { const k = Math.max(0, 1 - f.a / 1.1), p = Math.abs(Math.sin(f.a * 9)) * k; f.t.fl = k > 0; f.t.top.emissive.setRGB(.42 + f.c.r * p * .7, .42 + f.c.g * p * .7, .42 + f.c.b * p * .7); if (k <= 0) f.t.fl = false; return k > 0; }
+    if (f.k === 'coin') { f.v.y -= 12 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * 9; if (f.a > 1.3) { S.sc.remove(f.m); f.m.geometry.dispose(); return false; } return true; }
+    if (f.k === 'pop') { const e = Math.min(1, f.a / .7), s = e < 1 ? f.s * (1 + Math.sin(e * Math.PI) * .35) * (.4 + e * .6) : f.s; f.b.scale.setScalar(s); return e < 1; }
+    return false; });
+  /* กล้อง: ตามตัวที่กำลังเดิน */
+  const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1400; S.fp = mover.g.position.clone(); }
+  const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home, wd = (S.fUntil > now ? S.fitD * .62 : S.fitD) * S.zoom;
+  S.ctgt.lerp(want, Math.min(1, dt * 3)); S.cdist += (wd - S.cdist) * Math.min(1, dt * 3); m3CamPos(S, S.cdist, S.ctgt);
+  S.rd.render(S.sc, S.cam); }
+function m3Kill(){ const S = M3.S; if (!S) return; M3.S = null; try { S.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.tiles.forEach(t => t.tex.dispose()); S.rd.dispose(); S.rd.forceContextLoss && S.rd.forceContextLoss(); } catch(e){} if (S.cv.parentElement) S.cv.remove(); }
+/* ---------- เชื่อมกับหน้าจอเดิม ---------- */
+function ms3Sync(){ if (!gRoot || !S || S.k !== 'ms') return; const Stg = gRoot.querySelector('#msStage'), btn = gRoot.querySelector('#msVw'); if (!Stg) return;
+  if (btn) { btn.textContent = ms3Mode && M3.ok !== false ? '2D' : '3D'; btn.onclick = e => { e.stopPropagation(); ms3Mode = !(ms3Mode && M3.ok !== false); if (ms3Mode) M3.ok = null; try { localStorage.setItem('dutyMsReal', ms3Mode ? '1' : '0'); localStorage.setItem('dutyMs2d', '1'); } catch(x){} msView3d = false; Stg.classList.remove('d3'); gSfx('tap'); ms3Sync(); msRelayout(600); }; }
+  if (!ms3Mode || M3.ok === false) { Stg.classList.remove('real'); m3Kill(); return; }
+  msView3d = false; Stg.classList.remove('d3');
+  if (!window.THREE) { dc3Load().then(() => ms3Sync()).catch(() => { M3.ok = false; ms3Sync(); }); return; }
+  const asp = Stg.clientHeight / Math.max(1, Stg.clientWidth);
+  if (M3.S && (M3.S.cv.parentElement !== Stg || (asp > 1.2) !== M3.S.G.tall)) m3Kill();
+  if (!M3.S) { try { M3.S = m3Build(Stg); } catch(e) { console.error(e); M3.ok = false; m3Kill(); ms3Sync(); return; } if (!M3.S) { setTimeout(ms3Sync, 200); return; } M3.ok = true; requestAnimationFrame(m3Loop);
+    try { const ro = new ResizeObserver(() => { const s = M3.S; if (!s) return; const w = Stg.clientWidth, h = Stg.clientHeight; if (w < 50 || h < 50) return; if ((h / w > 1.2) !== s.G.tall) { m3Kill(); ms3Sync(); return; } s.rd.setSize(w, h, false); s.cam.aspect = w / h; s.cam.updateProjectionMatrix(); s.cdist = 30; m3Fitcam(s); }); ro.observe(Stg); } catch(e){}
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (M3.S) { M3.S.tiles.forEach(t => { t.key = ''; }); m3Mid(M3.S); m3Sync(M3.S, S.st); } }); }
+  Stg.classList.add('real'); M3.S.names = S.names.slice(); m3Sync(M3.S, S.st); }
+const msView0 = msView; msView = function(){ msView0(); try { ms3Sync(); } catch(e) { console.error(e); } };
+const msFlash0 = msFlash; msFlash = function(i, col, big){ if (M3.S) m3Flash(i, col, big); else msFlash0(i, col, big); };
+const msLmFx0 = msLmFx; msLmFx = function(i, k){ if (M3.S) setTimeout(() => m3Pop(i), 60); msLmFx0(i, k); };
+const msRollAnim0 = msRollAnim; msRollAnim = function(body, d){ msRollAnim0(body, d); if (d && d[0] && d[0] === d[1]) setTimeout(() => { const o = body.querySelector('.ms-ovl'); if (!o) return; const b = document.createElement('div'); b.className = 'ms-dbl'; b.textContent = 'เบิ้ล!'; o.appendChild(b); gSfx('win'); setTimeout(() => b.remove(), 1500); }, 900); };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6260,6 +6477,17 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
   .ms-fs .ms-endnow{padding:5px;font-size:12px}
 }
 @media (min-width:640px){.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl b{font-size:12.5px}.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl small{font-size:11px}}
+
+/* 3D จริง */
+.ms-stage.real .ms-cam{visibility:hidden}
+.ms-stage.real .ms-cam *{pointer-events:none!important}
+.ms-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;border-radius:18px;z-index:1}
+.ms-stage.real .ms-ovl{z-index:5}
+.ms-stage.real{border-radius:18px;overflow:hidden}
+.ms-fs .ms-wrap:not(.ms-tall) .ms-stage.real{width:calc(100vw - var(--pw,0px) * 2 - 40px);max-width:calc(100vw - 16px)}
+.ms-dbl{font:900 44px var(--head,inherit);color:#FFD23F;-webkit-text-stroke:3px #C94C84;paint-order:stroke;text-shadow:0 4px 0 #C94C84,0 0 20px #fff;animation:msDbl 1.5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes msDbl{0%{transform:scale(.2) rotate(-20deg);opacity:0}25%{transform:scale(1.25) rotate(4deg);opacity:1}40%{transform:scale(1)}85%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+.ms-fs .ms-tall .ms-prow .ms-av .ms-tk-svg{width:118%;height:118%;margin-top:16%}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

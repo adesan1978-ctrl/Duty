@@ -5300,7 +5300,7 @@ function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeigh
   G.ppu = 190; MS_T.forEach((_, i) => { const c = G.cell(i), cvT = document.createElement('canvas'); cvT.width = Math.round(Math.min(400, c.w * G.ppu)); cvT.height = Math.round(Math.min(560, c.d * G.ppu));
     const tex = new T.CanvasTexture(cvT); tex.encoding = T.sRGBEncoding; tex.anisotropy = Math.min(16, rd.capabilities.getMaxAnisotropy()); const side = m3m('#FFFFFF', {r:.5}), top = new T.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:new T.Color(.42, .42, .42), roughness:.85, toneMapped:false});
     const m = new T.Mesh(new T.PlaneGeometry(c.w - .08, c.d - .08).rotateX(-Math.PI / 2), top); m.position.set(c.x, .631, c.z); m.receiveShadow = true; m.castShadow = false; m.userData.i = i; sc.add(m);
-    const bg = new T.Group(); bg.position.set(c.x, .63, c.z - c.d * .1); sc.add(bg); S.tiles[i] = {m, cv:cvT, tex, top, c, bg, key:'', bk:'', pk:0}; });
+    const bg = new T.Group(); bg.position.set(c.x + ({l:.26, r:-.26}[msSide(i)] || 0) * c.w, .63, c.z + ({b:-.24, t:.24}[msSide(i)] || 0) * c.d); sc.add(bg); S.tiles[i] = {m, cv:cvT, tex, top, c, bg, key:'', bk:'', pk:0}; });
   S.sideIM = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({color:0xffffff, roughness:.5}), MS_N); S.sideIM.receiveShadow = true; sc.add(S.sideIM);
   MS_T.forEach((_, i) => m3Side(S, i, '#FFFFFF', .55));
   /* เกาะรอบๆ ต้นมะพร้าว ประภาคาร */
@@ -5320,7 +5320,7 @@ function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeigh
     const pv = new T.Group(); pv.add(p); p.position.set(Math.max(G.BW, G.BH) * 1.6, 7, 0); p.scale.setScalar(.7); sc.add(pv); S.plane = pv; }
   /* อินพุต */
   m3Input(S); m3Fitcam(S); Stg.appendChild(cv); return S; }
-function m3Side(S, i, col, y){ const c = S.tiles[i].c, o = new THREE.Object3D(); o.position.set(c.x, y, c.z); o.scale.set(c.w - .08, .16, c.d - .08); o.updateMatrix(); S.sideIM.setMatrixAt(i, o.matrix); S.sideIM.setColorAt(i, m3C(col)); S.sideIM.instanceMatrix.needsUpdate = true; if (S.sideIM.instanceColor) S.sideIM.instanceColor.needsUpdate = true; S.tiles[i].yy = y; S.tiles[i].m.position.y = y + .081; }
+function m3Side(S, i, col, y){ const c = S.tiles[i].c, o = new THREE.Object3D(); o.position.set(c.x, y, c.z); o.scale.set(c.w - .08, .16, c.d - .08); o.updateMatrix(); S.sideIM.setMatrixAt(i, o.matrix); S.sideIM.setColorAt(i, m3C(col)); S.sideIM.instanceMatrix.needsUpdate = true; if (S.sideIM.instanceColor) S.sideIM.instanceColor.needsUpdate = true; S.tiles[i].yy = y; S.tiles[i].m.position.y = y + .095; }
 function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c.height, night = S.tod === 'night';
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#3A3F86' : '#BFE6FF'); g.addColorStop(1, night ? '#2A2D66' : '#8ED0F5'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = night ? '#ffffff10' : '#ffffff40'; for (let k = 0; k < 140; k++) { x.beginPath(); x.arc((k * 97) % W, (k * 61 % H), 3, 0, 7); x.fill(); }
@@ -5371,11 +5371,11 @@ function m3Sync(S, st){ S.st = st; const night = S.tod === 'night';
     const k = [o ? o.o : -1, o ? o.lv : -1, full ? 1 : 0, st.fest && st.fest.i === i ? 1 : 0, night ? 1 : 0, (S.names || []).join()].join('|'); if (k !== t.key) { t.key = k; m3TileTex(t, i, st); }
     const bk = T.t === 'city' ? (o ? o.o + ':' + o.lv : 'x') : T.t; if (bk !== t.bk) { t.bk = bk; m3Bld(S, t, i, o); } });
   S.names = S.names || []; }
-function m3Bld(S, t, i, o){ const T = MS_T[i], g = t.bg; while (g.children.length) g.remove(g.children[0]); const s = Math.min(t.c.w, t.c.d * .8) * 1.02; let b = null;
+function m3Bld(S, t, i, o){ const T = MS_T[i], g = t.bg; while (g.children.length) g.remove(g.children[0]); const s = Math.min(t.c.w, t.c.d * .8) * .78; let b = null;
   if (T.t === 'air') b = M3AIR(); else if (T.t === 'util' && M3UTIL[i]) b = M3UTIL[i]();
   else if (T.t === 'city' && o) { const c = MS_PC[o.o].d; if (o.lv >= 4) b = M3LM[i] ? M3LM[i]() : m3Hotel(c); else if (o.lv === 3) b = m3Hotel(c); else if (o.lv > 0) b = o.lv === 1 ? m3House(c, 0, 0) : G3(m3House(c, -.17, .02), m3House(c, .17, -.02));
     else { const f = G3(C3(.012, .012, .5, '#8A93A8'), B3(.2, .12, .01, c, .1, .36)); b = f; } }
-  if (!b) return; m3Merge(b); b.traverse(m => { m.userData.i = i; }); b.userData.i = i; b.scale.setScalar(s * (o && o.lv >= 4 ? 1.08 : 1)); g.add(b); g.userData.i = i; t.b = b; }
+  if (!b) return; m3Merge(b); b.traverse(m => { m.userData.i = i; }); b.userData.i = i; b.scale.setScalar(s * (o && o.lv >= 4 ? 1.12 : 1)); g.add(b); g.userData.i = i; t.b = b; }
 /* ---------- เอฟเฟกต์ ---------- */
 function m3Flash(i, col, big){ const S = M3.S; if (!S || !S.tiles[i]) return; const t = S.tiles[i]; S.fx.push({k:'fl', t, c:new THREE.Color(col), a:0});
   if (big) for (let k = 0; k < 12; k++) { const m = m3Mesh(new THREE.CylinderGeometry(.09, .09, .025, 14), m3m('#FFD25E', {m:.7, r:.25, e:'#B8860B', ei:.2}), t.c.x, .8, t.c.z); S.sc.add(m); const a = k / 12 * Math.PI * 2; S.fx.push({k:'coin', m, v:new THREE.Vector3(Math.cos(a) * 1.6, 4 + Math.random() * 2, Math.sin(a) * 1.6), a:0}); } }
@@ -5383,8 +5383,8 @@ function m3Pop(i){ const S = M3.S; if (!S || !S.tiles[i] || !S.tiles[i].b) retur
 /* ---------- ลูป ---------- */
 function m3Loop(){ const S = M3.S; if (!S || M3.loopS !== S) return; if (!S.cv.isConnected) { m3Kill(); return; } requestAnimationFrame(m3Loop); if (document.hidden) return;
   const now = performance.now(), dt = Math.min(.05, (now - (S.last || now)) / 1000), t = (now - S.t0) / 1000; S.last = now;
-  const Stg = S.cv.parentElement, tod = Stg.classList.contains('tod-night') ? 'night' : Stg.classList.contains('tod-eve') ? 'eve' : 'day';
-  if (tod !== S.tod) { S.tod = tod; const bg = {day:'#AEE2FF', eve:'#FFC9A8', night:'#151A44'}[tod]; S.sc.background = m3C(bg); S.sc.fog = new THREE.Fog(m3C(bg), 40, 120); S.sun.intensity = {day:1.25, eve:.95, night:.35}[tod]; S.sun.color = new THREE.Color({day:0xfff2dd, eve:0xffb98a, night:0x9fb4ff}[tod]); S.hemi.intensity = {day:.75, eve:.6, night:.35}[tod];
+  const Stg = S.cv.parentElement, tod = 'day';
+  if (tod !== S.tod) { S.tod = tod; const bg = {day:'#AEE2FF', eve:'#FFC9A8', night:'#151A44'}[tod]; S.sc.background = m3C(bg); S.sc.fog = new THREE.Fog(m3C(bg), 40, 120); S.sun.intensity = {day:1.0, eve:.95, night:.35}[tod]; S.sun.color = new THREE.Color({day:0xfff2dd, eve:0xffb98a, night:0x9fb4ff}[tod]); S.hemi.intensity = {day:1.05, eve:.6, night:.35}[tod];
     S.seaM.color = m3C({day:'#2FA4E7', eve:'#3C8FD0', night:'#1C3C7A'}[tod]); M3WIN().emissiveIntensity = tod === 'night' ? 1.4 : tod === 'eve' ? .7 : .25; if (S.beam) S.beam.m.opacity = tod === 'night' ? .22 : tod === 'eve' ? .08 : 0; m3Mid(S); S.tiles.forEach(x => { x.key = ''; }); if (S.st) m3Sync(S, S.st); }
   /* คลื่น */
   if (!S.lowSea || S.fr % 2 === 0) { const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * .9) * .1 + Math.cos(z * .3 + t * .8) * .08; } S.seaG.attributes.position.needsUpdate = true; }
@@ -5519,7 +5519,7 @@ function m3Deco(S){ const T = THREE, G = S.G; S.deco = 1; S.spin = S.spin || [];
   const gg = G3(ped, glb, orb); gg.position.set(0, .48, gz); S.sc.add(gg); S.spin.push({o:glb, k:'globe'}, {o:orb, k:'orbit'});
   m3Stars && !S.stars && m3Stars(S); }
 /* ของประจำช่องพิเศษ */
-function m3Prop(S, i, t){ S.spin = S.spin || []; const T = MS_T[i], s = Math.min(t.c.w, t.c.d), g = new THREE.Group();
+function m3Prop(S, i, t){ S.spin = S.spin || []; const T = MS_T[i], s = Math.min(t.c.w, t.c.d), g = new THREE.Group(); if (T.t === 'chance' || T.t === 'chest' || T.t === 'tax') return null;
   if (T.t === 'chance') { const card = m3Mesh(new THREE.BoxGeometry(.5, .7, .04), [m3m('#B48BF0'), m3m('#B48BF0'), m3m('#B48BF0'), m3m('#B48BF0'), new THREE.MeshStandardMaterial({map:M3.qt || (M3.qt = m3Tex(128, 180, (x, w, h) => { x.fillStyle = '#B48BF0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 8; m3RR(x, 8, 8, w - 16, h - 16, 16); x.stroke(); x.fillStyle = '#fff'; x.font = '900 110px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', w / 2, h / 2 + 6); })), roughness:.4}), m3m('#8A5CD8')]);
     card.position.y = .7; g.add(card); S.spin.push({o:card, k:'card', p:i}); }
   else if (T.t === 'chest') { g.add(B3(.5, .28, .34, '#C98A5A'), B3(.52, .05, .36, '#F2C14E', 0, .1, 0, {m:.7}), B3(.08, .12, .02, '#F2C14E', 0, .12, .18, {m:.7})); const lid = new THREE.Group(); lid.position.set(0, .28, -.17); const lm = m3Mesh(new THREE.CylinderGeometry(.17, .17, .5, 16, 1, false, 0, Math.PI), m3m('#E0A870')); lm.rotation.z = Math.PI / 2; lm.position.z = .17; lid.add(lm); g.add(lid); const glow = S3(.12, m3m('#FFE36E', {e:'#FFD23F', ei:1.2}), 0, .3, 0); g.add(glow); S.spin.push({o:lid, k:'lid', p:i}, {o:glow, k:'glow', p:i}); }
@@ -5609,7 +5609,7 @@ const m3FxTick3 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick3(S, dt, t); 
   (S.evO || []).forEach((o, k) => { o.position.y = 1.9 + Math.sin(t * 2.5 + k) * .1; });
   (S.evTiles || []).forEach(i => { const x = S.tiles[i]; if (!x || x.pk || x.fl) return; const p = (Math.sin(t * 3) + 1) * .12; x.top.emissive.setRGB(.42 + S.evCol.r * p, .42 + S.evCol.g * p, .42 + S.evCol.b * p); });
   /* ฟ้ามืดตอนวิกฤต และฟ้าแลบ */
-  const dk = S.dark ? .45 : 1, fl = S.flash && now - S.flash < 120 ? 2.2 : 1; S.sun.intensity += ((({day:1.25, eve:.95, night:.35}[S.tod] || 1) * dk * fl) - S.sun.intensity) * Math.min(1, dt * 8);
+  const dk = S.dark ? .45 : 1, fl = S.flash && now - S.flash < 120 ? 2.2 : 1; S.sun.intensity += ((({day:1.0, eve:.95, night:.35}[S.tod] || 1) * dk * fl) - S.sun.intensity) * Math.min(1, dt * 8);
   /* เปิดฉาก: กล้องบินวนลงมา */
   if (S.intro) { const e = Math.min(1, (now - S.intro) / 2600), k = 1 - Math.pow(1 - e, 3); S.yaw = (1 - k) * Math.PI * .9; S.pitch = S.pitch0 + (1 - k) * .35; S.zoom = 1 + (1 - k) * 1.2; if (e >= 1) { S.intro = 0; S.yaw = 0; S.pitch = S.pitch0; S.zoom = 1; } }
   /* แท่นรับรางวัล */
@@ -5655,10 +5655,41 @@ const m3FxTick5 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick5(S, dt, t); 
   const e = Math.min(1, c.a / .35), out = c.a > 2.9 ? Math.min(1, (c.a - 2.9) / .35) : 0; c.m.material.opacity = e * (1 - out); const sc = .6 + .4 * (1 - Math.pow(1 - e, 3)); c.m.scale.set(2.4 * 560 / 330 * sc, 2.4 * sc, 1); c.m.position.y = c.y + Math.sin(c.a * 2.4) * .05;
   if (out >= 1) { S.sc.remove(c.m); c.m.material.map.dispose(); c.m.material.dispose(); S.card = null; } };
 /* เมืองที่ยังไม่มีตึก: โชว์แลนด์มาร์กย่อส่วนแบบใสๆ ให้รู้ว่าเมืองนี้คืออะไร */
-const m3Bld2 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld2(S, t, i, o); const T = MS_T[i]; if (T.t !== 'city' || (o && o.lv > 0) || !M3LM[i]) return;
+const m3Bld2 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld2(S, t, i, o); const T = MS_T[i]; return;
   const mini = M3LM[i](), mat = new THREE.MeshStandardMaterial({color:m3C(o ? MS_PC[o.o].b : MS_GRP[T.g].c), roughness:.3, transparent:true, opacity:o ? .9 : .5, metalness:.1});
   mini.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = false; } }); mat.transparent = false; m3Merge(mini); mat.transparent = true; mini.traverse(m => { m.userData.i = i; }); const s = Math.min(t.c.w, t.c.d * .8) * (o ? .62 : .55); mini.scale.setScalar(s); if (o) mini.position.x = -.12 * s;
   t.bg.add(mini); };
+/* ===== หน้าตากระดานแบบอ่านง่าย: ช่องเต็มสี ตัวหนังสือใหญ่ กลางกระดานโล่ง ===== */
+function m3Shade(c, k){ const C = new THREE.Color(c); if (k < 0) C.lerp(new THREE.Color(0, 0, 0), -k); else C.lerp(new THREE.Color(1, 1, 1), k); return '#' + C.getHexString(); }
+function m3TileTex(t, i, st){ const T = MS_T[i], o = st.own[i], cv = t.cv, x = cv.getContext('2d'), W = cv.width, H = cv.height, redo = () => { t.key = ''; };
+  const prop = T.t === 'city' || T.t === 'air' || T.t === 'util', own = o ? MS_PC[o.o] : null, full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o));
+  const base = T.g != null ? MS_GRP[T.g].c : T.t === 'air' ? '#8FA3D9' : T.t === 'util' ? '#F2C96B' : T.t === 'start' ? '#FFE3E3' : '#FFF4DC', dark = T.g != null || T.t === 'air';
+  x.clearRect(0, 0, W, H); m3RR(x, 3, 3, W - 6, H - 6, 18); x.fillStyle = base; x.fill();
+  x.save(); m3RR(x, 3, 3, W - 6, H - 6, 18); x.clip(); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffffff55'); g.addColorStop(.5, '#ffffff00'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const sh = prop ? Math.round(H * .25) : 0; if (prop) { x.fillStyle = own ? own.d : m3Shade(base, -.32); x.fillRect(0, H - sh, W, sh); x.fillStyle = '#ffffff33'; x.fillRect(0, H - sh, W, 3); } x.restore();
+  x.lineWidth = own ? 9 : 5; x.strokeStyle = full ? '#FFD23F' : own ? own.d : '#ffffffcc'; m3RR(x, 4, 4, W - 8, H - 8, 17); x.stroke();
+  if (T.fl) { const im = m3Img(msFlag(T.fl), redo); if (im) x.drawImage(im, 12, 12, W * .32, W * .21); }
+  if (own) { x.fillStyle = own.d; x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(W - 22, 22, 13, 0, 7); x.fill(); x.stroke(); }
+  if (!prop) { const ic = MS_IC[T.t === 'tour' ? 'air' : T.t === 'wheel' ? 'chance' : T.t] || MS_IC.chance, im = m3Img(T.t === 'wheel' ? msWheelIc() : ic, redo); const s = Math.min(W, H) * .62; if (im) x.drawImage(im, (W - s) / 2, H * .38 - s / 2, s, s); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; const nm = T.s || T.n, u0 = Math.min(W, H);
+  const sd = msSide(i), sideT = prop && (sd === 'l' || sd === 'r'), nx = sideT ? (sd === 'l' ? W * .37 : W * .63) : W / 2;
+  m3Fit(x, nm, Math.min(u0 * .36, H * .26, 76), W * (sideT ? .68 : .9), 900); const ny = prop ? (H - sh) * (sideT ? .55 : .6) : H * .8;
+  if (dark) { x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = m3Shade(base, -.45); x.strokeText(nm, nx, ny); x.fillStyle = '#FFFFFF'; } else x.fillStyle = '#4A2E5C'; x.fillText(nm, nx, ny);
+  if (prop) { let sub = o ? (full ? 'x2 ' : '') + msFmt(MS.rent(st, i, 7)) : msFmt(T.p); if (st.fest && st.fest.i === i) sub = 'x2 ' + sub.replace('x2 ', ''); m3Fit(x, sub, Math.min(sh * .62, 46), W * .88, 900); x.fillStyle = '#FFFFFF'; x.fillText(sub, W / 2, H - sh / 2 + 1); }
+  else if (T.t === 'tax') { m3Fit(x, '-' + msFmt(T.p), u0 * .18, W * .85, 800); x.fillStyle = '#C0392B'; x.fillText('-' + msFmt(T.p), W / 2, H * .62); }
+  if (st.fest && st.fest.i === i) { x.fillStyle = '#FF6B2C'; m3RR(x, W * .15, H * .05, W * .7, H * .14, 12); x.fill(); m3Fit(x, 'เทศกาล', H * .1, W * .6, 900); x.fillStyle = '#fff'; x.fillText('เทศกาล', W / 2, H * .12); }
+  t.tex.needsUpdate = true; }
+function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c.height;
+  const g = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * .7); g.addColorStop(0, '#8FDBFF'); g.addColorStop(1, '#4FB4EE'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#ffffff22'; x.lineWidth = 6; for (let k = 0; k < 14; k++) { x.beginPath(); const y = (k + .5) * H / 14; x.moveTo(0, y); for (let a = 0; a <= W; a += 32) x.lineTo(a, y + Math.sin(a / 60 + k) * 8); x.stroke(); }
+  x.save(); x.translate(W / 2, H * .5); x.textAlign = 'center'; x.textBaseline = 'middle'; const f = W * .2;
+  x.font = `900 ${f}px Mali,'IBM Plex Sans Thai',sans-serif`; x.lineJoin = 'round'; x.lineWidth = f * .2; x.strokeStyle = '#3B2340'; x.strokeText('เศรษฐี', 0, -f * .15); x.lineWidth = f * .1; x.strokeStyle = '#ffffff'; x.strokeText('เศรษฐี', 0, -f * .15);
+  const lg = x.createLinearGradient(0, -f * .7, 0, f * .4); lg.addColorStop(0, '#FFE36E'); lg.addColorStop(1, '#FF8FB8'); x.fillStyle = lg; x.fillText('เศรษฐี', 0, -f * .15);
+  x.fillStyle = '#3E7CC9'; m3RR(x, -W * .17, f * .5, W * .34, f * .42, f * .2); x.fill(); x.font = `800 ${f * .28}px Mali,'IBM Plex Sans Thai',sans-serif`; x.fillStyle = '#fff'; x.fillText('รอบโลก', 0, f * .72); x.restore();
+  if (S.midTex) S.midTex.needsUpdate = true; }
+function m3Deco(S){ const T = THREE; S.deco = 1; S.spin = S.spin || [];
+  S.sky = new T.Mesh(new T.SphereGeometry(190, 24, 16), new T.MeshBasicMaterial({side:T.BackSide, fog:false, depthWrite:false})); S.sky.renderOrder = -1; S.sc.add(S.sky); S.skyTod = '';
+  if (!S.stars) m3Stars(S); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6743,6 +6774,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-3dctl button{width:36px;height:36px;border-radius:12px;border:2px solid #fff;background:#ffffffd9;color:#C94C84;display:grid;place-items:center;box-shadow:0 3px 8px #0003;cursor:pointer;padding:0;backdrop-filter:blur(4px)}
 .ms-3dctl button svg{width:20px;height:20px}.ms-3dctl button:active{transform:scale(.9)}
 .ms-fs .ms-wrap:not(.ms-tall) .ms-3dctl{bottom:30%}
+
+/* จอแนวนอน: ผู้เล่น 4 มุม ปุ่มอยู่ขวากลาง */
+@media (min-aspect-ratio:6/5){
+  .ms-fs #msPT,.ms-fs #msPB{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;flex-direction:row;justify-content:space-between;pointer-events:none}
+  .ms-fs #msPB{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}
+  .ms-fs .ms-prow .ms-pl,.ms-fs .ms-prow .ms-pl:last-child{width:var(--pw);pointer-events:auto}
+  .ms-fs .ms-act{top:50%;bottom:auto;transform:translateY(-50%)}
+}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

@@ -4604,6 +4604,7 @@ function d3Eyes(r, st, ec){ const T = THREE, g = new T.Group(), big = st === 'bi
   [-1, 1].forEach(sd => { const eg = new T.Group(), dir = new T.Vector3(Math.sin(yaw * sd) * Math.cos(pit), Math.sin(pit), Math.cos(yaw * sd) * Math.cos(pit)); eg.position.copy(dir.clone().multiplyScalar(r * .96)); eg.lookAt(dir.clone().multiplyScalar(r * 3));
     const w = new T.Mesh(new T.SphereGeometry(e, 20, 14), wht); w.scale.set(1, 1.25, .5); const ir = new T.Mesh(new T.SphereGeometry(e * .8, 20, 14), iris); ir.scale.set(1, 1.2, .4); ir.position.z = e * .2; ir.position.y = -e * .08;
     const pp = new T.Mesh(new T.SphereGeometry(e * .4, 14, 10), pup); pp.scale.set(1, 1.2, .3); pp.position.set(0, -e * .1, e * .34); const h1 = new T.Mesh(new T.SphereGeometry(e * .2, 10, 8), hl); h1.position.set(-e * .32 * sd, e * .32, e * .42); const h2 = new T.Mesh(new T.SphereGeometry(e * .09, 8, 6), hl); h2.position.set(e * .3 * sd, -e * .38, e * .4);
+    const br = new T.Mesh(new T.CylinderGeometry(e * .16, e * .16, e * 1.5, 8), new T.MeshStandardMaterial({color:0x2A1830, roughness:.6})); br.rotation.z = Math.PI / 2; br.position.set(0, e * 1.75, e * .2); br.userData.face = 1; br.userData.brow = sd; const bg2 = new T.Group(); bg2.add(br); bg2.userData.brow = sd; bg2.position.y = 0; eg.add(bg2);
     eg.add(w, ir, pp, h1, h2); eg.userData.face = 1; [w, ir, pp, h1, h2].forEach(m => { m.userData.face = 1; m.castShadow = false; }); g.add(eg); });
   return g; }
 function d3Face(r, st, ec, x, y, z){ const ne = st !== 'glow' && st !== 'none', m = new THREE.MeshStandardMaterial({map:d3FaceT(st, 'idle', ec, 0, ne), transparent:true, roughness:.35, depthWrite:false}); const f = d3S(r * 1.012, m, x, y, z); f.castShadow = false; f.userData.face = {st, ec, ne};
@@ -4784,13 +4785,13 @@ function d3Build(id){ const c = DC_CARDS[id]; if (!c) return null; const A = c.a
   if (A.epic) r = d3Epic(c); else if (c.side === 't' || A.col != null) r = d3Train(c); else if (A.hero) r = d3Hero(c);
   else if (A.m === 'dragon') r = d3Dragon(c); else if (A.m === 'naga') r = d3Serpent(c, 3, 0);
   else if (D3SPEC[A.m]) r = d3Beast(c); else r = d3Blob(c);
-  try { d3Surface(r, c); } catch(e){}
+  try { d3Surface(r, c); d3Glows(r); } catch(e){}
   const box = new THREE.Box3().setFromObject(r.g), h = box.max.y - box.min.y || 1, s = 1.9 / h; r.g.scale.setScalar(s); r.gs = s; r.g.position.y = -box.min.y * s; r.base = r.g.position.y;
   const wrap = new THREE.Group(); wrap.add(r.g); r.wrap = wrap;
   if (!D3.cs) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(0,0,0,.55)'); g2.addColorStop(.6, 'rgba(0,0,0,.2)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); D3.cs = new THREE.CanvasTexture(cv); }
   const sw = Math.max(.6, Math.min(1.6, (box.max.x - box.min.x) * s * .45)), cs = new THREE.Mesh(new THREE.PlaneGeometry(sw * 2, sw * 1.6), new THREE.MeshBasicMaterial({map:D3.cs, transparent:true, depthWrite:false})); cs.rotation.x = -Math.PI / 2; cs.position.y = .015; cs.userData.face = 1; wrap.add(cs); r.cs = cs; r.t0 = Math.random() * 10; r.mood = 'idle'; return r; }
 function d3SetMood(r, mood){ if (!r || !r.R.face) return; r.want = mood; d3ApplyFace(r, mood); }
-function d3ApplyFace(r, mood){ if (r.mood === mood) return; r.mood = mood; const f = r.R.face, u = f.userData.face || {st:'big', ec:'#4A3A80'}; f.userData.face = u; f.material.map = d3FaceT(u.st, mood, u.ec, u.flat, u.ne); f.material.needsUpdate = true; const ey = f.userData.eyes; if (ey) { ey.visible = mood !== 'hurt'; ey.children.forEach(e => e.scale.y = mood === 'blink' ? .08 : mood === 'win' ? .55 : 1); } }
+function d3ApplyFace(r, mood){ if (r.mood === mood) return; r.mood = mood; const f = r.R.face, u = f.userData.face || {st:'big', ec:'#4A3A80'}; f.userData.face = u; f.material.map = d3FaceT(u.st, mood, u.ec, u.flat, u.ne); f.material.needsUpdate = true; const ey = f.userData.eyes; if (ey) { ey.visible = mood !== 'hurt'; ey.children.forEach(e => { e.children.forEach(ch => { if (ch.userData.brow) { const sd = ch.userData.brow; ch.rotation.z = mood === 'atk' ? sd * -.45 : mood === 'win' ? sd * .15 : 0; ch.position.y = mood === 'atk' ? -.012 : mood === 'win' ? .02 : 0; } else ch.scale.y = mood === 'blink' ? .08 : mood === 'win' ? .55 : 1; }); }); } }
 /* ขยับร่างกายตามเวลา */
 function d3Anim(r, t){ const R = r.R, k = t + r.t0, b = Math.sin(k * 2.4);
   const bl = (k * 1000) % 4200 < 130; if (R.face && (r.want || 'idle') === 'idle') d3ApplyFace(r, bl ? 'blink' : 'idle');
@@ -4809,6 +4810,7 @@ function d3Anim(r, t){ const R = r.R, k = t + r.t0, b = Math.sin(k * 2.4);
   if (R.orb) R.orb.material.emissiveIntensity = .7 + Math.sin(k * 4) * .4;
   if (R.cape) { const p = R.cape.geometry.attributes.position, b0 = R.capeBase; for (let i = 0; i < p.count; i++) { const y = b0[i * 3 + 1]; p.setZ(i, b0[i * 3 + 2] - Math.sin(k * 3 + y * 3 + b0[i * 3] * 2) * .06 * (.5 - y)); } p.needsUpdate = true; }
   if (R.mane) R.mane.forEach((m, i) => m.rotation.x = Math.sin(k * 3 + i * .5) * .12);
+  if (!r.gl) { r.gl = []; r.g.traverse(o => { if (o.userData.glow) r.gl.push(o); }); } r.gl.forEach((o, i) => o.material.opacity = .45 + Math.sin(k * 3 + i) * .15);
   /* ท่าทางตามสถานการณ์: เดิน ก้าวบุก โดนตี ดีใจ */
   const wp = r.wrap.position, lp = r.lp || (r.lp = wp.clone()), sp = Math.min(1, wp.distanceTo(lp) * 40); r.lp = wp.clone(); r.walk = (r.walk || 0) * .85 + sp * .15; const w = r.walk, ph = k * 14;
   if (R.legs) R.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * .7 * w; }); if (w > .05) r.g.position.y += Math.abs(Math.sin(ph)) * .08 * w;
@@ -5009,6 +5011,11 @@ function d3Surface(r, c){ const A = c.art || {}, k = A.m || (A.epic === 'pdragon
     if (kind === 'scale') { o.material.roughness = .32; o.material.metalness = Math.max(o.material.metalness, .25); }
     if (kind === 'armor') o.material.roughness = .28;
     o.material.needsUpdate = true; if (kind === 'fur' && big.radius > .25 && !o.material.transparent) d3Shells(o, lite ? 2 : 3); }); }
+
+/* แสงฟุ้งรอบส่วนที่เรืองแสง (ไฟหน้า คริสตัล ลูกแก้ว ตาเรือง) */
+function d3Glows(r){ const add = []; r.g.traverse(o => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= .9 && o.material.emissive.getHex() !== 0) add.push(o); });
+  add.slice(0, 12).forEach(o => { const bs = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); if (bs.radius > .3) return; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:d3SparkTex(), color:o.material.emissive.clone(), transparent:true, opacity:.55, depthWrite:false, blending:THREE.AdditiveBlending}));
+    const sz = Math.max(.25, bs.radius * 4.5); sp.scale.set(sz, sz, 1); sp.userData.face = 1; sp.userData.glow = 1; o.add(sp); }); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

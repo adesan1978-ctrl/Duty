@@ -5338,6 +5338,7 @@ function m3Train(w){ const c = MS_PC[w], g = new THREE.Group(), body = new THREE
   const ft = new THREE.CanvasTexture(fc); ft.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(.34, .17), new THREE.MeshBasicMaterial({map:ft, transparent:true})); face.position.set(0, .26, .445); body.add(face);
   [-.12, .12].forEach(z => body.add(B3(.37, .1, .12, m3m('#BFE6FF', {m:.2, r:.15, e:'#7EC8F0', ei:.15}), 0, .34, z - .06)));
   const wh = []; [[-.22, -.18], [.22, -.18], [-.22, .18], [.22, .18]].forEach(([x0, z]) => { const wg = new THREE.Group(); wg.position.set(x0, .1, z); const t = m3Mesh(new THREE.CylinderGeometry(.09, .09, .06, 16), m3m('#2E2838')); t.rotation.z = Math.PI / 2; wg.add(t); const hub = m3Mesh(new THREE.BoxGeometry(.07, .15, .03), m3m('#D9DEE6', {m:.6})); hub.position.x = x0 > 0 ? .02 : -.02; wg.add(hub); body.add(wg); wh.push(wg); });
+  body.add(C3(.05, .065, .16, '#3B3346', 0, .4, .2, 10), C3(.075, .05, .04, c.d, 0, .56, .2, 10));
   const mk = m3Mesh(new THREE.OctahedronGeometry(.13), m3m(c.d, {e:c.b, ei:.5, f:1}), 0, 1.05, 0); mk.scale.y = 1.4; g.add(mk);
   g.scale.setScalar(1.15); return {g, body, wh, mk, w, at:-1, from:new THREE.Vector3(), to:new THREE.Vector3(), t:1, dur:.25, arc:.5, yaw:0}; }
 function m3Slot(S, i, w){ const c = S.G.cell(i), n = S.st ? S.st.n : 4, k = [[-.24, -.2], [.24, -.2], [-.24, .22], [.24, .22]][w]; const s = Math.min(c.w, c.d);
@@ -5372,9 +5373,11 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
   /* ตัวเดิน: ตามตำแหน่งจาก DOM */
   const TK = gRoot && gRoot.querySelectorAll('.ms-tk[data-w]'); let mover = null;
   if (TK) TK.forEach(el => { const w = +el.dataset.w, at = el.dataset.at != null ? +el.dataset.at : -1; let r = S.tk[w]; if (!r) { r = S.tk[w] = m3Train(w); S.sc.add(r.g); }
-    r.g.visible = !el.classList.contains('out') && at >= 0; if (at < 0) return; const fly = el.classList.contains('flying'), jump = el.classList.contains('jump');
+    const out = el.classList.contains('out'); if (out && r.g.visible && !r.sink) r.sink = .001; if (r.sink) { r.sink += dt / 1.4; r.g.scale.setScalar(1.15 * Math.max(0, 1 - r.sink)); r.g.rotation.y += dt * 9; r.g.position.y -= dt * .8; if (r.sink >= 1) { r.g.visible = false; } return; }
+    r.g.visible = !out && at >= 0; if (at < 0) return; const fly = el.classList.contains('flying'), jump = el.classList.contains('jump');
     if (r.at !== at) { const tgt = m3Slot(S, at, w); if (r.at < 0) { r.g.position.copy(tgt); r.t = 1; } else { r.from.copy(r.g.position); r.to.copy(tgt); r.t = 0; r.dur = fly ? 1.05 : jump ? .5 : .2; r.arc = fly ? 3.2 : jump ? 1 : .45; const d = r.to.clone().sub(r.from); if (d.lengthSq() > .001) r.yaw = Math.atan2(d.x, d.z); } r.at = at; }
-    if (r.t < 1) { r.t = Math.min(1, r.t + dt / r.dur); const e = r.t, p = r.from.clone().lerp(r.to, e); p.y += Math.sin(e * Math.PI) * r.arc; r.g.position.copy(p); r.wh.forEach(q => { q.rotation.x += dt * 22; }); mover = r; }
+    if (r.t < 1) { r.pf = (r.pf || 0) + dt; if (r.pf > .07) { r.pf = 0; m3Smoke(r); } if (r.t + dt / r.dur >= 1) { const at0 = r.at; setTimeout(() => { const q = M3.S && M3.S.tk[w]; if (q && q.t >= 1 && q.at === at0) m3Ring(q.g.position, MS_PC[w].b, .5); }, 300); }
+      r.t = Math.min(1, r.t + dt / r.dur); const e = r.t, p = r.from.clone().lerp(r.to, e); p.y += Math.sin(e * Math.PI) * r.arc; r.g.position.copy(p); r.wh.forEach(q => { q.rotation.x += dt * 22; }); mover = r; }
     let dy = r.yaw - r.body.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.body.rotation.y += dy * Math.min(1, dt * 12);
     const turn = el.classList.contains('turn'); r.mk.visible = turn; if (turn) { r.mk.position.y = 1.05 + Math.sin(t * 4) * .08; r.mk.rotation.y = t * 2; }
     r.body.position.y = turn && r.t >= 1 ? Math.abs(Math.sin(t * 3.2)) * .04 : 0; });
@@ -5429,7 +5432,7 @@ function m3DiceTick(S, dt){ if (!S.dice) return; S.dice.forEach(m => { const r =
   let y, p; if (a < .55) { const e = a / .55; p = r.from.clone().lerp(r.to, e); y = r.from.y * (1 - e) * (1 - e) + r.to.y * (1 - (1 - e) * (1 - e)) + Math.sin(e * Math.PI) * 1.2; }
   else { p = r.to.clone(); const b = a < .78 ? Math.sin((a - .55) / .23 * Math.PI) * .38 : Math.sin((a - .78) / .22 * Math.PI) * .1; y = r.to.y + Math.max(0, b); }
   m.position.set(p.x, y, p.z); const left = 1 - Math.min(1, a / .85); m.quaternion.copy(r.end).multiply(new THREE.Quaternion().setFromAxisAngle(r.ax, left * left * r.spin * Math.PI)); }); }
-function m3Ring(pos, col){ const S = M3.S; if (!S) return; const m = new THREE.Mesh(new THREE.RingGeometry(.3, .42, 32), new THREE.MeshBasicMaterial({color:m3C(col), transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false})); m.rotation.x = -Math.PI / 2; m.position.set(pos.x, .66, pos.z); S.sc.add(m); S.fx.push({k:'ring', m, a:0}); }
+function m3Ring(pos, col, sc){ const S = M3.S; if (!S) return; const m = new THREE.Mesh(new THREE.RingGeometry(.3, .42, 32), new THREE.MeshBasicMaterial({color:m3C(col), transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false})); m.rotation.x = -Math.PI / 2; m.position.set(pos.x, .66, pos.z); S.sc.add(m); S.fx.push({k:'ring', m, a:0, sc:sc || 1}); }
 function m3Burst(pos, cols, n, sp, life, g){ const S = M3.S; if (!S) return; const geo = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), V = [];
   for (let k = 0; k < n; k++) { P.set([pos.x, pos.y, pos.z], k * 3); const c = new THREE.Color(cols[k % cols.length]); C.set([c.r, c.g, c.b], k * 3); const u = Math.random() * 2 - 1, th = Math.random() * 6.283, r = Math.sqrt(1 - u * u); V.push(new THREE.Vector3(r * Math.cos(th), u, r * Math.sin(th)).multiplyScalar(sp * (.6 + Math.random() * .4))); }
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
@@ -5443,7 +5446,7 @@ function m3Shield(i){ const S = M3.S; if (!S || !S.tiles[i]) return; const c = S
 function m3Coins(w0, w1, n){ const S = M3.S; if (!S || !S.tk[w0] || !S.tk[w1]) return; const a = S.tk[w0].g.position, b = S.tk[w1].g.position;
   for (let k = 0; k < (n || 8); k++) { const m = m3Mesh(new THREE.CylinderGeometry(.11, .11, .03, 14), m3m('#FFD25E', {m:.7, r:.25, e:'#B8860B', ei:.25})); m.visible = false; S.sc.add(m); S.fx.push({k:'fly', m, from:a.clone().setY(a.y + .5), to:b.clone().setY(b.y + .5), a:-k * .07, d:.75}); } }
 function m3FxTick(S, dt, t){ m3DiceTick(S, dt);
-  S.fx = S.fx.filter(f => { if (f.k === 'ring') { f.a += dt; const e = f.a / .8; f.m.scale.setScalar(1 + e * 3); f.m.material.opacity = .9 * (1 - e); if (e >= 1) { S.sc.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); return false; } return true; }
+  S.fx = S.fx.filter(f => { if (f.k === 'ring') { f.a += dt; const e = f.a / .8; f.m.scale.setScalar((1 + e * 3) * f.sc); f.m.material.opacity = .9 * (1 - e); if (e >= 1) { S.sc.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); return false; } return true; }
     if (f.k === 'pts') { f.a += dt; const P = f.pts.geometry.attributes.position; for (let k = 0; k < f.V.length; k++) { f.V[k].y -= f.g * dt; f.V[k].multiplyScalar(1 - dt * 1.2); P.array[k * 3] += f.V[k].x * dt; P.array[k * 3 + 1] += f.V[k].y * dt; P.array[k * 3 + 2] += f.V[k].z * dt; } P.needsUpdate = true; f.pts.material.opacity = Math.max(0, 1 - f.a / f.life);
       if (f.a >= f.life) { S.sc.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); return false; } return true; }
     if (f.k === 'puff') { f.a += dt; f.m.position.addScaledVector(f.v, dt); f.v.multiplyScalar(1 - dt * 1.5); f.m.scale.setScalar(1 + f.a * f.g); f.m.material.opacity = .85 * Math.max(0, 1 - f.a / f.life); if (f.a >= f.life) { S.sc.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); return false; } return true; }
@@ -5522,6 +5525,34 @@ const m3Bld1 = m3Bld; m3Bld = function(S, t, i, o){ m3Bld1(S, t, i, o);
   if (!t.b && !t.prop) { const p = m3Prop(S, i, t); if (p) { t.prop = p; p.traverse(m => { m.userData.i = i; }); t.bg.position.z = t.c.z; t.bg.add(p); } } else if (t.prop && !t.bg.children.includes(t.prop)) t.bg.add(t.prop); };
 const m3FxTick1 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick1(S, dt, t); m3DecoTick(S, dt, t); };
 const ms3Sync1 = ms3Sync; ms3Sync = function(){ const had = M3.S; ms3Sync1(); const Sx = M3.S; if (Sx && !Sx.deco) { m3Deco(Sx); Sx.tiles.forEach(t => { t.bk = ''; }); m3Sync(Sx, S.st); } };
+/* ===== ความรู้สึกแบบเกม: ควันรถไฟ ตัวเลขเงินลอย เปลี่ยนตา ภาพตึกตัวอย่าง ===== */
+function m3Smoke(r){ const S = M3.S; if (!S) return; const p = new THREE.Vector3(0, .62, .2).applyMatrix4(r.body.matrixWorld);
+  const m = new THREE.Mesh(M3.smG || (M3.smG = new THREE.SphereGeometry(.07, 8, 6)), new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.8, roughness:1, depthWrite:false})); m.position.copy(p); S.sc.add(m);
+  S.fx.push({k:'puff', m, v:new THREE.Vector3((Math.random() - .5) * .3, .9, (Math.random() - .5) * .3), a:0, life:.7, g:2.2}); }
+function m3Text(pos, txt, col, big){ const S = M3.S; if (!S) return; const fs = big ? 64 : 52;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = `900 ${fs}px Mali,'IBM Plex Sans Thai',sans-serif`; const w = Math.ceil(x.measureText(txt).width) + 28; c.width = w; c.height = fs + 26;
+  x.font = `900 ${fs}px Mali,'IBM Plex Sans Thai',sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 10; x.strokeStyle = '#fff'; x.strokeText(txt, w / 2, c.height / 2); x.fillStyle = col; x.fillText(txt, w / 2, c.height / 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true})); const h = big ? .75 : .55; sp.scale.set(h * w / c.height, h, 1); sp.position.copy(pos); sp.renderOrder = 10; S.sc.add(sp);
+  S.fx.push({k:'txt', m:sp, y0:pos.y, a:0}); }
+const m3FxTick2 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick2(S, dt, t);
+  S.fx = S.fx.filter(f => { if (f.k !== 'txt') return true; f.a += dt; const e = f.a / 1.6; f.m.position.y = f.y0 + Math.min(1, e * 2.2) * .9; f.m.material.opacity = e < .7 ? 1 : Math.max(0, 1 - (e - .7) / .3); const sc = e < .12 ? .4 + e / .12 * .7 : 1.1 - Math.min(.1, (e - .12)); f.m.scale.multiplyScalar(1); if (e >= 1) { S.sc.remove(f.m); f.m.material.map.dispose(); f.m.material.dispose(); return false; } return true; });
+  /* เปลี่ยนตาเล่น */
+  const st = S.st; if (st && st.winner == null && S.lastTurn !== st.turn) { const first = S.lastTurn == null; S.lastTurn = st.turn; const r = S.tk[st.turn];
+    if (r && !first) { setTimeout(() => { const q = M3.S && M3.S.tk[st.turn]; if (!q) return; m3Ring(q.g.position, MS_PC[st.turn].d, 1.2); m3Text(q.g.position.clone().setY(q.g.position.y + 1.5), 'ตาของ ' + (S.names[st.turn] || ''), MS_PC[st.turn].d);
+      if (msCanAct() && msCamOn() && (!S.user || performance.now() - S.user > 4000)) { S.fUntil = performance.now() + 1300; S.fp = q.g.position.clone(); } }, 350); } }
+  /* ภาพตึกโปร่งใสตอนกำลังตัดสินใจซื้อหรือสร้าง */
+  if (S.ghost) { S.ghost.rotation.y += dt * .9; S.ghost.position.y = S.ghost.userData.y + Math.sin(t * 2.4) * .06; S.ghostM.opacity = .5 + Math.sin(t * 4) * .15; } };
+function m3Ghost(S, st){ const pend = (st.phase === 'buy' || st.phase === 'build') && st.pend ? st.pend.i : -1, T = pend >= 0 ? MS_T[pend] : null;
+  const lv = T && T.t === 'city' ? (st.phase === 'buy' ? 4 : Math.min(4, (st.own[pend] ? st.own[pend].lv : 0) + 1)) : -1, key = pend + ':' + lv;
+  if (key === S.ghostK) return; S.ghostK = key; if (S.ghost) { S.sc.remove(S.ghost); S.ghost = null; }
+  if (lv < 1) return; const t = S.tiles[pend], c = MS_PC[st.turn].d; let b = lv >= 4 ? (M3LM[pend] ? M3LM[pend]() : m3Hotel(c)) : lv === 3 ? m3Hotel(c) : lv === 2 ? G3(m3House(c, -.17, .02), m3House(c, .17, -.02)) : m3House(c, 0, 0);
+  S.ghostM = S.ghostM || new THREE.MeshBasicMaterial({color:m3C('#36B8F5'), transparent:true, opacity:.55, depthWrite:false});
+  b.traverse(m => { if (m.isMesh) { m.material = S.ghostM; m.castShadow = false; } }); const s = Math.min(t.c.w, t.c.d * .8) * 1.02; b.scale.setScalar(s * 1.05);
+  const g = new THREE.Group(); g.add(b); g.position.set(t.bg.position.x, t.bg.position.y + .05, t.bg.position.z); g.userData.y = g.position.y; S.sc.add(g); S.ghost = g; }
+const m3Sync2 = m3Sync; m3Sync = function(S, st){ m3Sync2(S, st); m3Ghost(S, st);
+  S.tiles.forEach((t, i) => { if (!t.sideM) return; const o = st.own[i], T = MS_T[i], full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o));
+    t.sideM.color = m3C(full ? '#F2C14E' : o ? MS_PC[o.o].d : '#FFFFFF'); t.sideM.emissive = m3C(full ? '#B8860B' : '#000000'); t.sideM.metalness = full ? .6 : 0; }); };
+const msFloat0 = msFloat; msFloat = function(body, w, t, c){ msFloat0(body, w, t, c); const S = M3.S; if (S && S.tk[w] && S.tk[w].g.visible) { const p = S.tk[w].g.position.clone(); p.y += 1.1; m3Text(p, t, c === 'r' ? '#E5484D' : '#2E9663', /\d{2},\d{3}|[5-9],\d{3}/.test(t)); } };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

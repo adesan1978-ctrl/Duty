@@ -4656,7 +4656,7 @@ function d3Hero(c){ const H = c.art.hero, g = new THREE.Group(), R = {}, sk = d3
 const D3SPEC = {
   wolf:{ear:'cone', snout:.32, tail:'bush', legs:4, rough:.9, face:'fierce'}, cat:{ear:'cone', snout:.14, tail:'thin', legs:2, band:0x2A1830, face:'normal'}, bear:{ear:'round', snout:.2, legs:2, belly:1, band:0xE5484D, face:'normal', chunk:1}, panda:{ear:'round', snout:.18, legs:2, belly:0, band:0x4FC487, face:'normal', chunk:1, panda:1},
   fox:{ear:'cone', snout:.32, tail:'nine', legs:2, face:'fierce'}, lion:{ear:'round', snout:.24, tail:'thin', legs:4, mane:1, face:'fierce'}, bunny:{ear:'long', snout:.1, legs:2, robe:0x6A3FB8, face:'big'}, penguin:{ear:'none', beak:1, legs:2, belly:1, face:'big', egg:1},
-  owl:{ear:'tuft', beak:1, legs:2, wings:'owl', face:'big', egg:1}, eagle:{ear:'none', beak:1, legs:2, wings:'bird', face:'fierce'}, garuda:{ear:'none', beak:1, legs:2, wings:'bird', face:'fierce', crown:1, armor:1}, bat:{ear:'cone', snout:0, legs:0, wings:'bat', face:'glow', egg:1, float:1},
+  owl:{ear:'tuft', beak:1, legs:2, wings:'owl', face:'big', egg:1}, eagle:{ear:'none', beak:2, legs:2, wings:'bird', face:'fierce', noArms:1, fan:1}, garuda:{ear:'none', beak:1, legs:2, wings:'bird', face:'fierce', crown:1, armor:1}, bat:{ear:'cone', snout:0, legs:0, wings:'bat', face:'glow', egg:1, float:1},
   unicorn:{horse:1, face:'big'}};
 function d3Beast(c){ const A = c.art, k = A.m, P = D3SPEC[k] || {}, g = new THREE.Group(), R = {}, main = d3Mat(A.a, {r:P.rough || .7}), sec = d3Mat(A.b, {r:.75}), light = d3Mat(k === 'panda' ? 0xFFFFFF : 0xFFF6EE, {r:.8}), ec = A.e || (P.face === 'glow' ? '#FF3B4A' : '#4A2A10');
   if (P.horse) return d3Horse(c);
@@ -4668,8 +4668,8 @@ function d3Beast(c){ const A = c.art, k = A.m, P = D3SPEC[k] || {}, g = new THRE
   const legM = k === 'panda' ? d3Mat(0x2A2A33, {r:.8}) : main;
   if (P.legs === 4) { R.legs = [[-.25, .35], [.25, .35], [-.25, -.35], [.25, -.35]].map(([x, z]) => { const l = d3Cap(.1, .4, legM, x, .3, z); g.add(l); g.add(d3S(.13, sec, x, .07, z + .05, 1, .55, 1.2)); return l; }); }
   if (P.legs === 2) { R.legs = [-1, 1].map(s => { const l = d3Cap(.13 * bs, .2, legM, s * .22, .2, .05); g.add(l); g.add(d3S(.16 * bs, P.beak ? d3Mat(0xFFA43D) : sec, s * .22, .05, .14, 1, .5, 1.3)); return l; }); }
-  if (!P.egg && P.legs) { R.armL = d3G(d3Cap(.1 * bs, .3, legM, 0, -.18, 0), d3S(.13 * bs, legM, 0, -.38, 0)); R.armL.position.set(-.55 * bs, bodyY + .25, .1); R.armR = R.armL.clone(); R.armR.position.x = .55 * bs; g.add(R.armL, R.armR); }
-  if (P.wings) [-1, 1].forEach(s => { const pts = P.wings === 'bat' ? [[0, 0], [s * .5, .5], [s * 1.2, .55], [s * 1.05, .2], [s * .85, .3], [s * .7, 0], [s * .5, .15], [s * .3, -.15]] : P.wings === 'owl' ? [[0, 0], [s * .3, .2], [s * .42, -.3], [s * .2, -.5]] : [[0, 0], [s * .6, .5], [s * 1.3, .6], [s * 1.2, .3], [s * 1.0, .2], [s * .9, -.05], [s * .5, -.1]];
+  if (!P.egg && P.legs && !P.noArms) { R.armL = d3G(d3Cap(.1 * bs, .3, legM, 0, -.18, 0), d3S(.13 * bs, legM, 0, -.38, 0)); R.armL.position.set(-.55 * bs, bodyY + .25, .1); R.armR = R.armL.clone(); R.armR.position.x = .55 * bs; g.add(R.armL, R.armR); }
+  if (P.wings) [-1, 1].forEach(s => { const wsc = P.fan ? 1.35 : 1, pts0 = P.wings === 'bat' ? [[0, 0], [s * .5, .5], [s * 1.2, .55], [s * 1.05, .2], [s * .85, .3], [s * .7, 0], [s * .5, .15], [s * .3, -.15]] : P.wings === 'owl' ? [[0, 0], [s * .3, .2], [s * .42, -.3], [s * .2, -.5]] : [[0, 0], [s * .6, .5], [s * 1.3, .6], [s * 1.2, .3], [s * 1.0, .2], [s * .9, -.05], [s * .5, -.1]], pts = pts0.map(([a, b]) => [a * wsc, b * wsc]);
     const w = d3Shape(pts, .05, P.wings === 'bat' ? d3Mat(0x3A2A6A, {ds:true, r:.6}) : P.armor ? d3Mat(0xFFB300, {ds:true, r:.4, m:.4}) : sec, 1); w.position.set(s * .35, bodyY + .25, -.15); g.add(w); (R.wings = R.wings || []).push(w); w.userData.s = s; });
   const hy = P.egg ? bodyY + .5 : bodyY + .78, hz = P.legs === 4 ? .55 : .05, hr = P.egg ? 0 : .42;
   const head = new THREE.Group(); head.position.set(0, hy, hz); g.add(head); R.head = head;
@@ -4677,7 +4677,7 @@ function d3Beast(c){ const A = c.art, k = A.m, P = D3SPEC[k] || {}, g = new THRE
   else { const f = d3Face(.5 * bs, P.face === 'glow' ? 'glow' : 'big', ec, 0, -.5, 0); f.scale.set(1, 1.25, 1); f.position.set(0, -.5 + .05, 0); head.add(f); R.face = f; }
   if (P.panda) [-1, 1].forEach(s => { const p = d3S(.11, d3Mat(0x2A2A33), s * .15, .03, .36, 1, 1.3, .5); p.rotation.z = s * .4; head.add(p); });
   if (P.snout) { const sn = d3S(.14 + P.snout * .25, k === 'panda' || k === 'bear' ? light : k === 'lion' ? d3Mat(0xFFF2D0) : main, 0, -.2, hr * .8 + P.snout * .2, 1, .7, 1 + P.snout * 1.3); head.add(sn); head.add(d3S(.055, d3Mat(0x1A0A06, {r:.3}), 0, -.13, hr * .8 + P.snout * .2 + .13 + P.snout * .3)); }
-  if (P.beak) { const bk = d3K(.1, .26, d3Mat(0xFFA43D, {r:.4}), 0, hr ? -.05 : -.3, (hr || .45) + .08); bk.rotation.x = Math.PI / 2; head.add(bk); }
+  if (P.beak) { const bk = d3K(P.beak === 2 ? .13 : .1, P.beak === 2 ? .38 : .26, d3Mat(0xFFA43D, {r:.4}), 0, hr ? -.05 : -.3, (hr || .45) + .08); bk.rotation.x = Math.PI / 2; head.add(bk); }
   const earM = k === 'panda' ? d3Mat(0x2A2A33) : main, ey = hr ? hr * .8 : 0;
   if (P.ear === 'cone') [-1, 1].forEach(s => { const e = d3K(.13, .32, earM, s * .26, ey + .12, 0); e.rotation.z = -s * .3; head.add(e); });
   if (P.ear === 'round') [-1, 1].forEach(s => head.add(d3S(.13, earM, s * .3, ey, -.02, 1, 1, .6)));
@@ -4686,6 +4686,7 @@ function d3Beast(c){ const A = c.art, k = A.m, P = D3SPEC[k] || {}, g = new THRE
   if (P.mane) { for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, m = d3K(.13, .38, d3Mat(A.b, {r:.8}), Math.cos(a) * .42, Math.sin(a) * .42, -.1); m.rotation.z = a - Math.PI / 2; head.add(m); } }
   if (P.band) { const b = d3M(new THREE.TorusGeometry(hr * 1.01, .045, 8, 40), d3Mat(P.band), 0, .1, 0); b.rotation.x = Math.PI / 2 - .25; head.add(b); }
   if (P.crown) { const ck = d3K(.18, .6, d3Mat(0xFFD23F, {m:.9, r:.25}), 0, hr + .3, 0); head.add(ck); }
+  if (P.fan) for (let i = 0; i < 7; i++) { const a = (i - 3) * .28, f = d3Shape([[0, 0], [-.1, -.7], [0, -.85], [.1, -.7]], .03, sec, 1); f.position.set(0, bodyY - .1, -.45); f.rotation.set(-1.1, 0, a); g.add(f); }
   if (P.tail === 'bush') { const t = d3Tube([[0, .5, -.6], [0, .7, -.95], [0, 1.15, -1.05]], .16, main, t => .5 + Math.sin(t * Math.PI) * .9); g.add(t); R.tail = t; }
   if (P.tail === 'thin') { const t = d3Tube([[0, .45, -.45], [0, .55, -.8], [0, .9, -.9], [0, 1.0, -.75]], .05, main); g.add(t); R.tail = t; }
   if (P.tail === 'nine') { R.tails = []; for (let i = 0; i < 9; i++) { const a = -1.3 + i * .325, t = d3Tube([[0, .5, -.3], [Math.sin(a) * .5, .9, -.6], [Math.sin(a) * 1.0, 1.4 + Math.cos(a) * .2, -.7]], .1, d3Mat(A.a, {r:.8}), t => .6 + Math.sin(t * Math.PI) * .7); g.add(t); g.add(d3S(.09, d3Mat(0xFFE36E, {em:0xFF8A3D, ei:.9}), Math.sin(a) * 1.0, 1.42 + Math.cos(a) * .2, -.7)); R.tails.push(t); } }
@@ -4751,7 +4752,12 @@ function d3Dragon(c){ const A = c.art, g = new THREE.Group(), R = {}, sc = d3Mat
   return {g, R, kind:'dragon'}; }
 function d3Epic(c){ const e = c.art.epic;
   if (e === 'pdragon') { const r = d3Dragon({art:{a:0xFF7EB8, b:0xFFD6EA, e:'#FFE36E'}}); d3Fit(r.R.head, 'crown', .3); return r; }
-  if (e === 'phoenix') { const r = d3Beast({art:{m:'eagle', a:0xFF8A1F, b:0xC9301A, e:'#FFF3A0'}, lv:9}); r.g.traverse(o => { if (o.material && o.material.emissive) { o.material.emissive = new THREE.Color(0xFF5A10).convertSRGBToLinear(); o.material.emissiveIntensity = .5; } }); return r; }
+  if (e === 'phoenix') { const r = d3Beast({art:{m:'eagle', a:0xFF9A2F, b:0xE5301A, e:'#FFF3A0'}, lv:9}); const T = THREE, fire = c2 => d3Mat(c2, {em:c2, ei:.9, r:.4});
+    r.g.traverse(o => { if (o.material && o.material.emissive && !o.userData.face) { o.material.emissive = new T.Color(0xFF5A10).convertSRGBToLinear(); o.material.emissiveIntensity = .45; } });
+    r.R.tail = new T.Group(); [[-.35, 0xFFD23F], [0, 0xFF8A1F], [.35, 0xFFE36E], [-.18, 0xFF5A10], [.18, 0xFF5A10]].forEach(([dx, col], i) => { r.R.tail.add(d3Tube([[0, .55, -.35], [dx * .8, .35, -.9], [dx * 1.6, .1 - (i % 2) * .1, -1.5], [dx * 2, .25, -1.9]], .07, fire(col), t => 1 - t * .5)); r.R.tail.add(d3S(.13, fire(0xFFF3B0), dx * 2, .25, -1.9)); });
+    r.g.add(r.R.tail); for (let i = 0; i < 5; i++) { const cr = d3K(.05, .35, fire(i % 2 ? 0xFFD23F : 0xFF6A1F), (i - 2) * .08, 1.75 + Math.abs(i - 2) * -.05, -.05); cr.rotation.x = -.5; cr.rotation.z = (i - 2) * -.2; r.g.add(cr); }
+    if (r.R.wings) r.R.wings.forEach(w => { w.scale.set(1.4, 1.5, 1); w.material = fire(0xFF7A1F); }); return r; }
+  if (e === 'phoenix_old') { const r = d3Beast({art:{m:'eagle', a:0xFF8A1F, b:0xC9301A, e:'#FFF3A0'}, lv:9}); r.g.traverse(o => { if (o.material && o.material.emissive) { o.material.emissive = new THREE.Color(0xFF5A10).convertSRGBToLinear(); o.material.emissiveIntensity = .5; } }); return r; }
   if (e === 'emperor') { const r = d3Blob({art:{m:'knight', a:0xFFD23F, b:0x8A5A00, e:0xFFE36E}}); r.g.traverse(o => { if (o.material && o.material.color && o.material.metalness > .8) o.material.color = new THREE.Color(0xFFC93C).convertSRGBToLinear(); }); d3Fit(r.g, 'crown', 1.95); return r; }
   const r = d3Blob({art:{m:'knight', a:0x5A1A6A, b:0x1A0420, e:0xFF3B4A}}); [-1, 1].forEach(s => { const w = d3Shape([[0, 0], [s * .6, .6], [s * 1.5, .8], [s * 1.3, .3], [s * 1.1, .4], [s * .9, 0], [s * .5, .2]], .04, d3Mat(0x2A0A3A, {ds:true}), 1); w.position.set(s * .3, 1.3, -.3); r.g.add(w); (r.R.wings = r.R.wings || []).push(w); }); return r; }
 /* สร้างตัวละครจากการ์ด แล้วปรับขนาดให้สูงเท่ากัน */
@@ -4811,7 +4817,7 @@ function d3Place(S, r, box, frac){ const R = box.getBoundingClientRect(), p = d3
   const top = p.clone(); top.y = 1.9; top.project(S.cam); const bot = p.clone().project(S.cam), hpx = (top.y - bot.y) / 2 * innerHeight, want = R.height * (frac || .92); r.sc = want / Math.max(1, hpx); r.wrap.scale.setScalar(r.sc); r.kpx = 1.9 * r.sc / want; }
 function d3Sync(r, el){ if (!el) return; const cs = getComputedStyle(el), m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform), k = r.kpx || .01;
   const sx = Math.hypot(m.a, m.b) || 1, ang = Math.atan2(m.b, m.a); r.wrap.position.set(r.home.x + m.e * k, Math.max(0, -m.f * k), r.home.z); r.wrap.scale.setScalar(r.sc * sx); r.wrap.rotation.z = -ang * .8;
-  const op = +cs.opacity; r.wrap.visible = op > .25; const sv = el.querySelector('svg'); if (sv) { const mood = sv.classList.contains('md-hurt') ? 'hurt' : sv.classList.contains('md-win') ? 'win' : sv.classList.contains('md-atk') ? 'atk' : 'idle'; d3SetMood(r, mood); }
+  const op = +cs.opacity; r.wrap.visible = !r.dead && op > .25; const sv = el.querySelector('svg'); if (sv) { const mood = sv.classList.contains('md-hurt') ? 'hurt' : sv.classList.contains('md-win') ? 'win' : sv.classList.contains('md-atk') ? 'atk' : 'idle'; d3SetMood(r, mood); }
   const br = /brightness\(([\d.]+)\)/.exec(cs.filter); r.flash = br ? Math.max(0, +br[1] - 1) : 0; }
 function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return null; const S = D3.S; d3Clear();
   S.rd.setSize(innerWidth, innerHeight, false); S.cam.aspect = innerWidth / innerHeight; S.cam.fov = 34; S.cam.position.set(0, 3.1, 9); S.cam.lookAt(.3, .9, -1.2); S.cam.updateProjectionMatrix(); S.cam.updateMatrixWorld(true);
@@ -4823,7 +4829,7 @@ function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return 
   rA.g.rotation.y = .55; if (rT) rT.g.rotation.y = -.45;
   [[rA, A], [rT, T]].forEach(([r, c]) => { if (!r) return; const pl = add(d3Plat(DC_EL[c.el].c)); pl.position.set(r.home.x, .02, r.home.z); pl.scale.setScalar(r.sc * .9); r.plat = pl; });
   [[rA, A], [rT, T]].forEach(([r, c]) => { if (!r) return; const au = d3Aura(c); if (au) { au.userData.d3tmp = 1; au.position.copy(r.home); au.scale.setScalar(r.sc); S.sc.add(au); r.aura = au; } });
-  const dust = d3Dust(S.sc, DC_EL[A.el].l || 0xFFFFFF, 60); let shake = 0, lastFl = 0;
+  const dust = d3Dust(S.sc, DC_EL[A.el].l || 0xFFFFFF, 60); let shake = 0, lastFl = 0, hitT = 0; const loserT = o.out === 'win' || o.out === 'tie', loserA = o.out === 'lose' || o.out === 'tie';
   b.insertBefore(D3.cv, b.querySelector('.dc-lbx')); b.classList.add('d3on'); if (fA) fA.classList.add('d3h'); if (fT && T) fT.classList.add('d3h');
   let run = 1; const t0 = performance.now();
   const loop = () => { if (!run || !b.isConnected) return; const t = (performance.now() - t0) / 1000;
@@ -4831,7 +4837,12 @@ function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return 
     [rA, rT].forEach(r => { if (r && r.plat) r.plat.rotation.z = t * .6; });
     S.key.intensity = 1.25 + ((rA.flash || 0) + (rT ? rT.flash || 0 : 0)) * 1.2;
     d3DustTick(dust, t); [rA, rT].forEach(r => { if (r && r.aura) { r.aura.position.set(r.wrap.position.x, 0, r.wrap.position.z); r.aura.visible = r.wrap.visible; d3AuraAnim(r.aura, t); } });
-    const fl = rT ? rT.flash || 0 : 0; if (fl > .8 && lastFl <= .8) shake = 1; lastFl = fl; shake *= .9;
+    const fl = Math.max(rT ? rT.flash || 0 : 0, rA.flash || 0); if (fl > .8 && lastFl <= .8 && t > .9) { shake = 1; if (!hitT) hitT = t; } lastFl = fl; shake *= .9;
+    if (hitT) { const dk = t - hitT, dir = rT ? rT.wrap.position.clone().sub(rA.wrap.position).setY(0).normalize() : null;
+      if (rT && !rT.dead && dk < .6) { const kb = Math.sin(Math.min(1, dk / .6) * Math.PI) * .9 * rT.sc; rT.wrap.position.addScaledVector(dir, kb); rT.g.rotation.x = -Math.sin(Math.min(1, dk / .6) * Math.PI) * .35; }
+      if (rT && !rT.dead && loserT && dk > .3) d3Shatter(S.sc, rT, dir);
+      if (!rA.dead && loserA && dk > .45) d3Shatter(S.sc, rA, dir ? dir.clone().negate() : null); }
+    d3ShatterTick();
     const intro = Math.min(1, t / .55), e = 1 - Math.pow(1 - intro, 3);
     S.cam.position.set(Math.sin(t * .35) * .3 + (1 - e) * -1.6 + (Math.random() - .5) * shake * .25, 3.1 - (1 - e) * 1.3 + (Math.random() - .5) * shake * .2, 9 - (1 - e) * 3.2);
     S.cam.lookAt(.3 - (1 - e) * 1.2, .9, -1.2 + (1 - e) * 2);
@@ -4870,9 +4881,9 @@ function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (
       if (r.born && DF.ready) { d3SummonFx(SS.sc, gp, r.fxCol, sc); r.born = 0; } else if (r.born) r.born = 0;
       if (r.aura) { r.aura.position.set(gp.x, 0, gp.z); r.aura.scale.setScalar(sc); r.aura.visible = r.wrap.visible; d3AuraAnim(r.aura, t); }
       d3Anim(r, t); r.plat.position.set(gp.x, .02, gp.z); r.plat.scale.setScalar(sc * .8); r.plat.rotation.z = t * .5; r.plat.visible = r.wrap.visible; });
-    Object.keys(DF.M).forEach(k => { if (!seen[k]) { const r = DF.M[k]; [r.wrap, r.plat, r.aura].filter(Boolean).forEach(o => { SS.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && !m.userData.face) m.material.map.dispose(); m.material.dispose(); } }); }); delete DF.M[k]; } });
+    Object.keys(DF.M).forEach(k => { if (!seen[k]) { const r = DF.M[k]; if (r.wrap.visible && !r.dead) { try { d3Shatter(SS.sc, r, null); } catch(e){} } [r.wrap, r.plat, r.aura].filter(Boolean).forEach(o => { SS.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && !m.userData.face) m.material.map.dispose(); m.material.dispose(); } }); }); delete DF.M[k]; } });
     if (DF.board && DF.board.userData.board !== dcArenaK()) { SS.sc.remove(DF.board); DF.board.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); if (m.material.emissiveMap) m.material.emissiveMap.dispose(); m.material.dispose(); } }); DF.board = d3Board(SS, dcArenaK()); }
-    DF.ready = 1; d3FxTick(SS.sc); if (!DF.dust || DF.dustK !== dcArenaK()) { if (DF.dust) SS.sc.remove(DF.dust); DF.dustK = dcArenaK(); const F = D3ARF[DF.dustK]; DF.dust = d3Dust(SS.sc, F[1], 70); DF.dust.userData.d3tmp = 0; SS.sc.fog = new THREE.Fog(F[0], 13, 26); }
+    DF.ready = 1; d3FxTick(SS.sc); d3ShatterTick(); if (!DF.dust || DF.dustK !== dcArenaK()) { if (DF.dust) SS.sc.remove(DF.dust); DF.dustK = dcArenaK(); const F = D3ARF[DF.dustK]; DF.dust = d3Dust(SS.sc, F[1], 70); DF.dust.userData.d3tmp = 0; SS.sc.fog = new THREE.Fog(F[0], 13, 26); }
     d3DustTick(DF.dust, t);
     if (DF.board) DF.board.children.forEach(o => { if (o.userData.spin) { o.rotation.y = t * 1.2; o.position.y = 2.6 + Math.sin(t * 2 + o.position.x) * .12; } if (o.userData.train) { o.position.x = ((t * 2.2) % 26) - 13; } });
     SS.rd.render(SS.sc, SS.cam); }
@@ -4940,6 +4951,14 @@ function d3Dust(scene, col, n){ const T = THREE, pos = new Float32Array(n * 3); 
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const p = new T.Points(geo, new T.PointsMaterial({size:.09, color:col, map:d3SparkTex(), transparent:true, opacity:.8, depthWrite:false, blending:T.AdditiveBlending})); p.userData.dust = 1; p.userData.d3tmp = 1; scene.add(p); return p; }
 function d3DustTick(p, t){ if (!p) return; const a = p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + .006; if (y > 5) y = 0; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t + i) * .002); } a.needsUpdate = true; }
 const D3ARF = {magic:[0x2A1850, 0xD8B0FF], pink:[0xE8E0F0, 0xFFC8E0], lava:[0x2A0804, 0xFFB070], ice:[0xCDE8F5, 0xFFFFFF], sakura:[0xD8EED0, 0xFFD0E4]};
+/* แตกกระจายเป็นชิ้นตอนพ่ายแพ้: ทุกชิ้นส่วนหลุดออก มีแรงโน้มถ่วง เด้งพื้น แล้วจางหาย */
+function d3Shatter(scene, r, dir){ const T = THREE, parts = []; r.wrap.updateMatrixWorld(true); const ms = []; r.g.traverse(m => { if (m.isMesh && !m.userData.face) ms.push(m); });
+  ms.forEach(m => { scene.attach(m); m.material = m.material.clone(); m.material.transparent = true; const c = new T.Vector3(); m.getWorldPosition(c);
+    parts.push({m, v:new T.Vector3((Math.random() - .5) * .14 + (dir ? dir.x * .06 : 0), .08 + Math.random() * .12, (Math.random() - .5) * .14 + (dir ? dir.z * .06 : 0)), w:new T.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.25)}); });
+  r.wrap.visible = false; r.dead = 1; (D3.sh = D3.sh || []).push({parts, t0:performance.now(), scene}); }
+function d3ShatterTick(){ if (!D3.sh) return; const now = performance.now(); D3.sh = D3.sh.filter(s => { const k = (now - s.t0) / 1600;
+  s.parts.forEach(p => { p.v.y -= .007; p.m.position.add(p.v); p.m.rotation.x += p.w.x; p.m.rotation.y += p.w.y; p.m.rotation.z += p.w.z; if (p.m.position.y < .05) { p.m.position.y = .05; p.v.y *= -.35; p.v.x *= .7; p.v.z *= .7; p.w.multiplyScalar(.7); } p.m.material.opacity = Math.max(0, 1 - Math.max(0, k - .45) / .55); });
+  if (k >= 1) { s.parts.forEach(p => { s.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); }); return false; } return true; }); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

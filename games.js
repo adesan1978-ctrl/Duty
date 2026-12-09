@@ -5170,7 +5170,7 @@ function dcHint(){ const st = S.st, me = S.me; if (!st || st.turn !== me || st.r
   if (b.u != null) mark(gRoot.querySelector(`#dcH [data-u="${b.u}"]`)); if (b.a === 'attack' || b.a === 'flip') mark(gRoot.querySelector(`[data-z="${me}:${b.z}"]`)); if (b.a === 'attack' && b.tz >= 0) mark(gRoot.querySelector(`[data-z="${1 - me}:${b.tz}"]`));
   if (b.a === 'end') mark(gRoot.querySelector('[data-end]'));
   const o = gRoot.querySelector('.dc-hintb'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'dc-hintb'; d.innerHTML = `<small>บอมแนะนำ</small><b>${gEsc(dcHintText(st, b))}</b>`; d.onclick = () => d.remove();
-  (gRoot.querySelector('.dc') || gRoot).appendChild(d); gSfx('tap'); setTimeout(() => d.remove(), 4500); }
+  document.body.appendChild(d); gSfx('tap'); setTimeout(() => d.remove(), 4500); }
 const dcRender2 = dcRender; dcRender = function(D, fx){ dcRender2(D, fx); const B = gRoot && gRoot.querySelector('#dcB'); if (!B || !S || S.k !== 'dc') return; const live = S.st;
   const mine = live.phase === 'play' && live.turn === S.me && !live.resp && !S.dcMode && !S.dcBusy;
   const mid = B.querySelector('.dc-mid'); if (mid && mine && !mid.querySelector('[data-hint]')) { const h = document.createElement('button'); h.type = 'button'; h.className = 'dc-btn hint'; h.dataset.hint = 1; h.setAttribute('aria-label', 'แนะนำตานี้'); h.textContent = 'แนะนำ'; h.onclick = e => { e.stopPropagation(); dcHint(); }; mid.insertBefore(h, mid.firstChild); } };
@@ -5284,7 +5284,7 @@ function d3Anim(r, t){ const R = r.R, N = r.N || (r.N = {lean:d3S0(), sq:d3S0(),
     for (let i = 0; i < p.count; i++) { const y = b0[i * 3 + 1]; p.setZ(i, b0[i * 3 + 2] - (Math.sin(k * 2.6 + y * 3 + b0[i * 3] * 2) * .6 + .5) * wind * (.5 - y) - L * .25 * (.5 - y)); } p.needsUpdate = true; }
   if (!r.gl) { r.gl = []; r.g.traverse(o => { if (o.userData.glow) r.gl.push(o); }); } r.gl.forEach((o, i) => o.material.opacity = .42 + Math.sin(k * 2.2 + i) * .12 + (md === 'atk' ? .25 : 0));
   if (R.head && R.legs && R.legs.length === 2) R.head.rotation.x += -L * .5;
-  d3FxTick(); }
+  d3PartTick(); }
 /* ---------- ตำแหน่งตามหน้าจอ แต่ลื่นด้วยสปริง ---------- */
 const d3Sync0 = d3Sync; d3Sync = function(r, el){ const f0 = r.flash || 0; d3Sync0(r, el); const tg = r.wrap.position.clone(), now = performance.now();
   if (!r.P) { r.P = {x:d3S0(), y:d3S0(), z:d3S0(), t:now}; r.P.x.x = tg.x; r.P.y.x = tg.y; r.P.z.x = tg.z; }
@@ -5302,7 +5302,7 @@ function d3Impact(r){ const S = D3.S; if (!S || !S.sc) return; D3.hs = performan
     m.position.copy(p).add(new THREE.Vector3(0, -.4 * s, 0)); S.sc.add(m); const a = Math.random() * Math.PI * 2; D3FX.push({m, v:new THREE.Vector3(Math.cos(a) * 2, 2.5 + Math.random() * 2, Math.sin(a) * 2).multiplyScalar(s), w:new THREE.Vector3(Math.random() * 12, Math.random() * 12, 0), life:1.4, a:0, g:14, bounce:1, sz:.7 + Math.random() * .8}); }
   const ring = new THREE.Mesh(D3FX.r || (D3FX.r = new THREE.RingGeometry(.3, .42, 40)), new THREE.MeshBasicMaterial({color:col, transparent:true, side:THREE.DoubleSide, depthWrite:false, blending:THREE.AdditiveBlending})); ring.rotation.x = -Math.PI / 2; ring.position.set(r.wrap.position.x, .04, r.wrap.position.z); S.sc.add(ring); D3FX.push({m:ring, ring:1, life:.5, a:0, s});
   const fl = new THREE.Mesh(D3FX.f || (D3FX.f = new THREE.SphereGeometry(.5, 16, 12)), new THREE.MeshBasicMaterial({color:0xFFFFFF, transparent:true, opacity:.9, depthWrite:false, blending:THREE.AdditiveBlending})); fl.position.copy(p); S.sc.add(fl); D3FX.push({m:fl, flash:1, life:.22, a:0, s}); }
-function d3FxTick(){ const now = performance.now(); if (D3FX.lt && now - D3FX.lt < 8) return; const dt = Math.min(.033, D3FX.lt ? (now - D3FX.lt) / 1000 : .016); D3FX.lt = now; if (D3.hs && now < D3.hs) return;
+function d3PartTick(){ const now = performance.now(); if (D3FX.lt && now - D3FX.lt < 8) return; const dt = Math.min(.033, D3FX.lt ? (now - D3FX.lt) / 1000 : .016); D3FX.lt = now; if (D3.hs && now < D3.hs) return;
   for (let i = D3FX.length - 1; i >= 0; i--) { const f = D3FX[i]; f.a += dt; const e = f.a / f.life;
     if (f.v) { f.v.y -= f.g * dt; f.v.multiplyScalar(1 - dt * (f.spark ? 1.8 : .4)); f.m.position.addScaledVector(f.v, dt); if (f.bounce && f.m.position.y < .04) { f.m.position.y = .04; f.v.y = Math.abs(f.v.y) * .35; f.v.x *= .6; f.v.z *= .6; f.w && f.w.multiplyScalar(.6); }
       if (f.w) { f.m.rotation.x += f.w.x * dt; f.m.rotation.y += f.w.y * dt; } f.m.scale.setScalar(f.sz * (f.spark ? (1 - e) : 1)); f.m.material.opacity = e > .7 ? (1 - e) / .3 : 1; }
@@ -8159,9 +8159,8 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 
 /* ปุ่มแนะนำ */
 .dc-btn.hint{background:linear-gradient(180deg,#9ED8FF,#3E7CC9);color:#fff;padding:8px 12px;font-size:13px}
-.dc-hintb{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:60;width:min(86%,340px);padding:10px 14px;border-radius:18px;background:linear-gradient(180deg,#FFFFFF,#EAF4FF);border:3px solid #3E7CC9;box-shadow:0 10px 30px #0008;text-align:center;animation:gmIn .25s both;cursor:pointer}
+.dc-hintb{position:fixed;left:50%;top:42%;z-index:9650;transform:translate(-50%,-50%);z-index:60;width:min(86%,340px);padding:10px 14px;border-radius:18px;background:linear-gradient(180deg,#FFFFFF,#EAF4FF);border:3px solid #3E7CC9;box-shadow:0 10px 30px #0008;text-align:center;animation:gmIn .25s both;cursor:pointer}
 .dc-hintb small{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#3E7CC9;border-radius:99px;padding:1px 10px}.dc-hintb b{display:block;margin-top:4px;font-size:15px;color:#1E3A6E;line-height:1.35}
-.dc{position:relative}
 .dc-hintg{outline:3px solid #7EE8FF;outline-offset:2px;border-radius:12px;animation:dcHintG .8s ease-in-out infinite alternate;z-index:55!important}
 @keyframes dcHintG{from{box-shadow:0 0 0 0 #7EE8FF00}to{box-shadow:0 0 18px 6px #7EE8FFcc}}
 .dc-hc.dc-hintg{transform:rotate(0) translateY(-18px) scale(1.06)}

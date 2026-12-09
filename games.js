@@ -3000,7 +3000,7 @@ function dcStartStage(i){
 
 /* ---------- หน้าดวล ---------- */
 const dcName = (i) => i === S.me ? 'คุณ' : (S.names[i] || 'คู่ต่อสู้');
-function dcView(){ try { if (dc3Want()) dc3Load().catch(() => {}); } catch(e){}
+function dcView(){ try { if (dc3Want()) d3FieldStart(); } catch(e){}
   const st = S.st; if (!gRoot || !gRoot.querySelector('.dc')) {
     const body = gShell('ดวลการ์ด', S.dcStage != null ? 'เนื้อเรื่อง ' + DC_STAGES[S.dcStage].st : S.mode === 'online' ? 'ห้อง ' + S.room : 'ดวลกับบอท', () => { if (S && S.st && S.st.phase === 'play' && !confirm('ออกจากการดวลใช่ไหม')) return; dcMenuBack(); });
     gRoot.classList.add('dc-fs'); body.innerHTML = `<div class="dc"><div class="dc-stage" id="dcStg">${dcArenaHtml()}<div class="dc-board" id="dcB"></div></div><div class="dc-hand" id="dcH"></div><div class="dc-sheet" id="dcSh"></div></div>`;
@@ -3171,7 +3171,7 @@ function dcFigArt(c){ const A = c.art; if (A.epic) return `<svg viewBox="0 0 84 
   if (c.side === 't') return pcChibi(PC_MYCOL[A.col] || PC_MYCOL[0], {e:c.lv >= 7 ? 'happy' : 'open', m:c.lv >= 5 ? 'grin' : 'smile'}, {sz:100, fit:A.fit, cls:'dc-chf'});
   return `<svg viewBox="2 2 80 64" class="dc-mfig">${dcMonArt(A, c.el)}</svg>`; }
 function dcFigure(m, p, isNew){ const c = DC_CARDS[m.id], E = DC_EL[c.el], atk = dcAtk(m);
-  return `<span class="dc-zc dc-fig k-${c.art.epic || c.art.m || (c.art.hero ? 'hero' : 'train')} ${m.pos}${m.hit ? ' hit' : ''}${p === S.me ? ' mine' : ' foe'}${c.lv >= 7 ? ' boss' : ''}${c.r === 'LR' ? ' lr' : ''}" data-el="${c.el}" style="--ec:${E.c};--ed:${E.d}"><i class="dc-pad"></i><i class="dc-aura"></i>
+  return `<span class="dc-zc dc-fig k-${c.art.epic || c.art.m || (c.art.hero ? 'hero' : 'train')} ${m.pos}${m.hit ? ' hit' : ''}${p === S.me ? ' mine' : ' foe'}${c.lv >= 7 ? ' boss' : ''}${c.r === 'LR' ? ' lr' : ''}" data-el="${c.el}" data-id="${m.id}" data-u="${m.u}-${p}" style="--ec:${E.c};--ed:${E.d}"><i class="dc-pad"></i><i class="dc-aura"></i>
     <span class="dc-fart">${dcFigArt(c)}</span>${m.pos === 'def' ? '<i class="dc-shield"></i>' : ''}${isNew ? `<span class="dc-sumcard">${dcCard(m.id)}</span>` : ''}
     <b class="dc-fst"><em class="a${m.pos === 'atk' ? ' on' : ''}${atk > c.atk ? ' up' : ''}">${atk}</em><em class="d${m.pos === 'def' ? ' on' : ''}">${c.def + (m.sb || 0)}</em></b><small class="dc-fnm">${m.sb ? `<i class="dc-fstar">${'★'.repeat(m.sb / 100)}</i>` : ''}${gEsc(c.n)}</small></span>`; }
 
@@ -4417,9 +4417,11 @@ function dcMenuHtml(){ dcTradeMode = 0; const sd = dcStory(), tw = dcTowerGet();
   <h3>หอคอยท้าทาย</h3><p>ไต่ 50 ชั้น ทุก 10 ชั้นเจอบอสพร้อมการ์ดตำนาน ตอนนี้อยู่ชั้น ${tw.fl}</p><button type="button" class="gm-btn main" data-dctower>ขึ้นหอคอย</button>
   <h3>การ์ดของฉัน</h3><p class="dc-coinl">${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด</p><div class="ms-prebtn"><button type="button" class="gm-btn" data-dcpack>เปิดซองการ์ด</button><button type="button" class="gm-btn" data-dcdeck>จัดเด็ค</button><button type="button" class="gm-btn" data-dcbook>สมุดสะสม อัปดาว</button></div>
   <h3>แลกการ์ดกับเพื่อน</h3><p>เปิดห้องแลก แล้วส่งลิงก์ทาง LINE ให้เพื่อน ต่างคนต่างเลือกการ์ดที่จะแลก กดยืนยันทั้งคู่ก็ได้การ์ดทันที</p><button type="button" class="gm-btn" data-dctrade>เปิดห้องแลกการ์ด</button>
-  <h3>เสียงพากย์</h3><p>ตะโกนชื่อท่าตอนดวล ใช้เสียงภาษาไทยในมือถือ</p><button type="button" class="gm-btn" data-dcvoice>${dcVoiceOn() ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'}</button></section>`; }
+  <h3>เสียงพากย์</h3><p>ตะโกนชื่อท่าตอนดวล ใช้เสียงภาษาไทยในมือถือ</p><button type="button" class="gm-btn" data-dcvoice>${dcVoiceOn() ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'}</button>
+  <h3>ตัวละคร 3 มิติ</h3><p>ถ้าเครื่องกระตุก ปิดไว้ได้ เกมจะใช้รูปการ์ตูนแทน</p><button type="button" class="gm-btn" data-dc3d>${dc3Want() ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'}</button></section>`; }
 function dcMenuBind(body){ const q = s => body.querySelector(s); if (!q('.dc-pre')) return; q('[data-dcstory]').onclick = dcStoryMap; q('[data-dcpack]').onclick = dcPackShop; q('[data-dcdeck]').onclick = dcDeckBuilder; q('[data-dcbook]').onclick = dcBook;
   q('[data-dctower]').onclick = dcTowerMap; q('[data-dctrade]').onclick = () => { dcTradeMode = 1; hostRoom('dc'); };
+  q('[data-dc3d]').onclick = e => { const on = !dc3Want(); dcPut('dutyDc3d', on ? 1 : 0); e.currentTarget.textContent = on ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'; };
   q('[data-dcvoice]').onclick = e => { const on = !dcVoiceOn(); dcPut('dutyDcVoice', on ? 1 : 0); e.currentTarget.textContent = on ? 'เปิดอยู่ แตะเพื่อปิด' : 'ปิดอยู่ แตะเพื่อเปิด'; if (on) dcSay('เปิดเสียงพากย์แล้ว ดวลกันเลย', 1); }; }
 /* ===== ดวลการ์ด: ออร่าตามระดับ แสงเรือง และประกายรอบตัวละคร ===== */
 let dcAuU = 0;
@@ -4826,6 +4828,53 @@ function d3Viewer(el, id, mood){ if (!dc3Ready()) return null; const S = D3.S; d
   el.style.pointerEvents = 'auto'; el.onpointerdown = e => { drag = e.clientX; }; el.onpointermove = e => { if (drag != null) { rot += (e.clientX - drag) * .012; drag = e.clientX; } }; el.onpointerup = el.onpointercancel = () => { drag = null; };
   const loop = () => { if (!run || !el.isConnected) return; const t = (performance.now() - t0) / 1000; if (drag == null) rot += .008; r.wrap.rotation.y = rot; d3Anim(r, t); pl.rotation.z = t * .5; S.rd.render(S.sc, S.cam); requestAnimationFrame(loop); };
   requestAnimationFrame(loop); return {stop(){ run = 0; }}; }
+/* ---------- สนาม 3 มิติ: ตัวละครทุกตัวบนกระดานเป็นโมเดล ---------- */
+const DF = {S:null, cv:null, M:{}, run:0};
+function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (!stg || !S || S.k !== 'dc') { DF.run = 0; return; }
+  if (!dc3Want() || !window.THREE || D3.ok === false) { stg.classList.remove('f3on'); DF.run = 0; return; }
+  if (!DF.S) { try { DF.cv = document.createElement('canvas'); DF.cv.className = 'dc-f3d'; DF.S = d3Stage(DF.cv, 300, 300); DF.S.rd.setPixelRatio(Math.min(innerWidth < 600 ? 1.6 : 2, devicePixelRatio || 1)); DF.S.key.shadow.mapSize.set(1024, 1024); DF.S.key.shadow.camera.left = -7; DF.S.key.shadow.camera.right = 7; DF.S.key.shadow.camera.top = 7; DF.S.key.shadow.camera.bottom = -7; DF.board = d3Board(DF.S); } catch(e) { D3.ok = false; return; } }
+  const SS = DF.S; if (DF.cv.parentNode !== stg) { stg.insertBefore(DF.cv, stg.querySelector('#dcB')); }
+  stg.classList.add('f3on'); const R0 = stg.getBoundingClientRect(); if (!R0.width) { requestAnimationFrame(d3FieldTick); return; }
+  if (DF.w !== R0.width || DF.h !== R0.height) { DF.w = R0.width; DF.h = R0.height; SS.rd.setSize(R0.width, R0.height, false); SS.cam.aspect = R0.width / R0.height; SS.cam.fov = 30; SS.cam.position.set(0, 5.5, 11); SS.cam.lookAt(0, 0, 0); SS.cam.updateProjectionMatrix(); SS.cam.updateMatrixWorld(true); }
+  if (!document.querySelector('.dc-bt')) {
+    const seen = {}, t = performance.now() / 1000;
+    stg.querySelectorAll('.dc-fig[data-u]').forEach(f => { const key = f.dataset.u + ':' + f.dataset.id; seen[key] = 1; let r = DF.M[key];
+      if (!r) { r = d3Build(f.dataset.id); if (!r) return; r.wrap.userData.d3tmp = 1; SS.sc.add(r.wrap); const c = DC_CARDS[f.dataset.id]; r.plat = d3Plat(DC_EL[c.el].c); r.plat.userData.d3tmp = 1; SS.sc.add(r.plat); DF.M[key] = r; }
+      const a = f.querySelector('.dc-fart'), rc = (a || f).getBoundingClientRect(), fr = f.getBoundingClientRect(); if (!rc.width) { r.wrap.visible = false; return; }
+      const px = rc.left - R0.left + rc.width / 2, py = rc.bottom - R0.top - rc.height * .04, v = new THREE.Vector3(px / R0.width * 2 - 1, -py / R0.height * 2 + 1, .5).unproject(SS.cam), d = v.sub(SS.cam.position).normalize(), gp = SS.cam.position.clone().add(d.multiplyScalar(-SS.cam.position.y / d.y));
+      const base = new THREE.Vector3(fr.left - R0.left + fr.width / 2, 0, 0); r.wrap.position.copy(gp); r.wrap.visible = +getComputedStyle(a || f).opacity > .2;
+      const top = gp.clone(); top.y = 1.9; top.project(SS.cam); const bot = gp.clone().project(SS.cam), hpx = Math.max(1, (top.y - bot.y) / 2 * R0.height); const sc = rc.height * (f.classList.contains('mine') ? .8 : .85) / hpx; r.wrap.scale.setScalar(sc);
+      const mine = f.classList.contains('mine'), def = f.classList.contains('def'); r.g.rotation.y = def ? (mine ? 1.2 : -1.2) : mine ? .25 : -.15;
+      d3SetMood(r, f.classList.contains('ouch') ? 'hurt' : f.classList.contains('cheer') ? 'win' : f.classList.contains('lunge') ? 'atk' : 'idle');
+      d3Anim(r, t); r.plat.position.set(gp.x, .02, gp.z); r.plat.scale.setScalar(sc * .8); r.plat.rotation.z = t * .5; r.plat.visible = r.wrap.visible; });
+    Object.keys(DF.M).forEach(k => { if (!seen[k]) { const r = DF.M[k]; [r.wrap, r.plat].forEach(o => { SS.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }); delete DF.M[k]; } });
+    if (DF.board) DF.board.children.forEach(o => { if (o.userData.spin) { o.rotation.y = t * 1.2; o.position.y = 2.6 + Math.sin(t * 2 + o.position.x) * .12; } });
+    SS.rd.render(SS.sc, SS.cam); }
+  requestAnimationFrame(d3FieldTick); }
+function d3FieldStart(){ if (DF.run) return; if (!dc3Want()) return; dc3Load().then(() => { if (DF.run) return; DF.run = 1; requestAnimationFrame(d3FieldTick); }).catch(() => { D3.ok = false; }); }
+/* พื้นกระดาน 3 มิติ: แผ่นหินหกเหลี่ยม วงเวทกลางสนาม เสาคริสตัลมีไฟ */
+function d3Board(SS){ const T = THREE, cv = document.createElement('canvas'); cv.width = cv.height = 1024; const x = cv.getContext('2d');
+  const g0 = x.createLinearGradient(0, 0, 0, 1024); g0.addColorStop(0, '#3A2266'); g0.addColorStop(.5, '#2A1850'); g0.addColorStop(1, '#4A2A5A'); x.fillStyle = g0; x.fillRect(0, 0, 1024, 1024);
+  const R = 46, H = R * Math.sqrt(3); let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let row = -1; row < 1024 / H + 1; row++) for (let col = -1; col < 1024 / (R * 1.5) + 1; col++) { const cx = col * R * 1.5, cy = row * H + (col % 2 ? H / 2 : 0);
+    x.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; x.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); } x.closePath();
+    const l = 30 + rnd() * 18, top = cy < 512; x.fillStyle = `hsl(${top ? 268 : 320},${30 + rnd() * 12}%,${l * .55}%)`; x.fill();
+    const gg = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); gg.addColorStop(0, 'rgba(255,255,255,.14)'); gg.addColorStop(.6, 'rgba(255,255,255,0)'); gg.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = gg; x.fill();
+    x.strokeStyle = 'rgba(10,4,24,.8)'; x.lineWidth = 6; x.stroke(); x.strokeStyle = 'rgba(201,162,255,.18)'; x.lineWidth = 1.5; x.stroke();
+    if (rnd() < .25) { x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx - R * .4, cy - R * .2); x.lineTo(cx + rnd() * 20, cy + 8); x.lineTo(cx + R * .3, cy + R * .4); x.stroke(); } }
+  x.save(); x.translate(512, 512); x.strokeStyle = 'rgba(255,190,240,.85)'; x.shadowColor = '#FF8FD8'; x.shadowBlur = 18; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 300, 0, 6.283); x.stroke(); x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, 250, 0, 6.283); x.stroke();
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - Math.PI / 2, b = a + 6.283 * 2 / 5; x.beginPath(); x.moveTo(Math.cos(a) * 250, Math.sin(a) * 250); x.lineTo(Math.cos(b) * 250, Math.sin(b) * 250); x.stroke(); }
+  x.font = '28px serif'; x.fillStyle = 'rgba(255,200,240,.8)'; for (let i = 0; i < 24; i++) { x.save(); x.rotate(i / 24 * 6.283); x.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ'[i % 12], -9, -266); x.restore(); } x.restore();
+  x.fillStyle = 'rgba(255,143,184,.18)'; x.fillRect(0, 504, 1024, 16); x.fillStyle = 'rgba(255,200,240,.7)'; x.fillRect(0, 510, 1024, 3);
+  const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(1, 1);
+  const fl = new T.Mesh(new T.PlaneGeometry(16, 22), new T.MeshStandardMaterial({map:tx, roughness:.82, metalness:0, emissiveMap:tx, emissive:new T.Color(0x442266), emissiveIntensity:.25})); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; fl.position.y = -.005;
+  const edge = new T.Mesh(new T.BoxGeometry(16.3, .5, 22.3), new T.MeshStandardMaterial({color:new T.Color(0x1A0A30).convertSRGBToLinear(), roughness:.8})); edge.position.y = -.26;
+  const grp = new T.Group(); grp.add(fl, edge);
+  [[-5.2, -4.6], [5.2, -4.6], [-5.2, 3.4], [5.2, 3.4]].forEach(([px, pz], i) => { const col = i < 2 ? 0xB98CFF : 0xFF8FC8;
+    const p = new T.Mesh(new T.CylinderGeometry(.28, .36, 2.2, 8), new T.MeshStandardMaterial({color:new T.Color(0x3A2A5A).convertSRGBToLinear(), roughness:.7, metalness:.2})); p.position.set(px, 1.1, pz); p.castShadow = true;
+    const cr = new T.Mesh(new T.OctahedronGeometry(.34), new T.MeshStandardMaterial({color:col, emissive:new T.Color(col).convertSRGBToLinear(), emissiveIntensity:1.4, roughness:.1})); cr.position.set(px, 2.6, pz); cr.userData.spin = 1;
+    const li = new T.PointLight(col, .9, 7, 2); li.position.set(px, 2.6, pz); grp.add(p, cr, li); });
+  grp.userData.board = 1; SS.sc.add(grp); return grp; }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6832,6 +6881,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-bt.d3on .dc-btf.d3h>svg,.dc-bt.d3on .dc-btf.d3h>*{opacity:0!important}
 .dc-bt.d3on .dc-btA .dc-plat,.dc-bt.d3on .dc-btT .dc-plat:not(.duel){opacity:0}
 .dc-bt.d3on .dc-btA,.dc-bt.d3on .dc-btT{z-index:2}
+
+/* สนาม 3 มิติ */
+.dc-f3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;border-radius:22px}
+#dcStg.f3on .dc-fart>svg{opacity:0}
+#dcStg.f3on .dc-fart{filter:none}
+#dcStg.f3on .dc-fart::before,#dcStg.f3on .dc-pad,#dcStg.f3on .dc-aura{opacity:0}
+#dcStg.f3on #dcB{position:relative;z-index:1}
+#dcStg.f3on .dc-floor{opacity:0}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

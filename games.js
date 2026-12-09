@@ -1102,7 +1102,7 @@ function msView(){
   setTimeout(() => { if (!S || S.st !== st_) return;
     bub.innerHTML = st_.msg ? `<span>${gEsc(st_.msg)}</span>` : ''; bub.classList.remove('ms-bpop'); void bub.offsetWidth; bub.classList.add('ms-bpop');
     if (newSeq) {
-      msMoneyFx(body, st_, st_.fx); msFunFx(body, st_); msEvFx(st_); try { msBanner(st_); } catch(e){} if (st_.fx && st_.fx.k === 'nuke') { msFlash(st_.fx.i, '#E5484D'); gSfx('no'); }
+      msMoneyFx(body, st_, st_.fx); msFunFx(body, st_); msEvFx(st_); try { msTicker(st_); } catch(e){} if (st_.fx && st_.fx.k === 'nuke') { msFlash(st_.fx.i, '#E5484D'); gSfx('no'); }
       if (st_.fx && st_.fx.k === 'sell') { msFlash(st_.fx.i, '#8E88A0'); gSfx('pop'); }
       if (st_.card) msCardPop(st_.card);
       if (st_.fx && st_.fx.k === 'rent') { msFloat(body, st_.fx.w, '-' + msFmt(st_.fx.v), 'r'); msFloat(body, st_.fx.to, '+' + msFmt(st_.fx.v), 'g'); gSfx('no'); msFlash(st_.p[st_.fx.w].pos, '#E5484D'); msBotSay(st_.fx); }
@@ -5171,13 +5171,13 @@ function msFortIndex(){ const seen = msFortSeen(); let cat = 'all';
       p.innerHTML = `<div class="ms-fcard"><div class="ms-fhd"><span>#${String(i + 1).padStart(2, '0')}</span><b>${gEsc(F.n)}</b></div><em class="ms-fcat">${C.n}</em><div class="ms-fimg">${msFortArt(F, 1)}</div><p class="ms-fd">${gEsc(F.d)}</p><small>แตะเพื่อปิด</small></div>`; document.body.appendChild(p); p.onclick = () => p.remove(); }); };
   draw(); document.body.appendChild(b); }
 /* ป้ายข่าวด้านบน */
-function msBanner(st_){ let t = '', c = '#E86FB0', nm = w => S.names[w] || 'ผู้เล่น ' + (w + 1);
+function msTicker(st_){ let t = '', c = '#E86FB0', nm = w => S.names[w] || 'ผู้เล่น ' + (w + 1);
   if (st_.bk != null) { t = `${nm(st_.bk)} ล้มละลาย!`; c = '#E5484D'; }
   else if (st_.card && st_.card.f != null) { t = `${nm(st_.card.w)} เปิดการ์ด ${MS_FORT[st_.card.f].n}!`; c = MS_FCAT[MS_FORT[st_.card.f].c].c; }
   else if (st_.fx && st_.fx.k === 'build') { t = `${nm(st_.fx.w)} สร้าง${['', 'บ้าน', 'บ้าน 2 หลัง', 'โรงแรม', 'แลนด์มาร์ก'][st_.fx.lv] || 'ตึก'}ที่ ${MS_T[st_.fx.i].n}!`; c = '#E2A400'; }
   else if (st_.fx && st_.fx.k === 'buy') { t = `${nm(st_.fx.w)} ซื้อ ${MS_T[st_.fx.i].n}`; c = MS_PC[st_.fx.w].d; }
   else if (st_.fx && st_.fx.k === 'nuke') { t = `${MS_T[st_.fx.i].n} โดนถล่ม!`; c = '#E5484D'; }
-  if (!t || !gRoot) return; const o = gRoot.querySelector('.ms-news'); if (o) o.remove(); const b = document.createElement('div'); b.className = 'ms-news'; b.style.setProperty('--nc', c); b.innerHTML = `<small>ข่าวด่วน</small><b>${gEsc(t)}</b>`; gRoot.appendChild(b); setTimeout(() => b.remove(), 3200); }
+  if (!t || !gRoot) return; const o = gRoot.querySelector('.ms-tick'); if (o) o.remove(); const b = document.createElement('div'); b.className = 'ms-tick'; b.style.setProperty('--nc', c); b.innerHTML = `<small>ข่าวด่วน</small><b>${gEsc(t)}</b>`; gRoot.appendChild(b); setTimeout(() => b.remove(), 3200); }
 /* อันดับบนป้ายผู้เล่น */
 function msRankTags(body, st_){ const A = st_.p.map((p, w) => w).filter(w => !st_.p[w].out).sort((a, b) => MS.worth(st_, b) - MS.worth(st_, a));
   body.querySelectorAll('.ms-pl[data-pw]').forEach(el => { const w = +el.dataset.pw, r = A.indexOf(w); let t = el.querySelector('.ms-rk'); if (!t) { t = document.createElement('i'); t.className = 'ms-rk'; el.appendChild(t); } t.textContent = r < 0 ? '' : 'ที่ ' + (r + 1); t.className = 'ms-rk r' + (r + 1);
@@ -5315,7 +5315,8 @@ function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c
   x.font = `800 ${W * .05}px Mali,'IBM Plex Sans Thai',sans-serif`; x.fillStyle = '#3E7CC9'; x.fillText('รอบโลก', 0, W * .075); x.restore(); if (S.midTex) S.midTex.needsUpdate = true; }
 /* ---------- กล้อง ---------- */
 function m3CamPos(S, dist, tgt){ const p = new THREE.Vector3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch)).multiplyScalar(dist).add(tgt); S.cam.position.copy(p); S.cam.lookAt(tgt); S.cam.updateMatrixWorld(true); }
-function m3Fitcam(S){ const G = S.G, pts = []; [-1, 1].forEach(a => [-1, 1].forEach(b => [.62, b < 0 ? 1.25 : .9].forEach(y => pts.push(new THREE.Vector3(a * (G.BW / 2 + .32), y, b * (G.BH / 2 + .32))))));
+function m3Fitcam(S){ const sy = S.yaw, sp = S.pitch; S.yaw = 0; S.pitch = S.G.tall ? 1.17 : .98; m3Fit0(S); S.yaw = sy; S.pitch = sp; if (S.podHome) { S.home = S.podHome.clone(); S.fitD *= .48; } }
+function m3Fit0(S){ const G = S.G, pts = []; [-1, 1].forEach(a => [-1, 1].forEach(b => [.62, b < 0 ? 1.25 : .9].forEach(y => pts.push(new THREE.Vector3(a * (G.BW / 2 + .32), y, b * (G.BH / 2 + .32))))));
   const tg = new THREE.Vector3(0, .5, 0); let hi = 30;
   for (let it = 0; it < 5; it++) { let lo = 3; hi = 150; for (let k = 0; k < 24; k++) { const d = (lo + hi) / 2; m3CamPos(S, d, tg); const ok = pts.every(p => { const v = p.clone().project(S.cam); return Math.abs(v.x) < .985 && Math.abs(v.y) < .975; }); if (ok) hi = d; else lo = d; }
     m3CamPos(S, hi, tg); let y0 = 9, y1 = -9; pts.forEach(p => { const v = p.clone().project(S.cam); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }); const mid = (y0 + y1) / 2; if (Math.abs(mid) < .01) break;
@@ -5335,7 +5336,7 @@ function m3Input(S){ const cv = S.cv, P = new Map(); let st = null, moved = 0, p
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); });
   cv.addEventListener('wheel', e => { e.preventDefault(); S.zoom = Math.min(1.4, Math.max(.3, S.zoom * (e.deltaY > 0 ? 1.08 : .93))); S.user = performance.now(); }, {passive:false});
   cv.addEventListener('dblclick', () => m3Reset(S)); }
-function m3Reset(S){ S.yaw = 0; S.pitch = S.G.tall ? 1.17 : .98; S.pan.set(0, 0, 0); S.zoom = 1; S.fUntil = 0; }
+function m3Reset(S){ S.intro = 0; S.yaw = 0; S.pitch = S.G.tall ? 1.17 : .98; S.pan.set(0, 0, 0); S.zoom = 1; S.fUntil = 0; }
 /* ---------- รถไฟ (ตัวเดิน) ---------- */
 function m3Train(w){ const c = MS_PC[w], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   body.add(B3(.42, .26, .62, c.b, 0, .1, 0, {r:.35}), B3(.44, .06, .64, c.d, 0, .1), B3(.36, .14, .4, '#FFFFFF', 0, .36, -.06, {r:.3}), B3(.38, .04, .44, c.d, 0, .5, -.06));
@@ -5371,7 +5372,7 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
   if (tod !== S.tod) { S.tod = tod; const bg = {day:'#AEE2FF', eve:'#FFC9A8', night:'#151A44'}[tod]; S.sc.background = m3C(bg); S.sc.fog = new THREE.Fog(m3C(bg), 40, 120); S.sun.intensity = {day:1.25, eve:.95, night:.35}[tod]; S.sun.color = new THREE.Color({day:0xfff2dd, eve:0xffb98a, night:0x9fb4ff}[tod]); S.hemi.intensity = {day:.75, eve:.6, night:.35}[tod];
     S.seaM.color = m3C({day:'#2FA4E7', eve:'#3C8FD0', night:'#1C3C7A'}[tod]); M3WIN().emissiveIntensity = tod === 'night' ? 1.4 : tod === 'eve' ? .7 : .25; if (S.beam) S.beam.m.opacity = tod === 'night' ? .22 : tod === 'eve' ? .08 : 0; m3Mid(S); S.tiles.forEach(x => { x.key = ''; }); if (S.st) m3Sync(S, S.st); }
   /* คลื่น */
-  const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * 1.3) * .14 + Math.cos(z * .3 + t * 1.1) * .12; } S.seaG.attributes.position.needsUpdate = true; if (S.fr % 2 === 0) S.seaG.computeVertexNormals();
+  if (!S.lowSea || S.fr % 3 === 0) { const pa = S.seaG.attributes.position.array, b0 = S.seaB; for (let k = 0; k < pa.length; k += 3) { const x = b0[k], z = b0[k + 2]; pa[k + 1] = Math.sin(x * .35 + t * 1.3) * .14 + Math.cos(z * .3 + t * 1.1) * .12; } S.seaG.attributes.position.needsUpdate = true; if (S.fr % 2 === 0) S.seaG.computeVertexNormals(); }
   S.foam.material.opacity = .4 + Math.sin(t * 1.6) * .15; S.foam.scale.x = (S.G.BW + 2.2) / 2 * (1 + Math.sin(t * 1.6) * .012);
   S.boats.forEach(o => { o.a += o.s * dt; o.b.position.set(Math.cos(o.a) * o.r, -.55 + Math.sin(t * 2 + o.r) * .06, Math.sin(o.a) * o.r * (S.G.BH / S.G.BW)); o.b.rotation.y = -o.a; o.b.rotation.z = Math.sin(t * 1.7 + o.r) * .06; });
   S.clouds.forEach((c, k) => { c.position.x += dt * .25; if (c.position.x > 40) c.position.x = -40; });
@@ -5379,6 +5380,7 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
   /* ตัวเดิน: ตามตำแหน่งจาก DOM */
   const TK = gRoot && gRoot.querySelectorAll('.ms-tk[data-w]'); let mover = null;
   if (TK) TK.forEach(el => { const w = +el.dataset.w, at = el.dataset.at != null ? +el.dataset.at : -1; let r = S.tk[w]; if (!r) { r = S.tk[w] = m3Train(w); S.sc.add(r.g); }
+    if (r.pod) { r.g.visible = true; r.g.scale.setScalar(1.7); return; }
     const out = el.classList.contains('out'); if (out && r.g.visible && !r.sink) r.sink = .001; if (r.sink) { r.sink += dt / 1.4; r.g.scale.setScalar(1.15 * Math.max(0, 1 - r.sink)); r.g.rotation.y += dt * 9; r.g.position.y -= dt * .8; if (r.sink >= 1) { r.g.visible = false; } return; }
     r.g.visible = !out && at >= 0; if (at < 0) return; const fly = el.classList.contains('flying'), jump = el.classList.contains('jump');
     if (r.at !== at) { const tgt = m3Slot(S, at, w); if (r.at < 0) { r.g.position.copy(tgt); r.t = 1; } else { r.from.copy(r.g.position); r.to.copy(tgt); r.t = 0; r.dur = fly ? 1.05 : jump ? .5 : .2; r.arc = fly ? 3.2 : jump ? 1 : .45; const d = r.to.clone().sub(r.from); if (d.lengthSq() > .001) r.yaw = Math.atan2(d.x, d.z); } r.at = at; }
@@ -5390,13 +5392,13 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
   if (S.st && S.fr % 20 === 5 && S.tiles.some(x => !x.key)) m3Sync(S, S.st);
   /* ช่องที่เลือกได้ (ทัวร์/แผ่นดินไหว) */
   if (!(S.fr = (S.fr || 0) + 1) || S.fr % 8 === 0) S.tiles.forEach((x, i) => { const d = gRoot && gRoot.querySelector(`#msB .ms-tile[data-ti="${i}"]`); x.pk = d && d.classList.contains('pk') ? 1 : 0; const h = d && d.classList.contains('here'); x.here = h; });
-  S.tiles.forEach(x => { const e = x.top.emissive; const b0 = S.tod === 'night' ? .3 : .42; if (x.pk) e.setRGB(b0 + .3 + Math.sin(t * 6) * .25, b0 + .2, b0 - .1); else if (x.here) { const q = .12 + Math.sin(t * 3) * .08; e.setRGB(b0 + q, b0 + q, b0 + q); } else if (!x.fl) e.setRGB(b0, b0, b0); });
+  S.tiles.forEach(x => { const e = x.top.emissive; const b0 = (S.tod === 'night' ? .3 : .42) * (S.dark ? .5 : 1) * (S.flash && performance.now() - S.flash < 120 ? 2 : 1); if (x.pk) e.setRGB(b0 + .3 + Math.sin(t * 6) * .25, b0 + .2, b0 - .1); else if (x.here) { const q = .12 + Math.sin(t * 3) * .08; e.setRGB(b0 + q, b0 + q, b0 + q); } else if (!x.fl) e.setRGB(b0, b0, b0); });
   /* เอฟเฟกต์ */
   S.fx = S.fx.filter(f => { f.a += dt;
     if (f.k === 'fl') { const k = Math.max(0, 1 - f.a / 1.1), p = Math.abs(Math.sin(f.a * 9)) * k; f.t.fl = k > 0; f.t.top.emissive.setRGB(.42 + f.c.r * p * .7, .42 + f.c.g * p * .7, .42 + f.c.b * p * .7); if (k <= 0) f.t.fl = false; return k > 0; }
     if (f.k === 'coin') { f.v.y -= 12 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * 9; if (f.a > 1.3) { S.sc.remove(f.m); f.m.geometry.dispose(); return false; } return true; }
     if (f.k === 'pop') { const e = Math.min(1, f.a / .7), s = e < 1 ? f.s * (1 + Math.sin(e * Math.PI) * .35) * (.4 + e * .6) : f.s; f.b.scale.setScalar(s); return e < 1; }
-    return false; });
+    return true; });
   m3FxTick(S, dt, t);
   /* กล้อง: ตามตัวที่กำลังเดิน */
   const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1400; S.fp = mover.g.position.clone(); }
@@ -5569,6 +5571,49 @@ function m3Ctl(Stg){ if (Stg.querySelector('.ms-3dctl')) return; const d = docum
     else if (k === 'me') { const r = S3.tk[msMe()]; if (r) { S3.zoom = .5; S3.pan.copy(r.g.position).setY(0).sub(S3.home).setY(0); } } };
   Stg.appendChild(d); }
 const ms3Sync3 = ms3Sync; ms3Sync = function(){ ms3Sync3(); const Stg = gRoot && gRoot.querySelector('#msStage'); if (!Stg) return; if (M3.S) m3Ctl(Stg); else { const c = Stg.querySelector('.ms-3dctl'); if (c) c.remove(); } };
+/* ===== เปิดฉาก ข่าวโลกบนกระดาน แท่นรับรางวัล ปรับความลื่นอัตโนมัติ ===== */
+function m3Tag(S, i, txt, col){ const t = S.tiles[i]; const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = "900 46px Mali,'IBM Plex Sans Thai',sans-serif"; const w = Math.ceil(x.measureText(txt).width) + 36; c.width = w; c.height = 70;
+  x.fillStyle = col; m3RR(x, 2, 2, w - 4, 66, 30); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; m3RR(x, 4, 4, w - 8, 62, 28); x.stroke(); x.font = "900 46px Mali,'IBM Plex Sans Thai',sans-serif"; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, 37);
+  const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, depthTest:false, transparent:true})); sp.scale.set(.42 * w / 70, .42, 1); sp.position.set(t.c.x, 1.9, t.c.z); sp.renderOrder = 9; return sp; }
+function m3EvSync(S, st){ const E = st.ev && st.round <= st.ev.end ? st.ev.k : '', own = Object.keys(st.own).join(), key = E + '|' + (E === 'sale' || E === 'build' ? own + JSON.stringify(st.own) : '');
+  if (key === S.evK) return; S.evK = key; (S.evO || []).forEach(o => { S.sc.remove(o); o.material.map.dispose(); o.material.dispose(); }); S.evO = []; S.evTiles = [];
+  const add = (i, txt, col) => { const sp = m3Tag(S, i, txt, col); S.sc.add(sp); S.evO.push(sp); };
+  if (E === 'oil') MS_T.forEach((T, i) => { if (T.t === 'air') { add(i, 'x2', '#F08A24'); S.evTiles.push(i); } });
+  else if (E === 'asia' || E === 'euro') (E === 'asia' ? MS_ASIA : MS_EURO).forEach(i => { add(i, '+50%', E === 'asia' ? '#E5484D' : '#3E7CC9'); S.evTiles.push(i); });
+  else if (E === 'sale') MS_T.forEach((T, i) => { if (T.t === 'city' && !st.own[i]) { add(i, '-30%', '#2E9663'); S.evTiles.push(i); } });
+  else if (E === 'build') Object.keys(st.own).forEach(i => { if (MS_T[i].t === 'city' && st.own[i].lv < 4) { add(+i, 'สร้างลดครึ่ง', '#C78A10'); S.evTiles.push(+i); } });
+  S.evCol = new THREE.Color({oil:'#F08A24', asia:'#E5484D', euro:'#3E7CC9', sale:'#2E9663', build:'#E2A400'}[E] || '#ffffff'); }
+function m3Rain(S, kind){ const n = kind === 'coin' ? 70 : 700; if (kind === 'coin') { for (let k = 0; k < n; k++) { const m = m3Mesh(new THREE.CylinderGeometry(.12, .12, .03, 14), m3m('#FFD25E', {m:.7, r:.25, e:'#B8860B', ei:.25})); m.position.set((Math.random() - .5) * S.G.BW, 8 + Math.random() * 6, (Math.random() - .5) * S.G.BH); S.sc.add(m); S.fx.push({k:'drop', m, v:new THREE.Vector3(0, -(4 + Math.random() * 3), 0), a:0, spin:Math.random() * 8}); } return; }
+  const g = new THREE.BufferGeometry(), P = new Float32Array(n * 6); for (let k = 0; k < n; k++) { const x = (Math.random() - .5) * S.G.BW * 1.6, z = (Math.random() - .5) * S.G.BH * 1.6, y = Math.random() * 12; P.set([x, y, z, x - .08, y - 1.1, z], k * 6); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0x8FA8D8, transparent:true, opacity:.9})); S.sc.add(l);
+  const cl = new THREE.Group(), R = Math.max(S.G.BW, S.G.BH) * .62; for (let k = 0; k < 14; k++) { const an = k / 14 * Math.PI * 2; const m = S3(1 + Math.random() * .6, m3m('#6A6480', {r:1, op:.88}), Math.cos(an) * R * (S.G.BW / Math.max(S.G.BW, S.G.BH)) * 1.45, 6.5 + Math.random() * .8, Math.sin(an) * R * 1.35, .55); m.castShadow = false; cl.add(m); } S.sc.add(cl); S.fx.push({k:'rain', l, cl, a:0}); S.dark = 1; }
+const m3FxTick3 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick3(S, dt, t); const now = performance.now();
+  S.fx = S.fx.filter(f => { if (f.k === 'drop') { f.a += dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * f.spin; f.m.rotation.z += dt * f.spin * .6; if (f.m.position.y < .7) { f.v.set(0, 0, 0); f.m.position.y = .7 + Math.random() * .02; } if (f.a > 3.2) { S.sc.remove(f.m); f.m.geometry.dispose(); return false; } return true; }
+    if (f.k === 'rain') { f.a += dt; const P = f.l.geometry.attributes.position.array; for (let k = 0; k < P.length; k += 6) { P[k + 1] -= dt * 16; P[k + 4] -= dt * 16; if (P[k + 1] < 0) { P[k + 1] += 12; P[k + 4] += 12; } } f.l.geometry.attributes.position.needsUpdate = true;
+      const fade = f.a > 3.4 ? Math.max(0, 1 - (f.a - 3.4) / .6) : 1; f.l.material.opacity = .9 * fade; f.cl.position.x = Math.sin(f.a) * .5; if (Math.random() < .03 && f.a < 3) { S.flash = now; }
+      if (f.a > 4) { S.sc.remove(f.l); S.sc.remove(f.cl); f.l.geometry.dispose(); f.l.material.dispose(); S.dark = 0; return false; } return true; } return true; });
+  /* ป้ายข่าวโลกลอยขึ้นลง และช่องที่ได้ผลกระพริบ */
+  (S.evO || []).forEach((o, k) => { o.position.y = 1.9 + Math.sin(t * 2.5 + k) * .1; });
+  (S.evTiles || []).forEach(i => { const x = S.tiles[i]; if (!x || x.pk || x.fl) return; const p = (Math.sin(t * 3) + 1) * .12; x.top.emissive.setRGB(.42 + S.evCol.r * p, .42 + S.evCol.g * p, .42 + S.evCol.b * p); });
+  /* ฟ้ามืดตอนวิกฤต และฟ้าแลบ */
+  const dk = S.dark ? .45 : 1, fl = S.flash && now - S.flash < 120 ? 2.2 : 1; S.sun.intensity += ((({day:1.25, eve:.95, night:.35}[S.tod] || 1) * dk * fl) - S.sun.intensity) * Math.min(1, dt * 8);
+  /* เปิดฉาก: กล้องบินวนลงมา */
+  if (S.intro) { const e = Math.min(1, (now - S.intro) / 2600), k = 1 - Math.pow(1 - e, 3); S.yaw = (1 - k) * Math.PI * .9; S.pitch = S.pitch0 + (1 - k) * .35; S.zoom = 1 + (1 - k) * 1.2; if (e >= 1) { S.intro = 0; S.yaw = 0; S.pitch = S.pitch0; S.zoom = 1; } }
+  /* แท่นรับรางวัล */
+  if (S.st && S.st.winner != null && !S.podium) m3Podium(S);
+  if (S.podium) S.podium.forEach(p => { if (!p.r) return; p.r.g.position.lerp(p.at, Math.min(1, dt * 3)); p.r.body.rotation.y = p.win ? t * 1.6 : Math.sin(t * 2 + p.k) * .4; if (p.win) p.r.g.position.y = p.at.y + Math.abs(Math.sin(t * 4)) * .25; }); };
+function m3Podium(S){ const st = S.st, A = st.p.map((p, w) => w).filter(w => !st.p[w].out || w === st.winner).sort((a, b) => (b === st.winner) - (a === st.winner) || MS.worth(st, b) - MS.worth(st, a)).slice(0, 3);
+  const g = new THREE.Group(), z = .9, H = [1.5, 1.05, .7], X = [0, -1.65, 1.65], C = ['#F2C14E', '#C9D2DE', '#D9925A']; g.position.set(0, .48, z); S.sc.add(g); S.podium = [];
+  A.forEach((w, k) => { const b = m3Mesh(new THREE.BoxGeometry(1.45, H[k], 1.3), m3m(C[k], {m:.6, r:.3})); b.position.set(X[k], H[k] / 2, 0); g.add(b); const n = m3Tag(S, 0, 'ที่ ' + (k + 1), C[k] === '#C9D2DE' ? '#8A93A8' : C[k]); n.position.set(X[k], .48 + H[k] * .5, z + .7); n.scale.multiplyScalar(1.1); S.sc.add(n);
+    const r = S.tk[w]; if (r) { r.t = 1; r.pod = 1; r.sink = 0; S.podium.push({r, at:new THREE.Vector3(X[k], .48 + H[k], z), win:k === 0, k}); if (k === 0) { const cr = m3Mesh(new THREE.CylinderGeometry(.22, .18, .16, 5, 1, true), m3m('#FFD23F', {m:.8, r:.2, e:'#B8860B', ei:.3})); cr.material.side = THREE.DoubleSide; cr.position.y = .82; r.g.add(cr); r.mk.visible = false; } } });
+  S.podHome = new THREE.Vector3(0, 1.4, z); S.home = S.podHome.clone(); S.fitD *= .48; S.pan.set(0, 0, 0); S.zoom = 1; m3Rain(S, 'coin'); }
+/* ความลื่น: ถ้าเฟรมเรตต่ำ ลดความละเอียดลงเอง */
+function m3Perf(S, dt){ if (S.perfDone) return; S.pf2 = (S.pf2 || []); S.pf2.push(dt); if (S.pf2.length < 90) return; const a = S.pf2.slice(20).reduce((x, y) => x + y, 0) / (S.pf2.length - 20); S.perfDone = 1;
+  if (a > 1 / 38) { S.rd.setPixelRatio(Math.min(1.25, devicePixelRatio || 1)); if (a > 1 / 26) { S.rd.shadowMap.enabled = false; S.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); S.lowSea = 1; } const W = S.cv.clientWidth, H = S.cv.clientHeight; S.rd.setSize(W, H, false); } }
+const m3FxTick4 = m3FxTick; m3FxTick = function(S, dt, t){ m3FxTick4(S, dt, t); if (!document.hidden) m3Perf(S, dt); };
+const m3Sync3 = m3Sync; m3Sync = function(S, st){ m3Sync3(S, st); m3EvSync(S, st);
+  if (st.ev && st.ev.seq === st.seq && S.evSeq !== st.seq) { S.evSeq = st.seq; if (st.ev.k === 'crisis') m3Rain(S, 'rain'); else if (st.ev.k === 'boom') m3Rain(S, 'coin'); }
+  if (!S.introDone) { S.introDone = 1; S.pitch0 = S.pitch; if (st.round <= 1 && st.seq <= 2) S.intro = performance.now(); } };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6554,8 +6599,8 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-fgrid b{font-size:12px;color:#3B2350;line-height:1.2}.ms-fgrid small{font-size:10px;color:var(--fc);font-weight:800}
 .ms-fgrid button.lock svg{filter:grayscale(1) brightness(.5)}.ms-fgrid button.lock{opacity:.8}
 /* ป้ายข่าว */
-.ms-news{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:9600;display:flex;flex-direction:column;align-items:center;padding:6px 18px;border-radius:14px;background:linear-gradient(180deg,#2A1650,#1A0B33);border:3px solid var(--nc);box-shadow:0 0 18px var(--nc),0 6px 16px #0006;color:#fff;pointer-events:none;animation:msNews 3.2s both;max-width:92vw;text-align:center}
-.ms-news small{font:900 10px system-ui;color:var(--nc);background:#fff;border-radius:999px;padding:0 8px;margin-bottom:2px}.ms-news b{font:900 15px var(--head,inherit)}
+.ms-tick{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:9600;display:flex;flex-direction:column;align-items:center;padding:6px 18px;border-radius:14px;background:linear-gradient(180deg,#2A1650,#1A0B33);border:3px solid var(--nc);box-shadow:0 0 18px var(--nc),0 6px 16px #0006;color:#fff;pointer-events:none;animation:msNews 3.2s both;max-width:92vw;text-align:center}
+.ms-tick small{font:900 10px system-ui;color:var(--nc);background:#fff;border-radius:999px;padding:0 8px;margin-bottom:2px}.ms-tick b{font:900 15px var(--head,inherit)}
 @keyframes msNews{0%{transform:translate(-50%,-60px);opacity:0}10%{transform:translate(-50%,0);opacity:1}85%{opacity:1}100%{transform:translate(-50%,-20px);opacity:0}}
 /* อันดับ */
 .ms-pl{position:relative}.ms-rk{position:absolute;top:-8px;left:-6px;font-style:normal;font:900 11px system-ui;color:#fff;background:#8E88A0;border-radius:999px;padding:1px 7px;border:2px solid #fff;box-shadow:0 2px 4px #0003}
@@ -6590,7 +6635,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-fs .ms-tall .ms-lbl b{font-size:11px}
 .ms-fs .ms-tall .ms-lbl small{font-size:9.5px}
 .ms-fs .ms-tall .ms-die{width:58px;height:58px}
-.ms-fs .ms-tall .ms-news{top:calc(env(safe-area-inset-top) + 150px)}
+.ms-fs .ms-tall .ms-tick{top:calc(env(safe-area-inset-top) + 150px)}
 .ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl{padding:0 3px 1px}
 .ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl b{font-size:9.5px}
 .ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl small{font-size:8.5px}

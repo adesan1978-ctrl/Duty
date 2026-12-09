@@ -4552,6 +4552,10 @@ function dc3Load(){ if (window.THREE) return Promise.resolve(); if (DC3P) return
   DC3P = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'three.min.js'; s.onload = ok; s.onerror = () => { DC3P = null; no(new Error('three')); }; document.head.appendChild(s); }); return DC3P; }
 const DC3 = {};
 /* ---------- วัสดุและชิ้นส่วนพื้นฐาน ---------- */
+const D3RIM = {c:{value:null}, k:{value:.55}};
+function d3Rim(m){ if (!D3RIM.c.value) D3RIM.c.value = new THREE.Color(0xC9A2FF);
+  m.onBeforeCompile = sh => { sh.uniforms.rimC = D3RIM.c; sh.uniforms.rimK = D3RIM.k; sh.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.6); gl_FragColor.rgb += rimC * fr * rimK;\n#include <dithering_fragment>'); };
+  m.customProgramCacheKey = () => 'rim'; return m; }
 let D3NM = null;
 function d3Noise(){ if (D3NM) return D3NM; const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), h = new Float32Array(N * N); for (let i = 0; i < N * N; i++) h[i] = Math.random();
   for (let k = 0; k < 2; k++) for (let i = 0; i < N * N; i++) h[i] = (h[i] * 2 + h[(i + 1) % (N * N)] + h[(i + N) % (N * N)]) / 4;
@@ -4560,7 +4564,7 @@ function d3Noise(){ if (D3NM) return D3NM; const N = 256, cv = document.createEl
 function d3Mat(c, o){ const T = THREE; o = o || {}; c = new T.Color(c).convertSRGBToLinear(); if (o.em) o.em = new T.Color(o.em).convertSRGBToLinear();
   if (o.glass) return new T.MeshPhysicalMaterial({color:c, roughness:.08, metalness:0, clearcoat:1, clearcoatRoughness:.05, transparent:true, opacity:o.op || .82, emissive:o.em || 0x000000, emissiveIntensity:o.ei || 0});
   const rough = o.r == null ? .55 : o.r;
-  return new T.MeshStandardMaterial({envMapIntensity:o.m > .5 ? 1 : .55, normalMap:rough >= .6 && !o.flat ? d3Noise() : null, normalScale:new T.Vector2(.55, .55), color:c, roughness:rough, metalness:o.m || 0, emissive:o.em || 0x000000, emissiveIntensity:o.ei == null ? 1 : o.ei, flatShading:!!o.flat, transparent:!!o.op, opacity:o.op || 1, side:o.ds ? THREE.DoubleSide : THREE.FrontSide}); }
+  return d3Rim(new T.MeshStandardMaterial({envMapIntensity:o.m > .5 ? 1 : .55, normalMap:rough >= .6 && !o.flat ? d3Noise() : null, normalScale:new T.Vector2(.55, .55), color:c, roughness:rough, metalness:o.m || 0, emissive:o.em || 0x000000, emissiveIntensity:o.ei == null ? 1 : o.ei, flatShading:!!o.flat, transparent:!!o.op, opacity:o.op || 1, side:o.ds ? THREE.DoubleSide : THREE.FrontSide})); }
 function d3M(geo, mat, x, y, z){ const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; m.receiveShadow = true; return m; }
 const d3S = (r, mat, x, y, z, sx, sy, sz, seg) => { const m = d3M(new THREE.SphereGeometry(r, seg || 32, Math.round((seg || 32) * .7)), mat, x, y, z); m.scale.set(sx || 1, sy || sx || 1, sz || sx || 1); return m; };
 const d3C = (rt, rb, h, mat, x, y, z, seg) => d3M(new THREE.CylinderGeometry(rt, rb, h, seg || 24), mat, x, y, z);
@@ -4631,13 +4635,16 @@ function d3Fit(g, fit, y, C){ const gold = d3Mat(0xFFD23F, {r:.25, m:.9});
   if (fit === 'tiara') { const t = d3M(new THREE.TorusGeometry(.3, .03, 8, 30, Math.PI), gold, 0, y, .05); g.add(t); g.add(d3S(.06, d3Mat(0xFF8FB8, {glass:true}), 0, y + .3, .05)); } }
 function d3Hero(c){ const H = c.art.hero, g = new THREE.Group(), R = {}, sk = d3Mat(H.skin || 0xFFE0C8, {r:.6}), hair = d3Mat(H.hair, {r:.45}), o1 = d3Mat(H.o1, {r:.6}), o2 = d3Mat(H.o2, {r:.6}), metal = d3Mat(0xE8F0FF, {r:.18, m:1}), gold = d3Mat(0xFFD23F, {r:.25, m:.9});
   if (H.tail) { const t = d3Lathe([[0, 0], [.3, .1], [.38, .5], [.3, .9], [0, 1]], d3Mat(H.tail, {r:.3, m:.2})); t.position.y = 0; g.add(t); g.add(d3Shape([[-.3, 0], [0, -.15], [.3, 0], [0, .2]], .05, d3Mat(H.tail)).translateY(.05).translateZ(.3)); }
-  else { R.legs = [-1, 1].map(s => { const l = d3Cap(.1, .26, o2, s * .14, .26, 0); g.add(l); g.add(d3S(.13, d3Mat(0x4A3A5A), s * .14, .06, .05, 1, .6, 1.3)); return l; }); }
+  else { R.legs = [-1, 1].map(s => { const l = d3Cap(.1, .26, o2, s * .14, .26, 0); g.add(l); g.add(d3S(.14, d3Mat(0x5A3A2A, {r:.35, m:.1}), s * .14, .07, .06, 1, .62, 1.45)); g.add(d3C(.11, .12, .06, d3Mat(0x3A2418), s * .14, .17, 0)); return l; }); }
   const torso = d3Lathe([[0, 0], [.34, 0], [.38, .2], [.3, .55], [.2, .7], [0, .72]], o1); torso.position.y = .42; g.add(torso); R.body = torso;
   g.add(d3M(new THREE.TorusGeometry(.33, .04, 10, 30), d3Mat(0x5B3A1E), 0, .7, 0).rotateX(Math.PI / 2)); g.add(d3B(.12, .1, .06, gold, 0, .7, .33));
   if (H.cape) { const cg = new THREE.PlaneGeometry(.9, 1, 8, 10), cm = d3M(cg, d3Mat(H.cape, {ds:true, r:.8}), 0, .65, -.3); cm.rotation.x = .12; g.add(cm); R.cape = cm; R.capeBase = cg.attributes.position.array.slice(); }
   if (H.wings) [-1, 1].forEach(s => { const w = d3Shape([[0, 0], [s * .5, .4], [s * .9, .3], [s * .8, -.1], [s * .4, -.2]], .02, d3Mat(H.wings, {op:.8, ds:true})); w.position.set(s * .1, .95, -.22); g.add(w); (R.wings = R.wings || []).push(w); });
   R.armL = d3G(d3Cap(.09, .3, o1, 0, -.18, 0), d3S(.1, sk, 0, -.38, 0)); R.armL.position.set(-.42, 1.02, 0); R.armR = d3G(d3Cap(.09, .3, o1, 0, -.18, 0), d3S(.1, sk, 0, -.38, 0)); R.armR.position.set(.42, 1.02, 0); g.add(R.armL, R.armR);
   const head = d3G(d3S(.5, sk), d3Face(.5, 'big', H.eye || '#4A3A80')); head.position.y = 1.62; g.add(head); R.head = head; R.face = head.children[1];
+  g.add(d3C(.11, .13, .2, sk, 0, 1.17, 0)); const col = d3M(new THREE.TorusGeometry(.17, .05, 10, 24), o2, 0, 1.12, 0); col.rotation.x = Math.PI / 2; g.add(col);
+  for (let i = 0; i < 7; i++) { const a2 = -.9 + i * .3, bg = d3S(.12, hair, Math.sin(a2) * .4, .4 - Math.abs(a2) * .1, Math.cos(a2) * .36, .8, 1.05, .55); bg.rotation.z = -a2 * .4; head.add(bg); }
+  head.add(d3S(.07, d3Mat(0xFFB8A8, {r:.6}), 0, -.12, .49, 1, .7, .5)); [-1, 1].forEach(sd => head.add(d3S(.09, sk, sd * .49, -.02, 0, .5, 1, .8)));
   const hcap = d3M(new THREE.SphereGeometry(.53, 32, 16, 0, Math.PI * 2, 0, Math.PI * .48), hair); hcap.rotation.x = -.35; head.add(hcap);
   if (H.style === 'spiky') for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, k = d3K(.12, .34, hair, Math.cos(a) * .32, .36, Math.sin(a) * .32 - .05); k.rotation.set(Math.sin(a) * .6, 0, -Math.cos(a) * .6); head.add(k); }
   if (H.style === 'long') { const b = d3Cap(.42, .5, hair, 0, -.35, -.2); b.scale.set(1.05, 1, .6); head.add(b); }
@@ -4829,7 +4836,7 @@ function d3Sync(r, el){ if (!el) return; const cs = getComputedStyle(el), m = ne
   const br = /brightness\(([\d.]+)\)/.exec(cs.filter); r.flash = br ? Math.max(0, +br[1] - 1) : 0; }
 function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return null; const S = D3.S; d3Clear();
   S.rd.setSize(innerWidth, innerHeight, false); S.cam.aspect = innerWidth / innerHeight; S.cam.fov = 34; S.cam.position.set(0, 3.1, 9); S.cam.lookAt(.3, .9, -1.2); S.cam.updateProjectionMatrix(); S.cam.updateMatrixWorld(true);
-  S.rim.color.set(DC_EL[A.el].c); S.rim2.color.set(T ? DC_EL[T.el].c : '#FF8FB8');
+  S.rim.color.set(DC_EL[A.el].c); S.rim2.color.set(T ? DC_EL[T.el].c : '#FF8FB8'); D3.rimC = new THREE.Color(DC_EL[A.el].l || DC_EL[A.el].c).convertSRGBToLinear();
   const add = o2 => { o2.userData.d3tmp = 1; S.sc.add(o2); return o2; };
   const rA = d3Build(o.id); if (!rA) return null; add(rA.wrap); d3Place(S, rA, boxA, .82);
   let rT = null; if (T) { rT = d3Build(o.tid); add(rT.wrap); d3Place(S, rT, boxT, .9); }
@@ -4854,7 +4861,7 @@ function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return 
     const intro = Math.min(1, t / .55), e = 1 - Math.pow(1 - intro, 3);
     S.cam.position.set(Math.sin(t * .35) * .3 + (1 - e) * -1.6 + (Math.random() - .5) * shake * .25, 3.1 - (1 - e) * 1.3 + (Math.random() - .5) * shake * .2, 9 - (1 - e) * 3.2);
     S.cam.lookAt(.3 - (1 - e) * 1.2, .9, -1.2 + (1 - e) * 2);
-    S.rd.render(S.sc, S.cam); requestAnimationFrame(loop); };
+    D3RIM.c.value = D3.rimC; D3RIM.k.value = .7; S.rd.render(S.sc, S.cam); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   return {stop(){ run = 0; }}; }
 /* ดูตัวละคร 3 มิติแบบหมุนรอบตัว */
@@ -4894,7 +4901,7 @@ function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (
     DF.ready = 1; d3FxTick(SS.sc); d3ShatterTick(); if (!DF.dust || DF.dustK !== dcArenaK()) { if (DF.dust) SS.sc.remove(DF.dust); DF.dustK = dcArenaK(); const F = D3ARF[DF.dustK]; DF.dust = d3Dust(SS.sc, F[1], 70); DF.dust.userData.d3tmp = 0; SS.sc.fog = new THREE.Fog(F[0], 13, 26); }
     d3DustTick(DF.dust, t);
     if (DF.board) DF.board.children.forEach(o => { if (o.userData.spin) { o.rotation.y = t * 1.2; o.position.y = 2.6 + Math.sin(t * 2 + o.position.x) * .12; } if (o.userData.train) { o.position.x = ((t * 2.2) % 26) - 13; } });
-    SS.rd.render(SS.sc, SS.cam); }
+    D3RIM.c.value = new THREE.Color(D3ARF[dcArenaK()][1]).convertSRGBToLinear(); D3RIM.k.value = .45; SS.rd.render(SS.sc, SS.cam); }
   requestAnimationFrame(d3FieldTick); }
 function d3FieldStart(){ if (DF.run) return; if (!dc3Want()) return; dc3Load().then(() => { if (DF.run) return; DF.run = 1; requestAnimationFrame(d3FieldTick); }).catch(() => { D3.ok = false; }); }
 /* ---------- ลานประลอง: เลือกได้หลายแบบ ---------- */

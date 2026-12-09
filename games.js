@@ -4841,7 +4841,7 @@ function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return 
   const rA = d3Build(o.id); if (!rA) return null; add(rA.wrap); d3Place(S, rA, boxA, .82);
   let rT = null; if (T) { rT = d3Build(o.tid); add(rT.wrap); d3Place(S, rT, boxT, .9); }
   const look = (r, p) => { r.g.rotation.y = Math.atan2(p.x - r.wrap.position.x, p.z - r.wrap.position.z) * .55; };
-  rA.g.rotation.y = .55; if (rT) rT.g.rotation.y = -.45;
+  if (rT) { const d = rT.wrap.position.clone().sub(rA.wrap.position); rA.g.rotation.y = Math.atan2(d.x, d.z) - .35; rT.g.rotation.y = Math.atan2(-d.x, -d.z) * .55; } else rA.g.rotation.y = Math.PI - .5;
   [[rA, A], [rT, T]].forEach(([r, c]) => { if (!r) return; const pl = add(d3Plat(DC_EL[c.el].c)); pl.position.set(r.home.x, .02, r.home.z); pl.scale.setScalar(r.sc * .9); r.plat = pl; });
   [[rA, A], [rT, T]].forEach(([r, c]) => { if (!r) return; const au = d3Aura(c); if (au) { au.userData.d3tmp = 1; au.position.copy(r.home); au.scale.setScalar(r.sc); S.sc.add(au); r.aura = au; } });
   const dust = d3Dust(S.sc, DC_EL[A.el].l || 0xFFFFFF, 60); let shake = 0, lastFl = 0, hitT = 0; const loserT = o.out === 'win' || o.out === 'tie', loserA = o.out === 'lose' || o.out === 'tie';
@@ -4891,7 +4891,7 @@ function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (
       const px = rc.left - R0.left + rc.width / 2, py = rc.bottom - R0.top - rc.height * .04, v = new THREE.Vector3(px / R0.width * 2 - 1, -py / R0.height * 2 + 1, .5).unproject(SS.cam), d = v.sub(SS.cam.position).normalize(), gp = SS.cam.position.clone().add(d.multiplyScalar(-SS.cam.position.y / d.y));
       const base = new THREE.Vector3(fr.left - R0.left + fr.width / 2, 0, 0); r.wrap.position.copy(gp); r.wrap.visible = +getComputedStyle(a || f).opacity > .2;
       const top = gp.clone(); top.y = 1.9; top.project(SS.cam); const bot = gp.clone().project(SS.cam), hpx = Math.max(1, (top.y - bot.y) / 2 * R0.height); const sc = rc.height * (f.classList.contains('mine') ? .8 : .85) / hpx; r.wrap.scale.setScalar(sc);
-      const mine = f.classList.contains('mine'), def = f.classList.contains('def'); r.g.rotation.y = def ? (mine ? 1.2 : -1.2) : mine ? .25 : -.15;
+      const mine = f.classList.contains('mine'), def = f.classList.contains('def'); const toward = Math.atan2(-gp.x * .15, mine ? -1 : 1); r.g.rotation.y = def ? (mine ? Math.PI - 1.2 : -1.2) : toward;
       d3SetMood(r, f.classList.contains('ouch') ? 'hurt' : f.classList.contains('cheer') ? 'win' : f.classList.contains('lunge') ? 'atk' : 'idle');
       if (r.born && DF.ready) { d3SummonFx(SS.sc, gp, r.fxCol, sc); r.born = 0; } else if (r.born) r.born = 0;
       if (r.aura) { r.aura.position.set(gp.x, 0, gp.z); r.aura.scale.setScalar(sc); r.aura.visible = r.wrap.visible; d3AuraAnim(r.aura, t); }

@@ -2340,11 +2340,13 @@ const tag = i => 't' + i.kind;
 function short(code){ return code === 'X' ? 'หยุด' : (code || '-'); }
 function groupKey(i){
   if (i.tas) return 'TAS|' + i.kind + '|' + i.loc;
+  if (i.lcx) return 'LC|' + i.kind + '|' + i.loc + '|' + i.time;
   if (['M','A','N'].includes(i.kind)) return i.kind + '|' + i.loc + '|' + (i.sub||'') + '|' + i.time;
   return i.kind + '|' + i.name;
 }
 function groupTitle(i){
   if (i.tas) return {t:'TAS ' + i.loc, s:i.name + ' หัวหน้างาน TAS'};
+  if (i.lcx) return {t:'LC ' + i.loc, s:i.name + (i.time ? ' ' + i.time + (i.end ? ' ถึง ' + i.end : '') + ' น.' : '') + ' LC'};
   if (['M','A','N'].includes(i.kind)) return {t:i.loc + (i.sub ? ' ' + i.sub : ''), s:i.name + (i.time ? ' ' + i.time + (i.end ? ' ถึง ' + i.end : '') + ' น.' : '')};
   if (i.kind === 'off') return {t:'หยุด X', s:'วันหยุดปกติ'};
   if (i.kind === 'hol') return {t:'หยุดประจำปี', s:'วันหยุดที่ได้รับแบ่ง'};
@@ -2786,7 +2788,7 @@ function viewCal(p){
 }
 
 function viewTeam(p){
-  const PEO = DATA.people.filter(x => !!x.lc === !!(p && p.lc));
+  const PEO = DATA.people;
   const d = st.teamDay, q = st.teamQ.trim();
   const groups = {};
   PEO.forEach(x => { const i = cache(x)[d-1]; const k = groupKey(i); (groups[k] = groups[k] || {i, list:[]}).list.push(x); });
@@ -2801,9 +2803,9 @@ function viewTeam(p){
     const kf = st.teamK, arrF = !kf ? arr : arr.filter(g => kf === 'rest' ? !isWork(g.i) : kf === 'oth' ? (isWork(g.i) && !['M','A','N'].includes(g.i.kind)) : g.i.kind === kf);
     body = (arrF.length ? '' : '<p class="muted small" style="text-align:center;margin:8px 0">ไม่มีกลุ่มในหมวดนี้ของวันนี้</p>') + arrF.map(g => {
       const gt = groupTitle(g.i), mine = groupKey(g.i) === myKey;
-      const list = g.list.map(x => `<div class="mate${x===p?' me':''}"><span class="av sm">${esc(initial(x[1]))}</span><span class="nm">${esc(x[1])}${x===p?' (ฉัน)':''}</span><span class="cd">${esc(x[2][d-1])}</span></div>`).join('');
+      const list = g.list.map(x => `<div class="mate${x===p?' me':''}"><span class="av sm">${esc(initial(x[1]))}</span><span class="nm">${esc(x[1])}${x===p?' (ฉัน)':''}${x.lc && cache(x)[d-1].sub ? ' <small class="muted">' + esc(cache(x)[d-1].sub) + '</small>' : ''}</span><span class="cd">${esc(x[2][d-1])}</span></div>`).join('');
       const head = `<div class="grp-h"><span class="ic3 sm">${emblem(g.i.kind, 40)}</span><div><b>${esc(gt.t)}</b><div class="muted small">${esc(gt.s)}</div></div><span>${mine?'<b class="chip ttrn">กลุ่มของฉัน</b>':''}${g.list.length} คน<span class="chev">${I('right')}</span></span></div>`;
-      return `<details class="card grp${g.i.tas ? ' tasgrp' : ''}"${mine?' open style="box-shadow:0 0 0 2px var(--accent),var(--shadow)"':''}><summary>${head}</summary><div class="mates" style="margin-top:8px">${list}</div></details>`;
+      return `<details class="card grp${g.i.tas || g.i.lcx ? ' tasgrp' : ''}"${mine?' open style="box-shadow:0 0 0 2px var(--accent),var(--shadow)"':''}><summary>${head}</summary><div class="mates" style="margin-top:8px">${list}</div></details>`;
     }).join('');
   }
   return `
@@ -2852,12 +2854,13 @@ function lcJoin(c, sub){
 function lcRule(code){
   if (/^PH\d{1,2}$/.test(code)) return {kind:'hol', name:'วันหยุดนักขัตฤกษ์', time:'', loc:''};
   if (code === 'XC') return {kind:'off', name:'วันหยุด (XC)', time:'', loc:''};
-  if (code === 'D') return {kind:'trn', name:'โค้ชชิ่ง', time:'08.30', end:'17.30', loc:'ตามที่แจ้ง', lcx:true};
+  if (code === 'D') return {kind:'trn', name:'โค้ชชิ่ง', time:'08.30', end:'17.30', loc:'ตามที่แจ้ง', sub:'โค้ชชิ่ง', lcx:true};
   const m = /^(LN|LM|DC|C)(\d)(?:\+(\d))?$/.exec(code); if (!m) return null;
   const sh = m[3] ? m[2] + '+' + m[3] : m[2], t = LC_T[sh]; if (!t) return null;
   const kind = sh === '1' || sh === '1+2' ? 'M' : sh === '2' ? 'A' : 'N';
   const nm = {'1':'กะเช้า', '2':'กะบ่าย', '3':'กะดึก', '1+2':'กะเช้า ต่อ OT', '2+3':'มาก่อน OT ต่อกะดึก'}[sh];
-  return {kind, name:nm, time:t[0], end:t[1], loc:LC_POS[m[1]], sub:'', lcx:true};
+  const loc = {LN:'PK16', LM:'PK16', DC:'DEPOT', C:'OCC'}[m[1]], zone = {LN:'LN PK01-PK11', LM:'LM PK12-PK30', DC:'DC Depot', C:'C คอมมิว'}[m[1]];
+  return {kind, name:nm, time:t[0], end:t[1], loc, sub:zone, lcx:true};
 }
 // คืนรายการงานของ LC วันนั้น [{pos, sh, s, e}] s,e เป็นนาทีนับจากเที่ยงคืนของวันนั้น
 function lcSlots(code, sub){

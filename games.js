@@ -4784,7 +4784,7 @@ function d3Build(id){ const c = DC_CARDS[id]; if (!c) return null; const A = c.a
   if (A.epic) r = d3Epic(c); else if (c.side === 't' || A.col != null) r = d3Train(c); else if (A.hero) r = d3Hero(c);
   else if (A.m === 'dragon') r = d3Dragon(c); else if (A.m === 'naga') r = d3Serpent(c, 3, 0);
   else if (D3SPEC[A.m]) r = d3Beast(c); else r = d3Blob(c);
-  const box = new THREE.Box3().setFromObject(r.g), h = box.max.y - box.min.y || 1, s = 1.9 / h; r.g.scale.setScalar(s); r.g.position.y = -box.min.y * s; r.base = r.g.position.y;
+  const box = new THREE.Box3().setFromObject(r.g), h = box.max.y - box.min.y || 1, s = 1.9 / h; r.g.scale.setScalar(s); r.gs = s; r.g.position.y = -box.min.y * s; r.base = r.g.position.y;
   const wrap = new THREE.Group(); wrap.add(r.g); r.wrap = wrap;
   if (!D3.cs) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(0,0,0,.55)'); g2.addColorStop(.6, 'rgba(0,0,0,.2)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); D3.cs = new THREE.CanvasTexture(cv); }
   const sw = Math.max(.6, Math.min(1.6, (box.max.x - box.min.x) * s * .45)), cs = new THREE.Mesh(new THREE.PlaneGeometry(sw * 2, sw * 1.6), new THREE.MeshBasicMaterial({map:D3.cs, transparent:true, depthWrite:false})); cs.rotation.x = -Math.PI / 2; cs.position.y = .015; cs.userData.face = 1; wrap.add(cs); r.cs = cs; r.t0 = Math.random() * 10; r.mood = 'idle'; return r; }
@@ -4807,7 +4807,15 @@ function d3Anim(r, t){ const R = r.R, k = t + r.t0, b = Math.sin(k * 2.4);
   if (R.fl) R.fl.forEach((f, i) => { f.scale.set(1 + Math.sin(k * 9 + i) * .06, 1 + Math.sin(k * 7 + i * 2) * .1, 1); });
   if (R.orb) R.orb.material.emissiveIntensity = .7 + Math.sin(k * 4) * .4;
   if (R.cape) { const p = R.cape.geometry.attributes.position, b0 = R.capeBase; for (let i = 0; i < p.count; i++) { const y = b0[i * 3 + 1]; p.setZ(i, b0[i * 3 + 2] - Math.sin(k * 3 + y * 3 + b0[i * 3] * 2) * .06 * (.5 - y)); } p.needsUpdate = true; }
-  if (R.mane) R.mane.forEach((m, i) => m.rotation.x = Math.sin(k * 3 + i * .5) * .12); }
+  if (R.mane) R.mane.forEach((m, i) => m.rotation.x = Math.sin(k * 3 + i * .5) * .12);
+  /* ท่าทางตามสถานการณ์: เดิน ก้าวบุก โดนตี ดีใจ */
+  const wp = r.wrap.position, lp = r.lp || (r.lp = wp.clone()), sp = Math.min(1, wp.distanceTo(lp) * 40); r.lp = wp.clone(); r.walk = (r.walk || 0) * .85 + sp * .15; const w = r.walk, ph = k * 14;
+  if (R.legs) R.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * .7 * w; }); if (w > .05) r.g.position.y += Math.abs(Math.sin(ph)) * .08 * w;
+  const md = r.want || 'idle', S0 = r.st || (r.st = {lean:0, arm:0, sq:0}), tl = md === 'atk' ? 1 : 0, th = md === 'hurt' ? 1 : 0, tw = md === 'win' ? 1 : 0;
+  S0.lean += (tl * .35 - th * .3 - S0.lean) * .15; S0.arm += ((tl ? 1.6 : tw ? 2.6 : 0) - S0.arm) * .18; S0.sq += (th - S0.sq) * .2;
+  r.g.rotation.x = S0.lean; if (R.armR) R.armR.rotation.x = -S0.arm * (tw ? 1 : .8) + Math.sin(ph) * .5 * w; if (R.armL) R.armL.rotation.x = -(tw ? S0.arm : S0.arm * .3) - Math.sin(ph) * .5 * w;
+  if (tw) r.g.position.y += Math.abs(Math.sin(k * 7)) * .25; if (S0.sq > .02) { const gs = r.gs || 1; r.g.scale.set(gs * (1 + S0.sq * .12), gs * (1 - S0.sq * .15), gs * (1 + S0.sq * .12)); r.g.position.x += Math.sin(k * 40) * .03 * S0.sq; } else r.g.scale.setScalar(r.gs || 1);
+  if (R.head && R.legs && R.legs.length === 2) R.head.rotation.x = -S0.lean * .6 + (th ? .25 : 0); }
 /* ---------- เวที: ไฟ เงา กล้อง ---------- */
 function d3Stage(canvas, w, h){ const T = THREE, rd = new T.WebGLRenderer({canvas, alpha:true, antialias:true}); rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); rd.setSize(w, h, false); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = .9;
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(32, w / h, .1, 60);

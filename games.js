@@ -5155,6 +5155,72 @@ const dcEndPop1 = dcEndPop; dcEndPop = function(){ if (!S || S.k !== 'dc') retur
       else if (!win) add = `<p class="dc-note">ทำดาเมจใส่บอสได้ ${dmg} จาก ${DC_WB_LP}</p>`;
       dcPut('dutyDcWBoss', w); } S.dcAdd = add; }
   dcEndPop1(); add = S.dcAdd; if (add && gRoot && gRoot.querySelector('.dc-end') && !gRoot.querySelector('.dc-end .dc-wbadd')) { add = '<div class="dc-wbadd">' + add + '</div>'; const c = gRoot && gRoot.querySelector('.dc-end .dc-endc'); if (c) { const d = document.createElement('div'); d.innerHTML = add; const tt = c.querySelector('.dc-endt'); (tt && tt.nextSibling ? c.insertBefore(d, tt.nextSibling) : c.appendChild(d)); } } };
+/* ===== ดวลการ์ด: ปุ่มแนะนำ รางวัลเข้าเกม 7 วัน ความสำเร็จ ===== */
+/* ---------- ปุ่มแนะนำ: บอกว่าตานี้ควรทำอะไร ---------- */
+function dcHintText(st, b){ const me = S.me, H = st.hand[me], card = u => { const h = H.find(x => x.u === u); return h ? DC_CARDS[h.id] : null; }, mon = (p, z) => st.mon[p][z] ? DC_CARDS[st.mon[p][z].id].n : '';
+  if (b.a === 'summon') { const c = card(b.u); return `อัญเชิญ ${c.n}${b.trib && b.trib.length ? ` (สังเวย ${b.trib.map(z => mon(me, z)).join(' กับ ')})` : ''} ใน${b.pos === 'def' ? 'ท่าตั้งรับ' : 'ท่าโจมตี'}`; }
+  if (b.a === 'spell') { const c = card(b.u); return `ใช้เวท ${c.n}${typeof b.t === 'number' ? ' ใส่ ' + (mon(DC_CARDS[H.find(x => x.u === b.u).id].tg === 'my' ? me : 1 - me, b.t)) : ''}`; }
+  if (b.a === 'set') return `คว่ำกับดัก ${card(b.u).n} ไว้รอคู่ต่อสู้`;
+  if (b.a === 'attack') return b.tz < 0 ? `ให้ ${mon(me, b.z)} โจมตีตรงใส่คู่ต่อสู้` : `ให้ ${mon(me, b.z)} โจมตี ${mon(1 - me, b.tz)}`;
+  if (b.a === 'flip') return `เปลี่ยน ${mon(me, b.z)} เป็นท่าตั้งรับ จะได้ไม่โดนตีแตก`;
+  return 'ไม่มีอะไรคุ้มทำแล้ว กดจบเทิร์นได้เลย'; }
+function dcHint(){ const st = S.st, me = S.me; if (!st || st.turn !== me || st.resp || st.phase !== 'play') return; const t = JSON.parse(JSON.stringify(st)); t.lv = 2; let b; try { b = DC.bot(t, me); } catch(e) { return; }
+  gRoot.querySelectorAll('.dc-hintg').forEach(x => x.classList.remove('dc-hintg'));
+  const mark = el => { if (el) el.classList.add('dc-hintg'); };
+  if (b.u != null) mark(gRoot.querySelector(`#dcH [data-u="${b.u}"]`)); if (b.a === 'attack' || b.a === 'flip') mark(gRoot.querySelector(`[data-z="${me}:${b.z}"]`)); if (b.a === 'attack' && b.tz >= 0) mark(gRoot.querySelector(`[data-z="${1 - me}:${b.tz}"]`));
+  if (b.a === 'end') mark(gRoot.querySelector('[data-end]'));
+  const o = gRoot.querySelector('.dc-hintb'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'dc-hintb'; d.innerHTML = `<small>บอมแนะนำ</small><b>${gEsc(dcHintText(st, b))}</b>`; d.onclick = () => d.remove();
+  (gRoot.querySelector('.dc') || gRoot).appendChild(d); gSfx('tap'); setTimeout(() => d.remove(), 4500); }
+const dcRender2 = dcRender; dcRender = function(D, fx){ dcRender2(D, fx); const B = gRoot && gRoot.querySelector('#dcB'); if (!B || !S || S.k !== 'dc') return; const live = S.st;
+  const mine = live.phase === 'play' && live.turn === S.me && !live.resp && !S.dcMode && !S.dcBusy;
+  const mid = B.querySelector('.dc-mid'); if (mid && mine && !mid.querySelector('[data-hint]')) { const h = document.createElement('button'); h.type = 'button'; h.className = 'dc-btn hint'; h.dataset.hint = 1; h.setAttribute('aria-label', 'แนะนำตานี้'); h.textContent = 'แนะนำ'; h.onclick = e => { e.stopPropagation(); dcHint(); }; mid.insertBefore(h, mid.firstChild); } };
+/* ---------- รางวัลเข้าเกม 7 วัน ---------- */
+const DC_LOGIN = [30, 40, 50, 60, 80, 100, 'pack'];
+function dcLogin(){ const L = dcGet('dutyDcLogin', {last:'', n:0}); return L; }
+function dcDayDiff(a, b){ const p = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); }
+function dcLoginPop(force){ const L = dcLogin(), day = dcToday(); if (L.last === day && !force) return;
+  const can = L.last !== day, diff = L.last ? dcDayDiff(L.last, day) : 99, next = !can ? L.n : diff === 1 && L.n < 7 ? L.n + 1 : 1;
+  const b = dcPop(`<b class="dc-pt">รางวัลเข้าเกมรายวัน</b><p class="dc-note">เข้าเกมการ์ดติดกันทุกวัน วันที่ 7 ได้ซองการ์ดฟรี ถ้าขาดไปวันหนึ่งจะเริ่มนับใหม่</p>
+    <div class="dc-lgrid">${DC_LOGIN.map((r, i) => { const d = i + 1, got = can ? d < next : d <= next, now = can && d === next; return `<div class="dc-lday${got ? ' got' : ''}${now ? ' now' : ''}${r === 'pack' ? ' big' : ''}"><small>วันที่ ${d}</small>${r === 'pack' ? `<span class="dc-lpk">${dcPackSvg()}</span><b>ซองฟรี</b>` : `<span>${pcCoinSvg()}</span><b>${r}</b>`}${got ? '<i>✓</i>' : ''}</div>`; }).join('')}</div>
+    <div class="dc-shb">${can ? '<button type="button" class="dc-btn main" data-claim>รับรางวัลวันนี้</button>' : '<button type="button" class="dc-btn" data-x>รับแล้ว พรุ่งนี้มาใหม่นะ</button>'}</div>`, 'dc-loginp');
+  const c = b.querySelector('[data-claim]'); if (c) c.onclick = () => { L.last = day; L.n = next; dcPut('dutyDcLogin', L); const r = DC_LOGIN[next - 1]; b.remove(); gSfx('win'); if (typeof pcConfetti === 'function') pcConfetti();
+    if (r === 'pack') { dcOpenPack(); } else { dcAddCoin(r); gToast(`ได้ ${r} เหรียญการ์ด`); const cl = gRoot && gRoot.querySelector('.dc-coinl'); if (cl) cl.innerHTML = `${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด`; } }; }
+/* ---------- ความสำเร็จ ---------- */
+const dcStat = () => dcGet('dutyDcStat', {});
+function dcStatAdd(k, n){ const s = dcStat(); s[k] = (s[k] || 0) + (n || 1); dcPut('dutyDcStat', s); }
+const dcQAdd0 = dcQAdd; dcQAdd = function(k, n){ dcStatAdd(k, n); dcQAdd0(k, n); };
+const DC_ACH = [
+  {id:'w1', t:'ชนะครั้งแรก', d:'ชนะการดวล 1 ครั้ง', v:s => s.win || 0, g:1, c:50},
+  {id:'w10', t:'นักดวลฝีมือดี', d:'ชนะการดวล 10 ครั้ง', v:s => s.win || 0, g:10, c:150},
+  {id:'w50', t:'ราชาแห่งการดวล', d:'ชนะการดวล 50 ครั้ง', v:s => s.win || 0, g:50, c:500},
+  {id:'s50', t:'จอมอัญเชิญ', d:'อัญเชิญมอนสเตอร์ 50 ตัว', v:s => s.sum || 0, g:50, c:150},
+  {id:'b10', t:'เรียกของใหญ่', d:'อัญเชิญมอนสเตอร์ 6 ดาวขึ้นไป 10 ตัว', v:s => s.big || 0, g:10, c:200},
+  {id:'p30', t:'นักเวทฝึกหัด', d:'ใช้การ์ดเวท 30 ใบ', v:s => s.spl || 0, g:30, c:150},
+  {id:'f5', t:'ผู้รวมร่าง', d:'ใช้การ์ดรวมร่าง 5 ครั้ง', v:s => s.fus || 0, g:5, c:150},
+  {id:'d20', t:'ตรงเข้าเป้า', d:'โจมตีตรงใส่คู่ต่อสู้ 20 ครั้ง', v:s => s.dir || 0, g:20, c:150},
+  {id:'c30', t:'นักสะสม', d:'มีการ์ดต่างกัน 30 แบบ', v:() => Object.keys(dcCol()).length, g:30, c:200},
+  {id:'c60', t:'นักสะสมตัวยง', d:'มีการ์ดต่างกัน 60 แบบ', v:() => Object.keys(dcCol()).length, g:60, c:500},
+  {id:'t10', t:'ไต่หอคอย', d:'ผ่านหอคอยถึงชั้น 10', v:() => dcTowerGet().best, g:10, c:200},
+  {id:'t30', t:'เหนือเมฆ', d:'ผ่านหอคอยถึงชั้น 30', v:() => dcTowerGet().best, g:30, c:500},
+  {id:'wb1', t:'ผู้ล้มบอส', d:'ล้มบอสประจำสัปดาห์ได้ 1 ครั้ง', v:s => s.wb || 0, g:1, c:200},
+  {id:'wb4', t:'นักล่าบอส', d:'ล้มบอสประจำสัปดาห์ได้ 4 ครั้ง', v:s => s.wb || 0, g:4, c:600},
+];
+const dcAchGot = () => dcGet('dutyDcAch', []);
+function dcAchReady(){ const s = dcStat(), got = dcAchGot(); return DC_ACH.filter(a => !got.includes(a.id) && a.v(s) >= a.g).length; }
+function dcAchPop(){ const draw = () => { const s = dcStat(), got = dcAchGot(); const done = DC_ACH.filter(a => got.includes(a.id)).length;
+    return `<b class="dc-pt">ความสำเร็จ</b><p class="dc-note">ทำได้แล้ว ${done}/${DC_ACH.length} รายการ</p><div class="dc-achl">${DC_ACH.map(a => { const v = Math.min(a.g, a.v(s)), g = got.includes(a.id), ok = !g && v >= a.g;
+      return `<div class="dc-ach${g ? ' got' : ok ? ' ok' : ''}"><span class="dc-achi">${g ? '★' : ok ? '!' : '☆'}</span><div><b>${gEsc(a.t)}</b><small>${gEsc(a.d)}</small><i><em style="width:${v / a.g * 100}%"></em></i></div>${g ? '<span class="dc-achr">รับแล้ว</span>' : ok ? `<button type="button" class="gm-btn main sm" data-ach="${a.id}">รับ ${a.c}</button>` : `<span class="dc-achr">${v}/${a.g}</span>`}</div>`; }).join('')}</div>
+    <div class="dc-shb"><button type="button" class="dc-btn" data-x>ปิด</button></div>`; };
+  const b = dcPop(draw(), 'dc-achp'); const bind = () => b.querySelectorAll('[data-ach]').forEach(x => x.onclick = () => { const a = DC_ACH.find(q => q.id === x.dataset.ach), got = dcAchGot(); if (!a || got.includes(a.id) || a.v(dcStat()) < a.g) return;
+    got.push(a.id); dcPut('dutyDcAch', got); dcAddCoin(a.c); gSfx('win'); gToast(`ได้ ${a.c} เหรียญการ์ด`); b.querySelector('.gm-endc').innerHTML = draw(); bind(); const cl = gRoot && gRoot.querySelector('.dc-coinl'); if (cl) cl.innerHTML = `${pcCoinSvg()} ${dcCoin()} เหรียญการ์ด`; const bb = gRoot && gRoot.querySelector('[data-dcach] em'); if (bb) bb.remove(); }); bind(); }
+/* นับบอสที่ล้มได้ */
+const dcEndPop2 = dcEndPop; dcEndPop = function(){ const st = S && S.st, first = S && S.k === 'dc' && S.dcQd !== (st && st.seq); const wb0 = first && S.dcWBoss ? dcWBGet().won : 1; dcEndPop2(); if (first && S.dcWBoss && !wb0 && dcWBGet().won) dcStatAdd('wb'); };
+/* ---------- เมนู ---------- */
+const dcMenuHtml2 = dcMenuHtml; dcMenuHtml = function(){ const n = dcAchReady(), L = dcLogin(), can = L.last !== dcToday();
+  return dcMenuHtml2().replace('<section class="gm-mode dc-pre dc-dq"><h3>ภารกิจวันนี้</h3>', `<section class="gm-mode dc-pre dc-dq"><div class="dc-topbtn"><button type="button" class="gm-btn" data-dclogin>รางวัลรายวัน${can ? '<em>!</em>' : ''}</button><button type="button" class="gm-btn" data-dcach>ความสำเร็จ${n ? `<em>${n}</em>` : ''}</button></div><h3>ภารกิจวันนี้</h3>`); };
+const dcMenuBind2 = dcMenuBind; dcMenuBind = function(body){ dcMenuBind2(body); const lg = body.querySelector('[data-dclogin]'); if (!lg) return;
+  lg.onclick = () => { gSfx('tap'); dcLoginPop(true); }; body.querySelector('[data-dcach]').onclick = () => { gSfx('tap'); dcAchPop(); };
+  if (dcLogin().last !== dcToday()) setTimeout(() => { if (gRoot && gRoot.contains(body) && !gRoot.querySelector('.dc-pop')) dcLoginPop(); }, 500); };
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [
@@ -8001,6 +8067,32 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-qtoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:9900;display:flex;flex-direction:column;align-items:center;padding:8px 18px;border-radius:16px;background:linear-gradient(180deg,#3A1F6E,#1A0B33);border:2.5px solid #FFD23F;box-shadow:0 0 20px #FFD23F88;color:#fff;animation:msNews 2.6s both;pointer-events:none;text-align:center}
 .dc-qtoast small{font-size:10.5px;font-weight:900;color:#1A0B33;background:#FFD23F;border-radius:99px;padding:0 8px}.dc-qtoast b{font-size:14px;margin-top:2px}.dc-qtoast em{font-style:normal;font-size:10.5px;color:#C9B2F5}
 .gm-end.dc-pop{position:fixed;z-index:9600;overflow:auto}.dc-pop .gm-endc{max-height:calc(100dvh - 40px);overflow:auto}
+
+/* ปุ่มแนะนำ */
+.dc-btn.hint{background:linear-gradient(180deg,#9ED8FF,#3E7CC9);color:#fff;padding:8px 12px;font-size:13px}
+.dc-hintb{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:60;width:min(86%,340px);padding:10px 14px;border-radius:18px;background:linear-gradient(180deg,#FFFFFF,#EAF4FF);border:3px solid #3E7CC9;box-shadow:0 10px 30px #0008;text-align:center;animation:gmIn .25s both;cursor:pointer}
+.dc-hintb small{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#3E7CC9;border-radius:99px;padding:1px 10px}.dc-hintb b{display:block;margin-top:4px;font-size:15px;color:#1E3A6E;line-height:1.35}
+.dc{position:relative}
+.dc-hintg{outline:3px solid #7EE8FF;outline-offset:2px;border-radius:12px;animation:dcHintG .8s ease-in-out infinite alternate;z-index:55!important}
+@keyframes dcHintG{from{box-shadow:0 0 0 0 #7EE8FF00}to{box-shadow:0 0 18px 6px #7EE8FFcc}}
+.dc-hc.dc-hintg{transform:rotate(0) translateY(-18px) scale(1.06)}
+/* รางวัลรายวัน */
+.dc-topbtn{display:flex;gap:8px;margin-bottom:8px}.dc-topbtn .gm-btn{flex:1;position:relative}
+.dc-topbtn em{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#E5484D;color:#fff;font:900 12px/20px system-ui;font-style:normal;padding:0 5px;box-shadow:0 0 0 2px #fff;animation:dcHintG .8s infinite alternate}
+.dc-lgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.dc-lday{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;background:#FFF;border:2px solid #EAD7F2}
+.dc-lday small{font-size:10.5px;color:#9A86B0;font-weight:800}.dc-lday span svg{width:26px;height:26px}.dc-lday b{font-size:13px;color:#C78A10}
+.dc-lday.big{grid-column:span 2;background:linear-gradient(180deg,#FFF3FA,#F3E8FF);border-color:#E86FB0}.dc-lpk svg{width:34px!important;height:48px!important}
+.dc-lday.got{opacity:.55}.dc-lday.got i{position:absolute;inset:0;display:grid;place-items:center;font:900 30px system-ui;color:#2E9663;font-style:normal}
+.dc-lday.now{border-color:#FFC93C;box-shadow:0 0 14px #FFD23F;transform:scale(1.05);animation:dcHintG .9s infinite alternate}
+/* ความสำเร็จ */
+.dc-achl{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;text-align:left;margin:6px 0}
+.dc-ach{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:14px;background:#FFF;border:1.5px solid #EAD7F2}
+.dc-ach>div{flex:1;min-width:0}.dc-ach b{display:block;font-size:13px;color:#4A2E5C}.dc-ach small{display:block;font-size:11px;color:#9A86B0}
+.dc-ach i{display:block;height:5px;border-radius:5px;background:#EFE6F5;margin-top:3px;overflow:hidden}.dc-ach i em{display:block;height:100%;background:linear-gradient(90deg,#FF8FB8,#FFD23F)}
+.dc-achi{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;background:#EFE6F5;color:#B9A9C4;font-size:18px;font-weight:900}
+.dc-ach.ok{border-color:#FFC93C;background:#FFFBEA}.dc-ach.ok .dc-achi{background:#E5484D;color:#fff}
+.dc-ach.got .dc-achi{background:linear-gradient(180deg,#FFE36E,#E2A400);color:#fff}.dc-achr{font-size:11.5px;font-weight:800;color:#9A86B0;white-space:nowrap}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

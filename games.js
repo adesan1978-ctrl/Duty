@@ -5279,11 +5279,11 @@ function m3Grid(asp){ const BW = 11, ec = 1.35, u = BW / (2 * ec + 7), tall = as
 /* ---------- สร้างฉาก ---------- */
 function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeight; if (W < 50 || H < 50) return null;
   const cv = document.createElement('canvas'); cv.className = 'ms-3d'; const rd = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:false});
-  rd.setPixelRatio(Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFShadowMap; rd.shadowMap.autoUpdate = false;
+  rd.setPixelRatio(Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFShadowMap;
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(28, W / H, .1, 500), G = m3Grid(H / W);
   const S = {rd, sc, cam, cv, G, tiles:[], tk:[], fx:[], yaw:0, pitch:G.tall ? 1.17 : .98, zoom:1, tgt:new T.Vector3(), ctgt:new T.Vector3(), pan:new T.Vector3(), cdist:30, asp:H / W, t0:performance.now(), clouds:[], boats:[], tod:''};
   S.hemi = new T.HemisphereLight(0xffffff, 0x88aacc, .75); sc.add(S.hemi);
-  const sun = new T.DirectionalLight(0xfff2dd, 1.25); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sh = sun.shadow.camera; sh.left = -12; sh.right = 12; sh.top = 14; sh.bottom = -14; sh.near = 1; sh.far = 50; sun.shadow.bias = -.0006; sc.add(sun); S.sun = sun;
+  const sun = new T.DirectionalLight(0xfff2dd, 1.25); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sh = sun.shadow.camera; sh.left = -12; sh.right = 12; sh.top = 14; sh.bottom = -14; sh.near = 1; sh.far = 50; sun.shadow.bias = -.0015; sun.shadow.normalBias = .03; sc.add(sun); S.sun = sun;
   /* ทะเล */
   const sg = new T.PlaneGeometry(220, 220, 36, 36); sg.rotateX(-Math.PI / 2); S.seaG = sg; S.seaB = Float32Array.from(sg.attributes.position.array);
   S.seaM = new T.MeshStandardMaterial({color:m3C('#2FA4E7'), roughness:.28, metalness:.15, flatShading:true}); const sea = new T.Mesh(sg, S.seaM); sea.position.y = -.75; sea.receiveShadow = true; sc.add(sea);
@@ -5420,7 +5420,6 @@ function m3Loop(){ const S = M3.S; if (!S || M3.loopS !== S) return; if (!S.cv.i
   const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * (S.fZoom || .62) : S.fitD) * S.zoom;
   const cs = S.fUntil > now ? 1.5 : 1.2; S.ctgt.lerp(want, Math.min(1, dt * cs)); S.cdist += (wd - S.cdist) * Math.min(1, dt * cs); m3CamPos(S, S.cdist, S.ctgt);
   if (S.shake && S.shake.until > now) { const k = (S.shake.until - now) / 700 * S.shake.amp; S.cam.position.x += (Math.random() - .5) * k; S.cam.position.y += (Math.random() - .5) * k; S.cam.updateMatrixWorld(true); }
-  if (S.rd.shadowMap.enabled && (S.fr % (S.lowSh ? 6 : 3) === 0 || S.fr < 5)) S.rd.shadowMap.needsUpdate = true;
   S.rd.render(S.sc, S.cam); }
 function m3Kill(){ const S = M3.S; if (!S) return; M3.S = null; M3.seq = null; try { S.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.tiles.forEach(t => t.tex.dispose()); S.rd.dispose(); S.rd.forceContextLoss && S.rd.forceContextLoss(); } catch(e){} if (S.cv.parentElement) S.cv.remove(); }
 /* ---------- เชื่อมกับหน้าจอเดิม ---------- */

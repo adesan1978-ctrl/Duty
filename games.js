@@ -1070,7 +1070,8 @@ function msView(){
   /* ผู้เล่น */
   const chip = w => { if (w >= st_.n) return '<span class="ms-pl ghost"></span>'; const p = st_.p[w], n = Object.values(st_.own).filter(o => o.o === w).length;
     return `<button type="button" class="ms-pl${st_.turn === w && st_.winner == null ? ' on' : ''}${p.out ? ' out' : ''}" data-pw="${w}" data-seat="${w}" style="--pc:${MS_PC[w].b};--pd:${MS_PC[w].d}"><span class="ms-av">${msToken(w)}</span><span class="ms-pn"><b>${gEsc(S.names[w] || 'ผู้เล่น ' + (w + 1))}</b><em data-cash="${w}">${p.out ? 'ล้มละลาย' : msFmt(msShowCash(st_, w))}</em><small>${n} ที่${p.jail ? ' ติดด่าน' : ''}${p.free ? ' บัตรผ่าน ' + p.free : ''}</small></span></button>`; };
-  body.querySelector('#msPT').innerHTML = chip(1) + chip(2); body.querySelector('#msPB').innerHTML = chip(0) + chip(3);
+  const tall = msTall(body); if (tall) { body.querySelector('#msPT').innerHTML = [0, 1, 2, 3].filter(w => w < st_.n).map(chip).join(''); body.querySelector('#msPB').innerHTML = ''; }
+  else { body.querySelector('#msPT').innerHTML = chip(1) + chip(2); body.querySelector('#msPB').innerHTML = chip(0) + chip(3); }
   body.querySelectorAll('.ms-prow [data-pw]').forEach(b => b.onclick = () => msAssets(+b.dataset.pw)); try { msRankTags(body, st_); } catch(e){}
   { const [tk, tn] = msTod(Math.min(st_.round, st_.max)), Stg = body.querySelector('#msStage');
     body.querySelector('#msRd').innerHTML = `<i class="ms-todic" title="${tn}">${MS_TODIC[tk]}</i>รอบ ${Math.min(st_.round, st_.max)}${st_.max >= 9999 ? '' : '/' + st_.max}`;
@@ -5150,8 +5151,8 @@ function msFortArt(c, big){ const C = MS_FCAT[c.c], u = 'fa' + Math.random().toS
 /* การ์ดเด้งเต็มจอ */
 const msFortSeen = () => { try { return JSON.parse(localStorage.getItem('dutyMsFort') || '[]'); } catch(e) { return []; } };
 function msCardPop(c){
-  if (c.f == null) { const b = document.createElement('div'); b.className = 'ms-cardpop ' + c.k, who = S.names[S.st.mv ? S.st.mv.w : S.st.turn] || '';
-    b.innerHTML = `<div class="ms-cpc"><span>${MS_IC[c.k]}</span><small>${gEsc(who)} เปิด${c.k === 'chance' ? 'การ์ดโชค' : 'กล่องสมบัติ'}</small><b>${gEsc(c.d)}</b><em>แตะเพื่อปิด</em></div>`;
+  if (c.f == null) { const b = document.createElement('div'), who0 = S.names[S.st.mv ? S.st.mv.w : S.st.turn] || ''; b.className = 'ms-cardpop ' + c.k;
+    b.innerHTML = `<div class="ms-cpc"><span>${MS_IC[c.k]}</span><small>${gEsc(who0)} เปิด${c.k === 'chance' ? 'การ์ดโชค' : 'กล่องสมบัติ'}</small><b>${gEsc(c.d)}</b><em>แตะเพื่อปิด</em></div>`;
     gRoot.appendChild(b); gSfx('pop'); setTimeout(() => b.classList.add('bye'), 2200); setTimeout(() => b.remove(), 2600); b.onclick = () => b.remove(); return; }
   const F = MS_FORT[c.f], C = MS_FCAT[F.c], who = S.names[c.w != null ? c.w : S.st.turn] || '';
   if (c.w === S.me) { const L = msFortSeen(); if (!L.includes(c.f)) { L.push(c.f); try { localStorage.setItem('dutyMsFort', JSON.stringify(L)); } catch(e){} } }
@@ -5182,6 +5183,16 @@ function msRankTags(body, st_){ const A = st_.p.map((p, w) => w).filter(w => !st
   body.querySelectorAll('.ms-pl[data-pw]').forEach(el => { const w = +el.dataset.pw, r = A.indexOf(w); let t = el.querySelector('.ms-rk'); if (!t) { t = document.createElement('i'); t.className = 'ms-rk'; el.appendChild(t); } t.textContent = r < 0 ? '' : 'ที่ ' + (r + 1); t.className = 'ms-rk r' + (r + 1);
     let nw = el.querySelector('.ms-nw'); if (!nw) { nw = document.createElement('small'); nw.className = 'ms-nw'; const pn = el.querySelector('.ms-pn'); if (pn) pn.appendChild(nw); } nw.textContent = st_.p[w].out ? '' : 'ทรัพย์สินรวม ' + msFmt(MS.worth(st_, w)); }); }
 const msBot0 = MS.bot; MS.bot = function(st, w){ const r = msBot0.call(MS, st, w); if (r && r.a === 'fly' && r.i === st.p[w].pos) return {a:'roll'}; return r; };
+/* จอแนวตั้ง: กระดานยืดเต็มจอ ป้ายผู้เล่นเรียงแถวเดียว */
+const msIsTall = () => innerWidth < 640 && innerHeight / innerWidth > 1.4;
+function msTall(body){ const W = body.querySelector('.ms-wrap'); if (!W) return false; const t = msIsTall(); if (W.classList.contains('ms-tall') !== t) { W.classList.toggle('ms-tall', t); msRelayout(600); } return t; }
+let msTallRz = null; window.addEventListener('resize', () => { clearTimeout(msTallRz); msTallRz = setTimeout(() => { if (typeof S !== 'undefined' && S && S.k === 'ms' && gRoot && gRoot.querySelector('.ms-wrap')) { const W = gRoot.querySelector('.ms-wrap'); if (W.classList.contains('ms-tall') !== msIsTall()) play(); } }, 200); });
+function msLmLayout(){
+  const St = gRoot && gRoot.querySelector('#msStage'); if (!St) return; const d3 = St.classList.contains('d3'), tall = !!St.closest('.ms-tall');
+  St.querySelectorAll('.ms-lm').forEach(e => { const i = +e.dataset.ti, P = msPt(i, d3 ? (tall ? .5 : .58) : .62); if (!P) return; let w = P.w * (d3 ? .86 : .62);
+    if (tall) { const t = gRoot.querySelector(`#msCam .ms-tile[data-ti="${i}"]`), C = gRoot.querySelector('#msCam'); let z = 1; try { const tf = getComputedStyle(C).transform; if (tf && tf !== 'none') z = new DOMMatrix(tf).a || 1; } catch(x){}
+      const h = t ? t.getBoundingClientRect().height / z : P.w; w = Math.min(w, h * (d3 ? .5 : .42)); e.classList.toggle('sm', h < P.w * 1.3); }
+    e.style.left = P.x + 'px'; e.style.top = P.y + 'px'; e.style.width = w + 'px'; e.style.height = w * 1.3 + 'px'; e.style.zIndex = P.row * 10 + 3; }); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6175,6 +6186,38 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-rk.r1{background:linear-gradient(180deg,#FFE36E,#E2A400);color:#5A3A00}.ms-rk.r2{background:linear-gradient(180deg,#E8ECF4,#9AA4B8);color:#2A3040}.ms-rk.r3{background:linear-gradient(180deg,#FFC08A,#C9702A)}
 .ms-nw{display:block;font-size:10px!important;opacity:.85}
 .ms-endnow{margin-top:6px;width:100%}
+
+/* ===== จอแนวตั้ง: กระดานใหญ่เต็มจอ ===== */
+.ms-fs .ms-wrap.ms-tall{--bw:auto;padding:calc(4px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom))}
+.ms-fs .ms-tall .ms-bar{height:40px}
+.ms-fs .ms-tall .ms-prow{position:static;flex-direction:row;width:auto;gap:4px;margin:2px 0 0!important}
+.ms-fs .ms-tall #msPB{display:none}
+.ms-fs .ms-tall #msPT{margin-top:2px}
+.ms-fs .ms-tall .ms-prow .ms-pl,.ms-fs .ms-tall .ms-prow .ms-pl:last-child{flex:1 1 0;width:auto;max-width:none;flex-direction:column;align-items:center;text-align:center;gap:1px;padding:6px 2px 4px;border-radius:14px}
+.ms-fs .ms-tall .ms-prow .ms-pl .ms-pn,.ms-fs .ms-tall .ms-prow .ms-pl:last-child .ms-pn{align-items:center;width:100%}
+.ms-fs .ms-tall .ms-prow .ms-av{width:30px;height:30px}
+.ms-fs .ms-tall .ms-prow .ms-pn b{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-fs .ms-tall .ms-prow .ms-pn em{font-size:13px}
+.ms-fs .ms-tall .ms-prow .ms-pn small{display:none}
+.ms-fs .ms-tall .ms-prow .ms-pn small.ms-nw{display:block;font-size:9px!important;white-space:nowrap}
+.ms-fs .ms-tall .ms-rk{top:-6px;left:50%;transform:translateX(-50%);font-size:9.5px;padding:0 6px}
+.ms-fs .ms-tall .ms-stage,.ms-fs .ms-tall .ms-stage.d3{flex:1 1 0;height:auto;min-height:0;width:100%;margin:6px 0 0!important}
+.ms-fs .ms-tall .ms-cam,.ms-fs .ms-tall .ms-stage.d3 .ms-cam{place-items:center;padding:0}
+.ms-fs .ms-tall .ms-board,.ms-fs .ms-tall .ms-stage.d3 .ms-board{width:100%;height:100%;aspect-ratio:auto;box-sizing:border-box;gap:2.5px;padding:4px;
+  grid-template-columns:1.32fr repeat(7,minmax(0,1fr)) 1.32fr;grid-template-rows:1.55fr repeat(7,minmax(0,1fr)) 1.55fr}
+.ms-fs .ms-tall .ms-stage.d3 .ms-board{transform:rotateX(14deg) scale(.97);transform-origin:50% 60%}
+.ms-fs .ms-tall .ms-act{position:static;width:auto;margin-top:6px}
+.ms-fs .ms-tall .ms-ovl{top:50%}
+.ms-fs .ms-tall .ms-tile{border-radius:9px}
+.ms-fs .ms-tall .ms-tx b{font-size:10.5px}
+.ms-fs .ms-tall .ms-tx small{font-size:9.5px}
+.ms-fs .ms-tall .ms-lbl b{font-size:11px}
+.ms-fs .ms-tall .ms-lbl small{font-size:9.5px}
+.ms-fs .ms-tall .ms-die{width:58px;height:58px}
+.ms-fs .ms-tall .ms-news{top:calc(env(safe-area-inset-top) + 150px)}
+.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl{padding:0 3px 1px}
+.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl b{font-size:9.5px}
+.ms-fs .ms-tall .ms-stage.d3 .ms-lm.sm .ms-lbl small{font-size:8.5px}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

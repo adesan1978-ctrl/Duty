@@ -221,6 +221,7 @@ function swapList(dt){
   M.people.forEach(q => {
     if (q[0] === st.id) return;
     if (!!q.tas !== !!me.tas) return;   // TAS แลกกับ TAS, TA แลกกับ TA
+    if (!!q.lc !== !!me.lc) return;     // LC แลกกับ LC เท่านั้น
     const theirs = q[2][d - 1], ti = withM(M, () => info(theirs, d));
     if (!theirs || theirs === mine) return;
     if (!['M','A','N','off','hol'].includes(ti.kind) || !['M','A','N','off','hol'].includes(mi.kind)) return;
@@ -461,7 +462,7 @@ window.cpTiles = function(p){
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
     ['fx', 'ดูดวง ไพ่ยิปซี', fxPending() ? 'ไพ่วันนี้ยังไม่เปิด' : 'เซียมซี ดวงคู่ วันดี', '#EFE7FF'],
     ['gm', 'เกมกระดาน', 'หมากฮอส หมากรุก ไพ่ชมพู', '#FFF1DC'],
-    ...(otxOn() ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
+    ...(otxOn() && !(ALL[st.id] || {}).lc ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']

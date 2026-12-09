@@ -5049,7 +5049,7 @@ function buildIcs(list, opts){
     const i = e.i, tm = remTimes(e);
     const where = i.loc && !/สอบถาม|ตามที่|ตามแผน/.test(i.loc) ? i.loc : '';
     const title = (i.kind === 'M' || i.kind === 'A' || i.kind === 'N') ? i.name + ' ' + e.code + (where ? ' ' + where : '') : i.name + ' ' + e.code;
-    const desc = ['Duty ' + e.code + ' ' + i.name + (i.time ? ' เข้างาน ' + i.time + (i.end ? ' ถึง ' + i.end : '') + ' น.' : ''), where ? 'เข้างานที่ ' + where + (i.sub ? ' ' + i.sub : '') : '', i.note || '', e.M.prelim ? 'เดือนนี้เป็นตารางล่วงหน้า อาจมีการเปลี่ยนแปลง เปิดแอปเช็คอีกครั้งก่อนวันทำงาน' : 'ตรวจสอบกับใบจ่ายงานและ TAS อีกครั้งทุกครั้ง'].filter(Boolean).join('\n');
+    const desc = ['Duty ' + e.code + ' ' + i.name + (i.time ? ' เข้างาน ' + i.time + (i.end ? ' ถึง ' + i.end : '') + ' น.' : ''), where ? 'เข้างานที่ ' + where + (i.sub ? ' ' + i.sub : '') : '', i.note || '', e.M.prelim ? 'เดือนนี้เป็นตารางล่วงหน้า อาจมีการเปลี่ยนแปลง เปิดแอปเช็คอีกครั้งก่อนวันทำงาน' : (i.lcx ? 'ตรวจสอบกับตาราง LC อีกครั้งทุกครั้ง' : 'ตรวจสอบกับใบจ่ายงานและ TAS อีกครั้งทุกครั้ง')].filter(Boolean).join('\n');
     L.push('BEGIN:VEVENT', 'UID:duty-' + st.id + '-' + icsDay(e.dt) + '@duty-app', 'DTSTAMP:' + stamp, 'SUMMARY:' + icsEsc(title), 'DESCRIPTION:' + icsEsc(desc));
     if (where) L.push('LOCATION:' + icsEsc(where));
     if (tm) {

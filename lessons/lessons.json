@@ -1,5 +1,25 @@
 [
  {
+  "id": "cityflo650-book",
+  "file": "lessons/cityflo650-book.html",
+  "title": "หนังสือ 3 มิติ CityFlo-650",
+  "desc": "หนังสือเปิดบนโต๊ะ 8 บท พลิกหน้าได้ มีโมเดล 3 มิติเด้งจากหน้ากระดาษให้กดทดลอง พร้อมคู่มือครูและแบบทดสอบ",
+  "words": [
+   "MA",
+   "SVO",
+   "Norming Point",
+   "VATC",
+   "NRM"
+  ],
+  "pages": 22,
+  "mins": 20,
+  "src": "สไลด์ CityFlo650 for TA และคู่มือ PK-VATC",
+  "thumb": [
+   "CITYFLO-650",
+   "หนังสือ 3 มิติ"
+  ]
+ },
+ {
   "id": "door-isolation",
   "file": "lessons/door-isolation.html",
   "title": "ขั้นตอน Door Isolation",

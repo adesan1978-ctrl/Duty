@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CityFlo-650 หนังสือเรียน 3 มิติ</title>
+<meta name="claude:search" content="หนังสือเรียน 3 มิติแบบเปิดบนโต๊ะ เรื่องระบบอาณัติสัญญาณ CityFlo-650 ของรถไฟฟ้าโมโนเรล มี 8 บท พลิกหน้าได้ และมีโมเดล 3 มิติป๊อปอัปจากหน้ากระดาษให้กดทดลอง พร้อมคู่มือครูและแบบทดสอบท้ายบท โทนพาสเทลชมพูฟ้า คล้ายหนังสือป๊อปอัปหรือ interactive textbook">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mitr@5/thai-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mitr@5/thai-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mitr@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mitr@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai-looped@5/thai-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai-looped@5/thai-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai-looped@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai-looped@5/latin-600.css">
+<style>
+:root{
+  --bg:#efe6da; --ink:#3a3340; --sub:#7a6f7d; --card:#fffaf4; --line:#e6d9cc;
+  --pink:#e78fb3; --pinkd:#c9608d; --blue:#8cc1e3; --blued:#4f93c0; --ok:#5fae84; --warn:#e2a93b; --bad:#d9605f;
+  --shadow:0 6px 24px rgba(80,50,40,.16);
+  --fh:'Mitr',system-ui,sans-serif; --fb:'IBM Plex Sans Thai Looped','Mitr',system-ui,sans-serif;
+}
+body.night{ --bg:#1f1c24; --ink:#efe8f1; --sub:#b3a9b8; --card:#2b2731; --line:#3d3744; --shadow:0 6px 24px rgba(0,0,0,.45);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--fb);overflow:hidden}
+button{font-family:var(--fb);cursor:pointer}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:fixed;left:14px;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none}
+.brand{font-family:var(--fh);font-weight:500;font-size:15px;background:var(--card);padding:7px 14px;border-radius:999px;box-shadow:var(--shadow);pointer-events:auto}
+.brand small{font-weight:400;color:var(--sub);margin-left:6px}
+.views{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;z-index:5}
+.chip{border:0;background:var(--card);color:var(--ink);padding:7px 12px;border-radius:999px;font-size:13px;box-shadow:var(--shadow)}
+.chip.on{background:var(--pink);color:#fff}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;background:var(--card);padding:6px;border-radius:999px;box-shadow:var(--shadow);z-index:6;max-width:calc(100vw - 16px)}
+.bar .nav{width:40px;height:40px;border-radius:50%;border:0;background:var(--pink);color:#fff;font-size:18px;display:grid;place-items:center}
+.bar .nav:disabled{opacity:.35}
+.bar .pg{min-width:150px;text-align:center;font-size:13px;line-height:1.25;padding:0 6px}
+.bar .pg b{font-family:var(--fh);font-weight:500;display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.bar .tool{border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
+.bar .tool:hover{background:rgba(231,143,179,.15)}
+.sep{width:1px;height:26px;background:var(--line)}
+.acts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:7px;z-index:5;width:min(760px,calc(100vw - 16px));pointer-events:none}
+.acts .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
+.acts button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:12px;font-size:13px;box-shadow:0 2px 8px rgba(80,50,40,.08)}
+.acts button.pri{border-color:var(--pink);color:var(--pinkd)}
+.acts button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.acts button:disabled{opacity:.4}
+.status{display:flex;align-items:center;gap:8px;background:var(--card);padding:7px 14px;border-radius:12px;font-size:13px;box-shadow:var(--shadow);max-width:100%;pointer-events:auto;line-height:1.45}
+.status i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok)}
+.status.y i{background:var(--warn)} .status.r i{background:var(--bad)} .status.b i{background:var(--blue)}
+.status.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:rgba(255,250,244,.94);color:#3a3340;font-size:12px;padding:3px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(80,50,40,.15);font-family:var(--fb);transition:opacity .2s}
+.tag.pk{background:#e78fb3;color:#fff} .tag.bl{background:#4f93c0;color:#fff} .tag.rd{background:#d9605f;color:#fff} .tag.dk{background:#3a3340;color:#fff} .tag.yl{background:#f3c95b;color:#3a3340}
+.tag.big{font-size:14px;padding:5px 11px;font-family:var(--fh)}
+#info{position:fixed;left:14px;top:calc(56px + env(safe-area-inset-top));width:min(300px,calc(100vw - 28px));background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:13px 15px;z-index:7;display:none;border-left:4px solid var(--pink)}
+#info h4{margin:0;font-family:var(--fh);font-weight:500;font-size:16px}
+#info em{font-style:normal;color:var(--sub);font-size:12px}
+#info p{margin:7px 0 0;font-size:13.5px;line-height:1.6}
+#info .x{position:absolute;right:8px;top:6px;border:0;background:none;color:var(--sub);font-size:18px}
+.ov{position:fixed;inset:0;background:rgba(40,30,40,.35);z-index:20;display:none;align-items:center;justify-content:center;padding:14px}
+.ov.on{display:flex}
+.sheet{background:var(--card);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(860px,100%);max-height:calc(100vh - 28px);overflow:auto;position:relative}
+.sheet .close{position:sticky;float:right;top:10px;margin:10px 10px 0 0;border:0;background:var(--bg);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:18px;z-index:2}
+.toc{padding:26px 28px}
+.toc h2,.reader h2{font-family:var(--fh);font-weight:500;margin:0 0 14px}
+.toc a{display:flex;gap:14px;align-items:baseline;padding:11px 6px;border-bottom:1px dashed var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
+.toc a span{font-family:var(--fh);color:var(--pinkd);width:56px;flex:none}
+.toc a small{margin-left:auto;color:var(--sub)}
+.reader{padding:26px 30px 34px;font-size:17px;line-height:1.85}
+.reader .en{color:var(--sub);font-size:14px;margin-top:-10px}
+.reader h3{font-family:var(--fh);font-weight:500;font-size:19px;margin:18px 0 6px;color:var(--pinkd)}
+.reader ul{padding-left:22px;margin:6px 0}
+.reader .kb{background:#fbe9f0;border-radius:12px;padding:10px 14px;margin:14px 0;font-size:15px;color:#3a3340}
+.reader .nt{background:#e6f2fa;border-radius:12px;padding:10px 14px;margin:14px 0;font-size:15px;color:#3a3340}
+/* teacher notes, doc style */
+.tn{display:grid;grid-template-columns:210px 1fr;min-height:70vh}
+.tn nav{border-right:1px solid var(--line);padding:22px 10px;position:sticky;top:0;align-self:start}
+.tn nav .ttl{font-family:var(--fh);font-weight:500;padding:0 10px 10px;font-size:15px}
+.tn nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:9px;font-size:13.5px}
+.tn nav button.on{background:#fbe9f0;color:#a24672}
+.tn main{padding:26px 30px 34px;font-size:15px;line-height:1.75}
+.tn h2{font-family:var(--fh);font-weight:500;margin:0;font-size:22px}
+.tn .meta{color:var(--sub);font-size:13px;margin-bottom:14px}
+.tn h3{font-family:var(--fh);font-weight:500;font-size:16px;margin:20px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.tn ol,.tn ul{padding-left:22px;margin:4px 0}
+.tn details{background:var(--bg);border-radius:10px;padding:8px 12px;margin:7px 0}
+.tn summary{cursor:pointer}
+.qz{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.qz p{margin:0 0 8px;font-weight:600}
+.qz button{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;margin:5px 0;font-size:14px}
+.qz button.ok{border-color:var(--ok);background:#e5f4ec;color:#2d5f45}
+.qz button.no{border-color:var(--bad);background:#fbe7e6;color:#8a3433}
+.qz .ex{font-size:13.5px;color:var(--sub);margin-top:6px;display:none}
+.score{font-family:var(--fh);background:#fbe9f0;color:#a24672;display:inline-block;padding:4px 12px;border-radius:999px;font-size:14px}
+#start{position:fixed;left:50%;bottom:calc(18% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;border:0;background:var(--pink);color:#fff;font-family:var(--fh);font-size:18px;padding:13px 30px;border-radius:999px;box-shadow:0 10px 30px rgba(201,96,141,.45)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:30;font-family:var(--fh);color:var(--sub);transition:opacity .6s}
+.hidden{display:none!important}
+@media (max-width:430px){.top{display:none}}
+@media (max-width:640px){
+  .bar .pg{min-width:96px} .bar .pg b{max-width:120px;font-size:13px}
+  .bar .tool{padding:8px 7px;font-size:12px}
+  .brand small{display:none}
+  .tn{grid-template-columns:1fr} .tn nav{position:static;border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:10px} .tn nav .ttl{display:none} .tn nav button{white-space:nowrap;width:auto}
+  .tn main,.reader{padding:20px 18px 28px}
+  .acts{bottom:calc(66px + env(safe-area-inset-bottom))}
+  .acts button{padding:6px 10px;font-size:12.5px}
+  .status{font-size:12.5px}
+  .views .chip{padding:6px 9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div id="loading">กำลังเตรียมหนังสือ...</div>
+<div id="stage"></div>
+<div id="tags"></div>
+<div class="top"><div class="brand">CityFlo-650<small>หนังสือเรียน 3 มิติ ทีมสายสีชมพู</small></div></div>
+<div class="views">
+  <button class="chip on" data-v="all">ภาพรวม</button>
+  <button class="chip" data-v="left">อ่านหน้าซ้าย</button>
+  <button class="chip" data-v="model">ดูโมเดล</button>
+  <button class="chip" id="night" title="โหมดกลางคืน">กลางคืน</button>
+</div>
+<div id="info"><button class="x" onclick="hideInfo()">×</button><h4></h4><em></em><p></p></div>
+<div class="acts" id="acts"><div class="status hidden" id="status"><i></i><span></span></div><div class="row" id="actrow"></div></div>
+<div class="bar hidden" id="bar">
+  <button class="nav" id="prev" aria-label="หน้าก่อน">‹</button>
+  <div class="pg" id="pg"><b>ปก</b><span></span></div>
+  <button class="nav" id="next" aria-label="หน้าถัดไป">›</button>
+  <div class="sep"></div>
+  <button class="tool" id="bToc">สารบัญ</button>
+  <button class="tool" id="bRead">อ่านตัวใหญ่</button>
+  <button class="tool" id="bTn">คู่มือครู</button>
+</div>
+<button id="start" class="hidden">เปิดหนังสือ</button>
+<div class="ov" id="ovToc"><div class="sheet"><button class="close" data-close>×</button><div class="toc" id="tocBody"></div></div></div>
+<div class="ov" id="ovRead"><div class="sheet"><button class="close" data-close>×</button><div class="reader" id="readBody"></div></div></div>
+<div class="ov" id="ovTn"><div class="sheet" style="width:min(1000px,100%)"><button class="close" data-close>×</button><div class="tn"><nav id="tnNav"></nav><main id="tnMain"></main></div></div></div>
+<script src="../three.min.js"></script>
+<script src="../OrbitControls.js"></script>
+<script>
+// ===== เนื้อหาหนังสือ =====
+const BOOK_DATE = '09/12/2569';
+const CH = [
+  null,
+  { no:1, title:'รู้จัก CityFlo-650', en:'CF650 Architecture', dio:'ch1',
+    L:[
+      {t:'p', s:'CityFlo-650 คือระบบอาณัติสัญญาณ (Signalling) ที่ควบคุมรถไฟฟ้าสายสีชมพูทุกขบวน ทำงานแบบ CBTC คือรถกับระบบข้างทางคุยกันตลอดเวลาผ่านวิทยุ และใช้หลัก Moving Block ระยะห่างระหว่างรถจะขยับตามตำแหน่งจริงของรถ ไม่ได้แบ่งเป็นช่วงตายตัวแบบระบบเก่า'},
+      {t:'p', s:'ถ้าเทียบกับร่างกาย ศูนย์ควบคุมคือสมองที่มองภาพรวม ระบบข้างทางคือคนคุมจราจรที่คอยกันไม่ให้รถชนกัน ส่วน VATC บนรถคือคนขับที่ทำตามคำสั่งอย่างเคร่งครัด'},
+      {t:'h', s:'ระบบแบ่งเป็น 3 ส่วน'},
+      {t:'li', s:'ศูนย์ควบคุม: ATS ที่ CCR ดูภาพรวมทั้งสาย จัดเส้นทาง และปรับการเดินรถ'},
+      {t:'li', s:'ข้างทาง: Region Controller (RATC) แยกเป็น RATP ดูแลงานความปลอดภัย กับ RATO ดูแลงานจัดการเดินรถ มี OCS คุมประแจและอุปกรณ์ข้างทาง และ TRA เป็นเสาวิทยุตามแนวทาง'},
+      {t:'li', s:'บนรถ: VATC ขบวนละ 2 ชุด อยู่ที่ตู้ A และตู้ B'},
+      {t:'key', items:[['DTS','เครือข่ายสายที่เชื่อมศูนย์ควบคุมกับข้างทาง'],['TWC','วิทยุที่รถใช้คุยกับข้างทาง'],['External Interface','ช่องทางเชื่อมกับระบบอื่น เช่น Train Wash Plant, Master Clock, SCADA, PA/PID']]}
+    ],
+    tryit:'แตะปุ่ม "ส่งคำสั่งจาก CCR" แล้วดูข้อมูลวิ่งจากศูนย์ควบคุมไปถึงรถทีละจุด แตะอาคารหรืออุปกรณ์เพื่ออ่านหน้าที่',
+    cap:'รูปที่ 1.1 เส้นทางข้อมูลจาก CCR ผ่าน Region Controller และ TRA ไปถึง VATC บนรถ'
+  },
+  { no:2, title:'Region และ Segment', en:'Regions, Segments and CBTC Map', dio:'ch2',
+    L:[
+      {t:'p', s:'ระบบข้างทางแบ่งทางวิ่งเป็นพื้นที่ใหญ่เรียกว่า Region แต่ละ Region มี Region Controller ดูแล Track ในเขตของตัวเอง ขนาดของ Region ขึ้นกับจำนวนอุปกรณ์ ความยาวและความโค้งของทาง และจำนวนรถที่ให้บริการ'},
+      {t:'p', s:'ใน 1 Region ยังซอยย่อยเป็น Segment ยาวประมาณ 200 เมตร แต่ละ Segment มีค่าประจำตัวที่ไม่เปลี่ยน คือ ความชัน (Grade) ความเร็ว (Speed) ความยาว มีชานชาลาหรือประแจไหม เป็นสุดทางวิ่งไหม และมีทางเดินฉุกเฉินไหม รถเอาค่าพวกนี้ไปคำนวณว่าจะวิ่งยังไง'},
+      {t:'h', s:'อ่านตำแหน่งรถแบบ RSO'},
+      {t:'p', s:'R1, S4, O100.0 แปลว่า Region 1 Segment 4 และห่างจากต้น Segment 100.0 เมตร นับตามทิศทางเดินรถปกติ คล้ายบอกที่อยู่ว่าอยู่เขตไหน ซอยไหน ห่างปากซอยกี่เมตร'},
+      {t:'key', items:[['CBTC Map','แผนที่ทางวิ่งที่เก็บไว้ทั้งในรถและใน Region มีข้อมูล Track, ประแจ, ชานชาลา, Norming Point, ทางเดิน ต้องตรวจและทดสอบให้ตรงกันก่อนใช้งาน']]}
+    ],
+    tryit:'แตะช่อง Segment บนคานเพื่อดูค่าประจำตัว แล้วดูป้ายเหนือรถที่บอกตำแหน่งแบบ RSO เปลี่ยนไปตามที่รถวิ่ง',
+    cap:'รูปที่ 2.1 คานแบ่งเป็น 2 Region ช่องสีสลับคือ Segment (ค่าในรูปเป็นตัวอย่างประกอบการสอน)'
+  },
+  { no:3, title:'Conflict Point', en:'จุดที่รถต้องหยุดก่อนถึง', dio:'ch3',
+    L:[
+      {t:'p', s:'ในระบบ Moving Block รถจะวิ่งได้ไม่เกิน Conflict Point ที่อยู่ข้างหน้า เปรียบเหมือนเส้นที่ห้ามเหยียบ ถ้าเส้นนี้ขยับ ระยะที่รถวิ่งได้ก็ขยับตาม'},
+      {t:'h', s:'Conflict Point มีหลายแบบ'},
+      {t:'li', s:'ท้ายรถคันหน้า (Rear of Train in Front) รถคันหลังต้องจอดห่างจากท้ายคันหน้าตามระยะที่กำหนด'},
+      {t:'li', s:'สัญญาณไฟเสมือน (Virtual Gate / Signal-Stop) วางไว้ที่ประแจ ถ้าเป็น Stop รถต้องจอดหน้าไฟนั้น'},
+      {t:'li', s:'ประแจ (Track Switch) เป็น Conflict Point เมื่อไม่อยู่ในทิศที่ตรงกับ Route ที่กำหนด หรือไม่อยู่ใน End Position รถจะหยุดหน้า Virtual Gate'},
+      {t:'li', s:'สุดทางวิ่ง (End of Line / End of Track)'},
+      {t:'key', items:[['Interlocking','กลุ่มประแจที่อยู่ในพื้นที่เดียวกัน นับเป็น 1 Interlocking เช่น ILK2 ที่เห็นบนจอ']]}
+    ],
+    tryit:'กด "ประแจไม่เข้าที่" แล้วดูว่ารถหยุดตรงไหน จากนั้นลองเพิ่มรถคันหน้า แล้วดูหมุดแดงย้ายตำแหน่ง',
+    cap:'รูปที่ 3.1 ไฟเสมือน ประแจ ท้ายรถคันหน้า และสุดทางวิ่ง ล้วนเป็น Conflict Point'
+  },
+  { no:4, title:'Norming Point และ Position Error', en:'Train Location Determination', dio:'ch4',
+    L:[
+      {t:'p', s:'รถรู้ระยะทางที่วิ่งจากการนับรอบล้อ (Speed Sensor / Tachometer) แต่ถ้าล้อลื่นไถล (Slip / Slide) ค่าที่นับได้จะไม่ตรงกับระยะจริง ความคลาดเคลื่อนนี้สะสมไปเรื่อยๆ เรียกว่า Position Error'},
+      {t:'p', s:'ระบบจึงเผื่อพื้นที่รอบตัวรถตามค่าคลาดเคลื่อน เรียกว่า Train Footprint ยิ่งวิ่งไกลโดยไม่ได้ยืนยันตำแหน่ง รอยเท้านี้ก็ยิ่งยาว เหมือนเดินในที่มืดแล้วต้องกางแขนกว้างขึ้นเรื่อยๆ กันชนของ'},
+      {t:'h', s:'Norming Point ช่วยล้างค่าคลาดเคลื่อน'},
+      {t:'p', s:'Norming Point (NP) คือป้ายตำแหน่งที่ติดตามทางวิ่ง เก็บตำแหน่งของตัวเองแบบ RSO ไว้ เมื่อรถวิ่งผ่าน เครื่องอ่านใต้ท้องรถจะอ่านค่า แล้วรถเปิด Map ยืนยันตำแหน่ง Position Error ที่สะสมมาจะถูกล้างทิ้ง รถรู้ตำแหน่งจริงอีกครั้ง'},
+      {t:'key', items:[['NPR','Norming Point Reader เครื่องอ่านป้ายใต้ท้องรถ ใช้ความถี่ 900 MHz หรือ 2.4 GHz แล้วแต่ประเทศ สายสีชมพูใช้ 2.4 GHz']]}
+    ],
+    tryit:'กด "จำลองล้อลื่น" แล้วดูกรอบสีเหลืองรอบรถยืดออกเร็วขึ้น จากนั้นดูตอนที่รถวิ่งผ่านป้าย NP',
+    cap:'รูปที่ 4.1 Train Footprint ยืดตามระยะทาง และหดกลับทันทีเมื่อรถอ่าน Norming Point'
+  },
+  { no:5, title:'MA, SVO และ Train VO', en:'Movement Authority', dio:'ch5',
+    L:[
+      {t:'p', s:'Movement Authority (MA) คือระยะที่รถได้รับอนุญาตให้วิ่งไปได้ ปลายของ MA คือ Conflict Point ข้างหน้า RATP เป็นผู้กำหนด และส่ง Train Path มาด้วย บอกว่าแต่ละ Segment วิ่งได้เร็วเท่าไหร่'},
+      {t:'p', s:'Super Virtual Occupancy (SVO) คือพื้นที่ที่ Region Controller จองให้รถขบวนนั้น ไกลสุดไม่เกิน 15 Segment ถ้ามีเหตุทำให้ MA สั้นลง SVO จะไม่หดตาม เพื่อกันไม่ให้รถขบวนอื่นวิ่งเข้ามาชน เหมือนจองที่นั่งไว้แล้ว แม้เรายังเดินไปไม่ถึง ก็ไม่มีใครมานั่งแทนได้'},
+      {t:'h', s:'Train VO'},
+      {t:'p', s:'รถรายงานพื้นที่ของตัวเองเป็น Train VO ภาวะปกติ Head VO ตรงกับ Head Conflict Point, SVO และ MA ส่วน Tail VO คือ Train Footprint ยกเว้นตอนเข้าสถานี Tail VO จะค้างไว้ที่ขอบชานชาลาจนรถเปิดประตูจึงหด ถ้าประแจขัดข้องหรือไฟเป็นแดง Train VO จะหดเข้ามาและรถจะหยุด'}
+    ],
+    tryit:'กด "ไฟเสมือนเป็นแดง" แล้วดูแถบชมพู (MA) หดสั้นลง ขณะที่แถบฟ้า (SVO) ยังอยู่ที่เดิม',
+    cap:'รูปที่ 5.1 แถบชมพูคือ MA แถบฟ้าคือ SVO หมุดแดงคือ Conflict Point'
+  },
+  { no:6, title:'VATC บนรถ', en:'Vehicle Automatic Train Control', dio:'ch6',
+    L:[
+      {t:'p', s:'VATC ติดตั้งบนรถขบวนละ 2 ชุด ที่ตู้ A และตู้ B ทำงานสำรองกันเต็มรูปแบบ (Fully Redundancy) และสลับกันทำงานวันเว้นวัน ตู้ C และตู้ D ไม่มีอุปกรณ์ VATC'},
+      {t:'li', s:'VATP รับ MA จาก RATP คำนวณระยะเบรกที่ปลอดภัย คุมตำแหน่งและความเร็ว'},
+      {t:'li', s:'VATO ขับเคลื่อนรถ จอดนุ่มนวล จอดให้ตรงประตู PSD และเปิดปิดประตูอย่างแม่นยำ'},
+      {t:'h', s:'เมื่อ VATC ขัดข้อง (VATC Recovery)'},
+      {t:'li', s:'ชุดหนึ่งขัดข้อง อีกชุดจะขึ้นมาทำงานแทนเอง แต่ต้องรอให้รถหยุดนิ่งก่อนเท่านั้น'},
+      {t:'li', s:'ทั้ง 2 ชุดขัดข้อง หรือวิทยุขาดการติดต่อ (Radio loss) TA ต้องขับรถผ่าน Norming Point 2 จุด เพื่อ Re-initialize ก่อน รถจึงวิ่งต่อได้'},
+      {t:'li', s:'RATC ขัดข้อง รถคุยกับข้างทางไม่ได้ และ CCR ช่วยอะไรไม่ได้ TA ต้องไปนำรถออกจากที่เกิดเหตุตาม Operation Procedure'},
+      {t:'note', s:'ขั้นตอนปฏิบัติจริงให้ยึด WI / OI ฉบับปัจจุบันของหน่วยงาน'}
+    ],
+    tryit:'กด "ดูภายในตู้" แล้วลองสั่ง "VATC A ขัดข้อง" ดูว่าระบบสลับไปชุด B ตอนไหน ลองกดสลับเองตอนรถยังวิ่งด้วย',
+    cap:'รูปที่ 6.1 อุปกรณ์ VATC บนรถ 4 ตู้ เรียง A1 C1 D1 B1'
+  },
+  { no:7, title:'โหมดเดินรถ', en:'Train Operating Mode', dio:'ch7',
+    L:[
+      {t:'li', s:'UTO (= ATO) โหมดปกติ รถวิ่ง จอด เปิดปิดประตูเอง วิ่งวนเป็น Loop และกลับไปจอดเก็บที่ Depot เมื่อจบการให้บริการ'},
+      {t:'li', s:'MCS (= MATP) ขับเองโดยมี ATP คุม ใช้ตอน Degraded Operation เช่น นำรถไปช่วยรถที่จอดเสีย หรือเป็น Sweep Train ตรวจสิ่งกีดขวางในราง'},
+      {t:'li', s:'NRM (= MAN F, MAN R) ขับเองเต็มรูปแบบ ใช้เมื่อวิทยุระหว่างรถกับ Wayside ATC ขัดข้อง ต้องได้รับอนุมัติจาก CCR ก่อนทุกครั้ง และถูกจำกัดความเร็วโดยระบบหรือตัวรถ'},
+      {t:'h', s:'ทดสอบก่อนออกวิ่ง'},
+      {t:'p', s:'Self Test ใช้เวลาประมาณ 5 นาที ทำทุกครั้งหลัง Full Shutdown, Wake up และ Departure Test ส่วน Departure Test ทดสอบ 4 อย่าง คือ Emergency Brake, ประตู, การเชื่อมกับ RATC และการเชื่อมกับ PSD ใช้เวลาประมาณ 20 นาที ทำได้ที่ Stabling Area ถ้าไม่ต้องการก็สั่ง Skip ได้ ผลทดสอบจะส่งไปที่ CCR ว่ารถพร้อมให้บริการ'},
+      {t:'key', items:[['ความเร็วสูงสุด','UTO และ MCS 80 km/h ส่วน NRM 5 km/h ถ้าเปิดสวิตช์ Line Speed ได้ 25 km/h (คู่มือ PK-VATC Hardwares)']]}
+    ],
+    tryit:'เลือกโหมดด้านล่าง ลองกด NRM ทั้งที่ยังไม่ขออนุมัติ CCR แล้วดูว่าระบบตอบยังไง',
+    cap:'รูปที่ 7.1 เปรียบเทียบการทำงานของ 3 โหมด ความเร็วในรูปย่อส่วนเพื่อการสอน'
+  },
+  { no:8, title:'ระบบช่วยกันเหตุ', en:'TSR, Track Protection, Evacuation', dio:'ch8',
+    L:[
+      {t:'h', s:'จำกัดความเร็วชั่วคราว (TSR)'},
+      {t:'p', s:'RATP กำหนดพื้นที่จำกัดความเร็วชั่วคราวได้ ถ้าตั้งเป็น Zero Speed รถห้ามเคลื่อนเข้าพื้นที่นั้น รถคันไหนวิ่งเกินค่าที่ตั้ง VATC จะเบรกให้ ถ้า Service Brake ไม่ทำงาน VATC สั่ง Emergency Brake ทันที'},
+      {t:'h', s:'ไฟรางดับ (Track Protection)'},
+      {t:'p', s:'SCADA ตรวจพบผ่านระบบ SIG-SCADA รถในพื้นที่จะไหลไปจนถึงชานชาลาสถานีถัดไป ถ้ารถจอดอยู่ระหว่างสถานี ระบบตั้ง Zero Speed TSR กันรถทุกขบวนเข้าพื้นที่ ส่วนรถที่จอดอยู่ชานชาลาก่อนถึงพื้นที่ไฟดับ ระบบจะไม่ให้ออก'},
+      {t:'h', s:'อพยพฉุกเฉิน (Emergency Evacuation)'},
+      {t:'p', s:'ถ้ารถจอดระหว่างสถานีแล้วประตูเปิด (Doors not Closed and Locked) ระบบจะหยุดรถทุกขบวนที่วิ่งอยู่ระหว่างสองสถานีนั้นทั้ง 2 Bound แต่ไม่ได้ตัดไฟให้เอง เพราะไม่ได้ออกแบบให้เชื่อมกับ SCADA จะมี Alarm ขึ้นว่าเกิด Emergency Evacuation และ CCR ต้องสั่งตัดไฟเอง'}
+    ],
+    tryit:'ลองกดทีละเหตุการณ์ แล้วดูว่ารถแต่ละขบวนทำอะไร โดยเฉพาะตอนอพยพ ไฟรางยังติดอยู่จนกว่า CCR จะสั่งตัด',
+    cap:'รูปที่ 8.1 ทางวิ่ง 2 ทิศ (EB / WB) ระหว่างสถานี A และสถานี B'
+  }
+];
+
+const SUMMARY = [
+  'CityFlo-650 คือ CBTC แบบ Moving Block รถกับข้างทางคุยกันตลอดผ่านวิทยุ TWC',
+  'ตำแหน่งรถบอกแบบ RSO เช่น R1, S4, O100.0 Segment ยาวประมาณ 200 เมตร',
+  'รถวิ่งได้ไม่เกิน Conflict Point ได้แก่ ท้ายรถคันหน้า ไฟเสมือน ประแจที่ไม่เข้าที่ และสุดทางวิ่ง',
+  'ล้อลื่นทำให้ Position Error สะสม รถผ่าน Norming Point แล้วค่าคลาดเคลื่อนจะถูกล้าง',
+  'MA หดได้ แต่ SVO ไม่หดตาม SVO ไกลสุด 15 Segment',
+  'VATC มี 2 ชุดที่ตู้ A และ B สลับชุดเองได้เมื่อรถหยุดนิ่งเท่านั้น',
+  'VATC ขัดข้องทั้ง 2 ชุดหรือ Radio loss ต้องขับผ่าน Norming Point 2 จุดเพื่อ Re-initialize',
+  'NRM ต้องได้รับอนุมัติจาก CCR ก่อนทุกครั้ง',
+  'อพยพระหว่างสถานี ระบบหยุดรถทั้ง 2 Bound แต่ไม่ตัดไฟให้ CCR ต้องสั่งตัดเอง'
+];
+
+// ===== คู่มือครู =====
+const TN = [
+  null,
+  { obj:['บอกส่วนประกอบหลัก 3 ส่วนของ CityFlo-650 ได้','อธิบายเส้นทางข้อมูลจาก CCR ไปถึงรถได้'],
+    flow:['เปิดหน้า 1.1 ให้ผู้เรียนเดาก่อนว่าอาคารไหนคือ CCR','กดส่งคำสั่งจาก CCR แล้วหยุดอธิบายทีละจุด','ปิดท้ายด้วยการเปรียบเทียบ สมอง คนคุมจราจร คนขับ'],
+    ask:[['ถ้าวิทยุ TWC ใช้ไม่ได้ รถยังรับ MA ได้ไหม','ไม่ได้ เพราะ MA ส่งจาก RATP ผ่าน TRA มาทางวิทยุ จึงต้องใช้ขั้นตอนตามบทที่ 6 และ 7'],['RATP กับ RATO ต่างกันยังไง','RATP ดูแลงานความปลอดภัย เช่น ระยะห่าง MA Speed Limit ส่วน RATO ดูแลงานจัดการ เช่น Set Route เปิด Gate ตรวจสถานะ']],
+    quiz:[
+      {q:'CityFlo-650 ใช้หลักการแบ่งระยะห่างแบบไหน', c:['Fixed Block','Moving Block','Track Circuit','ใช้คนขับกำหนดเอง'], a:1, e:'CityFlo-650 เป็น CBTC แบบ Moving Block ระยะห่างขยับตามตำแหน่งจริงของรถ'},
+      {q:'อุปกรณ์ไหนเป็นเสาวิทยุตามแนวทางวิ่ง', c:['OCS','PSDIC','TRA','ATS'], a:2, e:'TRA (Trackside Radio Assembly) คือเสาวิทยุตามแนวทาง คุยกับรถผ่าน TWC'},
+      {q:'งานด้านความปลอดภัย เช่น กำหนด MA เป็นหน้าที่ของใคร', c:['RATO','RATP','PA/PID','Master Clock'], a:1, e:'RATP ดูแลงานความปลอดภัย กำหนด MA, SVO และ Speed Limit'}
+    ]},
+  { obj:['อธิบายความหมายของ Region และ Segment ได้','อ่านตำแหน่งรถแบบ RSO ได้ถูกต้อง'],
+    flow:['ให้ผู้เรียนนับว่าคานในรูปมีกี่ Region','แตะ Segment ที่มีชานชาลาและประแจ แล้วถามว่าทำไมรถต้องรู้ค่านี้','ให้อ่านป้าย RSO เหนือรถ 2 ถึง 3 ครั้ง'],
+    ask:[['R2, S1, O50.0 แปลว่าอะไร','Region 2 Segment 1 ห่างจากต้น Segment 50.0 เมตร นับตามทิศเดินรถปกติ'],['ทำไม CBTC Map ในรถกับข้างทางต้องตรงกัน','ถ้าไม่ตรง รถกับข้างทางจะเข้าใจตำแหน่งไม่ตรงกัน จึงต้องตรวจและทดสอบก่อนใช้งาน']],
+    quiz:[
+      {q:'1 Segment ยาวประมาณเท่าไหร่', c:['20 เมตร','200 เมตร','2 กิโลเมตร','เท่ากับ 1 สถานี'], a:1, e:'ตามสไลด์ CityFlo650 for TA 1 Segment ยาวประมาณ 200 เมตร'},
+      {q:'ข้อใดไม่ใช่ค่าประจำ Segment', c:['ความชัน','มีประแจไหม','จำนวนผู้โดยสาร','มีทางเดินฉุกเฉินไหม'], a:2, e:'จำนวนผู้โดยสารเปลี่ยนตลอด ไม่ใช่ค่าคงที่ของ Segment'},
+      {q:'ใน R1, S4, O100.0 ตัว O หมายถึงอะไร', c:['Operator','Offset ระยะจากต้น Segment','Occupancy','OCC'], a:1, e:'O คือ Offset ระยะห่างจากต้น Segment เป็นเมตร'}
+    ]},
+  { obj:['บอกชนิดของ Conflict Point ได้ครบ','อธิบายได้ว่าทำไมประแจที่ไม่อยู่ End Position ทำให้รถหยุด'],
+    flow:['ปล่อยให้รถวิ่งจนจอดสุดทางก่อน 1 รอบ','กดประแจไม่เข้าที่ แล้วถามว่ารถจะหยุดตรงไหน','เพิ่มรถคันหน้า แล้วให้ผู้เรียนชี้ Conflict Point ใหม่'],
+    ask:[['ถ้าประแจอยู่ทิศตรงกับ Route แต่ไม่ล็อก End Position รถทำยังไง','รถจะหยุดหน้า Virtual Gate เพราะประแจกลายเป็น Conflict Point'],['ถ้ามีทั้งรถคันหน้าและไฟเสมือนเป็นแดง รถยึดจุดไหน','ยึด Conflict Point ที่อยู่ใกล้ที่สุดข้างหน้า']],
+    quiz:[
+      {q:'Virtual Gate คืออะไร', c:['ประตูชานชาลา','สัญญาณไฟเสมือนที่ประแจ','ประตูทางเข้า Depot','ประตูฉุกเฉินในรถ'], a:1, e:'Virtual Gate คือสัญญาณไฟเสมือนที่วางไว้ที่ประแจ บอกว่าหยุดหรือไปต่อ'},
+      {q:'ข้อใดเป็น Conflict Point', c:['ท้ายรถคันหน้า','ชานชาลาที่ว่าง','Norming Point','เสา TRA'], a:0, e:'ท้ายรถคันหน้า (Rear of Train in Front) เป็น Conflict Point'},
+      {q:'กลุ่มประแจในพื้นที่เดียวกันเรียกว่าอะไร', c:['Region','Segment','Interlocking','SVO'], a:2, e:'Switch ที่อยู่ในพื้นที่เดียวกันนับเป็น 1 Interlocking'}
+    ]},
+  { obj:['อธิบายสาเหตุของ Position Error ได้','บอกหน้าที่ของ Norming Point และ NPR ได้'],
+    flow:['ปล่อยรถวิ่งปกติ ชี้ให้ดูกรอบเหลือง','เปิดจำลองล้อลื่น ให้สังเกตความเร็วที่กรอบยืด','ให้ผู้เรียนบอกเองว่ากรอบหดตอนไหน'],
+    ask:[['ทำไม Footprint ยาวขึ้นแล้วระบบต้องเว้นระยะมากขึ้น','เพราะระบบไม่แน่ใจตำแหน่งจริง จึงต้องเผื่อพื้นที่รอบรถเพื่อความปลอดภัย'],['ป้าย NP รู้ได้ยังไงว่าตัวเองอยู่ตรงไหน','NP เก็บตำแหน่งของตัวเองแบบ RSO ไว้ในตัวป้าย']],
+    quiz:[
+      {q:'Position Error เกิดจากอะไร', c:['ประตูเปิดค้าง','ล้อลื่นไถลทำให้นับระยะคลาดเคลื่อน','ไฟรางดับ','CCR สั่งผิด'], a:1, e:'เมื่อ Slip / Slide ระยะที่นับได้จาก Tachometer ไม่ตรงกับระยะจริง'},
+      {q:'Norming Point Reader อยู่ตรงไหนของรถ', c:['บนหลังคา','ใต้ท้องรถ','ในห้องผู้โดยสาร','ที่ประตู'], a:1, e:'NPR ติดใต้ท้องรถเพื่ออ่านป้ายตามทางวิ่ง'},
+      {q:'สายสีชมพูใช้ NPR ความถี่เท่าไหร่', c:['900 MHz','2.4 GHz','5.8 GHz','FM 100 MHz'], a:1, e:'ความถี่ขึ้นกับประเทศ สายสีชมพูใช้ 2.4 GHz ตามคู่มือ PK-VATC Hardwares'}
+    ]},
+  { obj:['แยก MA, SVO และ Train VO ได้','อธิบายได้ว่าทำไม SVO ไม่หดตาม MA'],
+    flow:['ให้ดูแถบชมพูกับแถบฟ้าตอนปกติ','กดไฟเสมือนเป็นแดง หยุดภาพแล้วถามว่าแถบไหนหด','ปล่อยรถ B ออก แล้วดูว่าแถบยืดออกไปถึงไหน'],
+    ask:[['ถ้า SVO หดตาม MA จะเกิดอะไร','พื้นที่ที่จองไว้จะว่าง รถขบวนอื่นอาจได้รับอนุญาตให้เข้ามา เสี่ยงชน'],['Tail VO ตอนเข้าสถานีทำงานยังไง','ค้างไว้ที่ขอบชานชาลาจนรถเปิดประตูจึงหด']],
+    quiz:[
+      {q:'SVO ไกลสุดได้กี่ Segment', c:['5','10','15','20'], a:2, e:'SVO มากสุด 15 Segment หรือตามขอบเขตที่กำหนดไว้'},
+      {q:'เมื่อ MA สั้นลงเพราะไฟเป็นแดง SVO เป็นยังไง', c:['หดตาม MA','ยาวขึ้น','ไม่หดตาม','หายไปทันที'], a:2, e:'SVO จะไม่หดตาม MA เพื่อป้องกันรถขบวนอื่นวิ่งเข้ามา'},
+      {q:'ใครเป็นผู้กำหนด MA', c:['VATO','RATP','TA','PSDIC'], a:1, e:'MA กำหนดโดย Wayside ATP คือ RATP'}
+    ]},
+  { obj:['บอกตำแหน่งและหน้าที่ของอุปกรณ์ VATC ได้','บอกวิธีรับมือ VATC Recovery ทั้ง 3 กรณีได้'],
+    flow:['เปิดดูภายในตู้ A1 และ B1','สั่ง VATC A ขัดข้อง แล้วลองกดสลับเองระหว่างรถวิ่ง','สั่งขัดข้องทั้ง 2 ชุด แล้วให้ผู้เรียนบอกว่า TA ต้องทำอะไร'],
+    ask:[['ทำไมต้องรอรถหยุดนิ่งก่อนสลับ VATC','ตามสไลด์ VATC Recovery ระบบสลับอีกชุดขึ้นมาแทนได้เมื่อรถหยุดนิ่งแล้วเท่านั้น'],['ตู้ไหนบ้างที่มี VATC','ตู้ A1 และ B1 ตู้ C1 กับ D1 ไม่มี']],
+    quiz:[
+      {q:'VATC มีขบวนละกี่ชุด', c:['1 ชุด','2 ชุด','4 ชุด','ทุกตู้'], a:1, e:'VATC มี 2 ชุดที่ตู้ A และ B ทำงานสำรองกัน'},
+      {q:'VATC ทั้ง 2 ชุดขัดข้อง TA ต้องทำอะไร', c:['รอ CCR รีเซ็ตอย่างเดียว','ขับรถผ่าน Norming Point 2 จุดเพื่อ Re-initialize','เปลี่ยนเป็น UTO','ปิดประตูแล้วรอ'], a:1, e:'ตามสไลด์ VATC Recovery ต้องขับผ่าน NP 2 จุดเพื่อ Re-initialize'},
+      {q:'งานจอดให้ตรงประตู PSD เป็นของส่วนไหน', c:['VATP','VATO','RATP','NPR'], a:1, e:'VATO ดูแลการขับ การจอดนุ่มนวลและตรงประตู PSD'}
+    ]},
+  { obj:['แยกโหมด UTO, MCS และ NRM ได้','บอกเงื่อนไขก่อนใช้ NRM ได้'],
+    flow:['เริ่มจาก UTO ให้ดูรถจอดและเปิดประตูเอง','เปลี่ยนเป็น MCS ชี้ให้ดูโล่ ATP','กด NRM โดยยังไม่ขออนุมัติ ให้ผู้เรียนอ่านข้อความที่ระบบตอบ'],
+    ask:[['Sweep Train ใช้โหมดไหน เพื่ออะไร','MCS ใช้ตรวจสิ่งกีดขวางในราง'],['Departure Test ทดสอบอะไรบ้าง','Emergency Brake, ประตู, การเชื่อมกับ RATC และการเชื่อมกับ PSD']],
+    quiz:[
+      {q:'โหมดปกติของการให้บริการคือโหมดไหน', c:['UTO','MCS','NRM','Standby'], a:0, e:'UTO (= ATO) เป็น Normal Mode Operation'},
+      {q:'ก่อนใช้ NRM ต้องทำอะไรทุกครั้ง', c:['ทำ Self Test','ได้รับอนุมัติจาก CCR','เปิด Line Speed','ปิดประตูทุกบาน'], a:1, e:'NRM ต้องได้รับการอนุมัติจาก CCR ก่อนทุกครั้ง'},
+      {q:'Self Test ใช้เวลาประมาณเท่าไหร่', c:['1 นาที','5 นาที','20 นาที','1 ชั่วโมง'], a:1, e:'Self Test ประมาณ 5 นาที ส่วน Departure Test ประมาณ 20 นาที'}
+    ]},
+  { obj:['อธิบายการทำงานของ TSR ได้','บอกสิ่งที่ระบบทำและไม่ทำเมื่อไฟรางดับหรือมีการอพยพ'],
+    flow:['ตั้ง TSR 0 km/h ดูรถ EB หยุดหน้าพื้นที่','เริ่มใหม่ แล้วจำลองไฟรางดับ ดูรถที่ไหลไปสถานีถัดไป','จำลองอพยพ ชี้ว่าไฟรางยังติด แล้วให้ผู้เรียนสั่งตัดไฟเอง'],
+    ask:[['ตอนอพยพ ทำไมระบบไม่ตัดไฟให้','ระบบไม่ได้ออกแบบให้เชื่อมกับ SCADA ในกรณีนี้ CCR ต้องสั่งตัดไฟเอง'],['ไฟรางดับแล้วรถที่จอดระหว่างสถานี ระบบทำอะไร','ตั้ง Zero Speed TSR กันรถทุกขบวนเข้าพื้นที่']],
+    quiz:[
+      {q:'ถ้า Service Brake ไม่ทำงานขณะวิ่งเกิน TSR VATC ทำอะไร', c:['ปล่อยวิ่งต่อ','สั่ง Emergency Brake ทันที','แจ้งผู้โดยสาร','เปลี่ยนเป็น NRM'], a:1, e:'VATC จะสั่ง Emergency Brake ทันที'},
+      {q:'ไฟรางดับ รถที่จอดชานชาลาก่อนพื้นที่ไฟดับเป็นยังไง', c:['ออกได้ปกติ','ระบบไม่ให้ออก','ต้องถอยกลับ','เปลี่ยนเป็น UTO'], a:1, e:'ระบบจะไม่ให้รถเคลื่อนออกจากชานชาลา'},
+      {q:'อพยพระหว่างสถานี ระบบหยุดรถฝั่งไหน', c:['เฉพาะ EB','เฉพาะ WB','ทั้ง 2 Bound ระหว่างสองสถานีนั้น','ทั้งสาย'], a:2, e:'ระบบหยุดรถทุกขบวนที่อยู่ระหว่างสถานีนั้นทั้ง 2 Bound'}
+    ]}
+];
+
+// ===== ข้อมูลชิ้นส่วน (แตะในโมเดล) =====
+const PARTS = {
+  train:['รถไฟฟ้า Innovia Monorail 300','Train','รถ 4 ตู้ เรียง A1 C1 D1 B1 คร่อมอยู่บนคานทางวิ่ง'],
+  beam:['คานทางวิ่ง','Guideway Beam','คานคอนกรีตที่รถคร่อมวิ่ง ข้างคานมีรางตัวนำไฟฟ้า 750 V DC'],
+  platform:['ชานชาลา','Platform','จุดที่รถจอดรับส่งผู้โดยสาร ใน Map ระบุว่าอยู่ Segment ไหน'],
+  occ:['ศูนย์ควบคุม (CCR) และ ATS','Central Control Room','สมองของระบบ เห็นรถทุกขบวน สั่งจัดเส้นทางและปรับการเดินรถ'],
+  rc:['Region Controller (RATC)','RATP + RATO','คอมพิวเตอร์ข้างทางประจำแต่ละ Region RATP คุมความปลอดภัย กำหนด MA ส่วน RATO จัดการเส้นทางและสถานะ'],
+  tra:['เสาวิทยุข้างทาง (TRA)','Trackside Radio Assembly','เหมือนเสาสัญญาณมือถือที่คุยกับรถตลอดทางผ่าน TWC'],
+  ocs:['Object Controller (OCS)','Object Controller','ตู้ควบคุมอุปกรณ์ข้างทาง เช่น ประแจ และ ESP'],
+  dts:['เครือข่าย DTS','Data Transmission System','สายสัญญาณหลักที่เชื่อมศูนย์ควบคุมกับข้างทาง เหมือนถนนส่งข้อมูล'],
+  los:['เสาอากาศ LOS บนหลังคา','LOS Antenna 5.8 GHz','รับส่งวิทยุกับ TRA ต้องไม่มีสิ่งกีดขวางในแนวสายตา'],
+  seg:['Segment','Segment','ช่วงทางยาวประมาณ 200 เมตร มีค่าประจำตัวเก็บใน CBTC Map'],
+  region:['เส้นแบ่ง Region','Region Boundary','รอยต่อระหว่างพื้นที่ของ Region Controller สองตัว'],
+  gate:['สัญญาณไฟเสมือน','Virtual Gate','ไม่มีเสาไฟจริงบนทาง เป็นไฟที่อยู่ในระบบและบนจอ ATS บอกหยุดหรือไปต่อ'],
+  sw:['ประแจ','Track Switch','คานที่เลื่อนเปลี่ยนเส้นทาง ต้องเข้าที่ (End Position) และตรง Route รถจึงผ่านได้'],
+  eol:['สุดทางวิ่ง','End of Line','ปลายทาง รถต้องหยุดก่อนถึงเสมอ'],
+  np:['ป้าย Norming Point','Norming Point (NP)','ป้ายพาสซีฟข้างทางที่เก็บตำแหน่งของตัวเองแบบ RSO'],
+  fp:['Train Footprint','Position Error','พื้นที่เผื่อรอบรถตามค่าคลาดเคลื่อน ยิ่งยาวยิ่งต้องเว้นระยะมาก'],
+  vatc:['ชุด VATC (CoHP-2)','VATC Rack','คอมพิวเตอร์ควบคุมรถ อยู่ในแร็คที่ตู้ A1 และ B1 มี VATP และ VATO'],
+  mdr:['MDR','Mobile Data Radio','วิทยุบนรถ ติดเพดานภายในตู้ ต่อสายไปเสาอากาศ LOS'],
+  npr:['NPR','Norming Point Reader','เครื่องอ่านป้าย NP ใต้ท้องรถ ใช้ 2.4 GHz'],
+  spd:['Speed Sensor','Speed Sensor GEL248','เซนเซอร์ที่ล้อ วัดความเร็ว ทิศทาง และระยะทาง ตู้ปลายละ 2 ตัวสำหรับ VATC'],
+  hp:['Hostling Panel','Hostling Panel','แผงขับเองที่ตู้ A1 และ B1 ล็อกด้วยกุญแจ ใช้เมื่อขัดข้องหรือฉุกเฉิน'],
+  tsr:['พื้นที่ TSR','Temporary Speed Restriction','พื้นที่จำกัดความเร็วชั่วคราวที่ RATP กำหนด'],
+  rail:['รางตัวนำไฟฟ้า','Conductor Rail','รางจ่ายไฟ 750 V DC ข้างคาน รถรับไฟผ่านขารับไฟ']
+};
+// ===== วาดหน้ากระดาษลง canvas =====
+const PW = 1200, PH = 1600;
+const FH = 'Mitr', FB = 'IBM Plex Sans Thai Looped';
+const segr = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+function words(t) {
+  if (segr) return Array.from(segr.segment(t), s => s.segment);
+  return t.split(/(\s+)/).flatMap(w => /\s/.test(w) ? [w] : Array.from(w));
+}
+function wrap(ctx, text, maxW) {
+  const out = []; let line = '';
+  for (const w of words(text)) {
+    const test = line + w;
+    if (ctx.measureText(test).width <= maxW || line === '') {
+      if (ctx.measureText(test).width > maxW && line === '') { // คำยาวเกิน ตัดทีละตัว
+        let l2 = '';
+        for (const ch of Array.from(w)) { if (ctx.measureText(l2 + ch).width > maxW) { out.push(l2); l2 = ch; } else l2 += ch; }
+        line = l2;
+      } else line = test;
+    } else { out.push(line.trimEnd()); line = w.trimStart(); }
+  }
+  if (line.trim()) out.push(line.trimEnd());
+  return out;
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function paper(ctx, side) {
+  ctx.fillStyle = '#fbf7ef'; ctx.fillRect(0, 0, PW, PH);
+  // เนื้อกระดาษ
+  const n = 9000;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 0.05;
+    ctx.fillStyle = Math.random() < .5 ? `rgba(120,100,80,${a})` : `rgba(255,255,255,${a * 1.5})`;
+    ctx.fillRect(Math.random() * PW, Math.random() * PH, 1.4, 1.4);
+  }
+  // เงาสันหนังสือ
+  const gx = side === 'L' ? PW : 0;
+  const g = ctx.createLinearGradient(gx, 0, side === 'L' ? PW - 170 : 170, 0);
+  g.addColorStop(0, 'rgba(90,60,40,.20)'); g.addColorStop(.35, 'rgba(90,60,40,.06)'); g.addColorStop(1, 'rgba(90,60,40,0)');
+  ctx.fillStyle = g; ctx.fillRect(side === 'L' ? PW - 170 : 0, 0, 170, PH);
+  const ox = side === 'L' ? 0 : PW;
+  const g2 = ctx.createLinearGradient(ox, 0, side === 'L' ? 40 : PW - 40, 0);
+  g2.addColorStop(0, 'rgba(120,90,60,.10)'); g2.addColorStop(1, 'rgba(120,90,60,0)');
+  ctx.fillStyle = g2; ctx.fillRect(side === 'L' ? 0 : PW - 40, 0, 40, PH);
+}
+function runHead(ctx, side, left, right) {
+  const m0 = side === 'L' ? 110 : 150, m1 = side === 'L' ? 150 : 110;
+  ctx.font = `400 24px ${FB}`; ctx.fillStyle = '#9a8f98'; ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left'; ctx.fillText(left, m0, 92);
+  ctx.textAlign = 'right'; ctx.fillText(right, PW - m1, 92);
+  ctx.strokeStyle = '#e4d6cb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(m0, 110); ctx.lineTo(PW - m1, 110); ctx.stroke();
+  ctx.textAlign = 'left';
+}
+function pageNo(ctx, side, n) {
+  if (n == null) return;
+  ctx.font = `400 26px ${FH}`; ctx.fillStyle = '#b07a95';
+  ctx.textAlign = side === 'L' ? 'left' : 'right';
+  ctx.fillText(String(n), side === 'L' ? 110 : PW - 110, PH - 70); ctx.textAlign = 'left';
+}
+// วาดชุดบล็อกเนื้อหา คืนความสูงที่ใช้
+function blocks(ctx, list, x, y, w, s, dry) {
+  const bodyF = `400 ${Math.round(35 * s)}px ${FB}`, lh = Math.round(58 * s);
+  for (const b of list) {
+    if (b.t === 'p') {
+      ctx.font = bodyF; ctx.fillStyle = '#3a3340';
+      const ls = wrap(ctx, b.s, w);
+      ls.forEach((l, i) => { if (!dry) ctx.fillText(l, x, y + i * lh); });
+      y += ls.length * lh + 16 * s;
+    } else if (b.t === 'h') {
+      y += 18 * s;
+      ctx.font = `500 ${Math.round(42 * s)}px ${FH}`; ctx.fillStyle = '#b65584';
+      if (!dry) ctx.fillText(b.s, x, y + 6);
+      y += 62 * s;
+    } else if (b.t === 'li') {
+      ctx.font = bodyF; ctx.fillStyle = '#3a3340';
+      const ind = 34 * s, ls = wrap(ctx, b.s, w - ind);
+      if (!dry) { ctx.fillStyle = '#e78fb3'; ctx.beginPath(); ctx.arc(x + 9 * s, y - 11 * s, 7 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#3a3340'; }
+      ls.forEach((l, i) => { if (!dry) ctx.fillText(l, x + ind, y + i * lh); });
+      y += ls.length * lh + 10 * s;
+    } else if (b.t === 'key' || b.t === 'note') {
+      y += 14 * s;
+      const pad = 26 * s; let h = pad;
+      const parts = b.t === 'key' ? b.items : [[null, b.s]];
+      const lay = parts.map(([k, d]) => { ctx.font = `400 ${Math.round(31 * s)}px ${FB}`; return [k, wrap(ctx, d, w - pad * 2)]; });
+      lay.forEach(([k, ls]) => { h += (k ? 46 * s : 0) + ls.length * 50 * s + 14 * s; });
+      h += pad - 14 * s;
+      if (!dry) {
+        ctx.fillStyle = b.t === 'key' ? '#fbe9f0' : '#e7f2f9'; rr(ctx, x, y - 40 * s, w, h, 22 * s); ctx.fill();
+        let yy = y - 40 * s + pad + 34 * s;
+        lay.forEach(([k, ls]) => {
+          if (k) { ctx.font = `500 ${Math.round(32 * s)}px ${FH}`; ctx.fillStyle = '#b65584'; ctx.fillText(k, x + pad, yy); yy += 46 * s; }
+          ctx.font = `400 ${Math.round(31 * s)}px ${FB}`; ctx.fillStyle = '#4a4250';
+          ls.forEach(l => { ctx.fillText(l, x + pad, yy); yy += 50 * s; }); yy += 14 * s;
+        });
+      }
+      y += h + 6 * s;
+    }
+  }
+  return y;
+}
+function chapterLeft(ch, n) {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  paper(ctx, 'L'); runHead(ctx, 'L', 'บทที่ ' + ch.no, 'CityFlo-650');
+  const x = 110, w = PW - 110 - 160;
+  let s = 1;
+  for (; s > .62; s -= .03) {
+    const top = 200 + 210 * s;
+    if (blocks(ctx, ch.L, x, top, w, s, true) < PH - 130) break;
+  }
+  ctx.font = `500 ${Math.round(150 * s)}px ${FH}`; ctx.fillStyle = 'rgba(231,143,179,.28)';
+  ctx.fillText(String(ch.no).padStart(2, '0'), x - 6, 158 + 120 * s);
+  ctx.font = `500 ${Math.round(62 * s)}px ${FH}`; ctx.fillStyle = '#3a3340';
+  ctx.fillText(ch.title, x, 200 + 110 * s);
+  ctx.font = `400 ${Math.round(29 * s)}px ${FB}`; ctx.fillStyle = '#8a7f8b';
+  ctx.fillText(ch.en, x, 200 + 160 * s);
+  blocks(ctx, ch.L, x, 200 + 230 * s, w, s, false);
+  pageNo(ctx, 'L', n);
+  return c;
+}
+function figureRight(head, title, tryit, cap, n) {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  paper(ctx, 'R'); runHead(ctx, 'R', head, title);
+  const x = 150, w = PW - 150 - 110;
+  // กล่องลองทำ
+  ctx.font = `400 31px ${FB}`;
+  const ls = wrap(ctx, tryit, w - 150);
+  const bh = 44 + ls.length * 50;
+  ctx.fillStyle = '#eef6fb'; rr(ctx, x, 150, w, bh, 22); ctx.fill();
+  ctx.font = `500 30px ${FH}`; ctx.fillStyle = '#4f93c0'; ctx.fillText('ลองทำ', x + 26, 150 + 56);
+  ctx.font = `400 31px ${FB}`; ctx.fillStyle = '#3d4b57';
+  ls.forEach((l, i) => ctx.fillText(l, x + 140, 150 + 56 + i * 50));
+  // พื้นที่ภาพ
+  ctx.strokeStyle = 'rgba(176,122,149,.16)'; ctx.lineWidth = 2; ctx.setLineDash([3, 14]);
+  for (let gx = x; gx <= x + w; gx += 70) { ctx.beginPath(); ctx.moveTo(gx, 200 + bh + 40); ctx.lineTo(gx, PH - 260); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // คำบรรยายภาพ
+  ctx.strokeStyle = '#e4d6cb'; ctx.beginPath(); ctx.moveTo(x, PH - 225); ctx.lineTo(x + 120, PH - 225); ctx.stroke();
+  ctx.font = `400 29px ${FB}`; ctx.fillStyle = '#7a6f7d';
+  wrap(ctx, cap, w).forEach((l, i) => ctx.fillText(l, x, PH - 180 + i * 44));
+  pageNo(ctx, 'R', n);
+  return c;
+}
+function endpaper() {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f3d3df'; ctx.fillRect(0, 0, PW, PH);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
+  for (let y = 60; y < PH; y += 120) for (let x = (y / 120 % 2) * 90 + 40; x < PW; x += 180) {
+    rr(ctx, x, y, 92, 30, 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 10, y + 46); ctx.lineTo(x + 84, y + 46); ctx.stroke();
+  }
+  ctx.fillStyle = '#fffaf4'; rr(ctx, PW / 2 - 260, PH / 2 - 130, 520, 260, 18); ctx.fill();
+  ctx.strokeStyle = '#d99ab6'; ctx.lineWidth = 2; rr(ctx, PW / 2 - 244, PH / 2 - 114, 488, 228, 12); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#9a6a84'; ctx.font = `400 28px ${FB}`;
+  ctx.fillText('หนังสือเล่มนี้จัดทำโดย', PW / 2, PH / 2 - 30);
+  ctx.font = `500 52px ${FH}`; ctx.fillStyle = '#b65584'; ctx.fillText('ทีมสายสีชมพู', PW / 2, PH / 2 + 40);
+  ctx.textAlign = 'left';
+  return c;
+}
+function trainSketch(ctx, cx, cy, sc, col) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
+  ctx.fillStyle = col || '#e78fb3';
+  for (let i = 0; i < 4; i++) { rr(ctx, -330 + i * 166, -60, 158, 70, i === 0 || i === 3 ? 30 : 10); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) { rr(ctx, -316 + i * 166 + k * 48, -46, 38, 22, 6); ctx.fill(); }
+  ctx.fillStyle = '#cbbfc4'; ctx.fillRect(-380, 18, 760, 26);
+  for (let i = -300; i <= 300; i += 200) ctx.fillRect(i - 14, 44, 28, 80);
+  ctx.restore();
+}
+function titlePage() {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  paper(ctx, 'R'); ctx.textAlign = 'center';
+  ctx.fillStyle = '#9a8f98'; ctx.font = `400 30px ${FB}`; ctx.fillText('สื่อการสอน TA สายสีชมพู', PW / 2 + 20, 330);
+  ctx.fillStyle = '#3a3340'; ctx.font = `500 118px ${FH}`; ctx.fillText('CityFlo-650', PW / 2 + 20, 480);
+  ctx.fillStyle = '#b65584'; ctx.font = `400 42px ${FH}`; ctx.fillText('ระบบอาณัติสัญญาณบนรถไฟฟ้าโมโนเรล', PW / 2 + 20, 570);
+  ctx.fillStyle = '#7a6f7d'; ctx.font = `400 32px ${FB}`; ctx.fillText('ฉบับเรียนรู้ด้วยภาพ 3 มิติ', PW / 2 + 20, 630);
+  trainSketch(ctx, PW / 2 + 20, 880, 1.05);
+  ctx.fillStyle = '#3a3340'; ctx.font = `500 38px ${FH}`; ctx.fillText('ทีมสายสีชมพู', PW / 2 + 20, PH - 250);
+  ctx.fillStyle = '#9a8f98'; ctx.font = `400 26px ${FB}`; ctx.fillText('ฉบับวันที่ ' + BOOK_DATE, PW / 2 + 20, PH - 200);
+  ctx.textAlign = 'left';
+  return c;
+}
+function tocPage(n) {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  paper(ctx, 'L'); runHead(ctx, 'L', 'สารบัญ', 'CityFlo-650');
+  ctx.fillStyle = '#3a3340'; ctx.font = `500 70px ${FH}`; ctx.fillText('สารบัญ', 110, 260);
+  let y = 380;
+  for (let i = 1; i <= 8; i++) {
+    const ch = CH[i];
+    ctx.font = `500 34px ${FH}`; ctx.fillStyle = '#b65584'; ctx.fillText('บทที่ ' + i, 110, y);
+    ctx.font = `400 34px ${FB}`; ctx.fillStyle = '#3a3340'; ctx.fillText(ch.title, 270, y);
+    ctx.font = `400 26px ${FB}`; ctx.fillStyle = '#9a8f98'; ctx.fillText(ch.en, 270, y + 40);
+    ctx.textAlign = 'right'; ctx.font = `400 32px ${FH}`; ctx.fillStyle = '#7a6f7d'; ctx.fillText(String(2 * (i + 1)), PW - 160, y); ctx.textAlign = 'left';
+    ctx.strokeStyle = '#eadfd5'; ctx.setLineDash([2, 8]); ctx.beginPath(); ctx.moveTo(110, y + 66); ctx.lineTo(PW - 160, y + 66); ctx.stroke(); ctx.setLineDash([]);
+    y += 122;
+  }
+  ctx.font = `500 34px ${FH}`; ctx.fillStyle = '#b65584'; ctx.fillText('สรุป', 110, y);
+  ctx.font = `400 34px ${FB}`; ctx.fillStyle = '#3a3340'; ctx.fillText('การ์ดสรุป จำไปใช้หน้างาน', 270, y);
+  ctx.textAlign = 'right'; ctx.font = `400 32px ${FH}`; ctx.fillStyle = '#7a6f7d'; ctx.fillText('20', PW - 160, y); ctx.textAlign = 'left';
+  pageNo(ctx, 'L', n);
+  return c;
+}
+function summaryPage(n) {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  paper(ctx, 'L'); runHead(ctx, 'L', 'สรุป', 'CityFlo-650');
+  ctx.fillStyle = '#3a3340'; ctx.font = `500 62px ${FH}`; ctx.fillText('การ์ดสรุป จำไปใช้หน้างาน', 110, 250);
+  let y = 360; const w = PW - 110 - 160;
+  SUMMARY.forEach((t, i) => {
+    ctx.font = `400 33px ${FB}`; const ls = wrap(ctx, t, w - 90);
+    ctx.fillStyle = i % 2 ? '#eef6fb' : '#fbe9f0'; rr(ctx, 110, y - 48, w, ls.length * 52 + 40, 18); ctx.fill();
+    ctx.font = `500 34px ${FH}`; ctx.fillStyle = i % 2 ? '#4f93c0' : '#b65584'; ctx.fillText(String(i + 1), 136, y);
+    ctx.font = `400 33px ${FB}`; ctx.fillStyle = '#3a3340';
+    ls.forEach((l, k) => ctx.fillText(l, 196, y + k * 52));
+    y += ls.length * 52 + 58;
+  });
+  pageNo(ctx, 'L', n);
+  return c;
+}
+function backPage(n) {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const ctx = c.getContext('2d');
+  paper(ctx, 'R'); runHead(ctx, 'R', 'ท้ายเล่ม', 'CityFlo-650');
+  const x = 150, w = PW - 150 - 110;
+  ctx.fillStyle = '#3a3340'; ctx.font = `500 54px ${FH}`; ctx.fillText('แหล่งข้อมูล', x, 260);
+  blocks(ctx, [
+    { t: 'li', s: 'สไลด์ CityFlo650 Monorail for TA (Principle of CITYFLO 650 Signalling System)' },
+    { t: 'li', s: 'คู่มือ PK-VATC Hardwares Monorail, PKYL-Monorail Project Cityflo-650 VATC Sub System ลงวันที่ 13/01/2565' }
+  ], x, 360, w, .95, false);
+  ctx.fillStyle = '#3a3340'; ctx.font = `500 54px ${FH}`; ctx.fillText('หมายเหตุ', x, 720);
+  blocks(ctx, [
+    { t: 'p', s: 'หนังสือเล่มนี้เป็นสื่อประกอบการสอน โมเดล 3 มิติแสดงหลักการทำงาน ขนาด ระยะ และความเร็วในโมเดลย่อส่วนเพื่อให้เห็นภาพ ไม่ใช่ค่าจริง' },
+    { t: 'note', s: 'การปฏิบัติงานจริงให้ยึด WI / OI ฉบับปัจจุบันของหน่วยงานเสมอ' }
+  ], x, 820, w, .95, false);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#b65584'; ctx.font = `500 44px ${FH}`; ctx.fillText('จัดทำโดย ทีมสายสีชมพู', PW / 2 + 20, PH - 300);
+  ctx.fillStyle = '#9a8f98'; ctx.font = `400 28px ${FB}`; ctx.fillText('ฉบับวันที่ ' + BOOK_DATE, PW / 2 + 20, PH - 250);
+  ctx.textAlign = 'left';
+  pageNo(ctx, 'R', n);
+  return c;
+}
+function coverArt() {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 1600; const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 1200, 1600); g.addColorStop(0, '#e9a0bf'); g.addColorStop(1, '#d97ea6');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1200, 1600);
+  for (let i = 0; i < 26000; i++) { // ลายผ้า
+    ctx.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '120,40,80'},${Math.random() * .06})`;
+    ctx.fillRect(Math.random() * 1200, Math.random() * 1600, Math.random() < .5 ? 3 : 1, Math.random() < .5 ? 1 : 3);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, 0, 70, 1600);
+  ctx.strokeStyle = 'rgba(255,250,244,.7)'; ctx.lineWidth = 3; rr(ctx, 130, 120, 960, 1360, 26); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fffaf4';
+  ctx.font = `400 34px ${FB}`; ctx.fillText('สื่อการสอน TA สายสีชมพู', 610, 330);
+  ctx.font = `500 130px ${FH}`; ctx.fillText('CityFlo-650', 610, 500);
+  ctx.font = `400 44px ${FH}`; ctx.fillText('ระบบอาณัติสัญญาณบนรถไฟฟ้าโมโนเรล', 610, 590);
+  trainSketch(ctx, 610, 900, 1.0, 'rgba(255,250,244,.92)');
+  ctx.font = `500 40px ${FH}`; ctx.fillText('ทีมสายสีชมพู', 610, 1340);
+  ctx.textAlign = 'left';
+  return c;
+}
+function edgeStripes() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f6f0e4'; ctx.fillRect(0, 0, 64, 256);
+  for (let y = 0; y < 256; y += 3) { ctx.fillStyle = `rgba(150,130,110,${.10 + Math.random() * .12})`; ctx.fillRect(0, y, 64, 1); }
+  return c;
+}
+function woodTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c49a6c'; ctx.fillRect(0, 0, 1024, 1024);
+  for (let p = 0; p < 7; p++) { // แผ่นไม้
+    const y0 = p * 146;
+    ctx.fillStyle = `rgba(${p % 2 ? '255,230,200' : '110,70,40'},${.05 + Math.random() * .05})`; ctx.fillRect(0, y0, 1024, 146);
+    for (let i = 0; i < 46; i++) {
+      ctx.strokeStyle = `rgba(95,60,32,${.05 + Math.random() * .13})`; ctx.lineWidth = .6 + Math.random() * 1.6;
+      ctx.beginPath(); const yy = y0 + Math.random() * 146, a = 2 + Math.random() * 5, f = .004 + Math.random() * .01, ph = Math.random() * 6;
+      for (let x = 0; x <= 1024; x += 16) { const y = yy + Math.sin(x * f + ph) * a; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(70,40,20,.35)'; ctx.fillRect(0, y0, 1024, 2);
+  }
+  return c;
+}
+// ===== ฉาก หนังสือ การพลิกหน้า กล้อง =====
+const W = 21, H = 28, COV = 0.28, NX = 64;
+const C = { clay:0xf3efe8, clay2:0xe7e1d8, pink:0xe78fb3, pinkd:0xc9608d, blue:0x8cc1e3, blued:0x4f93c0, dark:0x3b3f4a, grey:0xbfb8b2, yellow:0xf3c95b, green:0x6cc08f, red:0xd9605f, orange:0xf0a35e, glass:0x4a5868 };
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const backOut = t => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9c4a8);
+const camera = new THREE.PerspectiveCamera(35, 1, .5, 600);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .09; controls.maxPolarAngle = 1.38; controls.minDistance = 10; controls.maxDistance = 150; controls.screenSpacePanning = true; controls.rotateSpeed = .7;
+const MAXANI = renderer.capabilities.getMaxAnisotropy();
+
+// แสง
+const hemi = new THREE.HemisphereLight(0xfff6ea, 0x8a6a4a, .62); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1de, 1.05); sun.position.set(-26, 52, 22); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 10, far: 130 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4; scene.add(sun);
+const fill = new THREE.DirectionalLight(0xe8f0ff, .22); fill.position.set(30, 20, -20); scene.add(fill);
+const lamp = new THREE.PointLight(0xffc98a, 0, 90, 1.6); lamp.position.set(-14, 30, -10); scene.add(lamp);
+
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .78, metalness: 0 }, o));
+function tex(canvas, aniso = true) { const t = new THREE.CanvasTexture(canvas); t.encoding = THREE.sRGBEncoding; if (aniso) t.anisotropy = MAXANI; return t; }
+function sh(m, cast = true, rec = true) { m.castShadow = cast; m.receiveShadow = rec; return m; }
+
+// โต๊ะไม้และของประกอบฉาก
+const wt = tex(woodTex()); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(3, 3);
+const deskMat = M(0xffffff, { map: wt, roughness: .62 });
+const desk = sh(new THREE.Mesh(new THREE.PlaneGeometry(260, 260), deskMat), false, true);
+desk.rotation.x = -Math.PI / 2; desk.position.y = -0.01; scene.add(desk);
+// แก้วกาแฟ
+(function () {
+  const g = new THREE.Group();
+  const cup = sh(new THREE.Mesh(new THREE.CylinderGeometry(3.1, 2.7, 7, 40, 1, true), M(0xf7f3ee, { side: THREE.DoubleSide, roughness: .4 })));
+  cup.position.y = 3.5; g.add(cup);
+  const bot = sh(new THREE.Mesh(new THREE.CircleGeometry(2.7, 40), M(0xf7f3ee))); bot.rotation.x = -Math.PI / 2; bot.position.y = .05; g.add(bot);
+  const cof = new THREE.Mesh(new THREE.CircleGeometry(2.95, 40), M(0x5b3a24, { roughness: .25 })); cof.rotation.x = -Math.PI / 2; cof.position.y = 6.2; g.add(cof);
+  const hd = sh(new THREE.Mesh(new THREE.TorusGeometry(1.6, .38, 14, 30), M(0xf7f3ee, { roughness: .4 }))); hd.position.set(3.3, 3.6, 0); hd.rotation.y = 0; g.add(hd);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(3.06, 3.0, .7, 40, 1, true), M(C.pink)); band.position.y = 2.6; g.add(band);
+  g.position.set(-31, 0, -17); scene.add(g);
+})();
+// ดินสอ
+(function () {
+  const g = new THREE.Group();
+  const body = sh(new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 16, 6), M(0xf2c14e)));
+  const wood = sh(new THREE.Mesh(new THREE.ConeGeometry(.42, 1.6, 6), M(0xe8c9a0))); wood.position.y = -8.8;
+  const lead = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 12), M(0x333333)); lead.position.y = -9.45;
+  const fer = sh(new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, .9, 16), M(0xc9c9c9, { metalness: .6, roughness: .35 }))); fer.position.y = 8.4;
+  const er = sh(new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .8, 16), M(0xe58a8a))); er.position.y = 9.2;
+  g.add(body, wood, lead, fer, er); g.rotation.z = Math.PI / 2; g.rotation.y = -.35; g.position.set(26, .42, 16); scene.add(g);
+})();
+
+// ===== หนังสือ =====
+const N_SPREAD = 11;
+const book = new THREE.Group(); scene.add(book);
+const coverTex = tex(coverArt());
+const coverMat = M(0xffffff, { map: coverTex, roughness: .85 });
+const coverPlain = M(0xdc86ab, { roughness: .9 });
+const endTex = tex(endpaper());
+const endMat = M(0xffffff, { map: endTex, roughness: .9 });
+const backBoard = sh(new THREE.Mesh(new THREE.BoxGeometry(W + .5, COV, H + .8), coverPlain));
+backBoard.position.set((W + .5) / 2, COV / 2, 0); book.add(backBoard);
+const spine = sh(new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, H + .8, 20, 1, false, Math.PI / 2, Math.PI), coverPlain));
+spine.rotation.x = Math.PI / 2; spine.rotation.z = Math.PI; spine.scale.set(1, 1, .5); spine.position.set(0, .35, 0); book.add(spine);
+// ปกหน้า (บานพับที่สัน)
+const coverPivot = new THREE.Group(); book.add(coverPivot);
+const coverBoard = sh(new THREE.Mesh(new THREE.BoxGeometry(W + .5, COV, H + .8), [coverPlain, coverPlain, coverMat, endMat, coverPlain, coverPlain]));
+coverBoard.position.set((W + .5) / 2, COV / 2, 0); coverPivot.add(coverBoard);
+// ปรับทิศภาพปก
+coverTex.center.set(.5, .5); coverTex.rotation = 0;
+endTex.center.set(.5, .5); endTex.rotation = Math.PI; endTex.repeat.set(-1, 1);
+// ก้อนกระดาษ
+const edgeT = tex(edgeStripes(), false);
+const edgeMat = M(0xffffff, { map: edgeT, roughness: .95 });
+const paperMat = M(0xf8f3ea, { roughness: .95 });
+const blockR = sh(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [edgeMat, paperMat, paperMat, paperMat, edgeMat, edgeMat]));
+const blockL = sh(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [paperMat, edgeMat, paperMat, paperMat, edgeMat, edgeMat]));
+book.add(blockR, blockL);
+let thR = 1.4, thL = .12, thRt = 1.4, thLt = .12;
+const thFor = i => { const p = i / (N_SPREAD - 1); return [.12 + 1.3 * p, .12 + 1.3 * (1 - p)]; };
+
+// เรขาคณิตหน้ากระดาษโค้ง
+const curveY = u => -0.5 * Math.pow(1 - u, 18) - 0.08 * u * u;
+function makePageGeo(side) {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array((NX + 1) * 2 * 3), uv = new Float32Array((NX + 1) * 2 * 2), idx = [];
+  for (let i = 0; i <= NX; i++) {
+    const u = i / NX, uu = side > 0 ? u : 1 - u;
+    uv.set([uu, 1, uu, 0], i * 4);
+    if (i < NX) {
+      const a = i * 2, b = (i + 1) * 2, c = a + 1, d = b + 1;
+      if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+    }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx); g.userData.side = side; return g;
+}
+function shapePage(g, base) {
+  const p = g.attributes.position.array, s = g.userData.side;
+  for (let i = 0; i <= NX; i++) {
+    const u = i / NX, x = s * (0.05 + u * (W - .15)), y = base + curveY(u);
+    p.set([x, y, -H / 2, x, y, H / 2], i * 6);
+  }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+}
+const pageMatL = M(0xffffff, { roughness: .92, emissive: new THREE.Color(0xffffff), emissiveIntensity: .12 }), pageMatR = M(0xffffff, { roughness: .92, emissive: new THREE.Color(0xffffff), emissiveIntensity: .12 });
+const pageL = sh(new THREE.Mesh(makePageGeo(-1), pageMatL), false, true);
+const pageR = sh(new THREE.Mesh(makePageGeo(1), pageMatR), false, true);
+pageL.userData.page = 'L'; pageR.userData.page = 'R';
+book.add(pageL, pageR);
+// แผ่นที่กำลังพลิก
+const flipGeo = makePageGeo(1);
+const flipFront = sh(new THREE.Mesh(flipGeo, M(0xffffff, { roughness: .92 })), true, true);
+const flipBack = sh(new THREE.Mesh(flipGeo, M(0xffffff, { roughness: .92, side: THREE.BackSide })), true, true);
+flipFront.visible = flipBack.visible = false; book.add(flipFront, flipBack);
+function shapeFlip(p, dir, baseR, baseL) {
+  const arr = flipGeo.attributes.position.array, A = p * Math.PI, sp = Math.sin(p * Math.PI);
+  const B = -0.95 * sp * dir, wgt = Math.pow(1 - sp, 2), y0 = lerp(baseR, baseL, p) + .04 + sp * .25;
+  let x = 0, y = y0; const ds = (W - .15) / NX;
+  for (let i = 0; i <= NX; i++) {
+    const u = i / NX;
+    const xx = x, yy = y + wgt * curveY(u);
+    arr.set([xx, yy, -H / 2, xx, yy, H / 2], i * 6);
+    const ang = A + B * Math.pow(u, 1.25);
+    x += Math.cos(ang) * ds; y += Math.sin(ang) * ds;
+  }
+  flipGeo.attributes.position.needsUpdate = true; flipGeo.computeVertexNormals(); flipGeo.computeBoundingSphere();
+}
+
+// พื้นผิวหน้า
+const PAGES = [];
+function buildPages() {
+  const ch = i => CH[i];
+  PAGES.length = 0;
+  PAGES.push(endpaper(), titlePage());
+  PAGES.push(tocPage(2), figureRight('วิธีใช้หนังสือ', 'CityFlo-650', 'แตะชิ้นส่วนในโมเดลเพื่อดูชื่อและหน้าที่ หมุนหรือซูมได้ด้วยนิ้ว ปุ่มใต้หนังสือใช้พลิกหน้า ส่วนคู่มือครูมีจุดประสงค์ คำถามชวนคิด และแบบทดสอบท้ายบท', 'รถไฟฟ้า Innovia Monorail 300 ขบวนละ 4 ตู้ คร่อมวิ่งบนคานทางวิ่ง', 3));
+  for (let i = 1; i <= 8; i++) { const c = ch(i); PAGES.push(chapterLeft(c, 2 * (i + 1)), figureRight('บทที่ ' + i, c.title, c.tryit, c.cap, 2 * (i + 1) + 1)); }
+  PAGES.push(summaryPage(20), backPage(21));
+}
+const texCache = {};
+function pageTex(i, flipX) {
+  const k = i + (flipX ? 'f' : '');
+  if (!texCache[k]) { const t = tex(PAGES[i]); if (flipX) { t.repeat.x = -1; t.offset.x = 1; } texCache[k] = t; }
+  return texCache[k];
+}
+function setStatic(side, pageIdx) {
+  const m = side === 'L' ? pageMatL : pageMatR;
+  m.map = pageTex(pageIdx); m.emissiveMap = m.map; m.needsUpdate = true;
+}
+
+// ===== สถานะหนังสือ =====
+let spread = 0, opened = 0, opening = null, flipping = null, queue = [];
+const SPREADS = [{ name: 'ปกใน', dio: null }, { name: 'สารบัญ', dio: 'intro' }];
+for (let i = 1; i <= 8; i++) SPREADS.push({ name: 'บทที่ ' + i + ' ' + CH[i].title, dio: CH[i].dio, ch: i });
+SPREADS.push({ name: 'สรุปและท้ายเล่ม', dio: null });
+
+function layoutBook(dt) {
+  thR += (thRt - thR) * Math.min(1, dt * 4); thL += (thLt - thL) * Math.min(1, dt * 4);
+  const bw = W - .4;
+  const bw2 = W - 1.6;
+  blockR.scale.set(bw2, thR, H - .1); blockR.position.set(1.4 + bw2 / 2, COV + thR / 2, 0);
+  blockL.scale.set(bw2, thL, H - .1); blockL.position.set(-1.4 - bw2 / 2, COV + thL / 2, 0);
+  shapePage(pageR.geometry, COV + thR + .13); shapePage(pageL.geometry, COV + thL + .13);
+  // ปก
+  const o = ease(opened);
+  coverPivot.rotation.z = o * Math.PI;
+  const closedY = COV + thR + .06;
+  coverPivot.position.y = lerp(closedY, COV, o) + Math.sin(o * Math.PI) * 1.2;
+  const showL = o > .5;
+  blockL.visible = pageL.visible = showL;
+  dioRoot.position.set(W / 2, COV + thR + .12, .6); dioRoot.scale.setScalar(1.12);
+}
+
+// ===== กล้อง =====
+let camTween = null, view = 'closed';
+function viewPose(v) {
+  const asp = camera.aspect, vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * asp);
+  let t, el, fw, fh, az = 0;
+  if (v === 'closed') { t = new THREE.Vector3(W / 2, 1, 0); el = 52; fw = 34; fh = 30; az = -.25; }
+  else if (v === 'left') { t = new THREE.Vector3(-W / 2, 1.5, .4); el = 84; fw = W + 1.5; fh = H + 2; }
+  else if (v === 'model') { t = new THREE.Vector3(W / 2, 2.8, .8); el = asp < .8 ? 30 : 33; az = asp < .8 ? -.78 : -.32; fw = asp < .8 ? 11.5 : W + 1; fh = 12; }
+  else { t = new THREE.Vector3(0, 2, 1.5); el = 56; fw = 2 * W + 6; fh = (H + 6) * .9; }
+  if (asp < .8 && v === 'all') { t.set(W * .3, 2, 1); fw = W * 1.35; }
+  const r = THREE.MathUtils.degToRad(el);
+  const d = Math.max((fw / 2) / Math.tan(hf / 2), (fh / 2) / Math.tan(vf / 2)) + (v === 'model' ? 6 : 3);
+  const p = new THREE.Vector3(Math.sin(az) * Math.cos(r) * d, Math.sin(r) * d, Math.cos(az) * Math.cos(r) * d).add(t);
+  return { p, t };
+}
+function setView(v, instant) {
+  view = v;
+  document.querySelectorAll('.views .chip[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const to = viewPose(v);
+  if (instant) { camera.position.copy(to.p); controls.target.copy(to.t); return; }
+  camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: to.p, t1: to.t, d: 1.1 };
+}
+
+// ===== โมเดลป๊อปอัป =====
+const dioRoot = new THREE.Group(); book.add(dioRoot);
+const DIO = {}; let curDio = null, dioAnim = [];
+function getDio(k) { if (!DIO[k]) { const d = DIO_FACT[k](); d.holder = new THREE.Group(); d.holder.add(d.g); d.holder.visible = false; dioRoot.add(d.holder); DIO[k] = d; d.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); } return DIO[k]; }
+function showDio(k) {
+  if (curDio) { const old = curDio; dioAnim.push({ d: old, t: 0, out: true }); }
+  curDio = null; clearTags(); hideInfo(); $('#status').classList.add('hidden');
+  if (k) { const d = getDio(k); curDio = d; d.key = k; d.holder.visible = true; d.reset && d.reset(); dioAnim.push({ d, t: 0, out: false }); renderActs(); }
+  else renderActs();
+}
+function animDio(dt) {
+  dioAnim = dioAnim.filter(a => {
+    a.t += dt / (a.out ? .35 : .9);
+    const t = clamp(a.t, 0, 1);
+    const k = a.out ? 1 - ease(t) : backOut(t);
+    a.d.holder.scale.setScalar(Math.max(.001, k));
+    a.d.holder.rotation.x = (1 - Math.min(1, k)) * -1.3;
+    if (a.out && t >= 1) a.d.holder.visible = false;
+    return t < 1;
+  });
+}
+
+// ===== ป้ายกำกับ =====
+const tagBox = $('#tags'); let TAGS = [];
+function addTag(obj, text, cls = '', off = 0) { const el = document.createElement('div'); el.className = 'tag ' + cls; el.textContent = text; tagBox.appendChild(el); const t = { obj, el, off }; TAGS.push(t); return t; }
+function clearTags() { TAGS.forEach(t => t.el.remove()); TAGS = []; }
+const _v = new THREE.Vector3();
+function updTags() {
+  const w = innerWidth, h = innerHeight;
+  for (const t of TAGS) {
+    if (!t.obj.visible || t.hide) { t.el.style.opacity = 0; continue; }
+    t.obj.getWorldPosition(_v); _v.y += t.off; _v.project(camera);
+    if (_v.z > 1) { t.el.style.opacity = 0; continue; }
+    t.el.style.opacity = 1;
+    t.el.style.transform = `translate(${(_v.x * .5 + .5) * w}px,${(-_v.y * .5 + .5) * h}px) translate(-50%,-100%)`;
+  }
+}
+
+// ===== แตะชิ้นส่วน =====
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  mv.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mv, camera);
+  if (!opened) { openBook(); return; }
+  const objs = [pageL, pageR]; if (curDio) objs.push(curDio.g);
+  const hit = ray.intersectObjects(objs, true).find(h => h.object.visible && !(h.object.material && h.object.material.transparent && h.object.material.opacity < .25));
+  if (!hit) return;
+  let o = hit.object; while (o && !o.userData.part && o !== scene) o = o.parent;
+  if (o && o.userData.part) { showInfo(o.userData.part, o, o.userData.info); return; }
+  if (hit.object === pageL) setView('left'); else if (hit.object === pageR && view !== 'model' && curDio) setView('model');
+});
+let hl = null;
+function highlight(o) {
+  if (hl) hl.forEach(([m, mat]) => m.material = mat);
+  hl = [];
+  o.traverse(m => { if (m.isMesh && !Array.isArray(m.material)) { hl.push([m, m.material]); const c = m.material.clone(); c.emissive = new THREE.Color(0xe78fb3); c.emissiveIntensity = .55; m.material = c; } });
+  const mine = hl; setTimeout(() => { if (hl === mine) { mine.forEach(([m, mat]) => m.material = mat); hl = null; } }, 1300);
+}
+function showInfo(key, o, ov) {
+  const p = ov || PARTS[key]; if (!p) return;
+  const box = $('#info'); box.querySelector('h4').textContent = p[0]; box.querySelector('em').textContent = p[1]; box.querySelector('p').textContent = p[2];
+  box.style.display = 'block'; if (o) highlight(o);
+}
+function hideInfo() { $('#info').style.display = 'none'; }
+
+// ===== ปุ่มสั่งงานและสถานะ =====
+function setStatus(col, text, shake) {
+  const s = $('#status'); s.classList.remove('hidden', 'y', 'r', 'b', 'shake'); if (col !== 'g') s.classList.add(col);
+  s.querySelector('span').textContent = text;
+  if (shake) { void s.offsetWidth; s.classList.add('shake'); }
+}
+function renderActs() {
+  const row = $('#actrow'); row.innerHTML = '';
+  if (!curDio || !opened) { $('#status').classList.add('hidden'); return; }
+  (curDio.acts || []).forEach(a => {
+    if (a.show && !a.show()) return;
+    const b = document.createElement('button');
+    b.textContent = typeof a.label === 'function' ? a.label() : a.label;
+    b.className = (a.cls ? (typeof a.cls === 'function' ? a.cls() : a.cls) : '');
+    if (a.dis && a.dis()) b.disabled = true;
+    b.onclick = () => { a.fn(); renderActs(); };
+    row.appendChild(b);
+  });
+}
+
+// ===== เปิดหนังสือ พลิกหน้า =====
+function openBook() {
+  if (opened || opening) return;
+  $('#start').classList.add('hidden');
+  opening = { t: 0 };
+}
+function go(d, fast) {
+  const n = spread + d;
+  if (n < 0 || n >= N_SPREAD) return;
+  if (flipping) { queue.push([d, fast]); return; }
+  flipping = { t: 0, dir: d, from: spread, to: n, dur: fast ? .38 : 1.0 };
+  hideInfo();
+  if (curDio) showDio(null);
+  if (d > 0) {
+    flipFront.material.map = pageTex(2 * spread + 1); flipBack.material.map = pageTex(2 * n, true);
+    setStatic('R', 2 * n + 1);
+  } else {
+    flipFront.material.map = pageTex(2 * n + 1); flipBack.material.map = pageTex(2 * spread, true);
+    setStatic('L', 2 * n);
+  }
+  flipFront.material.needsUpdate = flipBack.material.needsUpdate = true;
+  flipFront.visible = flipBack.visible = true;
+  const [l, r] = thFor(n); thLt = l; thRt = r;
+}
+function goTo(n) { const d = n - spread; for (let i = 0; i < Math.abs(d); i++) go(Math.sign(d), Math.abs(d) > 1); }
+function stepFlip(dt) {
+  if (!flipping) return;
+  const f = flipping; f.t += dt / f.dur;
+  const t = ease(clamp(f.t, 0, 1));
+  const p = f.dir > 0 ? t : 1 - t;
+  shapeFlip(p, f.dir, COV + thR + .13, COV + thL + .13);
+  if (f.t >= 1) {
+    spread = f.to; flipFront.visible = flipBack.visible = false;
+    if (f.dir > 0) setStatic('L', 2 * spread); else setStatic('R', 2 * spread + 1);
+    flipping = null;
+    if (queue.length) { const [d, fast] = queue.shift(); go(d, fast); }
+    else { onSpread(); }
+  }
+}
+function onSpread() {
+  updBar();
+  const s = SPREADS[spread];
+  showDio(s.dio);
+  if (s.dio && view === 'left') {}
+}
+function updBar() {
+  const s = SPREADS[spread];
+  $('#pg').innerHTML = `<b>${s.name}</b><span>${spread === 0 ? 'หน้า 1' : 'หน้า ' + (2 * spread) + ' และ ' + (2 * spread + 1)}</span>`;
+  $('#prev').disabled = spread === 0; $('#next').disabled = spread === N_SPREAD - 1;
+}
+
+// ===== วนรอบเฟรม =====
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const off = w < 700 ? Math.round(h * .045) : Math.round(h * .04);
+  camera.setViewOffset(w, h, 0, off, w, h); camera.updateProjectionMatrix();
+}
+addEventListener('resize', () => { resize(); if (!camTween) setView(view, false); });
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05);
+  if (opening) {
+    opening.t += dt / 1.6; opened = clamp(opening.t, 0, 1);
+    if (opening.t >= 1) { opening = null; opened = 1; $('#bar').classList.remove('hidden'); onSpread(); }
+  }
+  layoutBook(dt); stepFlip(dt); animDio(dt);
+  if (curDio && curDio.upd) curDio.upd(dt);
+  if (camTween) {
+    camTween.t += dt / camTween.d; const k = ease(clamp(camTween.t, 0, 1));
+    camera.position.lerpVectors(camTween.p0, camTween.p1, k); controls.target.lerpVectors(camTween.t0, camTween.t1, k);
+    if (camTween.t >= 1) camTween = null;
+  }
+  controls.update(); renderer.render(scene, camera); updTags();
+}
+// ===== ชิ้นส่วนโมเดล =====
+const BT = 1.85, BH = .45, BWID = .26;
+const MT = {
+  clay: M(C.clay), clay2: M(C.clay2), beam: M(0xe9e4dc, { roughness: .9 }), pillar: M(0xdcd6cd, { roughness: .9 }),
+  pink: M(C.pink), pinkd: M(C.pinkd), blue: M(C.blue), blued: M(C.blued), dark: M(C.dark, { roughness: .5 }), glass: M(0x3d4856, { roughness: .2, metalness: .1 }),
+  yellow: M(C.yellow), red: M(C.red), green: M(C.green), orange: M(C.orange), rail: M(0x6b5f6a, { emissive: new THREE.Color(0xe78fb3), emissiveIntensity: .0 }),
+  light: M(0xfff6d8, { emissive: new THREE.Color(0xfff1b0), emissiveIntensity: .8 })
+};
+const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+const cyl = (a, b, h, m, s = 16) => new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, s), m);
+const part = (o, k, info) => { o.userData.part = k; if (info) o.userData.info = info; return o; };
+const tmat = (c, op) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, roughness: .6 });
+
+function beam(x0, x1, o = {}) {
+  const g = new THREE.Group(), L = x1 - x0, top = o.top || BT;
+  const b = box(L, BH, BWID, MT.beam); b.position.set((x0 + x1) / 2, top - BH / 2, 0); g.add(b);
+  const rails = [];
+  for (const z of [-1, 1]) { const r = box(L, .06, .035, o.railMat || MT.rail); r.position.set((x0 + x1) / 2, top - .13, z * (BWID / 2 + .02)); g.add(r); rails.push(r); }
+  if (!o.noPillars) for (let x = x0 + 1.2; x <= x1 - 1; x += (o.sp || 3)) g.add(pillar(x, top));
+  g.position.z = o.z || 0; part(g, 'beam'); return { g, rails };
+}
+function pillar(x, top) {
+  const g = new THREE.Group(), h = top - BH;
+  const p = cyl(.16, .2, h - .18, MT.pillar, 14); p.position.set(x, (h - .18) / 2, 0);
+  const c = box(.58, .18, .34, MT.pillar); c.position.set(x, h - .09, 0);
+  const f = cyl(.34, .38, .06, MT.pillar, 18); f.position.set(x, .03, 0);
+  g.add(p, c, f); return g;
+}
+function bodyGeo(w, h, L, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const g = new THREE.ExtrudeGeometry(s, { depth: L - .08 * (w / .62), bevelEnabled: true, bevelThickness: .04 * (w / .62), bevelSize: .03 * (w / .62), bevelSegments: 3, curveSegments: 6 });
+  g.translate(0, 0, -(L - .08 * (w / .62)) / 2); g.rotateY(Math.PI / 2); return g;
+}
+function train(o = {}) {
+  const n = 4, L = o.L || 1.3, s = o.s || 1, g = new THREE.Group(), cars = [], gap = .07 * s, w = .62 * s, h = .64 * s;
+  const tot = n * L + (n - 1) * gap;
+  const shellM = o.shell || MT.clay;
+  for (let i = 0; i < n; i++) {
+    const c = new THREE.Group(); c.position.x = -tot / 2 + L / 2 + i * (L + gap); g.add(c);
+    const sm = o.ownMat ? shellM.clone() : shellM;
+    const body = new THREE.Mesh(bodyGeo(w, h, L, .15 * s), sm); body.position.y = .1 * s + h / 2; c.add(body);
+    const pk = box(L * .97, .2 * s, w + .012, o.ownMat ? MT.pink.clone() : MT.pink); pk.position.y = .22 * s; c.add(pk);
+    const win = box(L * .82, .17 * s, w + .02, o.ownMat ? MT.glass.clone() : MT.glass); win.position.y = .5 * s; c.add(win);
+    const doors = [];
+    for (const dx of [-.24, .24]) for (const z of [-1, 1]) {
+      const d = box(.2 * s, .42 * s, .02, MT.clay2); d.position.set(dx * L, .36 * s, z * (w / 2 + .012)); d.userData.bx = d.position.x; c.add(d); doors.push(d);
+    }
+    for (const z of [-1, 1]) { const sk = box(L * .86, .34 * s, .07 * s, MT.dark); sk.position.set(0, -.06 * s, z * (BWID / 2 + .05 * s)); c.add(sk); }
+    const roof = box(L * .5, .07 * s, w * .5, MT.clay2); roof.position.y = .1 * s + h + .03 * s; c.add(roof);
+    if (i === 0 || i === n - 1) {
+      const sg = i === 0 ? -1 : 1;
+      const ws = box(.03, .26 * s, w * .74, MT.glass); ws.position.set(sg * (L / 2 + .005), .52 * s, 0); c.add(ws);
+      for (const z of [-.2, .2]) { const hl = box(.03, .05 * s, .09 * s, MT.light); hl.position.set(sg * (L / 2 + .01), .24 * s, z * s); c.add(hl); }
+    }
+    c.userData = { shell: [body, pk, win], doors, idx: i };
+    cars.push(c);
+  }
+  part(g, 'train');
+  return { g, cars, len: tot, L, s, w, h };
+}
+function setDoors(T, k) { T.cars.forEach(c => c.userData.doors.forEach((d, j) => d.position.x = d.userData.bx + (j % 2 ? 1 : -1) * k * .16 * T.s * (j < 2 ? 1 : -1))); }
+function platform(x, len, z, o = {}) {
+  const g = new THREE.Group(), y = BT + .1;
+  const f = box(len, .1, .7, MT.clay2); f.position.set(x, y - .05, z); g.add(f);
+  for (let px = x - len / 2 + .3; px <= x + len / 2 - .2; px += len / 3) {
+    const c = cyl(.05, .05, y - .1, MT.pillar, 8); c.position.set(px, (y - .1) / 2, z + Math.sign(z) * .2); g.add(c);
+    const r = cyl(.03, .03, 1.05, MT.pillar, 8); r.position.set(px, y + .52, z + Math.sign(z) * .3); g.add(r);
+  }
+  const roof = box(len + .2, .05, .5, MT.clay); roof.position.set(x, y + 1.08, z + Math.sign(z) * .28); g.add(roof);
+  if (!o.noPSD) { const psd = box(len * .94, .34, .03, tmat(0x9fc9e4, .45)); psd.position.set(x, y + .17, z - Math.sign(z) * .33); g.add(psd); }
+  part(g, 'platform'); return g;
+}
+function pin(color = MT.red) {
+  const g = new THREE.Group();
+  const st = cyl(.025, .025, .9, MT.dark, 6); st.position.y = .45; g.add(st);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), color); hd.position.y = .95; g.add(hd);
+  return g;
+}
+function gateObj() {
+  const g = new THREE.Group(), fm = tmat(0xffffff, .55);
+  for (const z of [-.5, .5]) { const p = box(.06, 1.35, .06, fm); p.position.set(0, BT + .6, z); g.add(p); }
+  const t = box(.08, .08, 1.06, fm); t.position.set(0, BT + 1.3, 0); g.add(t);
+  const lm = M(C.green, { emissive: new THREE.Color(C.green), emissiveIntensity: .9 });
+  const l = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), lm); l.position.set(0, BT + 1.5, 0); g.add(l);
+  g.userData.set = red => { const c = new THREE.Color(red ? C.red : C.green); lm.color.copy(c); lm.emissive.copy(c); };
+  part(g, 'gate'); return g;
+}
+// ตัวเคลื่อนที่: ขยับ x (จุดอ้างอิง) ไปหา target แบบมีเบรก
+function drive(o, target, dt, vmax, acc, dec) {
+  const d = target - o.x, dir = Math.sign(d), dist = Math.abs(d);
+  const vstop = Math.sqrt(2 * (dec || acc) * dist);
+  let want = dir * Math.min(vmax, vstop);
+  if (dist < .004) { o.x = target; o.v = 0; return true; }
+  const a = Math.abs(want) < Math.abs(o.v) || Math.sign(want) !== Math.sign(o.v) ? (dec || acc) : acc;
+  o.v += clamp(want - o.v, -a * dt, a * dt);
+  o.x += o.v * dt;
+  if ((target - o.x) * dir < 0) { o.x = target; o.v = 0; return true; }
+  return false;
+}
+function ring(color) { const m = new THREE.Mesh(new THREE.TorusGeometry(.35, .035, 8, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, depthWrite: false })); return m; }
+
+const DIO_FACT = {};
+
+// ----- รถบนคาน (หน้าวิธีใช้) -----
+DIO_FACT.intro = () => {
+  const g = new THREE.Group(); g.add(beam(-9.4, 9.4).g);
+  g.add(platform(-5, 5, .78), platform(-5, 5, -.78), platform(5, 5, .78), platform(5, 5, -.78));
+  const T = train({ L: 1.25 }); T.g.position.y = BT; g.add(T.g);
+  const st = { x: -5, v: 0, tg: 5, dw: 1 };
+  return { g, acts: [], reset() { st.x = -5; st.v = 0; st.tg = 5; st.dw = 1.2; },
+    upd(dt) {
+      if (st.dw > 0) { st.dw -= dt; setDoors(T, clamp(Math.min(st.dw, 1.8 - st.dw) * 2, 0, 1)); }
+      else if (drive(st, st.tg, dt, 2.2, 1.1)) { st.tg = -st.tg; st.dw = 1.8; }
+      T.g.position.x = st.x;
+    } };
+};
+
+// ----- บทที่ 1 ภาพรวม -----
+function atsTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#1d2733'; x.fillRect(0, 0, 512, 256);
+  x.strokeStyle = '#e78fb3'; x.lineWidth = 6; x.beginPath(); x.moveTo(30, 100); x.lineTo(482, 100); x.stroke();
+  x.strokeStyle = '#8cc1e3'; x.beginPath(); x.moveTo(30, 156); x.lineTo(482, 156); x.stroke();
+  x.fillStyle = '#ffffff'; for (let i = 0; i < 9; i++) { x.fillRect(46 + i * 52, 86, 22, 28); x.fillRect(46 + i * 52, 142, 22, 28); }
+  x.fillStyle = '#7ad39d'; x.fillRect(150, 92, 70, 16); x.fillStyle = '#f3c95b'; x.fillRect(320, 148, 70, 16);
+  x.fillStyle = '#9fb3c6'; x.font = '20px sans-serif'; x.fillText('PK01', 30, 60); x.fillText('PK30', 430, 60); x.fillText('ATS', 236, 226);
+  return tex(c);
+}
+DIO_FACT.ch1 = () => {
+  const g = new THREE.Group();
+  const bz = 2.8; const bm = beam(-9.3, 9.3, { z: bz }); g.add(bm.g);
+  const T = train({ L: 1.15 }); T.g.position.set(0, BT, bz); g.add(T.g);
+  // อาคาร CCR
+  const occ = new THREE.Group();
+  const ob = box(4.4, 2.6, 2.6, MT.clay); ob.position.y = 1.3; occ.add(ob);
+  const or = box(4.7, .16, 2.9, MT.clay2); or.position.y = 2.68; occ.add(or);
+  for (let i = 0; i < 4; i++) { const wd = box(.7, .45, .02, MT.glass); wd.position.set(-1.5 + i, 2.05, 1.31); occ.add(wd); }
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.15), new THREE.MeshBasicMaterial({ map: atsTex() })); scr.position.set(0, .95, 1.315); occ.add(scr);
+  occ.position.set(-5.8, 0, -4.4); g.add(part(occ, 'occ'));
+  // Region Controller
+  const rc = new THREE.Group();
+  const rb = box(2.8, 1.7, 2, MT.clay); rb.position.y = .85; rc.add(rb);
+  for (let i = 0; i < 3; i++) { const rk = box(.5, 1.1, .05, MT.dark); rk.position.set(-.8 + i * .8, .75, 1.01); rc.add(rk); const led = box(.36, .05, .02, MT.green); led.position.set(-.8 + i * .8, 1.15, 1.04); rc.add(led); }
+  rc.position.set(2.4, 0, -4.6); g.add(part(rc, 'rc'));
+  // OCS
+  const ocs = new THREE.Group(); const ob2 = box(.7, 1.05, .5, MT.blue); ob2.position.y = .52; ocs.add(ob2); const od = box(.5, .7, .02, MT.blued); od.position.set(0, .55, .26); ocs.add(od);
+  ocs.position.set(6.6, 0, .6); g.add(part(ocs, 'ocs'));
+  // เสา TRA
+  const poles = [];
+  for (const x of [-6, 0, 6]) {
+    const p = new THREE.Group(); const st = cyl(.05, .06, 3.1, MT.pillar, 8); st.position.y = 1.55; p.add(st);
+    const an = box(.16, .5, .12, MT.blued); an.position.set(0, 3.0, 0); p.add(an);
+    p.position.set(x, 0, 4.5); g.add(part(p, 'tra')); poles.push(p);
+  }
+  // สาย DTS
+  const dts = new THREE.Group(); part(dts, 'dts'); g.add(dts);
+  const segL = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); const m = box(L + .1, .05, .1, MT.pinkd); m.position.set((a[0] + b[0]) / 2, .04, (a[1] + b[1]) / 2); m.rotation.y = -Math.atan2(dz, dx); dts.add(m); };
+  const P = [[-5.8, -3.1], [-5.8, -1.4], [2.4, -1.4], [8.6, -1.4], [8.6, 5.3], [-7.5, 5.3]];
+  for (let i = 0; i < P.length - 1; i++) segL(P[i], P[i + 1]);
+  segL([2.4, -3.6], [2.4, -1.4]); segL([6.6, .35], [6.6, -1.4]); for (const x of [-6, 0, 6]) segL([x, 5.3], [x, 4.5]);
+  // พัลส์ข้อมูล
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe0558f })); pulse.visible = false; g.add(pulse);
+  const rings = []; for (let i = 0; i < 5; i++) { const r = ring(0x4f93c0); r.visible = false; g.add(r); rings.push({ m: r, t: 1 }); }
+  const st = { x: -3, v: 0, tg: 3, dw: 1 };
+  let seq = null, rt = 0;
+  const tCCR = addTagLater(occ, 'CCR / ATS', 'dk', 3.2), tRC = addTagLater(rc, 'Region Controller', 'dk', 2.2), tTRA = addTagLater(poles[2], 'TRA', 'bl', 3.5), tOCS = addTagLater(ocs, 'OCS', '', 1.4), tVATC = addTagLater(T.g, 'VATC บนรถ', 'pk', 1.2);
+  const nearPole = () => poles.reduce((a, p) => Math.abs(p.position.x - st.x) < Math.abs(a.position.x - st.x) ? p : a);
+  function emit(from, to) { const r = rings.find(r => r.t >= 1); if (!r) return; r.t = 0; r.from = from.clone(); r.to = to.clone(); r.m.visible = true; }
+  const trainTop = () => new THREE.Vector3(st.x, BT + .95, bz);
+  function startSeq() {
+    const pole = nearPole(), px = pole.position.x;
+    const pts = [[-5.8, .3, -3.1], [-5.8, .3, -1.4], [2.4, .3, -1.4], [2.4, .3, -3.6], 'rc', [2.4, .3, -1.4], [8.6, .3, -1.4], [8.6, .3, 5.3], [px, .3, 5.3], [px, .3, 4.5], [px, 3.0, 4.5], 'radio', 'done'];
+    seq = { pts, i: 0, pos: new THREE.Vector3(-5.8, .3, -3.1), wait: 0 };
+    pulse.visible = true; pulse.position.copy(seq.pos);
+    setStatus('g', '1/5 ATS ที่ CCR สั่งจัดเส้นทาง (Set Route) ข้อมูลออกเดินทางผ่านเครือข่าย DTS');
+  }
+  return { g,
+    acts: [{ label: 'ส่งคำสั่งจาก CCR', cls: 'pri', fn: () => { if (!seq) startSeq(); }, dis: () => !!seq }],
+    reset() { seq = null; pulse.visible = false; [tCCR, tRC, tTRA, tOCS, tVATC].forEach(f => f()); setStatus('b', 'แตะปุ่มด้านล่าง หรือแตะอาคารและอุปกรณ์เพื่ออ่านหน้าที่ วงฟ้าคือวิทยุ TWC ที่คุยกับรถตลอดเวลา'); },
+    upd(dt) {
+      if (st.dw > 0) st.dw -= dt; else if (drive(st, st.tg, dt, 1.4, .8)) { st.tg = -st.tg; st.dw = 1.5; }
+      T.g.position.x = st.x;
+      rt += dt; if (rt > 1.1 && !seq) { rt = 0; const p = nearPole(); emit(new THREE.Vector3(p.position.x, 3, 4.5), trainTop()); }
+      rings.forEach(r => { if (r.t >= 1) return; r.t += dt / .9; const k = clamp(r.t, 0, 1); r.m.position.lerpVectors(r.from, r.to, k); r.m.lookAt(r.to); r.m.scale.setScalar(.5 + k * 1.2); r.m.material.opacity = .9 * (1 - k * .8); if (r.t >= 1) r.m.visible = false; });
+      if (seq) {
+        if (seq.wait > 0) { seq.wait -= dt; return; }
+        const tg = seq.pts[seq.i];
+        if (tg === 'rc') { setStatus('g', '2/5 Region Controller รับข้อมูล RATP ตรวจความปลอดภัยแล้วคำนวณ MA ให้รถ'); seq.wait = 2.2; seq.i++; return; }
+        if (tg === 'radio') {
+          if (!seq.r) { seq.r = 0; setStatus('b', '4/5 เสา TRA ที่ใกล้รถที่สุดส่งวิทยุ TWC ไปที่เสาอากาศบนหลังคารถ'); }
+          seq.r += dt; if (seq.r > .25 * (seq.k || 0)) { seq.k = (seq.k || 0) + 1; emit(pulse.position, trainTop()); }
+          pulse.position.lerp(trainTop(), dt * 2.5);
+          if (seq.r > 2.2) { seq.i++; }
+          return;
+        }
+        if (tg === 'done') { setStatus('g', '5/5 VATC บนรถรับ MA แล้วขับรถ โดยไม่ยอมให้เกินจุดที่ได้รับอนุญาต'); seq.wait = 2.5; seq.i++; return; }
+        if (tg === undefined) { seq = null; pulse.visible = false; renderActs(); return; }
+        const v = new THREE.Vector3(...tg), d = v.clone().sub(pulse.position), L = d.length(), stp = 5.5 * dt;
+        if (L <= stp) { pulse.position.copy(v); seq.i++; if (seq.i === 6) setStatus('g', '3/5 MA ถูกส่งต่อไปตามสาย DTS ถึงเสาวิทยุ TRA ข้างทาง'); }
+        else pulse.position.add(d.multiplyScalar(stp / L));
+      }
+    } };
+};
+function addTagLater(obj, text, cls, off) { let t = null; return () => { t = addTag(obj, text, cls, off); return t; }; }
+
+// ----- บทที่ 2 Region และ Segment -----
+DIO_FACT.ch2 = () => {
+  const g = new THREE.Group(); g.add(beam(-9, 9).g);
+  const z1 = box(10, .01, 5.4, tmat(0xf6c9da, .35)); z1.position.set(-4, .01, -1.2); g.add(z1);
+  const z2 = box(8, .01, 5.4, tmat(0xcfe5f3, .45)); z2.position.set(5, .01, -1.2); g.add(z2);
+  const info = [];
+  const segs = [];
+  for (let i = 0; i < 9; i++) {
+    const x0 = -9 + i * 2, r = i < 5 ? 1 : 2, sN = r === 1 ? i + 1 : i - 4;
+    const col = r === 1 ? (i % 2 ? 0xf3b9cf : 0xfbe0ea) : (i % 2 ? 0xb9d9ee : 0xe0eef8);
+    const m = box(1.96, .035, BWID + .03, M(col)); m.position.set(x0 + 1, BT + .018, 0);
+    const plat = (r === 1 && sN === 2), sw = (r === 2 && sN === 2), eol = (r === 2 && sN === 4), gr = (r === 1 && sN === 4);
+    const desc = `ความยาว ประมาณ 200 ม. | ความชัน ${gr ? '2.0%' : '0.0%'} | ความเร็ว ${plat ? '50' : '80'} km/h | ชานชาลา ${plat ? 'มี' : 'ไม่มี'} | ประแจ ${sw ? 'มี' : 'ไม่มี'} | สุดทางวิ่ง ${eol ? 'ใช่' : 'ไม่ใช่'} | ทางเดินฉุกเฉิน มี (ค่าในรูปเป็นตัวอย่าง)`;
+    part(m, 'seg', [`Region ${r} Segment ${sN}`, `R${r}, S${sN}`, desc]); g.add(m); segs.push({ x0, r, sN });
+  }
+  g.add(platform(-6, 2, .78), platform(-6, 2, -.78));
+  // ประแจ (กิ่ง)
+  const br = box(3.2, BH, BWID, MT.beam); br.position.set(5.4, BT - BH / 2, -.7); br.rotation.y = .42; g.add(part(br, 'sw'));
+  const bp = pillar(0, BT); bp.position.set(6.4, 0, -1.15); g.add(bp);
+  // ป้ายความชัน
+  const sg = new THREE.Group(); const sp = cyl(.03, .03, 1.2, MT.pillar, 6); sp.position.y = .6; sg.add(sp); const tri = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .04, 3), MT.yellow); tri.rotation.x = Math.PI / 2; tri.position.y = 1.3; sg.add(tri); sg.position.set(-2, 0, .9); g.add(sg);
+  // สุดทาง
+  const bf = box(.3, .5, .5, MT.red); bf.position.set(8.85, BT + .25, 0); g.add(part(bf, 'eol'));
+  // เส้นแบ่ง Region
+  const rb = new THREE.Group(); for (const z of [-.6, .6]) { const p = cyl(.04, .04, 3.2, MT.dark, 8); p.position.set(0, 1.6, z); rb.add(p); } const bar = box(.06, .06, 1.25, MT.dark); bar.position.set(0, 3.2, 0); rb.add(bar);
+  rb.position.x = 1; g.add(part(rb, 'region'));
+  // Region Controller
+  const rcs = [];
+  for (const [x, n] of [[-5, 1], [5.5, 2]]) { const rc = box(1.6, .9, 1, MT.clay); rc.position.set(x, .45, -3.2); g.add(part(rc, 'rc')); rcs.push([rc, n]); }
+  const T = train({ L: 1.15 }); T.g.position.y = BT; g.add(T.g);
+  const st = { x: -5.5, v: 0, tg: 5.5, dw: .6 }; let run = true, tailOn = false;
+  let tHead, tTail;
+  const rso = hx => { hx = clamp(hx, -8.999, 8.999); const i = Math.floor((hx + 9) / 2), s = segs[i]; return `R${s.r}, S${s.sN}, O${((hx - s.x0) / 2 * 200).toFixed(1)}`; };
+  const headObj = new THREE.Object3D(), tailObj = new THREE.Object3D(); g.add(headObj, tailObj);
+  return { g,
+    acts: [
+      { label: () => run ? 'หยุดรถ' : 'เดินรถ', fn: () => run = !run },
+      { label: 'แสดงตำแหน่งท้ายรถด้วย', cls: () => tailOn ? 'on' : '', fn: () => { tailOn = !tailOn; tTail.hide = !tailOn; } }
+    ],
+    reset() {
+      tHead = addTag(headObj, '', 'pk big', 0); tTail = addTag(tailObj, '', 'bl', 0); tTail.hide = !tailOn;
+      addTag(rb, 'R1 | R2', 'dk', 3.5); rcs.forEach(([o, n]) => addTag(o, 'Region Controller ' + n, '', .8));
+      setStatus('b', 'ป้ายชมพูบอกตำแหน่งหัวรถแบบ RSO แตะช่องสีบนคานเพื่อดูค่าประจำ Segment');
+    },
+    upd(dt) {
+      if (run) { if (st.dw > 0) st.dw -= dt; else if (drive(st, st.tg, dt, 1.1, .6)) { st.tg = -st.tg; st.dw = 1.4; } }
+      T.g.position.x = st.x;
+      const hx = st.x + T.len / 2, tx = st.x - T.len / 2;
+      headObj.position.set(hx, BT + 1.15, 0); tailObj.position.set(tx, BT + 1.15, 0);
+      if (tHead) tHead.el.textContent = 'หัวรถ ' + rso(hx);
+      if (tTail) tTail.el.textContent = 'ท้ายรถ ' + rso(tx);
+    } };
+};
+
+// ----- บทที่ 3 Conflict Point -----
+DIO_FACT.ch3 = () => {
+  const g = new THREE.Group();
+  g.add(beam(-9, 1.2).g); const b2 = beam(3.8, 9, { noPillars: false }); g.add(b2.g);
+  const swb = new THREE.Group(); const sb = box(2.6, BH, BWID, MT.pink); sb.position.set(1.3, BT - BH / 2, 0); swb.add(sb); swb.position.x = 1.2; g.add(part(swb, 'sw'));
+  const brL = 5.6, ang = .42; const br = box(brL, BH, BWID, MT.beam); br.position.set(3.55 + Math.cos(ang) * brL / 2, BT - BH / 2, -1.11 - Math.sin(ang) * brL / 2); br.rotation.y = ang; g.add(part(br, 'beam'));
+  for (const k of [.45, .9]) { const p = pillar(0, BT); p.position.set(3.55 + Math.cos(ang) * brL * k, 0, -1.11 - Math.sin(ang) * brL * k); g.add(p); }
+  const gate = gateObj(); gate.position.x = .7; g.add(gate);
+  const bf = box(.3, .55, .5, MT.red); bf.position.set(8.85, BT + .27, 0); g.add(part(bf, 'eol'));
+  const A = train({ L: 1.1 }), B = train({ L: 1.1, shell: M(0xf6efe6) }); A.g.position.y = B.g.position.y = BT; g.add(A.g, B.g);
+  const cp = pin(); g.add(cp);
+  let swOK = true, hasB = false, swRot = 0, hold = 0, tCP;
+  const st = { x: 0, v: 0 }; const startX = -9 + A.len / 2 + .1;
+  const Bx = 8.6 - B.len / 2;
+  function cpNow() {
+    const head = st.x + A.len / 2;
+    let c = 8.7, why = 'สุดทางวิ่ง (End of Line)';
+    if (hasB) { const r = Bx - B.len / 2 - .45; if (r < c) { c = r; why = 'ท้ายรถคันหน้า'; } }
+    if (!swOK && head < .7 + .05) { const gx = .7 - .25; if (gx < c) { c = gx; why = 'Virtual Gate (ประแจไม่อยู่ End Position)'; } }
+    return [c, why];
+  }
+  return { g,
+    acts: [
+      { label: () => swOK ? 'ประแจไม่เข้าที่' : 'ประแจเข้าที่แล้ว', cls: () => swOK ? 'pri' : 'on', fn: () => { swOK = !swOK; gate.userData.set(!swOK); } },
+      { label: () => hasB ? 'เอารถคันหน้าออก' : 'เพิ่มรถคันหน้า', cls: () => hasB ? 'on' : '', fn: () => { hasB = !hasB; B.g.visible = hasB; } },
+      { label: 'เริ่มใหม่', fn: () => { st.x = startX; st.v = 0; hold = 0; } }
+    ],
+    reset() { swOK = true; hasB = false; gate.userData.set(false); B.g.visible = false; B.g.position.x = Bx; st.x = startX; st.v = 0; hold = 0; tCP = addTag(cp, '', 'rd', 1.25); addTag(gate, 'Virtual Gate', '', BT + 1.75); },
+    upd(dt) {
+      swRot += ((swOK ? 0 : .2) - swRot) * Math.min(1, dt * 3); swb.rotation.y = swRot; sb.material = swOK ? MT.pink : MT.orange;
+      const [c, why] = cpNow();
+      const target = c - A.len / 2;
+      const arrived = drive(st, target, dt, 1.5, .9);
+      A.g.position.x = st.x; cp.position.set(c + .1, BT, 0);
+      if (tCP) tCP.el.textContent = 'Conflict Point: ' + why;
+      if (arrived && Math.abs(st.v) < .01) {
+        if (why.startsWith('Virtual')) setStatus('r', 'รถหยุดหน้า Virtual Gate เพราะประแจไม่อยู่ใน End Position กด "ประแจเข้าที่แล้ว" รถจึงไปต่อได้');
+        else if (why.startsWith('ท้าย')) setStatus('y', 'รถหยุดห่างจากท้ายรถคันหน้าตามระยะที่กำหนด ท้ายรถคันหน้าคือ Conflict Point');
+        else { setStatus('g', 'รถจอดก่อนสุดทางวิ่ง สุดทางวิ่งก็เป็น Conflict Point เช่นกัน'); hold += dt; if (hold > 2.6) { st.x = startX; hold = 0; } }
+      } else if (Math.abs(st.v) > .01) setStatus('g', 'รถวิ่งได้ไม่เกิน Conflict Point ข้างหน้า ตอนนี้คือ ' + why);
+    } };
+};
+
+// ----- บทที่ 4 Norming Point -----
+DIO_FACT.ch4 = () => {
+  const g = new THREE.Group(); g.add(beam(-9, 9).g);
+  const nps = [];
+  for (const x of [-2.6, 4.6]) {
+    const n = new THREE.Group();
+    const pl = box(.42, .22, .04, M(C.yellow, { emissive: new THREE.Color(C.yellow), emissiveIntensity: 0 })); pl.position.set(0, BT - .25, BWID / 2 + .03); n.add(pl);
+    const sg = cyl(.03, .03, 1, MT.pillar, 6); sg.position.set(0, .5, 1.1); n.add(sg);
+    const sb = box(.5, .3, .04, MT.yellow); sb.position.set(0, 1.1, 1.1); n.add(sb);
+    n.position.x = x; g.add(part(n, 'np')); nps.push({ x, n, pl });
+  }
+  const T = train({ L: 1.1 }); T.g.position.y = BT; g.add(T.g);
+  const fpM = tmat(C.yellow, .3), fp = box(1, 1, 1, fpM); g.add(part(fp, 'fp'));
+  const fe = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xd6a52d })); fp.add(fe);
+  const rg = ring(C.yellow); rg.visible = false; g.add(rg); let rgt = 1;
+  const st = { x: -5, v: 0, tg: 5, dw: .3 }; let slip = false, run = true, pe = 0, msg = 0, tFP;
+  let prevFront = null;
+  return { g,
+    acts: [
+      { label: () => slip ? 'ล้อลื่นอยู่ (กดเพื่อหยุด)' : 'จำลองล้อลื่น (Slip / Slide)', cls: () => slip ? 'on' : 'pri', fn: () => slip = !slip },
+      { label: () => run ? 'หยุดรถ' : 'เดินรถ', fn: () => run = !run }
+    ],
+    reset() { pe = 0; slip = false; st.x = -5; st.v = 0; st.tg = 5; prevFront = null; tFP = addTag(fp, '', 'yl', .7); nps.forEach(n => addTag(n.n, 'Norming Point', '', 1.4)); },
+    upd(dt) {
+      const x0 = st.x;
+      if (run) { if (st.dw > 0) st.dw -= dt; else if (drive(st, st.tg, dt, 1.3, .7)) { st.tg = -st.tg; st.dw = .6; } }
+      pe += Math.abs(st.x - x0) * (slip ? .2 : .03);
+      T.g.position.x = st.x;
+      const dir = st.v >= 0 ? 1 : -1, front = st.x + dir * T.len / 2;
+      if (prevFront !== null && Math.abs(st.v) > .01) for (const n of nps) {
+        if ((prevFront - n.x) * (front - n.x) <= 0) {
+          pe = 0; rgt = 0; rg.position.set(n.x, BT - .1, 0); rg.visible = true; n.pl.material.emissiveIntensity = 1; msg = 2.6;
+          setStatus('b', 'อ่าน Norming Point แล้ว รถเปิด Map ยืนยันตำแหน่ง ล้าง Position Error ทิ้ง');
+        }
+      }
+      prevFront = front;
+      nps.forEach(n => n.pl.material.emissiveIntensity = Math.max(0, n.pl.material.emissiveIntensity - dt));
+      if (rgt < 1) { rgt += dt / .8; rg.scale.setScalar(1 + rgt * 3); rg.material.opacity = 1 - rgt; rg.rotation.y = Math.PI / 2; if (rgt >= 1) rg.visible = false; }
+      const L = T.len + .2 + pe * 2;
+      fp.scale.set(L, 1.05, 1.05); fp.position.set(st.x, BT + .4, 0);
+      if (tFP) tFP.el.textContent = 'Train Footprint เผื่อ ±' + (pe * 100).toFixed(0) + ' ม.';
+      if (msg > 0) msg -= dt;
+      else setStatus(slip ? 'y' : 'g', slip ? 'ล้อลื่นไถล ระยะที่นับจากรอบล้อคลาดเคลื่อนมากขึ้น กรอบเหลืองยืดเร็ว' : 'รถนับระยะจากรอบล้อ ค่าคลาดเคลื่อนสะสมทีละนิด กรอบเหลืองจึงค่อยๆ ยืด');
+    } };
+};
+
+// ----- บทที่ 5 MA / SVO -----
+DIO_FACT.ch5 = () => {
+  const g = new THREE.Group(); g.add(beam(-9, 9).g);
+  const SL = .8;
+  for (let x = -9; x <= 9.01; x += SL) { const t = box(.03, .14, .02, MT.dark); t.position.set(x, BT - .08, BWID / 2 + .012); g.add(t); }
+  const gate = gateObj(); gate.position.x = 1.2; g.add(gate);
+  const A = train({ L: 1.0 }), B = train({ L: 1.0, shell: M(0xf6efe6) }); A.g.position.y = B.g.position.y = BT; g.add(A.g, B.g);
+  const svo = box(1, .05, BWID + .2, tmat(C.blue, .7)); const ma = box(1, .06, BWID + .06, tmat(C.pink, .9)); g.add(svo, ma);
+  const cp = pin(); g.add(cp);
+  const eol = box(.3, .5, .5, MT.red); eol.position.set(8.85, BT + .25, 0); g.add(part(eol, 'eol'));
+  let red = false, bGone = false, svoEnd = 0, why = '';
+  const sA = { x: 0, v: 0 }, sB = { x: 0, v: 0 };
+  const startA = -4.6 - A.len / 2; const bHead0 = 8.6;
+  const maObj = new THREE.Object3D(), svoObj = new THREE.Object3D(), hvo = new THREE.Object3D(); g.add(maObj, svoObj, hvo);
+  let tMA, tSVO, tCP;
+  function calc() {
+    const head = sA.x + A.len / 2;
+    let c = Math.min(head + 15 * SL, 8.6), w = 'ขอบเขต 15 Segment';
+    if (c >= 8.6) w = 'สุดทางวิ่ง';
+    if (B.g.visible) { const r = sB.x - B.len / 2 - .4; if (r < c) { c = r; w = 'ท้ายรถ B'; } }
+    let svoC = c;
+    if (red && head < 1.2) { const gx = 1.2 - .25; if (gx < c) { c = gx; w = 'ไฟเสมือนสีแดง'; } }
+    return [c, w, svoC];
+  }
+  return { g,
+    acts: [
+      { label: () => red ? 'ไฟเสมือนกลับเป็นเขียว' : 'ไฟเสมือนเป็นแดง', cls: () => red ? 'on' : 'pri', fn: () => { red = !red; gate.userData.set(red); } },
+      { label: 'รถ B ออกจากสถานี', dis: () => bGone, fn: () => { bGone = true; } },
+      { label: 'เริ่มใหม่', fn: () => DIO.ch5.reset(true) }
+    ],
+    reset(keep) {
+      red = false; bGone = false; gate.userData.set(false); sA.x = startA; sA.v = 0; sB.x = bHead0 - B.len / 2; sB.v = 0; B.g.visible = true; svoEnd = -99;
+      if (!keep) { tMA = addTag(maObj, 'MA', 'pk big', 0); tSVO = addTag(svoObj, 'SVO', 'bl big', 0); tCP = addTag(cp, '', 'rd', 1.25); addTag(hvo, 'Head VO', 'dk', 0); addTag(B.g, 'รถ B', '', 1.1); addTag(A.g, 'รถ A', 'pk', 1.1); }
+    },
+    upd(dt) {
+      if (bGone && B.g.visible) { sB.v = Math.min(1.6, sB.v + dt); sB.x += sB.v * dt; if (sB.x - B.len / 2 > 9.3) B.g.visible = false; }
+      const [c, w, svoC] = calc();
+      svoEnd = Math.max(svoEnd, svoC);
+      if (!red) svoEnd = Math.max(svoC, Math.min(svoEnd, svoC + (red ? 99 : 0)));
+      const head = sA.x + A.len / 2;
+      drive(sA, c - A.len / 2, dt, 1.2, .7);
+      A.g.position.x = sA.x; B.g.position.x = sB.x;
+      const h2 = sA.x + A.len / 2;
+      const mL = Math.max(.01, c - h2), sL = Math.max(.01, svoEnd - h2);
+      ma.scale.set(mL, 1, 1); ma.position.set(h2 + mL / 2, BT + .05, 0);
+      svo.scale.set(sL, 1, 1); svo.position.set(h2 + sL / 2, BT + .025, 0);
+      cp.position.set(c, BT, 0); maObj.position.set(h2 + mL / 2, BT + .55, 0); svoObj.position.set(svoEnd - .1, BT + .5, -.35); hvo.position.set(h2, BT + 1.15, 0);
+      if (tCP) tCP.el.textContent = 'Conflict Point: ' + w;
+      if (red && head < 1.2 && svoEnd - c > .3) setStatus('y', 'MA หดมาหยุดที่ไฟเสมือน แต่ SVO ไม่หดตาม พื้นที่ข้างหน้ายังจองไว้ให้รถ A รถขบวนอื่นเข้าไม่ได้');
+      else if (bGone && !B.g.visible) setStatus('g', 'รถ B ออกไปแล้ว MA และ SVO ยืดออกไปได้ไกลสุด 15 Segment หรือถึงสุดทางวิ่ง');
+      else if (bGone) setStatus('b', 'รถ B กำลังออก Conflict Point ขยับตาม MA ของรถ A จึงยืดตาม');
+      else setStatus('g', 'ภาวะปกติ MA ยาวถึงท้ายรถ B และ SVO จองไว้ถึงจุดเดียวกัน (Head VO = Conflict Point = SVO = MA)');
+    } };
+};
+
+// ----- บทที่ 6 VATC -----
+DIO_FACT.ch6 = () => {
+  const g = new THREE.Group(), top = 1.55;
+  const bm = box(19, BH, BWID * 1.6, MT.beam); bm.position.set(0, top - BH / 2, 0); g.add(part(bm, 'beam'));
+  const pls = []; for (let i = 0; i < 7; i++) { const p = pillar(0, top); g.add(p); pls.push(p); }
+  const npm = []; for (let i = 0; i < 2; i++) { const n = box(.5, .25, .05, MT.yellow); n.visible = false; g.add(part(n, 'np')); npm.push(n); }
+  const T = train({ L: 4.15, s: 2, ownMat: true }); T.g.position.y = top; g.add(T.g);
+  const names = ['A1', 'C1', 'D1', 'B1'];
+  const racks = {}, flo = .2 * 2;
+  for (const [ci, sg, key] of [[0, -1, 'A'], [3, 1, 'B']]) {
+    const c = T.cars[ci], L = T.L, ox = sg * (L / 2);
+    const fl = box(L * .94, .04, T.w * .9, MT.clay2); fl.position.y = flo + .02; fl.visible = false; c.add(fl); c.userData.inner = [fl];
+    const rk = new THREE.Group(); const rb = box(.55, .95, .5, MT.dark); rb.position.y = .48; rk.add(rb);
+    const ledM = M(C.green, { emissive: new THREE.Color(C.green), emissiveIntensity: 1 }); for (let k = 0; k < 3; k++) { const l = box(.02, .05, .36, ledM); l.position.set(-sg * .28, .3 + k * .22, 0); rk.add(l); }
+    rk.position.set(ox - sg * .75, flo, -.28); c.add(part(rk, 'vatc')); racks[key] = { rk, ledM };
+    const hp = new THREE.Group(); const hb = box(.3, .55, .8, MT.clay2); hb.position.y = .28; hp.add(hb); const hs = box(.02, .22, .4, MT.glass); hs.position.set(-sg * .16, .45, 0); hp.add(hs);
+    hp.position.set(ox - sg * .25, flo, 0); c.add(part(hp, 'hp'));
+    const md = box(.45, .12, .32, MT.blued); md.position.set(ox - sg * 1.5, .1 * 2 + T.h - .14, .1); c.add(part(md, 'mdr'));
+    const los = new THREE.Group(); const lb = cyl(.08, .1, .12, MT.dark, 10); lb.position.y = .06; los.add(lb); const ld = new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), MT.blued); ld.position.y = .12; los.add(ld);
+    los.position.set(ox - sg * .5, .1 * 2 + T.h + .03, 0); c.add(part(los, 'los'));
+    const np = box(.45, .1, .24, MT.yellow); np.position.set(ox - sg * 1.1, .05, 0); c.add(part(np, 'npr'));
+    for (const z of [-1, 1]) { const sp = cyl(.06, .06, .12, MT.blued, 10); sp.rotation.x = Math.PI / 2; sp.position.set(ox - sg * .7, -.36, z * (BWID / 2 + .2)); c.add(part(sp, 'spd')); }
+    c.userData.racks = rk;
+  }
+  let inside = false, speed = 40, active = 'A', fail = { A: false, B: false }, need = false, reinit = 0, npPass = 0, off = 0, msgT = 0;
+  const hud = new THREE.Object3D(); g.add(hud); hud.position.set(0, top + 3.3, 0);
+  let tH;
+  function setInside(v) {
+    inside = v;
+    for (const ci of [0, 3]) { const c = T.cars[ci]; c.userData.shell.forEach(m => { m.material.transparent = v; m.material.opacity = v ? .18 : 1; m.material.depthWrite = !v; m.material.needsUpdate = true; }); c.userData.inner.forEach(m => m.visible = v); }
+  }
+  function leds() {
+    for (const k of ['A', 'B']) { const c = fail[k] ? C.red : (active === k ? C.green : C.blue); racks[k].ledM.color.setHex(c); racks[k].ledM.emissive.setHex(c); racks[k].ledM.emissiveIntensity = active === k ? 1.3 : .6; }
+  }
+  const S = { phase: 'run' };
+  return { g,
+    acts: [
+      { label: () => inside ? 'ปิดมุมมองภายใน' : 'ดูภายในตู้ A1 และ B1', cls: () => inside ? 'on' : 'pri', fn: () => setInside(!inside) },
+      { label: 'VATC A ขัดข้อง', dis: () => fail.A || need, fn: () => { fail.A = true; if (active === 'A') { active = null; S.phase = 'stopA'; } leds(); } },
+      { label: 'ขัดข้องทั้ง 2 ชุด / Radio loss', dis: () => need, fn: () => { fail.A = fail.B = true; active = null; S.phase = 'stopAll'; leds(); } },
+      { label: 'สลับชุด VATC ตอนนี้', show: () => !need, fn: () => {
+        if (speed > .5) { setStatus('r', 'ยังสลับไม่ได้ รถยังวิ่งอยู่ ระบบจะสลับไปอีกชุดให้เองเมื่อรถหยุดนิ่งแล้วเท่านั้น', true); msgT = 3; return; }
+        const o = active === 'A' ? 'B' : 'A'; if (fail[o]) { setStatus('r', 'สลับไม่ได้ VATC ' + o + ' ขัดข้องอยู่', true); msgT = 3; return; } active = o; leds();
+      } },
+      { label: 'TA ขับผ่าน Norming Point 2 จุด', cls: 'pri', show: () => need && !reinit, fn: () => { reinit = 1; npPass = 0; npm.forEach((n, i) => { n.userData.on = true; n.userData.x = 9.6 + i * 6; }); } },
+      { label: 'วันถัดไป (สลับวันเว้นวัน)', show: () => !need && !fail.A && !fail.B, fn: () => { active = active === 'A' ? 'B' : 'A'; leds(); setStatus('b', 'VATC สองชุดสลับกันทำงานวันเว้นวัน วันนี้ชุด ' + active + ' เป็นชุดหลัก'); msgT = 3; } },
+      { label: 'เริ่มใหม่', fn: () => DIO.ch6.reset(true) }
+    ],
+    reset(keep) {
+      speed = 40; active = 'A'; fail = { A: false, B: false }; need = false; reinit = 0; S.phase = 'run'; npm.forEach(n => { n.visible = false; n.userData.on = false; }); leds(); msgT = 0;
+      if (!keep) { setInside(false); tH = addTag(hud, '', 'dk big', 0); T.cars.forEach((c, i) => addTag(c, names[i], i === 0 || i === 3 ? 'pk' : '', 2.05)); addTag(racks.A.rk, 'VATC A', 'bl', 1.25); addTag(racks.B.rk, 'VATC B', 'bl', 1.25); }
+      renderActs();
+    },
+    upd(dt) {
+      if (S.phase === 'run') speed += (40 - speed) * Math.min(1, dt * .8);
+      else if (S.phase === 'stopA' || S.phase === 'stopAll') {
+        speed = Math.max(0, speed - 14 * dt);
+        if (speed === 0) {
+          if (S.phase === 'stopA') { if (!fail.B) { active = 'B'; leds(); S.phase = 'run'; setStatus('g', 'รถหยุดนิ่งแล้ว VATC B ขึ้นมาทำงานแทนโดยอัตโนมัติ รถวิ่งต่อได้'); msgT = 3.5; } }
+          else { S.phase = 'need'; need = true; renderActs(); }
+        }
+      } else if (S.phase === 'need') {
+        if (reinit) {
+          speed += (5 - speed) * Math.min(1, dt * 2);
+          npm.forEach(n => { if (!n.userData.on) return; const px = n.userData.x; n.userData.x -= speed * .06 * dt * 3; if (px > 7.4 && n.userData.x <= 7.4) { npPass++; setStatus('b', `TA ขับรถผ่าน Norming Point แล้ว ${npPass} จาก 2 จุด`); msgT = 9; } n.position.set(n.userData.x, top - .25, BWID * .8 + .05); n.visible = Math.abs(n.userData.x) < 9.2; if (n.userData.x < -9.3) n.userData.on = false; });
+          if (npPass >= 2 && npm.every(n => !n.userData.on || n.userData.x < 5)) { npm.forEach(n => { n.userData.on = false; n.visible = false; }); need = false; reinit = 0; fail = { A: false, B: false }; active = 'A'; leds(); S.phase = 'run'; setStatus('g', 'Re-initialize สำเร็จ รถกลับมาเชื่อมต่อกับระบบได้แล้ว (ในแบบจำลอง)'); msgT = 4; renderActs(); }
+        }
+      }
+      off = (off + speed * .06 * dt * (S.phase === 'need' ? 3 : 1)) % 3;
+      pls.forEach((p, i) => { const x = 9 - ((i * 3 + off) % 21); p.position.x = x; p.visible = Math.abs(x) < 9.2; });
+      if (tH) tH.el.textContent = `${Math.round(speed)} km/h | ` + (active ? 'VATC ' + active + ' ทำงาน' : (need ? 'รอ TA Re-initialize' : 'กำลังหยุดรถ'));
+      if (msgT > 0) { msgT -= dt; return; }
+      if (S.phase === 'run') setStatus('g', 'รถวิ่งปกติ VATC ' + active + ' ทำงาน อีกชุดเป็นชุดสำรอง (ไฟเขียวคือชุดที่ทำงาน ไฟฟ้าคือชุดสำรอง)');
+      else if (S.phase === 'stopA') setStatus('y', 'VATC A ขัดข้อง รถเบรกจนหยุด ระบบรอให้รถหยุดนิ่งก่อนจึงสลับไป VATC B');
+      else if (S.phase === 'stopAll') setStatus('r', 'VATC ขัดข้องทั้ง 2 ชุด รถหยุด');
+      else if (S.phase === 'need' && !reinit) setStatus('r', 'TA ต้องขับรถผ่าน Norming Point 2 จุด เพื่อ Re-initialize ก่อน รถจึงวิ่งต่อได้ ทำตาม WI / OI ฉบับปัจจุบัน');
+    } };
+};
+
+// ----- บทที่ 7 โหมดเดินรถ -----
+DIO_FACT.ch7 = () => {
+  const g = new THREE.Group(); g.add(beam(-9.3, 9.3).g);
+  g.add(platform(0, 5, .78), platform(0, 5, -.78));
+  const T = train({ L: 1.15 }); T.g.position.y = BT; g.add(T.g);
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), tmat(C.blue, .16)); shield.scale.set(T.len / 2 + .5, .75, .75); g.add(shield);
+  const hud = new THREE.Object3D(); g.add(hud);
+  let mode = null, ok = false, ls = false, tg = 6.2, dw = 0, tH, tS; const st = { x: 0, v: 0 }; const K = .035;
+  const limit = () => mode === 'NRM' ? (ls ? 25 : 5) : 80;
+  const demo = () => mode === 'UTO' ? 80 : mode === 'MCS' ? 45 : limit();
+  function setMode(m) {
+    if (m === 'NRM' && !ok) { setStatus('r', 'ยังเปลี่ยนเป็น NRM ไม่ได้ ต้องได้รับอนุมัติจาก CCR ก่อนทุกครั้ง', true); hold = 3; return; }
+    if (m !== 'NRM') { ok = false; ls = false; }
+    mode = m; hold = 0;
+  }
+  let hold = 0;
+  return { g,
+    acts: [
+      { label: 'UTO', cls: () => mode === 'UTO' ? 'on' : '', fn: () => setMode('UTO') },
+      { label: 'MCS', cls: () => mode === 'MCS' ? 'on' : '', fn: () => setMode('MCS') },
+      { label: 'NRM', cls: () => mode === 'NRM' ? 'on' : '', fn: () => setMode('NRM') },
+      { label: () => ok ? 'CCR อนุมัติแล้ว' : 'ขออนุมัติ CCR', dis: () => ok, show: () => mode !== 'NRM', fn: () => { ok = true; setStatus('b', 'CCR อนุมัติให้ใช้ NRM แล้ว กดปุ่ม NRM ได้'); hold = 3; } },
+      { label: () => ls ? 'Line Speed เปิดอยู่' : 'เปิดสวิตช์ Line Speed', cls: () => ls ? 'on' : '', show: () => mode === 'NRM', fn: () => ls = !ls }
+    ],
+    reset() { mode = null; ok = false; ls = false; st.x = 0; st.v = 0; tg = 6.2; dw = 0; hold = 0; tH = addTag(hud, '', 'dk big', 0); tS = addTag(shield, 'ATP คุมอยู่', 'bl', -.55); },
+    upd(dt) {
+      const vmax = demo() * K;
+      if (mode) {
+        if (dw > 0) { dw -= dt; setDoors(T, mode === 'UTO' ? clamp(Math.min(dw, 2.4 - dw) * 2, 0, 1) : 0); }
+        else {
+          const stopAt = (mode !== 'NRM' && Math.sign(tg) !== Math.sign(st.x) && Math.abs(st.x) > .3) ? 0 : tg;
+          if (drive(st, stopAt, dt, vmax, 1.3)) { if (stopAt === 0) dw = mode === 'UTO' ? 2.4 : 1; else tg = -tg; }
+        }
+      }
+      T.g.position.x = st.x; shield.position.set(st.x, BT + .4, 0);
+      const atp = mode === 'UTO' || mode === 'MCS';
+      shield.visible = atp; tS.hide = !atp;
+      hud.position.set(st.x, BT + 1.35, 0);
+      const kmh = Math.round(Math.abs(st.v) / K);
+      if (tH) tH.el.textContent = mode ? `โหมด ${mode} | ${kmh} / ${limit()} km/h` : 'ยังไม่ได้เลือกโหมด';
+      if (hold > 0) { hold -= dt; return; }
+      if (!mode) setStatus('b', 'เลือกโหมดด้านล่าง ลองกด NRM ก่อนขออนุมัติ CCR ดูว่าระบบตอบยังไง');
+      else if (mode === 'UTO') setStatus('g', 'UTO รถวิ่ง จอด เปิดปิดประตูเองทั้งหมด มี ATP คุมความปลอดภัย');
+      else if (mode === 'MCS') setStatus('g', 'MCS TA ขับเอง แต่ ATP ยังคุมไม่ให้เกิน MA และความเร็วที่กำหนด ใช้ช่วยรถเสียหรือเป็น Sweep Train');
+      else setStatus('y', `NRM ขับเองเต็มรูปแบบ ไม่มี ATP คุม ความเร็วถูกจำกัดที่ ${limit()} km/h ต้องระวังเองทั้งหมด`);
+    } };
+};
+
+// ----- บทที่ 8 เหตุพิเศษ -----
+DIO_FACT.ch8 = () => {
+  const g = new THREE.Group(), ZE = 1.7, ZW = -1.7;
+  const railsOn = [];
+  for (const z of [ZE, ZW]) {
+    const b = beam(-10, 10, { z, noPillars: false, railMat: MT.beam }); b.rails.forEach(r => r.visible = false); g.add(b.g);
+    for (const [a, c] of [[-10, -4.2], [-4.2, 4.2], [4.2, 10]]) for (const s of [-1, 1]) {
+      const rm = M(0x6b5f6a, { emissive: new THREE.Color(C.pink), emissiveIntensity: .9 });
+      const r = box(c - a - .04, .07, .04, rm); r.position.set((a + c) / 2, BT - .13, z + s * (BWID / 2 + .02)); g.add(part(r, 'rail'));
+      railsOn.push({ r, rm, mid: a === -4.2 });
+    }
+  }
+  for (const x of [-6, 6]) { g.add(platform(x, 3.6, ZE + .78), platform(x, 3.6, ZW - .78)); }
+  const tsr = box(4, .05, BWID + .14, tmat(C.orange, .75)); tsr.position.set(0, BT + .03, ZE); tsr.visible = false; g.add(part(tsr, 'tsr'));
+  const E = train({ L: .85 }), Wt = train({ L: .85 }); E.g.position.set(0, BT, ZE); Wt.g.position.set(0, BT, ZW); Wt.g.rotation.y = Math.PI; g.add(E.g, Wt.g);
+  const sObj = [new THREE.Object3D(), new THREE.Object3D()]; sObj[0].position.set(-6, BT + 1.6, 0); sObj[1].position.set(6, BT + 1.6, 0); g.add(...sObj);
+  const alarm = new THREE.Object3D(); g.add(alarm);
+  const tr = [{ T: E, dir: 1, s: { x: -6, v: 0 }, dw: 1, z: ZE }, { T: Wt, dir: -1, s: { x: -6, v: 0 }, dw: 1.5, z: ZW }];
+  let F = { tsr: false, pow: true, evac: false, cut: false }, tA, blink = 0;
+  const atSt = u => Math.abs(u + 6) < .05 || Math.abs(u - 6) < .05;
+  const between = u => u > -6 + .05 && u < 6 - .05;
+  function step(o, dt) {
+    let u = o.s.x; const half = o.T.len / 2;
+    let stopAt = null, vmax = 1.5, dec = 1.2;
+    const nextSt = u < -6 - .05 ? -6 : u < 6 - .05 ? 6 : 99;
+    const zoneDead = (!F.pow) || F.evac;
+    if (o.dw > 0) { o.dw -= dt; const holdHere = zoneDead && Math.abs(u + 6) < .05; if (holdHere) o.dw = Math.max(o.dw, .2); return; }
+    if (o.evacStop) { o.s.v = 0; setDoors(o.T, 1); return; }
+    stopAt = nextSt;
+    if (F.tsr && o.dir === 1 && u + half < -2) stopAt = Math.min(stopAt, -2.15 - half);
+    if (F.evac && between(u)) { stopAt = u + Math.sign(o.s.v) * (o.s.v * o.s.v) / 6; dec = 3; }
+    if (!F.pow && between(u) && Math.abs(o.s.v) < .02 && o.stalled) { o.s.v = 0; return; }
+    if (!F.pow && between(u)) vmax = .7;
+    const arrived = drive(o.s, stopAt, dt, vmax, .9, dec);
+    if (arrived) {
+      if (stopAt === nextSt && nextSt !== 99) { o.dw = 1.6; }
+      else if (F.evac && between(u)) o.stalled = true;
+    }
+    if (o.s.x > 11) { o.s.x = -11; o.s.v = 1.2; }
+  }
+  return { g,
+    acts: [
+      { label: () => F.tsr ? 'ยกเลิก TSR' : 'ตั้ง TSR 0 km/h ฝั่ง EB', cls: () => F.tsr ? 'on' : '', dis: () => F.evac, fn: () => { F.tsr = !F.tsr; tsr.visible = F.tsr; } },
+      { label: () => F.pow ? 'ไฟรางดับ' : 'ไฟรางกลับมา', cls: () => F.pow ? '' : 'on', dis: () => F.evac, fn: () => { F.pow = !F.pow; tr.forEach(o => o.stalled = false); } },
+      { label: 'อพยพฉุกเฉิน', cls: 'pri', dis: () => F.evac || !F.pow, fn: () => { F.evac = true; F.tsr = false; tsr.visible = false; const o = tr[0]; o.s.x = -1; o.s.v = 0; o.dw = 0; o.evacStop = true; } },
+      { label: 'CCR สั่งตัดไฟ', cls: 'pri', show: () => F.evac && !F.cut, fn: () => { F.cut = true; } },
+      { label: 'เริ่มใหม่', fn: () => DIO.ch8.reset(true) }
+    ],
+    reset(keep) {
+      F = { tsr: false, pow: true, evac: false, cut: false }; tsr.visible = false;
+      tr[0].s.x = -6; tr[0].s.v = 0; tr[0].dw = 1; tr[1].s.x = 6 - 12; tr[1].s.x = -6; tr[1].dw = 2.5; tr.forEach(o => { o.evacStop = false; o.stalled = false; setDoors(o.T, 0); });
+      if (!keep) { addTag(sObj[0], 'สถานี A', 'dk', 0); addTag(sObj[1], 'สถานี B', 'dk', 0); addTag(tsr, 'TSR 0 km/h', 'yl', .3); tA = addTag(alarm, 'Alarm: Emergency Evacuation', 'rd big', 0); addTag(E.g, 'EB', 'pk', 1.1); addTag(Wt.g, 'WB', 'bl', 1.1); }
+      renderActs();
+    },
+    upd(dt) {
+      tr.forEach(o => { step(o, dt); o.T.g.position.x = o.dir * o.s.x; o.T.g.visible = Math.abs(o.s.x) < 10 - o.T.len / 2 + .4; });
+      const dead = F.cut || !F.pow;
+      railsOn.forEach(r => r.rm.emissiveIntensity = (r.mid && dead) ? 0 : .9);
+      blink += dt; alarm.position.set(tr[0].s.x, BT + 1.9, ZE); if (tA) tA.hide = !F.evac || (blink % 1 < .3);
+      if (F.evac && !F.cut) setStatus('r', 'รถ EB จอดระหว่างสถานีและประตูเปิด ระบบหยุดรถทุกขบวนระหว่างสถานี A กับ B ทั้ง 2 Bound แต่ไฟรางยังมีอยู่ CCR ต้องสั่งตัดไฟเอง');
+      else if (F.evac) setStatus('y', 'CCR สั่งตัดไฟแล้ว ไฟรางระหว่างสถานีดับ ปลอดภัยต่อการอพยพผู้โดยสาร');
+      else if (!F.pow) setStatus('r', 'ไฟรางระหว่างสถานีดับ รถที่อยู่ในพื้นที่ไหลไปจอดชานชาลาถัดไป รถที่ชานชาลาก่อนพื้นที่ไฟดับถูกห้ามออก');
+      else if (F.tsr) setStatus('y', 'RATP ตั้ง Zero Speed TSR ฝั่ง EB รถ EB หยุดก่อนเข้าพื้นที่สีส้ม ส่วนฝั่ง WB วิ่งตามปกติ');
+      else setStatus('g', 'เดินรถปกติทั้ง 2 ทิศ ไฟชมพูข้างคานคือรางตัวนำไฟฟ้าที่มีไฟ');
+    } };
+};
+// ===== หน้าจอและเมนู =====
+function esc(s) { return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function openOv(id) { document.querySelectorAll('.ov').forEach(o => o.classList.remove('on')); $(id).classList.add('on'); }
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o || e.target.hasAttribute('data-close')) o.classList.remove('on'); }));
+
+function buildToc() {
+  let h = '<h2>สารบัญ</h2>';
+  h += `<a data-s="1"><span>เริ่ม</span>วิธีใช้หนังสือ<small>หน้า 3</small></a>`;
+  for (let i = 1; i <= 8; i++) h += `<a data-s="${i + 1}"><span>บทที่ ${i}</span>${esc(CH[i].title)}<small>หน้า ${2 * (i + 1)}</small></a>`;
+  h += `<a data-s="10"><span>สรุป</span>การ์ดสรุป จำไปใช้หน้างาน<small>หน้า 20</small></a>`;
+  $('#tocBody').innerHTML = h;
+  $('#tocBody').querySelectorAll('a').forEach(a => a.onclick = () => { $('#ovToc').classList.remove('on'); goTo(+a.dataset.s); });
+}
+function blocksHtml(list) {
+  let h = '', inUl = false;
+  for (const b of list) {
+    if (b.t === 'li') { if (!inUl) { h += '<ul>'; inUl = true; } h += `<li>${esc(b.s)}</li>`; continue; }
+    if (inUl) { h += '</ul>'; inUl = false; }
+    if (b.t === 'p') h += `<p>${esc(b.s)}</p>`;
+    else if (b.t === 'h') h += `<h3>${esc(b.s)}</h3>`;
+    else if (b.t === 'key') h += `<div class="kb">${b.items.map(([k, d]) => `<b>${esc(k)}</b> ${esc(d)}`).join('<br>')}</div>`;
+    else if (b.t === 'note') h += `<div class="nt">${esc(b.s)}</div>`;
+  }
+  if (inUl) h += '</ul>';
+  return h;
+}
+function buildReader() {
+  const s = SPREADS[spread]; let h = '';
+  if (s.ch) { const c = CH[s.ch]; h = `<h2>บทที่ ${c.no} ${esc(c.title)}</h2><p class="en">${esc(c.en)}</p>${blocksHtml(c.L)}<div class="nt"><b>ลองทำ</b> ${esc(c.tryit)}</div><p style="color:var(--sub);font-size:14px">${esc(c.cap)}</p>`; }
+  else if (spread === N_SPREAD - 1) h = `<h2>การ์ดสรุป จำไปใช้หน้างาน</h2><ol>${SUMMARY.map(t => `<li>${esc(t)}</li>`).join('')}</ol><h3>หมายเหตุ</h3><p>โมเดล 3 มิติในหนังสือแสดงหลักการทำงาน ขนาดและความเร็วย่อส่วนเพื่อให้เห็นภาพ การปฏิบัติงานจริงให้ยึด WI / OI ฉบับปัจจุบันของหน่วยงาน</p><p style="color:var(--sub)">จัดทำโดย ทีมสายสีชมพู ฉบับวันที่ ${BOOK_DATE}</p>`;
+  else h = `<h2>CityFlo-650</h2><p>ระบบอาณัติสัญญาณบนรถไฟฟ้าโมโนเรล ฉบับเรียนรู้ด้วยภาพ 3 มิติ</p><p>แตะชิ้นส่วนในโมเดลเพื่อดูชื่อและหน้าที่ หมุนหรือซูมด้วยนิ้ว ใช้ปุ่มลูกศรด้านล่างเพื่อพลิกหน้า ส่วนคู่มือครูมีจุดประสงค์การเรียนรู้ คำถามชวนคิด และแบบทดสอบท้ายบท</p>`;
+  $('#readBody').innerHTML = h;
+}
+let tnCh = 1;
+function buildTn() {
+  let nv = '<div class="ttl">คู่มือครู (Teacher Notes)</div>';
+  for (let i = 1; i <= 8; i++) nv += `<button data-c="${i}" class="${i === tnCh ? 'on' : ''}">บทที่ ${i} ${esc(CH[i].title)}</button>`;
+  $('#tnNav').innerHTML = nv;
+  $('#tnNav').querySelectorAll('button').forEach(b => b.onclick = () => { tnCh = +b.dataset.c; buildTn(); $('#ovTn .sheet').scrollTop = 0; });
+  const c = CH[tnCh], t = TN[tnCh];
+  let h = `<h2>บทที่ ${c.no} ${esc(c.title)}</h2><div class="meta">${esc(c.en)} | ใช้คู่กับหน้า ${2 * (tnCh + 1)} และ ${2 * (tnCh + 1) + 1} | เวลาสอนประมาณ 15 นาที</div>`;
+  h += `<h3>จุดประสงค์การเรียนรู้</h3><p>เรียนจบบทนี้แล้ว ผู้เรียนสามารถ</p><ol>${t.obj.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  h += `<h3>ลำดับการสอน</h3><ol>${t.flow.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  h += `<h3>คำถามชวนคิด</h3>${t.ask.map(([q, a]) => `<details><summary>${esc(q)}</summary><p style="margin:6px 0 2px">${esc(a)}</p></details>`).join('')}`;
+  h += `<h3>แบบทดสอบท้ายบท</h3><div id="qzBox">${t.quiz.map((q, i) => `<div class="qz" data-i="${i}"><p>${i + 1}. ${esc(q.q)}</p>${q.c.map((c, k) => `<button data-k="${k}">${esc(c)}</button>`).join('')}<div class="ex">${esc(q.e)}</div></div>`).join('')}</div><p><span class="score" id="qzScore">ตอบแล้ว 0 จาก 3</span></p>`;
+  h += `<h3>อ้างอิง</h3><p style="color:var(--sub);font-size:13.5px">สไลด์ CityFlo650 Monorail for TA และคู่มือ PK-VATC Hardwares (13/01/2565) การปฏิบัติงานจริงให้ยึด WI / OI ฉบับปัจจุบัน</p>`;
+  $('#tnMain').innerHTML = h;
+  let done = 0, right = 0;
+  $('#tnMain').querySelectorAll('.qz').forEach(box => {
+    const q = t.quiz[+box.dataset.i];
+    box.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (box.dataset.done) return; box.dataset.done = 1; done++;
+      const k = +b.dataset.k; if (k === q.a) right++;
+      box.querySelectorAll('button').forEach(x => { if (+x.dataset.k === q.a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+      box.querySelector('.ex').style.display = 'block';
+      $('#qzScore').textContent = done < 3 ? `ตอบแล้ว ${done} จาก 3` : `ได้ ${right} จาก 3 คะแนน`;
+    });
+  });
+}
+
+$('#prev').onclick = () => go(-1);
+$('#next').onclick = () => go(1);
+$('#bToc').onclick = () => openOv('#ovToc');
+$('#bRead').onclick = () => { buildReader(); openOv('#ovRead'); };
+$('#bTn').onclick = () => { const s = SPREADS[spread]; if (s.ch) tnCh = s.ch; buildTn(); openOv('#ovTn'); };
+$('#start').onclick = () => openBook();
+document.querySelectorAll('.views .chip[data-v]').forEach(b => b.onclick = () => { if (opened) setView(b.dataset.v); });
+$('#night').onclick = () => {
+  const n = document.body.classList.toggle('night'); $('#night').classList.toggle('on', n);
+  hemi.intensity = n ? .16 : .62; sun.intensity = n ? .12 : 1.05; fill.intensity = n ? .05 : .22; lamp.intensity = n ? 2.2 : 0;
+  scene.background.setHex(n ? 0x2a2420 : 0xd9c4a8); renderer.toneMappingExposure = n ? 1.2 : 1.05;
+};
+addEventListener('keydown', e => {
+  if (document.querySelector('.ov.on')) { if (e.key === 'Escape') document.querySelectorAll('.ov').forEach(o => o.classList.remove('on')); return; }
+  if (e.key === 'ArrowRight') { if (opened) go(1); else openBook(); }
+  if (e.key === 'ArrowLeft' && opened) go(-1);
+});
+// ปัดซ้ายขวาด้วยสองนิ้วไม่ได้ใช้ ให้ใช้ปุ่มแทน เพื่อไม่ชนกับการหมุนกล้อง
+
+async function boot() {
+  resize();
+  try {
+    await Promise.race([Promise.all([
+      document.fonts.load('500 40px Mitr', 'กข'), document.fonts.load('400 40px Mitr', 'กข'),
+      document.fonts.load('400 40px "IBM Plex Sans Thai Looped"', 'กข'), document.fonts.load('600 40px "IBM Plex Sans Thai Looped"', 'กข')
+    ]), new Promise(r => setTimeout(r, 4000))]);
+  } catch (e) { }
+  buildPages(); buildToc();
+  setStatic('L', 0); setStatic('R', 1);
+  const [l, r] = thFor(0); thL = thLt = l; thR = thRt = r;
+  layoutBook(1);
+  setView('closed', true);
+  frame();
+  setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 600); $('#start').classList.remove('hidden'); }, 150);
+  updBar();
+}
+const _openBook = openBook;
+openBook = function () { if (opened || opening) return; _openBook(); setTimeout(() => setView('all'), 300); };
+boot();
+</script></body></html>

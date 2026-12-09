@@ -4624,6 +4624,9 @@ function d3Train(c){ const C = PC_MYCOL[c.art.col] || PC_MYCOL[0], sh = DC_SHAPE
   if (sh === 'mono') { g.add(d3B(.7, .5, 1.6, d3Mat(0xB8B4C4, {r:.85}), 0, .05, 0)); }
   if (sh === 'metro') { g.add(d3B(1.32, .06, 1.02, d3Mat(0xFFD23F), 0, .9, 0)); }
   R.armL = d3G(d3Cap(.08, .32, body, 0, -.2, 0), d3S(.13, lt, 0, -.42, 0)); R.armL.position.set(-.78, 1.1, .1); R.armR = d3G(d3Cap(.08, .32, body, 0, -.2, 0), d3S(.13, lt, 0, -.42, 0)); R.armR.position.set(.78, 1.1, .1); g.add(R.armL, R.armR);
+  const rw = d3RBox(.8, .45, .1, .12, d3Mat(0x2A3A5A, {r:.1, m:.4})); rw.position.set(0, 1.22, -.5); g.add(rw); g.add(d3B(.86, .05, .02, lt, 0, 1.0, -.53));
+  [-1, 1].forEach(sd => { g.add(d3S(.075, d3Mat(0xFF3B4A, {em:0xFF2030, ei:1.4}), sd * .48, .74, -.52)); g.add(d3B(.12, .04, .02, chrome, sd * .3, .74, -.53)); });
+  g.add(d3C(.08, .08, .18, blk, 0, .5, -.6).rotateX(Math.PI / 2)); g.add(d3B(.5, .08, .02, d3Mat(0xFFD23F, {m:.8, r:.3}), 0, .9, -.53));
   d3Fit(g, c.art.fit, 1.75, C); return {g, R, kind:'train'}; }
 function d3Fit(g, fit, y, C){ const gold = d3Mat(0xFFD23F, {r:.25, m:.9});
   if (fit === 'crown') { const ring = d3C(.32, .32, .16, gold, 0, y + .1, 0); g.add(ring); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, k = d3K(.07, .22, gold, Math.cos(a) * .3, y + .28, Math.sin(a) * .3); g.add(k); } g.add(d3S(.06, d3Mat(0xE5484D, {em:0x600000}), 0, y + .14, .33)); }
@@ -4646,6 +4649,7 @@ function d3Hero(c){ const H = c.art.hero, g = new THREE.Group(), R = {}, sk = d3
   for (let i = 0; i < 7; i++) { const a2 = -.9 + i * .3, bg = d3S(.12, hair, Math.sin(a2) * .4, .4 - Math.abs(a2) * .1, Math.cos(a2) * .36, .8, 1.05, .55); bg.rotation.z = -a2 * .4; head.add(bg); }
   head.add(d3S(.07, d3Mat(0xFFB8A8, {r:.6}), 0, -.12, .49, 1, .7, .5)); [-1, 1].forEach(sd => head.add(d3S(.09, sk, sd * .49, -.02, 0, .5, 1, .8)));
   const hcap = d3M(new THREE.SphereGeometry(.53, 32, 16, 0, Math.PI * 2, 0, Math.PI * .48), hair); hcap.rotation.x = -.35; head.add(hcap);
+  const hb = d3S(.52, hair, 0, -.08, -.12, 1.02, .95, .95); head.add(hb); for (let i = 0; i < 5; i++) { const lk = d3Cap(.09, .14, hair, (i - 2) * .17, -.38, -.34 - Math.abs(i - 2) * -.02); lk.rotation.x = .25; head.add(lk); }
   if (H.style === 'spiky') for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, k = d3K(.12, .34, hair, Math.cos(a) * .32, .36, Math.sin(a) * .32 - .05); k.rotation.set(Math.sin(a) * .6, 0, -Math.cos(a) * .6); head.add(k); }
   if (H.style === 'long') { const b = d3Cap(.42, .5, hair, 0, -.35, -.2); b.scale.set(1.05, 1, .6); head.add(b); }
   if (H.style === 'bob') { const b = d3S(.56, hair, 0, -.05, -.08, 1, .8, .95); head.add(b); }
@@ -4892,8 +4896,9 @@ function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (
       const base = new THREE.Vector3(fr.left - R0.left + fr.width / 2, 0, 0); r.wrap.position.copy(gp); r.wrap.visible = +getComputedStyle(a || f).opacity > .2;
       const top = gp.clone(); top.y = 1.9; top.project(SS.cam); const bot = gp.clone().project(SS.cam), hpx = Math.max(1, (top.y - bot.y) / 2 * R0.height); const sc = rc.height * (f.classList.contains('mine') ? .8 : .85) / hpx; r.wrap.scale.setScalar(sc);
       const mine = f.classList.contains('mine'), def = f.classList.contains('def'); const toward = Math.atan2(-gp.x * .15, mine ? -1 : 1); r.g.rotation.y = def ? (mine ? Math.PI - 1.2 : -1.2) : toward;
+      if (r.spin0) { const k = Math.min(1, (performance.now() - r.spin0) / 900), e2 = 1 - Math.pow(1 - k, 3); r.g.rotation.y += (1 - e2) * Math.PI * 2; r.wrap.scale.multiplyScalar(.3 + .7 * e2 + Math.sin(k * Math.PI) * .15); if (k >= 1) r.spin0 = 0; }
       d3SetMood(r, f.classList.contains('ouch') ? 'hurt' : f.classList.contains('cheer') ? 'win' : f.classList.contains('lunge') ? 'atk' : 'idle');
-      if (r.born && DF.ready) { d3SummonFx(SS.sc, gp, r.fxCol, sc); r.born = 0; } else if (r.born) r.born = 0;
+      if (r.born && DF.ready) { d3SummonFx(SS.sc, gp, r.fxCol, sc); r.spin0 = performance.now(); r.born = 0; } else if (r.born) r.born = 0;
       if (r.aura) { r.aura.position.set(gp.x, 0, gp.z); r.aura.scale.setScalar(sc); r.aura.visible = r.wrap.visible; d3AuraAnim(r.aura, t); }
       d3Anim(r, t); r.plat.position.set(gp.x, .02, gp.z); r.plat.scale.setScalar(sc * .8); r.plat.rotation.z = t * .5; r.plat.visible = r.wrap.visible; });
     Object.keys(DF.M).forEach(k => { if (!seen[k]) { const r = DF.M[k]; if (r.wrap.visible && !r.dead) { try { d3Shatter(SS.sc, r, null); } catch(e){} } [r.wrap, r.plat, r.aura].filter(Boolean).forEach(o => { SS.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && !m.userData.face) m.material.map.dispose(); m.material.dispose(); } }); }); delete DF.M[k]; } });

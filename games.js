@@ -5253,7 +5253,7 @@ function m3TileTex(t, i, st){ const T = MS_T[i], o = st.own[i], cv = t.cv, x = c
   const prop = T.t === 'city' || T.t === 'air' || T.t === 'util';
   if (!prop) { const ic = MS_IC[T.t === 'tour' ? 'air' : T.t === 'wheel' ? 'chance' : T.t] || MS_IC.chance, im = m3Img(T.t === 'wheel' ? msWheelIc() : ic, redo); const s = Math.min(W, H) * .58; if (im) x.drawImage(im, (W - s) / 2, H * .38 - s / 2, s, s); }
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#3B2340';
-  const nm = T.s || T.n, u0 = Math.min(W, H), pf = Math.min(u0 * .17, 40), nf = Math.min(u0 * .24, 58), py = H - 10 - pf * .62;
+  const nm = T.s || T.n, u0 = Math.min(W, H), pf = Math.min(u0 * .2, 46), nf = Math.min(u0 * .3, 70), py = H - 10 - pf * .62;
   m3Fit(x, nm, nf, W * .9); const nfa = parseFloat(x.font.split(' ')[1]); x.fillText(nm, W / 2, py - pf * .55 - nfa * .58);
   let sub = ''; if (T.p && T.t !== 'tax') sub = o ? (full ? 'ครบชุด x2' : o.lv ? MS_LV[o.lv] : S.names[o.o] || 'เจ้าของ') : msFmt(T.p); else if (T.t === 'tax') sub = '-' + msFmt(T.p);
   if (st.fest && st.fest.i === i) sub = 'เทศกาล x2';
@@ -5268,9 +5268,9 @@ function m3Grid(asp){ const BW = 11, ec = 1.35, u = BW / (2 * ec + 7), tall = as
 /* ---------- สร้างฉาก ---------- */
 function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeight; if (W < 50 || H < 50) return null;
   const cv = document.createElement('canvas'); cv.className = 'ms-3d'; const rd = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:false});
-  rd.setPixelRatio(Math.min(innerWidth < 700 ? 1.7 : 2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
-  const sc = new T.Scene(), cam = new T.PerspectiveCamera(38, W / H, .1, 400), G = m3Grid(H / W);
-  const S = {rd, sc, cam, cv, G, tiles:[], tk:[], fx:[], yaw:0, pitch:G.tall ? 1.1 : .92, zoom:1, tgt:new T.Vector3(), ctgt:new T.Vector3(), cdist:30, asp:H / W, t0:performance.now(), clouds:[], boats:[], tod:''};
+  rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); rd.setSize(W, H, false); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(28, W / H, .1, 500), G = m3Grid(H / W);
+  const S = {rd, sc, cam, cv, G, tiles:[], tk:[], fx:[], yaw:0, pitch:G.tall ? 1.17 : .98, zoom:1, tgt:new T.Vector3(), ctgt:new T.Vector3(), pan:new T.Vector3(), cdist:30, asp:H / W, t0:performance.now(), clouds:[], boats:[], tod:''};
   S.hemi = new T.HemisphereLight(0xffffff, 0x88aacc, .75); sc.add(S.hemi);
   const sun = new T.DirectionalLight(0xfff2dd, 1.25); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048); const sh = sun.shadow.camera; sh.left = -12; sh.right = 12; sh.top = 14; sh.bottom = -14; sh.near = 1; sh.far = 50; sun.shadow.bias = -.0006; sc.add(sun); S.sun = sun;
   /* ทะเล */
@@ -5286,8 +5286,8 @@ function m3Build(Stg){ const T = THREE, W = Stg.clientWidth, H = Stg.clientHeigh
   const midW = G.BW - G.cell(1).w * 0 - (G.cell(8).w + G.cell(24).w) - .1, midD = G.BH - (G.cell(16).d + G.cell(8).d) - .1, mc = document.createElement('canvas'); mc.width = 1024; mc.height = Math.round(1024 * midD / midW);
   S.midCv = mc; S.midTex = new T.CanvasTexture(mc); S.midTex.encoding = T.sRGBEncoding; S.midTex.anisotropy = 4; const mid = new T.Mesh(new T.PlaneGeometry(midW, midD), new T.MeshStandardMaterial({map:S.midTex, roughness:.8})); mid.rotation.x = -Math.PI / 2; mid.position.y = .48; mid.receiveShadow = true; sc.add(mid); m3Mid(S);
   /* ช่อง */
-  G.ppu = 150; MS_T.forEach((_, i) => { const c = G.cell(i), cvT = document.createElement('canvas'); cvT.width = Math.round(Math.min(360, c.w * G.ppu)); cvT.height = Math.round(Math.min(480, c.d * G.ppu));
-    const tex = new T.CanvasTexture(cvT); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4; const side = m3m('#FFFFFF', {r:.5}), top = new T.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:new T.Color(.42, .42, .42), roughness:.85, toneMapped:false});
+  G.ppu = 190; MS_T.forEach((_, i) => { const c = G.cell(i), cvT = document.createElement('canvas'); cvT.width = Math.round(Math.min(400, c.w * G.ppu)); cvT.height = Math.round(Math.min(560, c.d * G.ppu));
+    const tex = new T.CanvasTexture(cvT); tex.encoding = T.sRGBEncoding; tex.anisotropy = Math.min(16, rd.capabilities.getMaxAnisotropy()); const side = m3m('#FFFFFF', {r:.5}), top = new T.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:new T.Color(.42, .42, .42), roughness:.85, toneMapped:false});
     const m = new T.Mesh(new T.BoxGeometry(c.w - .08, .16, c.d - .08), [side, side, top, side, side, side]); m.position.set(c.x, .55, c.z); m.receiveShadow = true; m.castShadow = true; m.userData.i = i; sc.add(m);
     const bg = new T.Group(); bg.position.set(c.x, .63, c.z - c.d * .1); sc.add(bg); S.tiles[i] = {m, cv:cvT, tex, top, c, bg, key:'', bk:'', pk:0}; });
   /* เกาะรอบๆ ต้นมะพร้าว ประภาคาร */
@@ -5315,21 +5315,27 @@ function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c
   x.font = `800 ${W * .05}px Mali,'IBM Plex Sans Thai',sans-serif`; x.fillStyle = '#3E7CC9'; x.fillText('รอบโลก', 0, W * .075); x.restore(); if (S.midTex) S.midTex.needsUpdate = true; }
 /* ---------- กล้อง ---------- */
 function m3CamPos(S, dist, tgt){ const p = new THREE.Vector3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch)).multiplyScalar(dist).add(tgt); S.cam.position.copy(p); S.cam.lookAt(tgt); S.cam.updateMatrixWorld(true); }
-function m3Fitcam(S){ const G = S.G, pts = []; [-1, 1].forEach(a => [-1, 1].forEach(b => [0, 1.4].forEach(y => pts.push(new THREE.Vector3(a * (G.BW / 2 + .3), y, b * (G.BH / 2 + .3))))));
-  const tg = new THREE.Vector3(0, .5, G.tall ? .25 : .15); let lo = 4, hi = 120; for (let k = 0; k < 26; k++) { const d = (lo + hi) / 2; m3CamPos(S, d, tg); const ok = pts.every(p => { const v = p.clone().project(S.cam); return Math.abs(v.x) < .97 && v.y < .9 && v.y > -.98; }); if (ok) hi = d; else lo = d; }
+function m3Fitcam(S){ const G = S.G, pts = []; [-1, 1].forEach(a => [-1, 1].forEach(b => [.62, b < 0 ? 1.25 : .9].forEach(y => pts.push(new THREE.Vector3(a * (G.BW / 2 + .32), y, b * (G.BH / 2 + .32))))));
+  const tg = new THREE.Vector3(0, .5, 0); let hi = 30;
+  for (let it = 0; it < 5; it++) { let lo = 3; hi = 150; for (let k = 0; k < 24; k++) { const d = (lo + hi) / 2; m3CamPos(S, d, tg); const ok = pts.every(p => { const v = p.clone().project(S.cam); return Math.abs(v.x) < .985 && Math.abs(v.y) < .975; }); if (ok) hi = d; else lo = d; }
+    m3CamPos(S, hi, tg); let y0 = 9, y1 = -9; pts.forEach(p => { const v = p.clone().project(S.cam); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }); const mid = (y0 + y1) / 2; if (Math.abs(mid) < .01) break;
+    tg.z -= mid * hi * Math.tan(S.cam.fov * Math.PI / 360) / Math.sin(S.pitch) * .9; }
   S.fitD = hi; S.home = tg; if (!S.fitted) { S.fitted = 1; S.cdist = hi; S.ctgt.copy(tg); } }
 function m3Input(S){ const cv = S.cv, P = new Map(); let st = null, moved = 0, pinch = 0;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, {x:e.clientX, y:e.clientY}); moved = 0; if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } st = {x:e.clientX, y:e.clientY, yaw:S.yaw, pitch:S.pitch}; });
   cv.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) S.zoom = Math.min(1.6, Math.max(.4, S.zoom * pinch / d)); pinch = d; moved = 9; S.user = performance.now(); return; }
+    if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) S.zoom = Math.min(1.4, Math.max(.3, S.zoom * pinch / d)); pinch = d; moved = 9; S.user = performance.now(); return; }
     const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 7) moved = Math.max(moved, 8);
+    if (moved > 7 && S.zoom < .95) { const k = S.cdist * Math.tan(S.cam.fov * Math.PI / 360) * 2 / cv.clientHeight, fw = new THREE.Vector3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw)), rt = new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw)), ex = e.clientX - (st.lx != null ? st.lx : st.x), ey = e.clientY - (st.ly != null ? st.ly : st.y); st.lx = e.clientX; st.ly = e.clientY;
+      S.pan.addScaledVector(rt, -ex * k).addScaledVector(fw, ey * k / Math.sin(S.pitch)); S.pan.x = Math.max(-S.G.BW / 2, Math.min(S.G.BW / 2, S.pan.x)); S.pan.z = Math.max(-S.G.BH / 2, Math.min(S.G.BH / 2, S.pan.z)); S.user = performance.now(); return; }
     if (moved > 7) { S.yaw = st.yaw - dx * .008; S.pitch = Math.min(1.5, Math.max(.55, st.pitch + dy * .006)); S.user = performance.now(); } });
   const up = e => { const was = P.has(e.pointerId); P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!was || moved > 7 || P.size) return; const r = cv.getBoundingClientRect(), v = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(v, S.cam);
     const hit = rc.intersectObjects(S.tiles.map(t => t.m).concat(S.tiles.map(t => t.bg)), true)[0]; if (!hit) return; let o = hit.object; while (o && o.userData.i == null && o.parent) o = o.parent; const i = o && o.userData.i != null ? o.userData.i : S.tiles.findIndex(t => t.bg === o || (hit.object.parent && t.bg === hit.object.parent));
     if (i >= 0) { gSfx('tap'); msTileTap(i); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); });
-  cv.addEventListener('wheel', e => { e.preventDefault(); S.zoom = Math.min(1.6, Math.max(.4, S.zoom * (e.deltaY > 0 ? 1.08 : .93))); S.user = performance.now(); }, {passive:false});
-  cv.addEventListener('dblclick', () => { S.yaw = 0; S.pitch = S.G.tall ? 1.1 : .92; S.zoom = 1; }); }
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.zoom = Math.min(1.4, Math.max(.3, S.zoom * (e.deltaY > 0 ? 1.08 : .93))); S.user = performance.now(); }, {passive:false});
+  cv.addEventListener('dblclick', () => m3Reset(S)); }
+function m3Reset(S){ S.yaw = 0; S.pitch = S.G.tall ? 1.17 : .98; S.pan.set(0, 0, 0); S.zoom = 1; S.fUntil = 0; }
 /* ---------- รถไฟ (ตัวเดิน) ---------- */
 function m3Train(w){ const c = MS_PC[w], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   body.add(B3(.42, .26, .62, c.b, 0, .1, 0, {r:.35}), B3(.44, .06, .64, c.d, 0, .1), B3(.36, .14, .4, '#FFFFFF', 0, .36, -.06, {r:.3}), B3(.38, .04, .44, c.d, 0, .5, -.06));
@@ -5394,7 +5400,7 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
   m3FxTick(S, dt, t);
   /* กล้อง: ตามตัวที่กำลังเดิน */
   const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1400; S.fp = mover.g.position.clone(); }
-  const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home, wd = (S.fUntil > now ? S.fitD * .62 : S.fitD) * S.zoom;
+  const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * .62 : S.fitD) * S.zoom;
   S.ctgt.lerp(want, Math.min(1, dt * 3)); S.cdist += (wd - S.cdist) * Math.min(1, dt * 3); m3CamPos(S, S.cdist, S.ctgt);
   if (S.shake && S.shake.until > now) { const k = (S.shake.until - now) / 700 * S.shake.amp; S.cam.position.x += (Math.random() - .5) * k; S.cam.position.y += (Math.random() - .5) * k; S.cam.updateMatrixWorld(true); }
   S.rd.render(S.sc, S.cam); }
@@ -5553,6 +5559,16 @@ const m3Sync2 = m3Sync; m3Sync = function(S, st){ m3Sync2(S, st); m3Ghost(S, st)
   S.tiles.forEach((t, i) => { if (!t.sideM) return; const o = st.own[i], T = MS_T[i], full = o && T.t === 'city' && MS_T.every((q, j) => q.g !== T.g || (st.own[j] && st.own[j].o === o.o));
     t.sideM.color = m3C(full ? '#F2C14E' : o ? MS_PC[o.o].d : '#FFFFFF'); t.sideM.emissive = m3C(full ? '#B8860B' : '#000000'); t.sideM.metalness = full ? .6 : 0; }); };
 const msFloat0 = msFloat; msFloat = function(body, w, t, c){ msFloat0(body, w, t, c); const S = M3.S; if (S && S.tk[w] && S.tk[w].g.visible) { const p = S.tk[w].g.position.clone(); p.y += 1.1; m3Text(p, t, c === 'r' ? '#E5484D' : '#2E9663', /\d{2},\d{3}|[5-9],\d{3}/.test(t)); } };
+
+/* ปุ่มซูมบนกระดาน */
+function m3Ctl(Stg){ if (Stg.querySelector('.ms-3dctl')) return; const d = document.createElement('div'); d.className = 'ms-3dctl';
+  const I = {zin:'<path d="M12 5v14M5 12h14"/>', zout:'<path d="M5 12h14"/>', me:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="7.5" fill="none"/>', home:'<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>'};
+  d.innerHTML = Object.entries(I).map(([k, p]) => `<button type="button" data-z="${k}" aria-label="${{zin:'ซูมเข้า', zout:'ซูมออก', me:'ไปที่รถไฟของฉัน', home:'ดูทั้งกระดาน'}[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`).join('');
+  d.onclick = e => { const b = e.target.closest('[data-z]'), S3 = M3.S; if (!b || !S3) return; e.stopPropagation(); gSfx('tap'); const k = b.dataset.z; S3.user = performance.now();
+    if (k === 'zin') S3.zoom = Math.max(.3, S3.zoom * .72); else if (k === 'zout') { S3.zoom = Math.min(1.4, S3.zoom / .72); if (S3.zoom > .97) S3.pan.set(0, 0, 0); } else if (k === 'home') m3Reset(S3);
+    else if (k === 'me') { const r = S3.tk[msMe()]; if (r) { S3.zoom = .5; S3.pan.copy(r.g.position).setY(0).sub(S3.home).setY(0); } } };
+  Stg.appendChild(d); }
+const ms3Sync3 = ms3Sync; ms3Sync = function(){ ms3Sync3(); const Stg = gRoot && gRoot.querySelector('#msStage'); if (!Stg) return; if (M3.S) m3Ctl(Stg); else { const c = Stg.querySelector('.ms-3dctl'); if (c) c.remove(); } };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6633,6 +6649,10 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-fs .ms-tall .ms-prow .ms-av .ms-tk-svg{width:118%;height:118%;margin-top:16%}
 .ms-stage.real .ms-dice{visibility:hidden}
 .ms-fs .ms-tall .ms-act{min-height:132px;justify-content:flex-start}
+.ms-3dctl{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);z-index:7;display:flex;gap:8px;padding:4px;border-radius:16px;background:#ffffff55;backdrop-filter:blur(3px)}
+.ms-3dctl button{width:36px;height:36px;border-radius:12px;border:2px solid #fff;background:#ffffffd9;color:#C94C84;display:grid;place-items:center;box-shadow:0 3px 8px #0003;cursor:pointer;padding:0;backdrop-filter:blur(4px)}
+.ms-3dctl button svg{width:20px;height:20px}.ms-3dctl button:active{transform:scale(.9)}
+.ms-fs .ms-wrap:not(.ms-tall) .ms-3dctl{bottom:30%}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

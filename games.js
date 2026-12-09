@@ -4439,7 +4439,11 @@ function dcRarAura(c){ const r = c.r, E = DC_EL[c.el] || DC_EL.light, id = 'ra' 
   return ''; }
 /* รูปตัวละคร: ใส่ออร่าระดับไว้ข้างหลัง */
 let dc3dOk = 0;
-function dcFigArt(c, mood){ if (!dc3dOk && document.body) { dc3dOk = 1; try { dc3dDefs(); } catch(e){} } const svg = dcFigArt0(c, mood), au = c && c.k === 'm' ? dcRarAura(c) : ''; if (!au) return svg;
+const DC_MAT = {wolf:'fur', cat:'fur', bear:'fur', panda:'fur', fox:'fur', owl:'fur', bunny:'fur', lion:'fur', unicorn:'fur', penguin:'fur', bat:'fur', robot:'met', knight:'met', golem:'sto', turtle:'sto', crab:'met'};
+function dcMat(c){ const A = c.art || {}; if (c.side === 't' || A.col != null) return 'met'; return DC_MAT[A.m] || ''; }
+function dcFigArt(c, mood){ if (!dc3dOk && document.body) { dc3dOk = 1; try { dc3dDefs(); } catch(e){} }
+  let svg = dcFigArt0(c, mood); const mt = c && c.k === 'm' ? dcMat(c) : ''; if (mt) svg = svg.replace('class="dc-mfig', `class="dc-mfig mat-${mt}`);
+  const au = c && c.k === 'm' ? dcRarAura(c) : ''; if (!au) return svg;
   const i = svg.indexOf('>') + 1; return svg.slice(0, i) + au + svg.slice(i); }
 /* ===== ดวลการ์ด: เอฟเฟกต์สมจริง (อนุภาคมีแรงโน้มถ่วง ไฟ น้ำ ควัน เศษหิน สายฟ้า) และแสงเงา 3 มิติ ===== */
 const DCP = {cv:null, cx:null, L:[], run:0, dpr:1};
@@ -4501,11 +4505,20 @@ function dcBoltDown(x, y, c, n){ for (let i = 0; i < (n || 1); i++) setTimeout((
 /* เฟรมกระแทกแบบอนิเมะ: กลับสีชั่ววินาที */
 function dcImpactFrame(){ const b = document.querySelector('.dc-bt'); if (!b) return; b.classList.add('dc-ifr'); setTimeout(() => b.classList.replace('dc-ifr', 'dc-ifr2'), 60); setTimeout(() => b.classList.remove('dc-ifr2'), 120); }
 /* ฟิลเตอร์แสงเงา 3 มิติ ใส่ครั้งเดียวในหน้า */
-function dc3dDefs(){ if (document.getElementById('dc3dF')) return; const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute';
-  s.innerHTML = `<defs><filter id="dc3dF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".75" specularExponent="26" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
-    <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/>
-    <feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".32"/></filter></defs>`;
+function dc3dDefs(){ if (document.getElementById('dcStoF')) return; const old = document.getElementById('dc3dF'); if (old) old.closest('svg').remove(); const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute';
+  s.innerHTML = `<defs>
+    <filter id="dc3dF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".75" specularExponent="26" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="48"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".32"/></filter>
+    <filter id="dcFurF" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="fur"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.45 0.26" result="na"/><feComposite in="na" in2="fur" operator="in" result="grain"/>
+      <feGaussianBlur in="fur" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".6" specularExponent="18" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="50"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="fur" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="fur"/><feMergeNode in="grain"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".28"/></filter>
+    <filter id="dcMetF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant="1.3" specularExponent="42" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="40"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".55"/></filter>
+    <filter id="dcStoF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="3" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.0 0.6" result="na"/><feComposite in="na" in2="SourceAlpha" operator="in" result="grain"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".7" specularExponent="14" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="52"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".3"/></filter>
+    </defs>`;
   document.body.appendChild(s); }
 
 /* อนุภาคตอนโดนตีในสนาม ตามชนิดตัวละคร */
@@ -6490,6 +6503,13 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-fig.ouch.k-robot .dc-fart,.dc-fig.ouch.k-golem .dc-fart,.dc-fig.ouch.k-knight .dc-fart,.dc-fig.ouch.k-train .dc-fart{animation:dcOuchMt .55s steps(1,end)}
 @keyframes dcOuchMt{0%{filter:brightness(3) saturate(0)}15%{transform:translate(-4px,1px) rotate(-3deg)}30%{transform:translate(4px,-1px) rotate(3deg);filter:brightness(1.6)}45%{transform:translate(-3px,0)}60%{transform:translate(2px,0);filter:none}100%{transform:none}}
 .dc-fig.ouch.k-bat .dc-fart,.dc-fig.ouch.k-eagle .dc-fart,.dc-fig.ouch.k-garuda .dc-fart,.dc-fig.ouch.k-wisp .dc-fart{animation:dcOuchFl .6s}@keyframes dcOuchFl{0%{filter:brightness(3)}30%{transform:translateY(-16px) rotate(-12deg)}60%{transform:translateY(4px) rotate(6deg)}100%{transform:none}}
+
+.dc-btf>svg.mat-fur,.dc-inchar>svg.mat-fur,.dc-godf>svg.mat-fur{filter:url(#dcFurF)}
+.dc-btf>svg.mat-met,.dc-inchar>svg.mat-met,.dc-godf>svg.mat-met{filter:url(#dcMetF)}
+.dc-btf>svg.mat-sto,.dc-inchar>svg.mat-sto,.dc-godf>svg.mat-sto{filter:url(#dcStoF)}
+.dc-btA .dc-btf>svg.mat-fur{filter:url(#dcFurF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-fur{filter:url(#dcFurF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
+.dc-btA .dc-btf>svg.mat-met{filter:url(#dcMetF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-met{filter:url(#dcMetF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
+.dc-btA .dc-btf>svg.mat-sto{filter:url(#dcStoF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-sto{filter:url(#dcStoF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

@@ -284,7 +284,7 @@ function cardFace(c){
     <rect x="13" y="13" width="174" height="314" rx="7" fill="none" stroke="${TG}" stroke-width=".6" opacity=".7"/>
     ${[[13,13,1,1],[187,13,-1,1],[13,327,1,-1],[187,327,-1,-1]].map(([x, y, sx, sy]) => `<path d="M${x} ${y + sy * 18} q0 ${-sy * 18} ${sx * 18} ${-sy * 18}" stroke="${TG}" stroke-width="1.4" fill="none"/><circle cx="${x + sx * 6}" cy="${y + sy * 6}" r="2" fill="${TG2}"/>`).join('')}
     <g transform="translate(100 38)"><path d="M-26 0 h-14 M26 0 h14" stroke="${TG}" stroke-width="1"/><circle r="17" fill="${b2}" stroke="${TG}" stroke-width="1.4"/><text y="5.5" text-anchor="middle" font-size="${head.length > 2 ? 12 : 15}" font-family="Georgia,serif" fill="${TG2}" letter-spacing="1">${head}</text></g>
-    <g>${art}</g>
+    <g class="tc-art">${art}</g>
     <path d="M22 272 h156 l-8 12 l8 12 h-156 l8 -12z" fill="${b2}" stroke="${TG}" stroke-width="1.2"/>
     <text x="100" y="289" text-anchor="middle" font-size="${nameEn.length > 17 ? 8.4 : 10}" font-family="Georgia,serif" fill="${TG2}" letter-spacing="1.2">${nameEn}</text>
     <text x="100" y="318" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="inherit">${c.th}</text>
@@ -1049,7 +1049,7 @@ async function shareCard(o){
   if (o.cards && o.cards.length) {
     const n = Math.min(o.cards.length, 5), cw = n === 1 ? 380 : n <= 3 ? 270 : 180, ch = cw * 1.7, gap = 24, tot = n * cw + (n - 1) * gap;
     for (let i = 0; i < n; i++) { const c = o.cards[i]; try { const im = await svgImg(cardFace(c.c)); const cx = (W - tot) / 2 + i * (cw + gap);
-      x.save(); x.shadowColor = '#E9C77B'; x.shadowBlur = 30; if (c.rev) { x.translate(cx + cw / 2, y + ch / 2); x.rotate(Math.PI); x.drawImage(im, -cw / 2, -ch / 2, cw, ch); } else x.drawImage(im, cx, y, cw, ch); x.restore(); } catch(e){} }
+      x.save(); x.shadowColor = '#E9C77B'; x.shadowBlur = 30; x.drawImage(im, cx, y, cw, ch); if (c.rev) { x.shadowBlur = 0; x.fillStyle = '#C0284A'; const tw = cw * .42, th = cw * .12; x.beginPath(); x.roundRect ? x.roundRect(cx + cw - tw - cw * .06, y + ch * .05, tw, th, th / 2) : x.rect(cx + cw - tw - cw * .06, y + ch * .05, tw, th); x.fill(); x.fillStyle = '#fff'; x.font = `800 ${Math.round(th * .62)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('กลับหัว', cx + cw - tw / 2 - cw * .06, y + ch * .05 + th / 2); } x.restore(); } catch(e){} }
     y += ch + 50;
   } else if (o.big) { x.fillStyle = '#FFE36E'; x.font = `900 150px ${F}`; x.fillText(o.big, W / 2, y + 130); y += 200; }
   x.textAlign = 'left'; x.font = `500 38px ${F}`;
@@ -1238,7 +1238,8 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-f{transform:rotateY(180deg)}
 .fx-card.open .fx-f{box-shadow:0 0 0 1px #E9C77B,0 0 30px #E9C77B66,0 12px 30px #000a}
 .fx-fi{width:100%;height:100%}
-.fx-card.rev .fx-fi{transform:rotate(180deg)}
+.fx-card.rev .tc-art,.fx-zc.rev .tc-art{transform:rotate(180deg);transform-box:view-box;transform-origin:100px 168px}
+.fx-card.rev .fx-f::after,.fx-zc.rev::after{content:'กลับหัว';position:absolute;top:6%;right:6%;padding:2px 8px;border-radius:999px;background:#C0284A;color:#fff;font-size:11px;font-weight:800;box-shadow:0 2px 6px #0006;z-index:3;pointer-events:none}
 .fx-b .tc-svg,.fx-fi .tc-svg{width:100%;height:100%;display:block}
 .fx-shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff55 45%,#FFE7A833 50%,transparent 62%);background-size:250% 100%;mix-blend-mode:screen;animation:fxShine 3.6s ease-in-out infinite 1s;pointer-events:none}
 @keyframes fxShine{0%{background-position:130% 0}60%,100%{background-position:-130% 0}}
@@ -1266,7 +1267,7 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-zoom p{font:700 18px var(--head,inherit);margin:6px 0 0}.fx-zoom small{color:#BDB2D8}
 .fx-zc{--rx:0deg;--ry:0deg;--gx:50%;--gy:50%;position:relative;width:min(74vw,300px);aspect-ratio:200/340;border-radius:14px;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .12s;box-shadow:0 0 0 1px #E9C77B,0 0 50px #C8A7FF55,0 30px 60px #000c;touch-action:none}
 .fx-zf,.fx-zf .tc-svg{width:100%;height:100%;display:block;border-radius:14px}
-.fx-zc.rev .fx-zf{transform:rotate(180deg)}
+.fx-zc{position:relative}
 .fx-glare{position:absolute;inset:0;border-radius:14px;background:radial-gradient(circle at var(--gx) var(--gy),#ffffff55,transparent 45%),linear-gradient(125deg,#ff8fb822,#8fd3ff22,#e9c77b22);mix-blend-mode:screen;pointer-events:none}
 .fx-li{max-width:320px;text-align:center;font-size:13.5px;color:#ECE6FA;line-height:1.6}.fx-li b{color:#E9C77B}
 .fx-libv h3{margin-top:18px}.fx-back{background:none;border:1px solid #E9C77B66;color:#F7E3AE;border-radius:12px;padding:8px 14px;font:600 14px var(--head,inherit);cursor:pointer}

@@ -4784,6 +4784,7 @@ function d3Build(id){ const c = DC_CARDS[id]; if (!c) return null; const A = c.a
   if (A.epic) r = d3Epic(c); else if (c.side === 't' || A.col != null) r = d3Train(c); else if (A.hero) r = d3Hero(c);
   else if (A.m === 'dragon') r = d3Dragon(c); else if (A.m === 'naga') r = d3Serpent(c, 3, 0);
   else if (D3SPEC[A.m]) r = d3Beast(c); else r = d3Blob(c);
+  try { d3Surface(r, c); } catch(e){}
   const box = new THREE.Box3().setFromObject(r.g), h = box.max.y - box.min.y || 1, s = 1.9 / h; r.g.scale.setScalar(s); r.gs = s; r.g.position.y = -box.min.y * s; r.base = r.g.position.y;
   const wrap = new THREE.Group(); wrap.add(r.g); r.wrap = wrap;
   if (!D3.cs) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(0,0,0,.55)'); g2.addColorStop(.6, 'rgba(0,0,0,.2)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); D3.cs = new THREE.CanvasTexture(cv); }
@@ -4987,6 +4988,27 @@ function d3Shatter(scene, r, dir){ const T = THREE, parts = []; r.wrap.updateMat
 function d3ShatterTick(){ if (!D3.sh) return; const now = performance.now(); D3.sh = D3.sh.filter(s => { const k = (now - s.t0) / 1600;
   s.parts.forEach(p => { p.v.y -= .007; p.m.position.add(p.v); p.m.rotation.x += p.w.x; p.m.rotation.y += p.w.y; p.m.rotation.z += p.w.z; if (p.m.position.y < .05) { p.m.position.y = .05; p.v.y *= -.35; p.v.x *= .7; p.v.z *= .7; p.w.multiplyScalar(.7); } p.m.material.opacity = Math.max(0, 1 - Math.max(0, k - .45) / .55); });
   if (k >= 1) { s.parts.forEach(p => { s.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); }); return false; } return true; }); }
+/* ---------- พื้นผิวเฉพาะแบบ: ขนเป็นเส้น เกล็ดนูน เกราะลายสลัก ---------- */
+const D3TX = {};
+function d3Nrm(kind){ if (D3TX[kind]) return D3TX[kind]; const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), h = new Float32Array(N * N), H = (i, j) => h[((j + N) % N) * N + ((i + N) % N)];
+  if (kind === 'scale') { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const r = 16, row = Math.floor(j / r), ox = row % 2 ? r : 0, cx = (Math.floor((i + ox) / (r * 2)) * r * 2 + r) - ox, cy = row * r; const d = Math.hypot(i - cx, (j - cy) * 1.3) / (r * 1.2); h[j * N + i] = Math.max(0, 1 - d * d); } }
+  else if (kind === 'fur') { for (let i = 0; i < N * N; i++) h[i] = Math.random(); for (let k = 0; k < 6; k++) { const o = new Float32Array(h); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) h[j * N + i] = (o[j * N + i] + o[((j + 1) % N) * N + i] + o[((j + N - 1) % N) * N + i]) / 3; } }
+  else { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = i % 64, v = j % 64; h[j * N + i] = (u < 3 || v < 3 ? 0 : .6) + (((u - 32) ** 2 + (v - 32) ** 2) < 90 ? .4 : 0) + Math.random() * .05; } }
+  const im = x.createImageData(N, N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = (j * N + i) * 4, dx = (H(i + 1, j) - H(i - 1, j)) * (kind === 'fur' ? 3 : 2), dy = (H(i, j + 1) - H(i, j - 1)) * (kind === 'fur' ? 3 : 2); im.data[p] = 128 - dx * 127; im.data[p + 1] = 128 - dy * 127; im.data[p + 2] = 255; im.data[p + 3] = 255; }
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(kind === 'scale' ? 4 : kind === 'fur' ? 3 : 2, kind === 'scale' ? 4 : kind === 'fur' ? 3 : 2); return D3TX[kind] = t; }
+function d3FurAlpha(){ if (D3TX.fa) return D3TX.fa; const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
+  for (let i = 0; i < 5200; i++) { const v = 120 + Math.random() * 135; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * N, Math.random() * N, 1.4, 1.4); } const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return D3TX.fa = t; }
+function d3Shells(m, n){ const out = []; for (let i = 1; i <= n; i++) { const mat = new THREE.MeshStandardMaterial({color:m.material.color.clone().multiplyScalar(1 + i * .05), roughness:.95, alphaMap:d3FurAlpha(), transparent:true, alphaTest:.35 + i * .14, depthWrite:false});
+  const sh = new THREE.Mesh(m.geometry, mat); sh.scale.setScalar(1 + i * .028); sh.userData.face = 1; sh.castShadow = false; sh.renderOrder = 1; m.add(sh); out.push(sh); } return out; }
+const D3FUR = ['wolf', 'cat', 'bear', 'panda', 'fox', 'lion', 'bunny', 'owl', 'unicorn', 'penguin'];
+function d3Surface(r, c){ const A = c.art || {}, k = A.m || (A.epic === 'pdragon' ? 'dragon' : ''), lite = innerWidth < 600;
+  const kind = D3FUR.includes(k) ? 'fur' : ['dragon', 'naga'].includes(k) || A.epic === 'pdragon' ? 'scale' : ['knight', 'robot'].includes(k) || A.epic === 'emperor' || A.epic === 'demon' ? 'armor' : '';
+  if (!kind) return; const nm = d3Nrm(kind === 'armor' ? 'armor' : kind);
+  r.g.traverse(o => { if (!o.isMesh || o.userData.face || !o.material || !o.material.isMeshStandardMaterial) return; const big = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere);
+    if (kind === 'armor' && o.material.metalness < .7) return; o.material.normalMap = nm; o.material.normalScale = new THREE.Vector2(kind === 'fur' ? .9 : kind === 'scale' ? 1.1 : .7, kind === 'fur' ? .9 : kind === 'scale' ? 1.1 : .7);
+    if (kind === 'scale') { o.material.roughness = .32; o.material.metalness = Math.max(o.material.metalness, .25); }
+    if (kind === 'armor') o.material.roughness = .28;
+    o.material.needsUpdate = true; if (kind === 'fur' && big.radius > .25 && !o.material.transparent) d3Shells(o, lite ? 2 : 3); }); }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

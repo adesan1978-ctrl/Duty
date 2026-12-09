@@ -5401,9 +5401,9 @@ function m3Loop(){ const S = M3.S; if (!S) return; if (!S.cv.isConnected) { m3Ki
     return true; });
   m3FxTick(S, dt, t);
   /* กล้อง: ตามตัวที่กำลังเดิน */
-  const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1400; S.fp = mover.g.position.clone(); }
+  const follow = mover && msCamOn() && (!S.user || now - S.user > 4000); if (follow) { S.fUntil = now + 1900; S.fp = mover.g.position.clone(); }
   const want = S.fUntil > now && S.fp ? S.fp.clone().setY(.5) : S.home.clone().add(S.pan), wd = (S.fUntil > now ? S.fitD * .62 : S.fitD) * S.zoom;
-  S.ctgt.lerp(want, Math.min(1, dt * 3)); S.cdist += (wd - S.cdist) * Math.min(1, dt * 3); m3CamPos(S, S.cdist, S.ctgt);
+  const cs = S.fUntil > now ? 1.5 : 1.2; S.ctgt.lerp(want, Math.min(1, dt * cs)); S.cdist += (wd - S.cdist) * Math.min(1, dt * cs); m3CamPos(S, S.cdist, S.ctgt);
   if (S.shake && S.shake.until > now) { const k = (S.shake.until - now) / 700 * S.shake.amp; S.cam.position.x += (Math.random() - .5) * k; S.cam.position.y += (Math.random() - .5) * k; S.cam.updateMatrixWorld(true); }
   S.rd.render(S.sc, S.cam); }
 function m3Kill(){ const S = M3.S; if (!S) return; M3.S = null; M3.seq = null; try { S.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.tiles.forEach(t => t.tex.dispose()); S.rd.dispose(); S.rd.forceContextLoss && S.rd.forceContextLoss(); } catch(e){} if (S.cv.parentElement) S.cv.remove(); }
@@ -5570,7 +5570,7 @@ function m3Ctl(Stg){ if (Stg.querySelector('.ms-3dctl')) return; const d = docum
     if (k === 'zin') S3.zoom = Math.max(.3, S3.zoom * .72); else if (k === 'zout') { S3.zoom = Math.min(1.4, S3.zoom / .72); if (S3.zoom > .97) S3.pan.set(0, 0, 0); } else if (k === 'home') m3Reset(S3);
     else if (k === 'me') { const r = S3.tk[msMe()]; if (r) { S3.zoom = .5; S3.pan.copy(r.g.position).setY(0).sub(S3.home).setY(0); } } };
   Stg.appendChild(d); }
-const ms3Sync3 = ms3Sync; ms3Sync = function(){ ms3Sync3(); const Stg = gRoot && gRoot.querySelector('#msStage'); if (!Stg) return; if (M3.S) m3Ctl(Stg); else { const c = Stg.querySelector('.ms-3dctl'); if (c) c.remove(); } };
+
 /* ===== เปิดฉาก ข่าวโลกบนกระดาน แท่นรับรางวัล ปรับความลื่นอัตโนมัติ ===== */
 function m3Tag(S, i, txt, col){ const t = S.tiles[i]; const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = "900 46px Mali,'IBM Plex Sans Thai',sans-serif"; const w = Math.ceil(x.measureText(txt).width) + 36; c.width = w; c.height = 70;
   x.fillStyle = col; m3RR(x, 2, 2, w - 4, 66, 30); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; m3RR(x, 4, 4, w - 8, 62, 28); x.stroke(); x.font = "900 46px Mali,'IBM Plex Sans Thai',sans-serif"; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, 37);

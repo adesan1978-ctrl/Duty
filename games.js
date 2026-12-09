@@ -5826,11 +5826,14 @@ function botReact(L){
 const FB_CONFIG = {apiKey:'AIzaSyD8S3pdhGmhB2PrT7kZKeXIdxoNbMKG0YE', authDomain:'duty-games.firebaseapp.com', projectId:'duty-games', storageBucket:'duty-games.firebasestorage.app', messagingSenderId:'121839324257', appId:'1:121839324257:web:5550b8c708d92322316e20'};
 const APP_URL = 'https://adesan1978-ctrl.github.io/Duty/';
 let fb = null, fbLoading = null;
+let fbGen = 0;
+const withTO = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+function fbReset(){ fb = null; fbLoading = null; fbGen++; }
 function fbReady(){
   if (fb) return Promise.resolve(fb);
   if (!fbLoading) fbLoading = new Promise((ok, no) => {
     const go = () => { try {
-      const X = window.FBX, app = X.initializeApp(FB_CONFIG, (() => { try { return sessionStorage.getItem('gmApp') || 'duty-games'; } catch(e) { return 'duty-games'; } })()), auth = X.getAuth(app), db = X.getFirestore(app);
+      const X = window.FBX, app = X.initializeApp(FB_CONFIG, (() => { try { return sessionStorage.getItem('gmApp') || 'duty-games'; } catch(e) { return 'duty-games'; } })() + (fbGen ? '-r' + fbGen : '')), auth = X.getAuth(app), db = X.getFirestore(app);
       X.onAuthStateChanged(auth, u => { if (u) { fb = {X, auth, db, uid:u.uid}; ok(fb); } });
       X.signInAnonymously(auth).catch(no);
     } catch(e) { no(e); } };
@@ -5841,7 +5844,7 @@ function fbReady(){
 const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({length:5}, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
 function busy(body, t){ body.innerHTML = `<div class="gm-busy"><span class="gm-spin"></span><p>${gEsc(t)}</p></div>`; }
-function netErr(e){ console.warn(e); gToast('ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'); }
+function netErr(e){ console.warn(e); gToast(e && e.message === 'timeout' ? 'เชื่อมต่อช้าเกินไป ลองกดใหม่อีกครั้งนะ' : 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'); }
 /* ถามยืนยันชื่อก่อนเข้าห้องออนไลน์ (เปิดลิงก์จาก LINE อาจจำรหัสคนอื่นไว้) */
 function askName(go){
   const b = document.createElement('div'); b.className = 'gm-end gm-nm';
@@ -5854,13 +5857,16 @@ function askName(go){
 }
 async function hostRoom(k, ok){
   if (!ok) return askName(() => hostRoom(k, true));
-  const body = gShell(GAMES[k].t, 'สร้างห้องออนไลน์', () => menu(k)); busy(body, 'กำลังสร้างห้อง...');
-  try {
-    const {X, db, uid} = await fbReady(); let code, ref;
-    for (let t = 0; t < 5; t++) { code = newCode(); ref = X.doc(db, 'rooms', code); const s = await X.getDoc(ref); if (!s.exists()) break; }
-    await X.setDoc(ref, {type:k, host:uid, uids:[uid], names:[myName()], status:'wait', max:GAMES[k].n, st:'', ver:0, created:X.serverTimestamp()});
-    enterRoom(code);
-  } catch(e) { netErr(e); menu(k); }
+  const body = gShell(GAMES[k].t, 'สร้างห้องออนไลน์', () => menu(k)); busy(body, 'กำลังเชื่อมต่อ...');
+  for (let att = 0; att < 2; att++) {
+    try {
+      const {X, db, uid} = await withTO(fbReady(), 12000); let code, ref; busy(body, 'กำลังจองรหัสห้อง...');
+      for (let t = 0; t < 5; t++) { code = newCode(); ref = X.doc(db, 'rooms', code); const s = await withTO(X.getDoc(ref), 10000); if (!s.exists()) break; }
+      busy(body, 'กำลังสร้างห้อง...');
+      await withTO(X.setDoc(ref, {type:k, host:uid, uids:[uid], names:[myName()], status:'wait', max:GAMES[k].n, st:'', ver:0, created:X.serverTimestamp()}), 12000);
+      enterRoom(code); return;
+    } catch(e) { if (att === 0 && e.message === 'timeout') { fbReset(); busy(body, 'เน็ตช้า กำลังลองเชื่อมต่อใหม่...'); continue; } netErr(e); menu(k); return; }
+  }
 }
 function joinForm(pref){
   const body = gShell('เข้าห้องเพื่อน', 'ใส่รหัสห้อง 5 ตัวที่เพื่อนส่งมา', hub);
@@ -5873,13 +5879,14 @@ async function joinRoom(code, ok){
   if (!ok) { if (!gRoot) hub(); return askName(() => joinRoom(code, true)); }
   const body = gShell('เข้าห้องเพื่อน', 'ห้อง ' + code, hub); busy(body, 'กำลังเข้าห้อง...');
   try {
-    const {X, db, uid} = await fbReady(), ref = X.doc(db, 'rooms', code);
-    await X.runTransaction(db, async tx => {
+    let F; try { F = await withTO(fbReady(), 12000); } catch(e) { if (e.message !== 'timeout') throw e; fbReset(); busy(body, 'เน็ตช้า กำลังลองเชื่อมต่อใหม่...'); F = await withTO(fbReady(), 12000); }
+    const {X, db, uid} = F, ref = X.doc(db, 'rooms', code);
+    await withTO(X.runTransaction(db, async tx => {
       const s = await tx.get(ref); if (!s.exists()) throw new Error('nf');
       const d = s.data(); if (d.uids.includes(uid)) return;
       if (d.status !== 'wait') throw new Error('started'); if (d.uids.length >= d.max) throw new Error('full');
       tx.update(ref, {uids:d.uids.concat(uid), names:d.names.concat(myName())});
-    });
+    }), 15000);
     enterRoom(code);
   } catch(e) {
     const m = {nf:'ไม่เจอห้องนี้ ลองเช็ครหัสอีกที', started:'ห้องนี้เริ่มเล่นไปแล้ว', full:'ห้องนี้เต็มแล้ว'}[e.message];

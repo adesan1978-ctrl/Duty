@@ -6982,7 +6982,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-bt.d3on .dc-btA,.dc-bt.d3on .dc-btT{z-index:2}
 
 /* สนาม 3 มิติ */
-.dc-arsel{display:flex;flex-wrap:wrap;gap:6px}.dc-arsel .gm-btn{flex:1 1 40%}
+.dc-pre h3{margin-top:26px!important;padding-top:14px;border-top:1px dashed #F2C6DA}.dc-pre h3:first-child{margin-top:0!important;padding-top:0;border-top:none}
+.dc-pre>.gm-btn,.dc-pre .ms-prebtn,.dc-pre .dc-arsel{margin-bottom:6px}.dc-pre .ms-prebtn{display:flex;flex-wrap:wrap;gap:10px}.dc-pre .ms-prebtn .gm-btn{flex:1 1 40%}
+.dc-arsel{display:flex;flex-wrap:wrap;gap:10px}.dc-arsel .gm-btn{flex:1 1 40%}
 .dc-f3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;border-radius:22px}
 #dcStg.f3on .dc-fart>svg{opacity:0}
 #dcStg.f3on .dc-fart{filter:none}

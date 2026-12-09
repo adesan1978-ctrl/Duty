@@ -3511,6 +3511,7 @@ async function dcBattle(o){
     <div class="dc-btT">${tgtHtml}</div><div class="dc-btA">${dcPlat(A)}<span class="dc-btf rise">${dcFigArt(A, 'atk')}</span></div>
     <b class="dc-btsk">${gEsc(o.ko ? 'ท่าปิดฉาก! ' : '')}${gEsc(dcSkillName(o.id))}</b><small class="dc-btskip">แตะเพื่อข้าม</small>`;
   b.style.setProperty('--g1', DC_EL[A.el].c); b.style.setProperty('--g2', T ? DC_EL[T.el].c : '#FF8FB8');
+  const UB = gRoot.querySelector('#dcB'), ubT = setTimeout(() => { if (UB) UB.style.visibility = 'hidden'; }, 350);
   document.body.appendChild(b); b.onclick = () => { o.skip = 1; if (o.wk) o.wk(); };
   const fA = b.querySelector('.dc-btA .dc-btf'), fT = b.querySelector('.dc-btT .dc-btf'), boxA = b.querySelector('.dc-btA'), boxT = b.querySelector('.dc-btT');
   try {
@@ -3550,7 +3551,7 @@ async function dcBattle(o){
     fA.animate([{transform:fA.style.transform || 'none'}, {transform:'none'}], {duration:300, fill:'forwards'});
     await wait(o.ko ? 300 : 560);
     if (o.ko) { dcKO(); await wait(1100); }
-  } finally { b.classList.add('bye'); setTimeout(() => b.remove(), 260); await new Promise(r => setTimeout(r, 200)); }
+  } finally { clearTimeout(ubT); if (UB) UB.style.visibility = ''; b.classList.add('bye'); setTimeout(() => b.remove(), 260); await new Promise(r => setTimeout(r, 200)); }
 }
 function dcSwapMood(f, c, mood){ if (!f) return; if (c) { const html = dcFigArt(c, mood); f.innerHTML = html; } else { const s = f.querySelector('svg'); if (s) s.classList.add('md-hurt'); } }
 /* ใช้ฉากปะทะแทนการพุ่งบนสนาม */
@@ -4198,7 +4199,7 @@ function dcSpiritSvg(S){ const {a, b, c} = S, eye = S.eye || '#fff';
   if (S.k === 'dragon') {
     const segs = Array.from({length:15}, (_, i) => { const x = 18 + i * 13.5, y = 60 + Math.sin(i * .62) * 18, r = 7 + i * .75;
       return `<g class="dc-spseg" style="--i:${i}"><circle cx="${x}" cy="${y}" r="${r}" fill="url(#spg)" stroke="${a}" stroke-width="1.2"/><path d="M${x - 3} ${y - r}l4 -${6 + i * .4}l4 ${6 + i * .4}z" fill="${a}" opacity=".9"/><path d="M${x - r * .5} ${y + 1}q${r * .5} ${r * .5} ${r} 0" stroke="${c}" stroke-width="1" fill="none" opacity=".6"/></g>`; }).join('');
-    return `<svg viewBox="0 0 300 120" class="dc-spsvg" filter="url(#spf)">${defs}
+    return `<svg viewBox="0 0 300 120" class="dc-spsvg">${defs}
       <path d="M18 60q-14 -8 -16 -22q8 10 20 12z" fill="${b}" stroke="${a}"/>${segs}
       <g class="dc-sphead"><path d="M232 44q30 -10 52 4l14 6l-12 4q-8 2 -14 -1q-6 4 -14 4z" fill="url(#spg)" stroke="${a}" stroke-width="1.4"/>
       <path class="dc-spjaw" d="M236 62q22 10 46 2l-4 8q-24 8 -44 -2z" fill="${c}" stroke="${a}" stroke-width="1.2"/>
@@ -4210,7 +4211,7 @@ function dcSpiritSvg(S){ const {a, b, c} = S, eye = S.eye || '#fff';
       <g class="dc-spclaw"><path d="M120 78l-8 22l6 -4l2 8l4 -10l4 6l-2 -20z" fill="${a}" stroke="${c}"/><path d="M200 80l-6 20l6 -4l3 8l3 -10l5 5l-4 -19z" fill="${a}" stroke="${c}"/></g></svg>`; }
   if (S.k === 'bird') {
     const wing = s => `<g class="dc-spwing ${s}"><path d="M150 64C${s === 'l' ? '110 20 50 0 6 10c26 10 40 22 50 36c-20 -2 -34 4 -40 12c26 -4 46 2 60 10c-14 4 -22 12 -22 20c30 -14 64 -20 96 -24' : '190 20 250 0 294 10c-26 10 -40 22 -50 36c20 -2 34 4 40 12c-26 -4 -46 2 -60 10c14 4 22 12 22 20c-30 -14 -64 -20 -96 -24'}z" fill="url(#spg)" stroke="${a}" stroke-width="1.5"/></g>`;
-    return `<svg viewBox="0 0 300 160" class="dc-spsvg" filter="url(#spf)">${defs}
+    return `<svg viewBox="0 0 300 160" class="dc-spsvg">${defs}
       <g class="dc-sptail">${[-14, 0, 14].map(o => `<path d="M150 90q${o * .4} 30 ${o} 66q-${8 + o * .2} -26 -${o * .4 + 2} -66z" fill="${b}" stroke="${a}" opacity=".9"/>`).join('')}</g>
       ${wing('l')}${wing('r')}<ellipse cx="150" cy="72" rx="16" ry="26" fill="url(#spg)" stroke="${a}" stroke-width="1.5"/>
       <circle cx="150" cy="42" r="13" fill="url(#spg)" stroke="${a}" stroke-width="1.5"/><path d="M146 50l4 12l4 -12z" fill="#FFD23F" stroke="${c}"/>
@@ -4218,7 +4219,7 @@ function dcSpiritSvg(S){ const {a, b, c} = S, eye = S.eye || '#fff';
       <path d="M142 40l5 3M158 40l-5 3" stroke="${c}" stroke-width="2"/><circle cx="145" cy="44" r="2" fill="${eye}"/><circle cx="155" cy="44" r="2" fill="${eye}"/></svg>`; }
   if (S.k === 'angel') {
     const wing = sd => { const m = sd === 'l' ? -1 : 1; return `<g class="dc-spwing ${sd}" style="transform-origin:150px 96px">${[0, 1, 2].map(k => `<path d="M150 96C${150 + m * (40 + k * 10)} ${40 - k * 6} ${150 + m * (110 + k * 12)} ${20 + k * 6} ${150 + m * (146 - k * 6)} ${30 + k * 22}c${-m * 14} 6 ${-m * 18} 12 ${-m * 20} 20c${-m * 10} 0 ${-m * 18} 6 ${-m * 20} 14c${-m * 20} 2 ${-m * 40} 8 ${-m * 56} 18z" fill="url(#spg)" stroke="${a}" stroke-width="1.2" opacity="${1 - k * .18}"/>`).join('')}</g>`; };
-    return `<svg viewBox="0 0 300 230" class="dc-spsvg" filter="url(#spf)">${defs}
+    return `<svg viewBox="0 0 300 230" class="dc-spsvg">${defs}
       <g class="dc-sprays" style="transform-origin:150px 60px">${Array.from({length:16}, (_, i) => `<path d="M150 60L${(150 + Math.cos(i * .393) * 150).toFixed(0)} ${(60 + Math.sin(i * .393) * 150).toFixed(0)}L${(150 + Math.cos(i * .393 + .1) * 150).toFixed(0)} ${(60 + Math.sin(i * .393 + .1) * 150).toFixed(0)}z" fill="${a}" opacity=".18"/>`).join('')}</g>
       ${wing('l')}${wing('r')}
       <path d="M150 84l-34 128h68z" fill="url(#spg)" stroke="${a}" stroke-width="1.4"/><path d="M150 96l-14 116M150 96l14 116" stroke="${a}" stroke-width="1" opacity=".6"/>
@@ -4229,7 +4230,7 @@ function dcSpiritSvg(S){ const {a, b, c} = S, eye = S.eye || '#fff';
       <path d="M142 64q3 3 6 0M152 64q3 3 6 0" stroke="#5A3A1A" stroke-width="1.6" fill="none"/><path d="M146 72q4 3 8 0" stroke="#C94C84" stroke-width="1.4" fill="none"/>
       <ellipse class="dc-sphalo" cx="150" cy="36" rx="22" ry="6" fill="none" stroke="#FFE36E" stroke-width="4"/></svg>`; }
   /* สิงห์ */
-  return `<svg viewBox="0 0 200 200" class="dc-spsvg" filter="url(#spf)">${defs}
+  return `<svg viewBox="0 0 200 200" class="dc-spsvg">${defs}
     <g class="dc-spmane">${Array.from({length:20}, (_, i) => { const t = i * Math.PI / 10; return `<path d="M${(100 + Math.cos(t) * 46).toFixed(1)} ${(100 + Math.sin(t) * 46).toFixed(1)}L${(100 + Math.cos(t + .16) * 96).toFixed(1)} ${(100 + Math.sin(t + .16) * 96).toFixed(1)}L${(100 + Math.cos(t + .32) * 48).toFixed(1)} ${(100 + Math.sin(t + .32) * 48).toFixed(1)}z" fill="url(#spg)" stroke="${a}"/>`; }).join('')}</g>
     <circle cx="100" cy="100" r="54" fill="url(#spg)" stroke="${a}" stroke-width="2"/>
     <path d="M70 84l20 8M130 84l-20 8" stroke="${c}" stroke-width="5" stroke-linecap="round"/><ellipse cx="82" cy="96" rx="7" ry="5" fill="#fff"/><ellipse cx="118" cy="96" rx="7" ry="5" fill="#fff"/><circle cx="82" cy="96" r="2.6" fill="${c}"/><circle cx="118" cy="96" r="2.6" fill="${c}"/>
@@ -4262,7 +4263,7 @@ async function dcSpirit(el, A, T, o, cus, god){
       if (god) await dcGodPillars(T, S, skip); sp.animate([{opacity:1}, {opacity:0, transform:getComputedStyle(sp).transform + ' translateY(-60px)'}], {duration:400, fill:'forwards'}); return; }
     /* พุ่งใส่ ทิ้งเงาไว้ข้างหลัง */
     lab.classList.add('bye'); dcSnd('atk');
-    const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 360); }, 45);
+    const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 90);
     await dcAn(sp, [pos(sx, sy, 1, ang * .3), pos((sx + T.x) / 2 - 30, (sy + T.y) / 2 - 50, 1.1, ang), pos(T.x, T.y, .7, ang, .9)], {duration:skip() ? 120 : 430, easing:'cubic-bezier(.55,0,.85,.4)', fill:'forwards'});
     clearInterval(tr);
     /* ระเบิด */
@@ -4352,7 +4353,7 @@ function dcDuelistCall(p, id){ return new Promise(res => { const c = DC_CARDS[id
 async function dcSpiritMini(el, A, T, o){ const S = DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth, 520);
   const sp = document.createElement('div'); sp.className = 'dc-spirit mini k-' + S.k; sp.style.cssText = `width:${S.k === 'lion' ? W * .38 : W * .62}px;--sc:${S.b};--sa:${S.a}`; sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp);
   const ang = S.k === 'dragon' ? Math.atan2(T.y - A.y, T.x - A.x) : 0, pos = (x, y, sc, op) => ({transform:`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${ang}rad) scale(${sc})`, opacity:op});
-  const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 50);
+  const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 260); }, 100);
   try { dcSnd('atk'); await dcAn(sp, [pos(A.x, A.y, .2, 0), pos(A.x + (T.x - A.x) * .35, A.y + (T.y - A.y) * .35 - 50, .95, 1), pos(T.x, T.y, .8, .9)], {duration:o && o.skip ? 100 : 620, easing:'cubic-bezier(.4,0,.8,.5)', fill:'forwards'});
   } finally { clearInterval(tr); dcBurst(T.x, T.y, el, 1.15); const ex = document.createElement('div'); ex.className = 'dc-spexp mini'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:8}, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 800);
     sp.animate([{opacity:.9}, {opacity:0}], {duration:180, fill:'forwards'}); setTimeout(() => sp.remove(), 200); } }
@@ -4453,7 +4454,11 @@ function dcPCanvas(){ if (DCP.cv && DCP.cv.isConnected) return DCP.cx;
   const fit = () => { DCP.dpr = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * DCP.dpr; c.height = innerHeight * DCP.dpr; DCP.cx.setTransform(DCP.dpr, 0, 0, DCP.dpr, 0, 0); };
   fit(); addEventListener('resize', fit); return DCP.cx; }
 const dcR = (a, b) => a + Math.random() * (b - a);
-function dcPAdd(p){ DCP.L.push(Object.assign({t:0, a:0, va:0, g:0, dr:.98, sz:4, gr:0}, p)); if (!DCP.run) { DCP.run = 1; dcPCanvas(); requestAnimationFrame(dcPLoop); } }
+const DCSP = {};
+function dcSprite(c0, c1){ const key = c0 + '|' + c1; if (DCSP[key]) return DCSP[key]; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, c0); if (c1) g.addColorStop(.35, c1); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return DCSP[key] = cv; }
+const DCP_MAX = innerWidth < 600 ? 220 : 360;
+function dcPAdd(p){ if (DCP.L.length >= DCP_MAX) DCP.L.splice(0, DCP.L.length - DCP_MAX + 1); DCP.L.push(Object.assign({t:0, a:0, va:0, g:0, dr:.98, sz:4, gr:0}, p)); if (!DCP.run) { DCP.run = 1; dcPCanvas(); requestAnimationFrame(dcPLoop); } }
 function dcPLoop(){ const cx = DCP.cx; if (!cx) { DCP.run = 0; return; } cx.clearRect(0, 0, innerWidth, innerHeight);
   DCP.L = DCP.L.filter(p => p.t < p.life);
   for (const p of DCP.L) { p.t++; const k = p.t / p.life;
@@ -4464,10 +4469,9 @@ function dcPLoop(){ const cx = DCP.cx; if (!cx) { DCP.run = 0; return; } cx.clea
   if (DCP.L.length) requestAnimationFrame(dcPLoop); else { DCP.run = 0; cx.clearRect(0, 0, innerWidth, innerHeight); } }
 function dcPDraw(cx, p, k){ const al = p.ty === 'ring' ? 1 - k : k < .15 ? k / .15 : 1 - (k - .15) / .85;
   cx.globalCompositeOperation = p.add ? 'lighter' : 'source-over'; cx.globalAlpha = Math.max(0, al) * (p.op || 1);
-  if (p.ty === 'glow' || p.ty === 'ember') { const r = p.sz * (p.ty === 'glow' ? 1 : 2.2), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-    const c0 = p.ty === 'ember' ? (k < .3 ? '#FFFFF0' : k < .6 ? '#FFD23F' : '#FF6B1F') : p.c;
-    g.addColorStop(0, c0); g.addColorStop(.35, p.c2 || p.c); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.283); cx.fill(); return; }
-  if (p.ty === 'smoke' || p.ty === 'mist') { const r = p.sz, g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.283); cx.fill(); return; }
+  if (p.ty === 'glow' || p.ty === 'ember') { const r = p.sz * (p.ty === 'glow' ? 1 : 2.2), c0 = p.ty === 'ember' ? (k < .3 ? '#FFFFF0' : k < .6 ? '#FFD23F' : '#FF6B1F') : p.c;
+    cx.drawImage(dcSprite(c0, p.c2 || p.c), p.x - r, p.y - r, r * 2, r * 2); return; }
+  if (p.ty === 'smoke' || p.ty === 'mist') { const r = p.sz; cx.drawImage(dcSprite(p.c, null), p.x - r, p.y - r, r * 2, r * 2); return; }
   if (p.ty === 'spark') { const sp = Math.hypot(p.vx, p.vy) + .01, l = Math.min(26, sp * 3.2); cx.strokeStyle = p.c; cx.lineWidth = p.sz; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx / sp * l, p.y - p.vy / sp * l); cx.stroke(); return; }
   if (p.ty === 'drop') { const ang = Math.atan2(p.vy, p.vx); cx.save(); cx.translate(p.x, p.y); cx.rotate(ang); cx.fillStyle = p.c; cx.beginPath(); cx.ellipse(0, 0, p.sz * 1.8, p.sz, 0, 0, 6.283); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.8)'; cx.beginPath(); cx.arc(p.sz * .6, -p.sz * .3, p.sz * .35, 0, 6.283); cx.fill(); cx.restore(); return; }
   if (p.ty === 'leaf') { cx.save(); cx.translate(p.x + Math.sin(p.t * .2 + p.ph) * 6, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.beginPath(); cx.ellipse(0, 0, p.sz * 1.6, p.sz * .7, 0, 0, 6.283); cx.fill(); cx.strokeStyle = 'rgba(0,60,30,.5)'; cx.lineWidth = .6; cx.beginPath(); cx.moveTo(-p.sz * 1.4, 0); cx.lineTo(p.sz * 1.4, 0); cx.stroke(); cx.restore(); return; }
@@ -4481,7 +4485,7 @@ function dcBoltPts(x1, y1, x2, y2, d){ let P = [[x1, y1], [x2, y2]];
     for (let j = 0; j < P.length - 1; j++) { const [a, b] = [P[j], P[j + 1]]; N.push(a, [(a[0] + b[0]) / 2 + dcR(-off, off), (a[1] + b[1]) / 2 + dcR(-off, off) * .4]); } N.push(P[P.length - 1]); P = N; }
   return P; }
 /* สูตรระเบิดตามธาตุ */
-function dcBurst(x, y, el, pw){ pw = pw || 1; const fl = y + 46 * Math.min(1.4, pw), N = n => Math.round(n * pw), ang = () => dcR(0, 6.283);
+function dcBurst(x, y, el, pw){ pw = (pw || 1) * (innerWidth < 600 ? .7 : 1); const fl = y + 46 * Math.min(1.4, pw), N = n => Math.round(n * pw), ang = () => dcR(0, 6.283);
   const spray = (n, f) => { for (let i = 0; i < N(n); i++) { const a = ang(), v = dcR(2, 9) * Math.sqrt(pw); f(Math.cos(a) * v, Math.sin(a) * v - dcR(0, 3)); } };
   dcPAdd({ty:'glow', x, y, vx:0, vy:0, life:16, sz:70 * pw, gr:3, c:'rgba(255,255,255,.95)', c2:(DC_EL[el] || DC_EL.light).c, add:1});
   dcPAdd({ty:'ring', x, y:fl - 6, vx:0, vy:0, life:24, sz:10, R:140 * pw, c:(DC_EL[el] || DC_EL.light).l || '#fff'});
@@ -4508,16 +4512,16 @@ function dcImpactFrame(){ const b = document.querySelector('.dc-bt'); if (!b) re
 /* ฟิลเตอร์แสงเงา 3 มิติ ใส่ครั้งเดียวในหน้า */
 function dc3dDefs(){ if (document.getElementById('dcStoF')) return; const old = document.getElementById('dc3dF'); if (old) old.closest('svg').remove(); const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute';
   s.innerHTML = `<defs>
-    <filter id="dc3dF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".75" specularExponent="26" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="48"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <filter id="dc3dF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".75" specularExponent="26" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="48"></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
     <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".32"/></filter>
     <filter id="dcFurF" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="fur"/>
       <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.45 0.26" result="na"/><feComposite in="na" in2="fur" operator="in" result="grain"/>
-      <feGaussianBlur in="fur" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".6" specularExponent="18" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="50"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feGaussianBlur in="fur" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".6" specularExponent="18" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="50"></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
     <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="fur" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="fur"/><feMergeNode in="grain"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".28"/></filter>
-    <filter id="dcMetF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant="1.3" specularExponent="42" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="40"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+    <filter id="dcMetF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant="1.3" specularExponent="42" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="40"></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
     <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".55"/></filter>
     <filter id="dcStoF" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="3" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.0 0.6" result="na"/><feComposite in="na" in2="SourceAlpha" operator="in" result="grain"/>
-      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".7" specularExponent="14" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="52"><animate attributeName="azimuth" values="205;255;205" dur="6s" repeatCount="indefinite"/></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ba"/><feSpecularLighting in="ba" surfaceScale="2.6" specularConstant=".7" specularExponent="14" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="52"></feDistantLight></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
     <feOffset in="SourceAlpha" dx="-2.2" dy="-2.6" result="of"/><feGaussianBlur in="of" stdDeviation="1.6" result="ob"/><feComposite in="SourceAlpha" in2="ob" operator="out" result="edge"/><feFlood flood-color="#1A0830" flood-opacity=".38"/><feComposite in2="edge" operator="in" result="sh"/><feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/><feMergeNode in="sh"/></feMerge><feComposite in="m" in2="s2" operator="arithmetic" k2="1" k3=".3"/></filter>
     </defs>`;
   document.body.appendChild(s); }
@@ -6319,24 +6323,24 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 /* ===== ฉากสนามต่อสู้เต็มรูปแบบ ===== */
 .dc-sg{position:absolute;inset:0;overflow:hidden}
 .dc-sgsky{position:absolute;inset:0}
-.dc-sgfar{position:absolute;left:0;right:0;bottom:44%;width:100%;height:46%;animation:dcSgPan 9s ease-in-out infinite alternate}
+.dc-sgfar{position:absolute;left:0;right:0;bottom:44%;width:100%;height:46%;animation:dcSgPan 9s ease-in-out infinite alternate;will-change:transform}
 @keyframes dcSgPan{to{transform:translateX(-3%) scale(1.04)}}
 .dc-scw{animation:dcScW 2.4s linear infinite}@keyframes dcScW{to{transform:translateX(-50px)}}
 .dc-scc{animation:dcScC 14s linear infinite}@keyframes dcScC{to{transform:translateX(60px)}}
 .dc-scr{animation:dcSpinBg 30s linear infinite}
 .dc-sgfl{position:absolute;left:-40%;right:-40%;bottom:-6%;height:52%;perspective:320px;perspective-origin:50% 0}
-.dc-sgfl i{position:absolute;inset:0;transform:rotateX(62deg);transform-origin:50% 0;background:
+.dc-sgfl i{position:absolute;inset:-48px 0 0 0;transform:rotateX(62deg);transform-origin:50% 0;background:
  linear-gradient(0deg,#000a,transparent 70%),
  repeating-linear-gradient(90deg,transparent 0 46px,color-mix(in srgb,var(--g1) 70%,transparent) 46px 48px),
  repeating-linear-gradient(0deg,transparent 0 46px,color-mix(in srgb,var(--g1) 55%,transparent) 46px 48px),
  radial-gradient(60% 80% at 50% 20%,color-mix(in srgb,var(--g1) 45%,#0A0518),#0A0518);
- animation:dcFlR 1.6s linear infinite;box-shadow:inset 0 30px 40px -10px var(--g1)}
-@keyframes dcFlR{to{background-position:0 0,0 0,0 48px,0 0}}
+ animation:dcFlR 1.6s linear infinite;will-change:transform}
+@keyframes dcFlR{from{transform:rotateX(62deg) translateY(-48px)}to{transform:rotateX(62deg) translateY(0)}}
 .dc-sgfog{position:absolute;left:0;right:0;bottom:40%;height:16%;background:linear-gradient(0deg,transparent,color-mix(in srgb,var(--g1) 50%,transparent),transparent);filter:blur(6px);opacity:.7}
 .dc-sgvig{position:absolute;inset:0;background:radial-gradient(90% 75% at 50% 52%,transparent 55%,#000c);pointer-events:none}
-.dc-sgult{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 50%,color-mix(in srgb,var(--g1) 30%,transparent) 0 6deg,transparent 6deg 18deg);mix-blend-mode:screen;animation:dcSpinBg 5s linear infinite;opacity:.8}
+.dc-sgult{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 50%,color-mix(in srgb,var(--g1) 30%,transparent) 0 6deg,transparent 6deg 18deg);animation:dcSpinBg 5s linear infinite;opacity:.6;will-change:transform}
 .dc-sgpt{position:absolute;inset:0;pointer-events:none}
-.dc-sgpt i{position:absolute;width:7px;height:7px;border-radius:50%;transform:scale(var(--s));animation:dcPtUp 3.2s linear var(--d) infinite;opacity:0}
+.dc-sgpt i{position:absolute;width:7px;height:7px;border-radius:50%;transform:scale(var(--s));animation:dcPtUp 3.2s linear var(--d) infinite;opacity:0;will-change:transform,opacity}
 .pt-ember i{background:#FFD23F;box-shadow:0 0 8px #FF6B3D,0 0 2px #fff}
 .pt-bubble i{background:transparent;border:1.5px solid #CDEBFFcc;width:10px;height:10px}
 .pt-leaf i{background:#8FE0B0;border-radius:0 80% 0 80%;width:9px;height:6px;animation-name:dcPtLeaf;animation-duration:2.6s}
@@ -6383,9 +6387,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 
 /* ===== ปลดปล่อยวิญญาณ ===== */
 .dc-spdark{position:fixed;inset:0;z-index:9565;pointer-events:none;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--sc) 22%,#000a),#000e 75%);animation:gmIn .25s both;transition:opacity .35s}.dc-spdark.bye{opacity:0}
-.dc-spirit{position:fixed;left:0;top:0;z-index:9620;pointer-events:none;opacity:0;filter:drop-shadow(0 0 18px var(--sc)) drop-shadow(0 0 40px var(--sc))}
+.dc-spirit{position:fixed;left:0;top:0;z-index:9620;pointer-events:none;opacity:0;filter:drop-shadow(0 0 14px var(--sc));will-change:transform}
 .dc-spirit svg{display:block;width:100%;height:auto;overflow:visible}
-.dc-spghost{opacity:.35!important;filter:blur(3px) drop-shadow(0 0 12px var(--sc));animation:dcSpG .36s linear forwards}@keyframes dcSpG{to{opacity:0!important}}
+.dc-spghost{opacity:.3!important;filter:none;animation:dcSpG .3s linear forwards}@keyframes dcSpG{to{opacity:0!important}}
 .dc-spseg{animation:dcSpSeg .9s ease-in-out calc(var(--i) * -.08s) infinite alternate}@keyframes dcSpSeg{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
 .dc-sphead{transform-origin:240px 56px;animation:dcSpHd .9s ease-in-out infinite alternate}@keyframes dcSpHd{to{transform:rotate(-5deg) translateY(-3px)}}
 .dc-spjaw{transform-origin:236px 62px;transition:transform .15s}.roar .dc-spjaw{transform:rotate(14deg)}
@@ -6451,7 +6455,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-duel.op .dc-duelb{left:4%;right:calc(4% + 200px);text-align:right}
 .dc-duelb small{font:800 12px system-ui,sans-serif;color:#fff;opacity:.85}
 .dc-duelb b{font:900 22px var(--head,inherit);line-height:1.2;color:#fff;-webkit-text-stroke:1px #2A1040;paint-order:stroke fill;text-shadow:0 3px 0 #000a}
-.dc-spirit.mini{filter:drop-shadow(0 0 10px var(--sc)) drop-shadow(0 0 22px var(--sc))}
+.dc-spirit.mini{filter:drop-shadow(0 0 10px var(--sc))}
 .dc-spexp.mini::before{transform:scale(.6)}.dc-spexp.mini i{width:90px}
 .dc-tower{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto;margin:8px 0;padding:4px 10px;border-left:4px solid #E3D6FF}
 .dc-tfl{display:flex;align-items:center;gap:8px;padding:8px 12px;border:none;border-radius:14px;background:#F6F0FF;font:inherit;cursor:pointer;text-align:left}
@@ -6490,10 +6494,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 
 .dc-pcv{position:fixed;inset:0;width:100vw;height:100vh;z-index:9636;pointer-events:none}
 .dc-bt.dc-ifr{filter:invert(1) contrast(1.6) saturate(0)}.dc-bt.dc-ifr2{filter:grayscale(1) contrast(3) brightness(1.3)}
-.dc-btf>svg,.dc-godf>svg,.dc-inchar>svg,.dc-evf>svg,.dc-evt>svg{filter:url(#dc3dF)}
+.dc-inchar>svg{filter:url(#dc3dF)}
 
 /* ===== ตัวละครมีชีวิต: แสงเงา หายใจ กะพริบตา มองคู่ต่อสู้ ===== */
-.dc-fart>svg{filter:url(#dc3dF)}
 .dc-fart::before{content:'';position:absolute;left:18%;right:18%;bottom:-3%;height:12%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0004 60%,transparent);z-index:-1;animation:dcAO 2.2s ease-in-out infinite}
 .dc-fig.foe .dc-fart::before{animation-delay:-1.1s}
 @keyframes dcAO{50%{transform:scaleX(.9);opacity:.8}}
@@ -6501,10 +6504,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcBlink{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}96%{transform:scaleY(1)}}
 .dc-zc:nth-child(2) .dc-eye,.dc-btT .dc-eye{animation-delay:-1.7s}.dc-zc:nth-child(3) .dc-eye{animation-delay:-3.1s}
 .dc-fig.mine .dc-eye,.dc-btA .dc-eye{translate:.7px -.7px}.dc-fig.foe .dc-eye,.dc-btT .dc-eye{translate:-.7px .6px}
-.dc-btf>svg{transform-origin:50% 92%;animation:dcBreath 2.4s ease-in-out infinite}
 @keyframes dcBreath{50%{transform:scale(.985,1.03)}}
-.dc-btA .dc-btf>svg{filter:url(#dc3dF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}
-.dc-btT .dc-btf>svg{filter:url(#dc3dF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
+.dc-btA .dc-btf>svg{filter:drop-shadow(-2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g1,#fff))}
+.dc-btT .dc-btf>svg{filter:drop-shadow(2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g2,#fff))}
 
 .dc-nagah{animation:dcNaga 2.2s ease-in-out var(--d) infinite alternate}@keyframes dcNaga{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 /* ท่าโดนตีเฉพาะแบบ */
@@ -6514,12 +6516,12 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcOuchMt{0%{filter:brightness(3) saturate(0)}15%{transform:translate(-4px,1px) rotate(-3deg)}30%{transform:translate(4px,-1px) rotate(3deg);filter:brightness(1.6)}45%{transform:translate(-3px,0)}60%{transform:translate(2px,0);filter:none}100%{transform:none}}
 .dc-fig.ouch.k-bat .dc-fart,.dc-fig.ouch.k-eagle .dc-fart,.dc-fig.ouch.k-garuda .dc-fart,.dc-fig.ouch.k-wisp .dc-fart{animation:dcOuchFl .6s}@keyframes dcOuchFl{0%{filter:brightness(3)}30%{transform:translateY(-16px) rotate(-12deg)}60%{transform:translateY(4px) rotate(6deg)}100%{transform:none}}
 
-.dc-btf>svg.mat-fur,.dc-inchar>svg.mat-fur,.dc-godf>svg.mat-fur{filter:url(#dcFurF)}
-.dc-btf>svg.mat-met,.dc-inchar>svg.mat-met,.dc-godf>svg.mat-met{filter:url(#dcMetF)}
-.dc-btf>svg.mat-sto,.dc-inchar>svg.mat-sto,.dc-godf>svg.mat-sto{filter:url(#dcStoF)}
-.dc-btA .dc-btf>svg.mat-fur{filter:url(#dcFurF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-fur{filter:url(#dcFurF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
-.dc-btA .dc-btf>svg.mat-met{filter:url(#dcMetF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-met{filter:url(#dcMetF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
-.dc-btA .dc-btf>svg.mat-sto{filter:url(#dcStoF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-sto{filter:url(#dcStoF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
+.dc-inchar>svg.mat-fur{filter:url(#dcFurF)}
+.dc-inchar>svg.mat-met{filter:url(#dcMetF)}
+.dc-inchar>svg.mat-sto{filter:url(#dcStoF)}
+.dc-btA .dc-btf>svg{filter:drop-shadow(-2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g1,#fff))}.dc-btT .dc-btf>svg{filter:drop-shadow(2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g2,#fff))}
+.dc-btA .dc-btf>svg{filter:drop-shadow(-2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g1,#fff))}.dc-btT .dc-btf>svg{filter:drop-shadow(2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g2,#fff))}
+.dc-btA .dc-btf>svg{filter:drop-shadow(-2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g1,#fff))}.dc-btT .dc-btf>svg{filter:drop-shadow(2px -2px 0 #ffffff50) drop-shadow(0 0 8px var(--g2,#fff))}
 
 /* ท่าประจำตัวตอนยืนในสนาม */
 .dc-fig.k-slime .dc-fart,.dc-fig.k-jelly .dc-fart{animation:dcIdSl 1.4s ease-in-out infinite}@keyframes dcIdSl{0%,100%{transform:scale(1,1)}50%{transform:scale(1.08,.9)}75%{transform:scale(.95,1.06) translateY(-3px)}}

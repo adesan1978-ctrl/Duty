@@ -3171,7 +3171,7 @@ function dcFigArt(c){ const A = c.art; if (A.epic) return `<svg viewBox="0 0 84 
   if (c.side === 't') return pcChibi(PC_MYCOL[A.col] || PC_MYCOL[0], {e:c.lv >= 7 ? 'happy' : 'open', m:c.lv >= 5 ? 'grin' : 'smile'}, {sz:100, fit:A.fit, cls:'dc-chf'});
   return `<svg viewBox="2 2 80 64" class="dc-mfig">${dcMonArt(A, c.el)}</svg>`; }
 function dcFigure(m, p, isNew){ const c = DC_CARDS[m.id], E = DC_EL[c.el], atk = dcAtk(m);
-  return `<span class="dc-zc dc-fig k-${c.art.epic || c.art.m || 'train'} ${m.pos}${m.hit ? ' hit' : ''}${p === S.me ? ' mine' : ' foe'}${c.lv >= 7 ? ' boss' : ''}${c.r === 'LR' ? ' lr' : ''}" data-el="${c.el}" style="--ec:${E.c};--ed:${E.d}"><i class="dc-pad"></i><i class="dc-aura"></i>
+  return `<span class="dc-zc dc-fig k-${c.art.epic || c.art.m || (c.art.hero ? 'hero' : 'train')} ${m.pos}${m.hit ? ' hit' : ''}${p === S.me ? ' mine' : ' foe'}${c.lv >= 7 ? ' boss' : ''}${c.r === 'LR' ? ' lr' : ''}" data-el="${c.el}" style="--ec:${E.c};--ed:${E.d}"><i class="dc-pad"></i><i class="dc-aura"></i>
     <span class="dc-fart">${dcFigArt(c)}</span>${m.pos === 'def' ? '<i class="dc-shield"></i>' : ''}${isNew ? `<span class="dc-sumcard">${dcCard(m.id)}</span>` : ''}
     <b class="dc-fst"><em class="a${m.pos === 'atk' ? ' on' : ''}${atk > c.atk ? ' up' : ''}">${atk}</em><em class="d${m.pos === 'def' ? ' on' : ''}">${c.def + (m.sb || 0)}</em></b><small class="dc-fnm">${m.sb ? `<i class="dc-fstar">${'★'.repeat(m.sb / 100)}</i>` : ''}${gEsc(c.n)}</small></span>`; }
 
@@ -3198,6 +3198,7 @@ function dcSnd(k){ if (!pcSndOk()) return; let ac; try { ac = sndCtx(); } catch(
 /* ---------- จบเกม ---------- */
 function dcEndPop(){
   if (!S || S.k !== 'dc' || gRoot.querySelector('.dc-end')) return; const st = S.st, win = st.winner === S.me; let coin = 0, extra = '';
+  if (S.dcCheer !== st.seq) { S.dcCheer = st.seq; if (dcCheer(win)) { setTimeout(dcEndPop, 1900); return; } }
   if (S.dcRewarded !== st.seq) { S.dcRewarded = st.seq;
     if (S.dcTower != null) { const r = dcTowerReward(win); coin = r.coin; extra = r.extra; }
     else if (S.dcStage != null) { const sd = dcStory(); if (win) { const first = sd.clear <= S.dcStage; coin = first ? 100 : 30; if (first) { sd.clear = S.dcStage + 1; dcPut('dutyDcStory', sd); const re = DC_STAGES[S.dcStage].re, col = dcCol(); col[re] = (col[re] || 0) + 1; dcPut('dutyDcCol', col); extra = `<div class="dc-endre"><small>ได้การ์ดรางวัล</small><span>${dcCard(re)}</span></div>`; } } }
@@ -4527,6 +4528,15 @@ function dcOuchFx(f){ const r = f.getBoundingClientRect(), x = r.left + r.width 
   else if (/slime|jelly/.test(k)) { for (let i = 0; i < 14; i++) dcPAdd({ty:'drop', x, y, vx:dcR(-4, 4), vy:dcR(-6, -2), g:.3, life:30, sz:dcR(1.6, 2.6), c:k === 'slime' ? 'rgba(140,230,140,.9)' : 'rgba(200,190,255,.9)', floor:r.bottom - 8}); }
   else if (/ghost|wisp/.test(k)) { for (let i = 0; i < 6; i++) dcPAdd({ty:'mist', x:x + dcR(-12, 12), y:y + dcR(-10, 10), vx:dcR(-1, 1), vy:dcR(-1, 0), life:34, sz:10, gr:.6, c:'rgba(230,240,255,.6)'}); }
   else for (let i = 0; i < 8; i++) { const a = dcR(0, 6.283); dcPAdd({ty:'spark', x, y, vx:Math.cos(a) * 4, vy:Math.sin(a) * 4, dr:.9, life:12, sz:1.6, c:'#fff', add:1}); } }
+
+/* ฉลองชัยก่อนขึ้นหน้าสรุปผล: ตัวละครฝั่งที่ชนะทำท่าดีใจ ฝั่งแพ้ทรุดลง */
+function dcCheer(win){ const F = [...gRoot.querySelectorAll('.dc-fig')]; if (!F.length) return false;
+  F.forEach((f, i) => { const mine = f.classList.contains('mine'); f.style.setProperty('--cd', (i % 3) * .15 + 's'); f.classList.add(mine === win ? 'cheer' : 'sad'); });
+  if (win) { dcSnd('boss'); const C = ['#FF8FB8', '#FFE36E', '#8FE0B0', '#9ED8FF', '#C9A2FF', '#FFB58A'];
+    for (let k = 0; k < 3; k++) setTimeout(() => { for (let i = 0; i < 40; i++) dcPAdd({ty:'spark', x:dcR(0, innerWidth), y:dcR(-40, 0), vx:dcR(-1.5, 1.5), vy:dcR(2, 5), g:.06, dr:.995, life:dcR(60, 100), sz:dcR(2.4, 4), c:C[i % 6]}); }, k * 400);
+    F.filter(f => f.classList.contains('cheer')).forEach(f => { const r = f.getBoundingClientRect(); setTimeout(() => dcBurst(r.left + r.width / 2, r.top + r.height * .4, 'light', .5), 300 + Math.random() * 600); }); }
+  else dcSnd('lose');
+  return true; }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;
@@ -6510,6 +6520,24 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-btA .dc-btf>svg.mat-fur{filter:url(#dcFurF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-fur{filter:url(#dcFurF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
 .dc-btA .dc-btf>svg.mat-met{filter:url(#dcMetF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-met{filter:url(#dcMetF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
 .dc-btA .dc-btf>svg.mat-sto{filter:url(#dcStoF) drop-shadow(-2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g1,#fff))}.dc-btT .dc-btf>svg.mat-sto{filter:url(#dcStoF) drop-shadow(2px -2px 0 #ffffff40) drop-shadow(0 0 10px var(--g2,#fff))}
+
+/* ท่าประจำตัวตอนยืนในสนาม */
+.dc-fig.k-slime .dc-fart,.dc-fig.k-jelly .dc-fart{animation:dcIdSl 1.4s ease-in-out infinite}@keyframes dcIdSl{0%,100%{transform:scale(1,1)}50%{transform:scale(1.08,.9)}75%{transform:scale(.95,1.06) translateY(-3px)}}
+.dc-fig.k-ghost .dc-fart,.dc-fig.k-wisp .dc-fart,.dc-fig.k-mage .dc-fart{animation:dcIdFl 2.8s ease-in-out infinite}@keyframes dcIdFl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.dc-fig.k-bat .dc-fart,.dc-fig.k-eagle .dc-fart,.dc-fig.k-garuda .dc-fart{animation:dcIdHv 1s ease-in-out infinite}@keyframes dcIdHv{0%,100%{transform:translateY(-2px)}50%{transform:translateY(-9px)}}
+.dc-fig.k-penguin .dc-fart{animation:dcIdWd 1.1s ease-in-out infinite}@keyframes dcIdWd{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.dc-fig.k-robot .dc-fart,.dc-fig.k-golem .dc-fart,.dc-fig.k-knight .dc-fart{animation:dcIdMc 2.4s steps(4,end) infinite}@keyframes dcIdMc{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.dc-fig.k-train .dc-fart{animation:dcIdTr .35s linear infinite}@keyframes dcIdTr{0%,100%{transform:translate(0,0)}25%{transform:translate(.6px,-.6px)}75%{transform:translate(-.6px,.4px)}}
+.dc-fig.k-owl .dc-fart{animation:dcIdOw 3.2s ease-in-out infinite}@keyframes dcIdOw{0%,40%,100%{transform:rotate(0)}50%,60%{transform:rotate(-9deg)}70%,80%{transform:rotate(7deg)}}
+.dc-fig.k-unicorn .dc-fart{animation:dcIdPr 1.6s ease-in-out infinite}@keyframes dcIdPr{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-7px) rotate(-3deg)}}
+.dc-fig.k-dragon .dc-fart,.dc-fig.k-naga .dc-fart{animation:dcIdDr 3s ease-in-out infinite}@keyframes dcIdDr{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2deg) translateY(-4px)}}
+.dc-fig.k-hero .dc-fart{animation:dcIdHe 2.2s ease-in-out infinite}@keyframes dcIdHe{0%,100%{transform:scale(1,1)}50%{transform:scale(.98,1.03)}}
+.dc-fig.def .dc-fart{animation:none}
+/* ฉลองชัยและทรุดลงตอนจบเกม */
+.dc-fig.cheer .dc-fart{animation:dcCheer .7s cubic-bezier(.3,1.6,.5,1) var(--cd) 3 both!important}
+@keyframes dcCheer{0%{transform:none}40%{transform:translateY(-22px) rotate(-8deg) scale(1.08)}60%{transform:translateY(-22px) rotate(8deg) scale(1.08)}100%{transform:none}}
+.dc-fig.cheer.k-train .dc-fart,.dc-fig.cheer.k-robot .dc-fart{animation-name:dcCheerSp!important}@keyframes dcCheerSp{0%{transform:none}50%{transform:translateY(-20px) rotateY(180deg)}100%{transform:rotateY(360deg)}}
+.dc-fig.sad .dc-fart{animation:dcSad 1.2s ease-in var(--cd) forwards!important}@keyframes dcSad{to{transform:translateY(6px) scale(.92,.86) rotate(6deg);filter:saturate(.3) brightness(.7)}}
 @media (prefers-reduced-motion: reduce){.dc-shine,.dc-eye,.dc-holo{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

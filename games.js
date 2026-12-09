@@ -4890,7 +4890,7 @@ function d3BattleStart(b, A, T, o, fA, fT, boxA, boxT){ if (!dc3Ready()) return 
       if (!rA.dead && loserA && dk > .45) d3Shatter(S.sc, rA, dir ? dir.clone().negate() : null); }
     d3ShatterTick();
     const intro = Math.min(1, t / .55), e = 1 - Math.pow(1 - intro, 3);
-    S.cam.position.set(Math.sin(t * .35) * .3 + (1 - e) * -1.6 + (Math.random() - .5) * shake * .25, 3.1 - (1 - e) * 1.3 + (Math.random() - .5) * shake * .2, 9 - (1 - e) * 3.2);
+    S.cam.position.set(Math.sin(t * .35) * .3 + (1 - e) * -1.6 + d3Nz(t * 37) * shake * .3, 3.1 - (1 - e) * 1.3 + d3Nz(t * 43 + 3) * shake * .22, 9 - (1 - e) * 3.2 - shake * .35);
     S.cam.lookAt(.3 - (1 - e) * 1.2, .9, -1.2 + (1 - e) * 2);
     D3RIM.c.value = D3.rimC; D3RIM.k.value = .7; S.rd.render(S.sc, S.cam); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
@@ -5221,6 +5221,95 @@ const dcMenuHtml2 = dcMenuHtml; dcMenuHtml = function(){ const n = dcAchReady(),
 const dcMenuBind2 = dcMenuBind; dcMenuBind = function(body){ dcMenuBind2(body); const lg = body.querySelector('[data-dclogin]'); if (!lg) return;
   lg.onclick = () => { gSfx('tap'); dcLoginPop(true); }; body.querySelector('[data-dcach]').onclick = () => { gSfx('tap'); dcAchPop(); };
   if (dcLogin().last !== dcToday()) setTimeout(() => { if (gRoot && gRoot.contains(body) && !gRoot.querySelector('.dc-pop')) dcLoginPop(); }, 500); };
+/* ===== ตัวละคร 3D ขยับแบบธรรมชาติ: สปริง น้ำหนัก ส่วนที่ไหวตาม จังหวะท่าโจมตี และแรงกระแทก ===== */
+const d3Nz = x => Math.sin(x) * .55 + Math.sin(x * 2.13 + 1.7) * .3 + Math.sin(x * 3.71 + 4.2) * .15;
+/* สปริงหน่วง: z = ความหน่วง (1 = ไม่เด้งเกิน, น้อยกว่า 1 = เด้งเลยนิด ๆ) */
+function d3Spr(s, to, dt, k, z){ const c = 2 * Math.sqrt(k) * (z == null ? .8 : z); s.v += (k * (to - s.x) - c * s.v) * dt; s.x += s.v * dt; return s.x; }
+const d3S0 = () => ({x:0, v:0});
+const d3Ease = {out:t => 1 - Math.pow(1 - t, 3), inOut:t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, back:t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }};
+const d3SetMood0 = d3SetMood; d3SetMood = function(r, mood){ if (!r) return; if (r.want !== mood) { r.mEnter = r.kNow || 0; r.mPrev = r.want || 'idle'; } r.want = mood; if (r.R.face) d3ApplyFace(r, mood === 'idle' && r.blinkOn ? 'blink' : mood); };
+const d3Build1 = d3Build; d3Build = function(id){ const r = d3Build1(id); if (r) { r.cid = id; r.seed = Math.random() * 100; } return r; };
+/* ---------- ท่าทางหลัก ---------- */
+function d3Anim(r, t){ const R = r.R, N = r.N || (r.N = {lean:d3S0(), sq:d3S0(), arm:d3S0(), armL:d3S0(), hx:d3S0(), hy:d3S0(), hz:d3S0(), ear:d3S0(), tail:d3S0(), hop:d3S0(), roll:d3S0()});
+  /* หยุดภาพแวบหนึ่งตอนโดนตีแรง */
+  if (D3.hs && performance.now() < D3.hs) return; let dt = r.lastT == null ? 1 / 60 : t - r.lastT; r.lastT = t; dt = Math.max(0, Math.min(1 / 30, dt));
+  const k = t + r.t0, sd = r.seed || 0; r.kNow = k; const md = r.want || 'idle', te = k - (r.mEnter == null ? -9 : r.mEnter);
+  if (r.mEnter == null) r.mEnter = k - 9;
+  /* กะพริบตาแบบสุ่ม บางทีกะพริบสองที */
+  if (R.face) { if (r.nb == null) r.nb = k + 1 + Math.random() * 3; if (k >= r.nb) { r.bs = k; r.nb = k + 2.2 + Math.random() * 3.5; r.dbl = Math.random() < .2; }
+    const bt = k - (r.bs || -9), on = bt < .11 || (r.dbl && bt > .2 && bt < .31); r.blinkOn = on; if (md === 'idle') d3ApplyFace(r, on ? 'blink' : 'idle'); }
+  /* ความเร็วของตัว ใช้ทำส่วนที่ไหวตาม */
+  const wp = r.wrap.position, lp = r.lp || (r.lp = wp.clone()), vel = wp.clone().sub(lp).divideScalar(Math.max(dt, 1 / 120)); r.lp = wp.clone();
+  const lv = r.lv || (r.lv = vel.clone()), acc = vel.clone().sub(lv).divideScalar(Math.max(dt, 1 / 120)); r.lv = vel.clone(); const sp = Math.min(1, Math.hypot(vel.x, vel.z) * .25);
+  r.walk = (r.walk || 0) + (sp - (r.walk || 0)) * Math.min(1, dt * 8); const w = r.walk, ph = k * 13;
+  /* หายใจ ขยับน้ำหนักซ้ายขวา */
+  const br = Math.sin(k * 1.9 + sd), sway = d3Nz(k * .42 + sd);
+  let lean = 0, sq = 0, arm = 0, armL = 0, hop = 0, hx = 0, hy = d3Nz(k * .31 + sd * 2) * .22, hz = d3Nz(k * .5 + sd) * .07, roll = sway * .035;
+  /* ท่าโจมตี: ย่อตัวเตรียม พุ่ง ตามแรง แล้วกลับ */
+  if (md === 'atk') { if (te < .22) { const e = d3Ease.inOut(te / .22); lean = -.22 * e; sq = .14 * e; arm = -.7 * e; armL = -.3 * e; hx = .12 * e; }
+    else if (te < .36) { const e = d3Ease.out((te - .22) / .14); lean = -.22 + .7 * e; sq = .14 - .26 * e; arm = -.7 + 2.6 * e; armL = -.3 + .9 * e; hx = .12 - .3 * e; }
+    else { lean = .3; sq = -.03; arm = 1.5; armL = .45; hx = -.12; } hy *= .3; }
+  /* โดนตี: สะบัดกลับ ตัวยุบ ตาปิด แล้วสั่นค่อย ๆ หาย */
+  else if (md === 'hurt') { const d = Math.exp(-te * 3.5); lean = -.32 * d - .06; sq = .18 * d; hx = .3 * d; roll += Math.sin(te * 38) * .06 * d; arm = -.4 * d; armL = -.4 * d; hy *= .2; if (te < dt * 1.5) { N.lean.v -= 5; N.sq.v += 3; } }
+  /* ดีใจ: ย่อแล้วกระโดด ยืดตัวกลางอากาศ ลงแล้วยุบ */
+  else if (md === 'win') { const p = (te % .78) / .78; if (p < .2) { sq = .16 * d3Ease.inOut(p / .2); } else if (p < .78) { const q = (p - .2) / .58; hop = Math.sin(q * Math.PI) * .42; sq = q < .5 ? -.12 : -.12 + .24 * ((q - .5) / .5); } arm = 2.6; armL = 2.6; hx = -.18; hy = Math.sin(te * 5) * .25; }
+  /* เดิน */
+  if (w > .04) { lean += .12 * w; hop += Math.abs(Math.sin(ph)) * .07 * w; roll += Math.sin(ph) * .05 * w; }
+  /* สปริงพาทุกอย่างไปหาเป้า เคลื่อนไหวนุ่มมีน้ำหนัก */
+  const L = d3Spr(N.lean, lean, dt, 140, .6), Q = d3Spr(N.sq, sq, dt, 260, .45), A = d3Spr(N.arm, arm, dt, 180, .55), AL = d3Spr(N.armL, armL, dt, 150, .6), H = d3Spr(N.hop, hop, dt, 400, .7);
+  const HX = d3Spr(N.hx, hx - acc.z * .004, dt, 90, .5), HY = d3Spr(N.hy, hy, dt, 40, .9), HZ = d3Spr(N.hz, hz + acc.x * .003, dt, 70, .5), RO = d3Spr(N.roll, roll, dt, 60, .6);
+  const gs = r.gs || 1, bq = Math.max(-.2, Math.min(.25, Q + br * .018));
+  r.g.scale.set(gs * (1 + bq * .55), gs * (1 - bq), gs * (1 + bq * .55));
+  r.g.rotation.x = L; r.g.rotation.z = RO; r.g.position.x = sway * .03;
+  r.g.position.y = r.base + (R.float ? .12 + Math.sin(k * 1.6 + sd) * .1 : 0) + Math.max(0, H);
+  if (r.cs) { const lift = r.g.position.y - r.base; r.cs.scale.setScalar(Math.max(.4, 1 - lift * .5)); r.cs.material.opacity = Math.max(.3, 1 - lift * .6); }
+  if (R.body) { const sy = R.body.userData.sy || (R.body.userData.sy = R.body.scale.y); R.body.scale.y = sy * (1 + br * .022); }
+  if (R.head) { R.head.rotation.x = HX + br * .02; R.head.rotation.y = HY; R.head.rotation.z = HZ; }
+  if (R.armL) { R.armL.rotation.z = -.25 + br * .05 - Math.max(0, AL - 1) * .3; R.armL.rotation.x = -AL - Math.sin(ph) * .5 * w; }
+  if (R.armR) { R.armR.rotation.z = .25 - br * .05 + Math.max(0, A - 1) * .3; R.armR.rotation.x = -A + Math.sin(ph) * .5 * w; }
+  if (R.legs) R.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * .7 * w + (md === 'atk' && te < .22 ? .25 : 0) * (i % 2 ? 1 : -1) * .5; });
+  /* ส่วนที่ไหวตามตัว: หู หาง ปีก แผงคอ */
+  const lag = -(acc.x * .006 + acc.z * .004) - N.lean.v * .05, EA = d3Spr(N.ear, lag + br * .05, dt, 60, .35), TA = d3Spr(N.tail, -acc.x * .01 + d3Nz(k * .9 + sd) * .25, dt, 30, .4);
+  if (R.ears) R.ears.forEach((e, i) => e.rotation.x = EA * (i ? 1 : .85) + Math.sin(k * 1.4 + i) * .05);
+  if (R.tail) R.tail.rotation.y = TA + Math.sin(k * 2.2) * .12;
+  if (R.tails) R.tails.forEach((tl, i) => tl.rotation.z = Math.sin(k * 1.8 - i * .55) * .07 + TA * .2 * (1 - i / (R.tails.length || 1)));
+  if (R.wings) { const fs = md === 'atk' ? 11 : md === 'win' ? 9 : 5.5; R.wings.forEach((wg, i) => { const f = Math.sin(k * fs + sd), down = f > 0 ? f : f * .6; wg.rotation.y = (i ? -1 : 1) * (down * .55 + .25); wg.rotation.x = Math.cos(k * fs) * .08; }); if (R.float && R.wings.length) r.g.position.y += Math.max(0, -Math.sin(k * 5.5 + sd)) * .05; }
+  if (R.mane) R.mane.forEach((m, i) => m.rotation.x = Math.sin(k * 2.4 - i * .6) * .08 + EA * .5);
+  if (R.wheels) { r.wa = (r.wa || 0) + (1.2 + sp * 30 + (md === 'atk' && te > .2 && te < .5 ? 20 : 0)) * dt; R.wheels.forEach(wh => wh.rotation.x = r.wa); }
+  if (R.heads) R.heads.forEach((h, i) => { h.rotation.y = d3Nz(k * .6 + i * 2.1 + sd) * .35; h.rotation.x = (md === 'atk' ? -.35 * Math.min(1, te / .3) : 0) + Math.sin(k * 1.3 + i) * .05; });
+  if (R.tent) R.tent.forEach((tn, i) => tn.rotation.z = Math.sin(k * 1.6 - i * .7) * .12 + lag * .3);
+  if (R.fl) R.fl.forEach((f, i) => { f.scale.set(1 + d3Nz(k * 6 + i) * .08, 1 + d3Nz(k * 5 + i * 2) * .14, 1); });
+  if (R.orb) R.orb.material.emissiveIntensity = .7 + Math.sin(k * 3) * .3 + (md === 'atk' ? .8 : 0);
+  if (R.cape) { const p = R.cape.geometry.attributes.position, b0 = R.capeBase, wind = .04 + Math.min(.12, Math.abs(vel.x) * .02 + Math.abs(vel.z) * .02) + (md === 'atk' && te < .6 ? .08 : 0);
+    for (let i = 0; i < p.count; i++) { const y = b0[i * 3 + 1]; p.setZ(i, b0[i * 3 + 2] - (Math.sin(k * 2.6 + y * 3 + b0[i * 3] * 2) * .6 + .5) * wind * (.5 - y) - L * .25 * (.5 - y)); } p.needsUpdate = true; }
+  if (!r.gl) { r.gl = []; r.g.traverse(o => { if (o.userData.glow) r.gl.push(o); }); } r.gl.forEach((o, i) => o.material.opacity = .42 + Math.sin(k * 2.2 + i) * .12 + (md === 'atk' ? .25 : 0));
+  if (R.head && R.legs && R.legs.length === 2) R.head.rotation.x += -L * .5;
+  d3FxTick(); }
+/* ---------- ตำแหน่งตามหน้าจอ แต่ลื่นด้วยสปริง ---------- */
+const d3Sync0 = d3Sync; d3Sync = function(r, el){ const f0 = r.flash || 0; d3Sync0(r, el); const tg = r.wrap.position.clone(), now = performance.now();
+  if (!r.P) { r.P = {x:d3S0(), y:d3S0(), z:d3S0(), t:now}; r.P.x.x = tg.x; r.P.y.x = tg.y; r.P.z.x = tg.z; }
+  const dt = Math.min(1 / 30, (now - r.P.t) / 1000); r.P.t = now; if (!(D3.hs && now < D3.hs)) { d3Spr(r.P.x, tg.x, dt, 320, .72); d3Spr(r.P.y, tg.y, dt, 260, .62); d3Spr(r.P.z, tg.z, dt, 320, .72); }
+  r.wrap.position.set(r.P.x.x, Math.max(0, r.P.y.x), r.P.z.x);
+  /* จังหวะกระทบ: หยุดภาพแวบหนึ่ง แล้วมีเศษกระเด็นและฝุ่น */
+  if (r.want === 'hurt' && !r.hitDone) { r.hitDone = 1; d3Impact(r); }
+  if (r.want !== 'hurt') r.hitDone = 0; };
+/* ---------- อนุภาคธรรมชาติ: มีแรงโน้มถ่วง เด้งพื้น ค่อย ๆ จาง ---------- */
+const D3FX = [];
+function d3Impact(r){ const S = D3.S; if (!S || !S.sc) return; D3.hs = performance.now() + 85; const c = DC_CARDS[r.cid] || {}, col = new THREE.Color((DC_EL[c.el] || {}).c || '#FFFFFF'), p = r.wrap.position.clone(), s = r.wrap.scale.x || 1; p.y += .9 * s;
+  for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, u = Math.random() * .9 + .1, m = new THREE.Mesh(D3FX.g || (D3FX.g = new THREE.SphereGeometry(.05, 6, 4)), new THREE.MeshBasicMaterial({color:i % 3 ? 0xFFF6D8 : col, transparent:true}));
+    m.position.copy(p); S.sc.add(m); D3FX.push({m, v:new THREE.Vector3(Math.cos(a) * u, .6 + Math.random() * 1.4, Math.sin(a) * u).multiplyScalar(4.2 * s), life:.5 + Math.random() * .5, a:0, g:9, sz:.6 + Math.random() * 1.2, spark:1}); }
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(D3FX.b || (D3FX.b = new THREE.BoxGeometry(.08, .08, .08)), new THREE.MeshStandardMaterial({color:col.clone().lerp(new THREE.Color(0x888888), .4), roughness:.8, transparent:true}));
+    m.position.copy(p).add(new THREE.Vector3(0, -.4 * s, 0)); S.sc.add(m); const a = Math.random() * Math.PI * 2; D3FX.push({m, v:new THREE.Vector3(Math.cos(a) * 2, 2.5 + Math.random() * 2, Math.sin(a) * 2).multiplyScalar(s), w:new THREE.Vector3(Math.random() * 12, Math.random() * 12, 0), life:1.4, a:0, g:14, bounce:1, sz:.7 + Math.random() * .8}); }
+  const ring = new THREE.Mesh(D3FX.r || (D3FX.r = new THREE.RingGeometry(.3, .42, 40)), new THREE.MeshBasicMaterial({color:col, transparent:true, side:THREE.DoubleSide, depthWrite:false, blending:THREE.AdditiveBlending})); ring.rotation.x = -Math.PI / 2; ring.position.set(r.wrap.position.x, .04, r.wrap.position.z); S.sc.add(ring); D3FX.push({m:ring, ring:1, life:.5, a:0, s});
+  const fl = new THREE.Mesh(D3FX.f || (D3FX.f = new THREE.SphereGeometry(.5, 16, 12)), new THREE.MeshBasicMaterial({color:0xFFFFFF, transparent:true, opacity:.9, depthWrite:false, blending:THREE.AdditiveBlending})); fl.position.copy(p); S.sc.add(fl); D3FX.push({m:fl, flash:1, life:.22, a:0, s}); }
+function d3FxTick(){ const now = performance.now(); if (D3FX.lt && now - D3FX.lt < 8) return; const dt = Math.min(.033, D3FX.lt ? (now - D3FX.lt) / 1000 : .016); D3FX.lt = now; if (D3.hs && now < D3.hs) return;
+  for (let i = D3FX.length - 1; i >= 0; i--) { const f = D3FX[i]; f.a += dt; const e = f.a / f.life;
+    if (f.v) { f.v.y -= f.g * dt; f.v.multiplyScalar(1 - dt * (f.spark ? 1.8 : .4)); f.m.position.addScaledVector(f.v, dt); if (f.bounce && f.m.position.y < .04) { f.m.position.y = .04; f.v.y = Math.abs(f.v.y) * .35; f.v.x *= .6; f.v.z *= .6; f.w && f.w.multiplyScalar(.6); }
+      if (f.w) { f.m.rotation.x += f.w.x * dt; f.m.rotation.y += f.w.y * dt; } f.m.scale.setScalar(f.sz * (f.spark ? (1 - e) : 1)); f.m.material.opacity = e > .7 ? (1 - e) / .3 : 1; }
+    if (f.ring) { f.m.scale.setScalar((1 + d3Ease.out(Math.min(1, e)) * 5) * f.s); f.m.material.opacity = (1 - e) * .9; }
+    if (f.flash) { f.m.scale.setScalar((1 + e * 2.5) * f.s); f.m.material.opacity = .9 * (1 - e); }
+    if (e >= 1) { f.m.parent && f.m.parent.remove(f.m); f.m.material.dispose(); D3FX.splice(i, 1); } } }
+const d3Clear0 = d3Clear; d3Clear = function(){ D3FX.forEach(f => { f.m.parent && f.m.parent.remove(f.m); f.m.material.dispose(); }); D3FX.length = 0; D3.hs = 0; return d3Clear0.apply(this, arguments); };
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

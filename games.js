@@ -2775,7 +2775,7 @@ function dcCard(id, inst){
     ${dcAura(c, u)}${dcFrameBase(c, u, rar)}${c.r === 'UR' || c.r === 'LR' ? `<rect class="dc-holo" x="1.5" y="1.5" width="97" height="143" rx="9" fill="none" stroke="url(#h${u})" stroke-width="3"/>` : ''}${c.r === 'LR' ? `<rect x="3.5" y="3.5" width="93" height="139" rx="7.5" fill="none" stroke="#FFD23F" stroke-width="1" stroke-dasharray="2 2" class="dc-lrb"/><g fill="#FFD23F" stroke="#A86B00" stroke-width=".6">${[[4,4,0],[96,4,90],[96,142,180],[4,142,270]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0h9l-2 2h-5v5l-2 2z"/>`).join('')}</g>` : ''}
     ${dcFrameDeco(c, u)}${dcNCorner(c)}<path d="M3 7.5h5v9h-5l2-4.5z M97 7.5h-5v9h5l-2-4.5z" fill="${fr[1]}" opacity=".9"/><path d="M6 16.5l2 2v-2z M94 16.5l-2 2v-2z" fill="#000" opacity=".35"/><rect x="6" y="5" width="88" height="13" rx="3" fill="url(#n${u})" stroke="${fr[1]}" stroke-opacity=".7" stroke-width=".7"/><rect x="7.2" y="6" width="85.6" height="4.6" rx="2" fill="#fff" opacity=".35"/><text x="50" y="14.6" text-anchor="middle" font-size="${c.n.length > 17 ? 6.4 : c.n.length > 13 ? 7.4 : 8.6}" font-weight="700" fill="${c.r === 'LR' ? `url(#nt${u})` : c.r === 'UR' ? `url(#nu${u})` : '#3B2340'}" font-family="Mali,system-ui,sans-serif" stroke="${c.r === 'LR' ? '#000' : c.r === 'UR' ? '#fff' : '#fff'}" stroke-width="${c.r === 'LR' ? .5 : .9}" paint-order="stroke">${c.n}</text>
     ${badge}${stars}
-    <rect x="8" y="33" width="84" height="62" rx="4" fill="url(#b${u})"/><g clip-path="url(#c${u})">${dcBgFx(id, c)}${artG}${c.r === 'UR' || c.r === 'LR' ? `<rect class="dc-foil" x="-30" y="33" width="160" height="62" fill="url(#h${u})" opacity=".09"/>` : ''}${c.r === 'LR' ? `<g class="dc-lrsp">${[[16,40],[76,46],[24,84],[70,80],[50,38]].map(([x, y], i) => `<path style="animation-delay:${i * .4}s" d="M${x} ${y - 4}l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2-2.8l-2.8-1.2l2.8-1.2z" fill="#fff"/>`).join('')}</g>` : ''}${c.r === 'UR' || c.r === 'SR' || c.r === 'LR' ? `<rect class="dc-shine" x="-40" y="20" width="24" height="90" fill="#fff" opacity=".35" transform="rotate(25 50 60)"/>` : ''}</g>
+    <rect x="8" y="33" width="84" height="62" rx="4" fill="url(#b${u})"/><g clip-path="url(#c${u})">${dcBgFx(id, c)}${artG}${c.r === 'UR' || c.r === 'LR' ? `<rect class="dc-foil" x="-30" y="33" width="160" height="62" fill="url(#h${u})" opacity=".09"/>` : ''}${c.r === 'LR' ? `<g class="dc-lrsp">${[[16,40],[76,46],[24,84],[70,80],[50,38]].map(([x, y], i) => `<path style="animation-delay:${i * .4}s" d="M${x} ${y - 4}l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2-2.8l-2.8-1.2l2.8-1.2z" fill="#fff"/>`).join('')}</g>` : ''}${c.r === 'UR' || c.r === 'SR' || c.r === 'LR' ? `<rect class="dc-shine" x="-40" y="20" width="24" height="90" fill="#fff" opacity=".14" transform="rotate(25 50 60)"/>` : ''}</g>
     <rect x="8" y="33" width="84" height="62" rx="4" fill="url(#w${u})"/><path d="M12 33h76a4 4 0 0 1 4 4v6c-24-5-54-5-84 3v-9a4 4 0 0 1 4-4z" fill="#fff" opacity=".07"/>
     <rect x="8" y="33" width="84" height="62" rx="4" fill="none" stroke="#fff" stroke-width="1.4" opacity=".85"/><rect x="7.3" y="32.3" width="85.4" height="63.4" rx="4.6" fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".6"/>${pop ? `<g clip-path="url(#pp${u})">${artG}</g>${badge}${stars}` : ''}${dcEdgeFx(c, u)}${dcMirror(c, u)}
     ${txt}${dcEmblem(c)}${bot}${dcColNo(id, c)}${dcRank(id, c, u)}${dcSheen(c, u)}</svg>`;
@@ -2853,6 +2853,7 @@ function dcMirror(c, u){ if (!['SR', 'UR', 'LR'].includes(c.r)) return '';
 // ฉากเฉพาะของการ์ดหายาก (SR ขึ้นไป) แยกตามทีมและธาตุ
 function dcScene(id, c){ let h = 0; for (const ch of (c.base || id)) h = (h * 31 + ch.charCodeAt(0)) % 9973; const R = () => (h = (h * 9301 + 49297) % 233280) / 233280;
   if (c.k !== 'm') return '';
+  if (c.art && c.art.epic === 'pdragon') return `<defs><linearGradient id="stm${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0A2A"/><stop offset=".6" stop-color="#4A1438"/><stop offset="1" stop-color="#8A2A52"/></linearGradient></defs><rect x="8" y="33" width="84" height="62" fill="url(#stm${id})"/><g opacity=".5" fill="#2A1030"><ellipse cx="22" cy="40" rx="22" ry="7"/><ellipse cx="70" cy="38" rx="26" ry="8"/><ellipse cx="48" cy="44" rx="18" ry="5"/></g><path d="M74 33l-5 9h4l-6 11" stroke="#FFB8DA" stroke-width=".9" fill="none" opacity=".85"><animate attributeName="opacity" values="0;0;1;.2;1;0;0" keyTimes="0;.6;.62;.66;.7;.78;1" dur="4s" repeatCount="indefinite"/></path><path d="M18 33l4 7h-3l5 8" stroke="#FFB8DA" stroke-width=".7" fill="none" opacity=".7"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.2;.23;.3;1" dur="5.3s" repeatCount="indefinite"/></path><path d="M8 95v-8l10-5l8 4l12-7l10 5l14-6l12 6l18-4v15z" fill="#14040C" opacity=".9"/>`;
   if (c.side === 't') { const sx = 8 + R() * 20; return `<g opacity=".85"><path d="M8 33h84v6l-4 2h-76l-4-2z" fill="#E5509A" opacity=".75"/><path d="M8 39h84" stroke="#fff" stroke-width=".6" opacity=".7"/>${[0, 1, 2, 3].map(i => `<rect x="${(sx + i * 22).toFixed(1)}" y="40" width="2.2" height="40" fill="#C8C4D0" opacity=".55"/>`).join('')}
     <g opacity=".35" fill="#6A5A8A">${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${8 + i * 14 + R() * 4}" y="${58 + R() * 10}" width="${8 + R() * 5}" height="40"/>`).join('')}</g><rect x="8" y="80" width="84" height="5" fill="#B8B4C4" opacity=".9"/><rect x="8" y="85" width="84" height="10" fill="#8A8698" opacity=".8"/><path d="M8 80h84" stroke="#FFD23F" stroke-width="1.2" stroke-dasharray="3 2"/></g>`; }
   if (c.side === 'h') return `<g opacity=".7"><path d="M14 95V66h6v-6h4v6h6V56h-3l6-8l6 8h-3v10h6v-6h4v6h6v29z" fill="#2A1E48"/><path d="M33 48v-8l5 2.5l-5 2.5" fill="#FF8FB8"/><path d="M60 95V72h5v-4h4v4h5v-6h4v29z" fill="#3A2A5A"/><circle cx="78" cy="44" r="6" fill="#FFF6C8" opacity=".8"/></g>`;
@@ -2875,6 +2876,7 @@ function dcBgFx(id, c){ let h = 0; for (const ch of id) h = (h * 31 + ch.charCod
     dark:`<path d="M74 40a9 9 0 1 0 6 15a7 7 0 1 1-6-15z" fill="#F2E6FF" opacity=".75"/><path d="M8 95v-14l6-4v-6h3v4l5-3l7 6l8-8l6 5v-9h4v9l10 6l9-7l12 9l14-4v21z" fill="#140828" opacity=".55"/>`,
     spell:`<circle cx="50" cy="64" r="30" fill="#fff" opacity=".08"/>`, trap:''};
   o += (['SR', 'UR', 'LR'].includes(c.r) && dcScene(id, c)) || sc[k] || '';
+  if (c.art && c.art.epic === 'pdragon') { for (let i = 0; i < 10; i++) o += `<circle class="bf-up" cx="${(12 + R() * 76).toFixed(1)}" cy="${(80 + R() * 14).toFixed(1)}" r="${(.5 + R() * .9).toFixed(2)}" fill="${R() < .5 ? '#FFB8DA' : '#FF4FA0'}" style="${d()}"/>`; return `<g class="dc-bga">${o}</g>`; }
   if (k === 'fire') { o += `<ellipse cx="50" cy="98" rx="46" ry="14" fill="#FFB040" opacity=".35"/>`; for (let i = 0; i < 9; i++) o += `<circle class="bf-up" cx="${(12 + R() * 76).toFixed(1)}" cy="${(80 + R() * 14).toFixed(1)}" r="${(.6 + R() * 1.1).toFixed(2)}" fill="${R() < .5 ? '#FFE08A' : '#FF8A3D'}" style="${d()}"/>`; }
   else if (k === 'water') { o += `<path class="bf-wave" d="M-10 86q8-4 16 0t16 0t16 0t16 0t16 0t16 0t16 0v14h-112z" fill="#fff" opacity=".18"/><path class="bf-wave b" d="M-10 90q8-4 16 0t16 0t16 0t16 0t16 0t16 0t16 0v10h-112z" fill="#fff" opacity=".14"/>`; for (let i = 0; i < 7; i++) o += `<circle class="bf-bub" cx="${(12 + R() * 76).toFixed(1)}" cy="${(84 + R() * 10).toFixed(1)}" r="${(.9 + R() * 1.6).toFixed(2)}" fill="none" stroke="#fff" stroke-width=".5" opacity=".8" style="${d()}"/>`; }
   else if (k === 'wind') { for (let i = 0; i < 6; i++) o += `<path class="bf-wind" d="M${(R() * 40).toFixed(1)} ${(38 + R() * 52).toFixed(1)}h${(10 + R() * 16).toFixed(1)}" stroke="#fff" stroke-width="${(.5 + R() * .6).toFixed(2)}" stroke-linecap="round" opacity=".55" style="${d()}"/>`; for (let i = 0; i < 4; i++) o += `<path class="bf-leaf" d="M0 0q2-2 4 0q-2 2-4 0z" transform="translate(${(10 + R() * 70).toFixed(1)} ${(40 + R() * 50).toFixed(1)})" fill="#C4F8DE" style="${d()}"/>`; }
@@ -4167,7 +4169,7 @@ function dcCardAlt(c, art, inst, u0){
     <linearGradient id="t${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient><clipPath id="c${u}"><rect x="3" y="3" width="94" height="140" rx="8"/></clipPath></defs>
     <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#b${u})"/><g clip-path="url(#c${u})">
     <g opacity=".35">${Array.from({length:10}, (_, i) => `<path d="M50 60L${50 + Math.cos(i * .63) * 90} ${60 + Math.sin(i * .63) * 90}" stroke="#fff" stroke-width="5"/>`).join('')}</g>
-    <svg x="-14" y="16" width="128" height="100" viewBox="0 0 84 66" overflow="visible">${art}</svg><rect x="0" y="96" width="100" height="50" fill="url(#t${u})"/><rect class="dc-shine" x="-40" y="20" width="24" height="90" fill="#fff" opacity=".35" transform="rotate(25 50 60)"/>
+    <svg x="-14" y="16" width="128" height="100" viewBox="0 0 84 66" overflow="visible">${art}</svg><rect x="0" y="96" width="100" height="50" fill="url(#t${u})"/><rect class="dc-shine" x="-40" y="20" width="24" height="90" fill="#fff" opacity=".14" transform="rotate(25 50 60)"/>
     <g class="dc-lrsp">${[[14, 30], [84, 40], [20, 86], [80, 90], [50, 24]].map(([x, y], i) => `<path style="animation-delay:${i * .35}s" d="M${x} ${y - 4}l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2-2.8l-2.8-1.2l2.8-1.2z" fill="#fff"/>`).join('')}</g></g>
     <rect class="dc-holo" x="1.5" y="1.5" width="97" height="143" rx="9" fill="none" stroke="url(#h${u})" stroke-width="3"/>
     <rect x="22" y="6" width="56" height="12" rx="6" fill="#000a"/><text x="50" y="14.4" text-anchor="middle" font-size="${c.n.length > 14 ? 5.2 : c.n.length > 10 ? 6 : 7.4}" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${c.n}</text>
@@ -6374,6 +6376,106 @@ function dcCalm(root){ if (!root) return; root.querySelectorAll('svg.dc-svg').fo
 @keyframes inUp{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) translateX(20px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.in-rays,.in-pts i,.dc-edge *,.lg-rays,.lg-card,.dc-mirror{animation:none!important;transition:none!important}}
 `; document.head.appendChild(st); }
+/* ===== ดวลการ์ด: มังกรชมพูพิทักษ์สาย แบบสมจริง ดุดัน =====
+   ภาพบนการ์ดวาดใหม่เป็นมังกรอ้าปากคำราม และโมเดล 3 มิติแบบมังกรจริง เกล็ดเข้ม เขาคริสตัลชมพู ฟันคม ปีกพังผืด */
+
+/* ---------- ภาพบนการ์ด ---------- */
+function dcRealDragonArt(){ const u = 'rd' + (++dcU), U = id => `url(#${id}${u})`;
+  return `<defs><linearGradient id="bd${u}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#7A2048"/><stop offset=".55" stop-color="#3A0C24"/><stop offset="1" stop-color="#14040C"/></linearGradient>
+    <linearGradient id="bl${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8487E"/><stop offset="1" stop-color="#6A1838"/></linearGradient>
+    <linearGradient id="wg${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9A2A5E" stop-opacity=".95"/><stop offset="1" stop-color="#2A0818" stop-opacity=".95"/></linearGradient>
+    <linearGradient id="hn${u}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FF4FA0"/><stop offset=".6" stop-color="#FFB8DA"/><stop offset="1" stop-color="#FFF0F8"/></linearGradient>
+    <radialGradient id="mo${u}" cx="30%" cy="50%" r="70%"><stop offset="0" stop-color="#FFE0F0"/><stop offset=".35" stop-color="#FF4FA0"/><stop offset="1" stop-color="#5A0820"/></radialGradient>
+    <radialGradient id="ey${u}"><stop offset="0" stop-color="#FFFBE0"/><stop offset=".5" stop-color="#FFD23F"/><stop offset="1" stop-color="#FF4F7A"/></radialGradient>
+    <radialGradient id="br${u}" cx="0" cy="50%" r="100%"><stop offset="0" stop-color="#FFF0F8" stop-opacity=".95"/><stop offset=".4" stop-color="#FF7EC0" stop-opacity=".6"/><stop offset="1" stop-color="#FF4FA0" stop-opacity="0"/></radialGradient>
+    <pattern id="sc${u}" width="3.2" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 2.4a1.6 1.6 0 0 1 3.2 0" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".35"/><path d="M-1.6 1.2a1.6 1.6 0 0 1 3.2 0M1.6 1.2a1.6 1.6 0 0 1 3.2 0" fill="none" stroke="#FF8FC0" stroke-opacity=".18" stroke-width=".3"/></pattern></defs>
+  <g>
+    <!-- ปีกหลัง -->
+    <path d="M58 34L80 2l-2 9l6-3l-4 10l4-1l-6 9l3 1l-9 7z" fill="${U('wg')}" stroke="#2A0818" stroke-width=".5"/>
+    <path d="M58 34L80 2M58 34L84 8M58 34L84 17M58 34L83 27" stroke="#1A0410" stroke-width=".8" fill="none"/>
+    <path d="M52 32L18 0l4 9l-9-4l7 10l-8-1l9 8l-7 1l12 7l-4 2z" fill="${U('wg')}" stroke="#2A0818" stroke-width=".5"/>
+    <path d="M52 32L18 0M52 32L13 5M52 32L12 14M52 32L14 23M52 32L22 32" stroke="#1A0410" stroke-width=".9" fill="none"/>
+    <!-- คอและลำตัว -->
+    <path d="M84 66H50c2-8 4-14 2-20c-2-5-6-8-8-12l10-6c6 4 12 10 16 18c4 7 8 13 14 16z" fill="${U('bd')}"/>
+    <path d="M84 66H50c2-8 4-14 2-20c-2-5-6-8-8-12l10-6c6 4 12 10 16 18c4 7 8 13 14 16z" fill="${U('sc')}"/>
+    <path d="M50 66c2-8 4-14 2-20c-2-5-6-8-8-12l4-2c3 4 7 8 9 13c2 6 1 13 0 21z" fill="${U('bl')}" opacity=".85"/>
+    <path d="M51 46h5M50 51h6M50 56h7M50 61h7" stroke="#3A0C24" stroke-width=".6"/>
+    ${[[56, 28], [61, 32], [66, 38], [70, 45], [74, 52], [78, 58]].map(([x, y], i) => `<path d="M${x} ${y}l${3 - i * .2} -${5 - i * .4}l1.5 ${5.5 - i * .4}z" fill="${U('hn')}" opacity=".95"/>`).join('')}
+    <!-- หัว: กะโหลกบน -->
+    <path d="M54 24c-3-4-8-6-14-6c-8 0-16 4-24 9l-6 4c3 1 6 1 9 0l8-1c6-1 12-1 17 0c4 1 8 2 10 0z" fill="${U('bd')}"/>
+    <path d="M54 24c-3-4-8-6-14-6c-8 0-16 4-24 9l-6 4c3 1 6 1 9 0l8-1c6-1 12-1 17 0c4 1 8 2 10 0z" fill="${U('sc')}"/>
+    <path d="M40 18c-8 0-16 4-24 9l-6 4" fill="none" stroke="#FF8FC0" stroke-width=".7" opacity=".8"/>
+    <!-- ปากอ้า ข้างใน -->
+    <path d="M12 32c5 1 12 0 20 0c6 0 12 1 18 3l-6 6c-8 1-18 4-28 8c2-6 0-11-4-17z" fill="${U('mo')}"/>
+    <!-- ลมหายใจคริสตัล -->
+    <path d="M14 36L-6 26v24z" fill="${U('br')}" class="dc-pulse"/>
+    <!-- ฟันบน -->
+    ${[13, 16, 19, 22, 25, 28, 31, 34].map((x, i) => `<path d="M${x} ${31.6 + i * .05}l1.1 ${3.2 - i * .15}l1.1 -${3.2 - i * .15}z" fill="#FFF8F0" stroke="#C8A890" stroke-width=".2"/>`).join('')}
+    <!-- กรามล่าง -->
+    <path d="M50 38c-6 2-12 4-18 6c-6 2-12 4-18 6c1 2 4 3 7 2c8-2 16-4 24-5c3-1 5-3 5-5z" fill="${U('bd')}"/>
+    <path d="M14 50c6-2 12-4 18-6c6-2 12-4 18-6" fill="none" stroke="#FF8FC0" stroke-width=".5" opacity=".6"/>
+    ${[17, 20, 23, 26, 29, 32].map((x, i) => `<path d="M${x} ${48.6 - i * 1.1}l1 -${3 - i * .2}l1 ${3 - i * .2}z" fill="#FFF8F0" stroke="#C8A890" stroke-width=".2"/>`).join('')}
+    <!-- คิ้วหนาเฉียงลง ตาเรืองแสง -->
+    <path d="M30 22l14-5l2 3l-13 5z" fill="#1A0410"/>
+    <ellipse cx="38" cy="24.6" rx="3.4" ry="1.5" transform="rotate(-14 38 24.6)" fill="${U('ey')}"/>
+    <ellipse cx="38.3" cy="24.5" rx=".5" ry="1.4" transform="rotate(-14 38 24.5)" fill="#1A0004"/>
+    <ellipse cx="38" cy="24.6" rx="6" ry="3.4" transform="rotate(-14 38 24.6)" fill="#FFD23F" opacity=".25" class="dc-pulse"/>
+    <!-- รูจมูก ควัน -->
+    <path d="M14.5 28.4l2-1" stroke="#1A0410" stroke-width=".8" stroke-linecap="round"/>
+    <circle cx="11" cy="24" r="2.4" fill="#FFC8E0" opacity=".25"/><circle cx="8" cy="20" r="3.2" fill="#FFC8E0" opacity=".15"/>
+    <!-- เขาคริสตัลชมพู -->
+    <path d="M46 19c6-6 12-10 22-14c-6 6-10 10-14 16z" fill="${U('hn')}" stroke="#A8326E" stroke-width=".4"/>
+    <path d="M42 18c3-6 7-11 12-16c-2 6-4 11-7 17z" fill="${U('hn')}" stroke="#A8326E" stroke-width=".4"/>
+    <path d="M50 26l9 0l-8 3z M48 30l8 2l-8 1z" fill="${U('hn')}" opacity=".9"/>
+    <path d="M24 22l2-4l1 4z M30 19.5l2.4-4l.8 4.2z" fill="${U('hn')}" opacity=".9"/>
+    <!-- ประกายพลัง -->
+    <circle cx="62" cy="10" r=".7" fill="#fff" class="dc-tw"/><circle cx="76" cy="40" r=".6" fill="#FFB8DA" class="dc-tw" style="animation-delay:.6s"/><circle cx="22" cy="58" r=".7" fill="#FFB8DA" class="dc-tw" style="animation-delay:1.1s"/>
+  </g>`; }
+{ const ep0 = dcEpicArt; dcEpicArt = function(k, mode){ if (k === 'pdragon') return dcRealDragonArt(mode); return ep0.apply(this, arguments); }; }
+
+/* ---------- โมเดล 3 มิติ ---------- */
+function d3RealDragon(){ const T = THREE, g = new T.Group(), R = {};
+  const sc = d3Mat(0x4A1430, {r:.42, m:.25}), dk = d3Mat(0x22060F, {r:.5, m:.2}), bel = d3Mat(0xA03A62, {r:.55}), cry = d3Mat(0xFF5FAA, {em:0xFF3F95, ei:.9, r:.15, m:.1}), tooth = d3Mat(0xFFF6EA, {r:.35}), claw = d3Mat(0x1A0A10, {r:.3, m:.4}), mouth = d3Mat(0x8A1030, {r:.6, em:0xFF3F7A, ei:.35}), eye = d3Mat(0xFFD23F, {em:0xFFB020, ei:2.2, r:.2});
+  // ลำตัวยาว อกผาย
+  const body = d3S(.5, sc, 0, .95, 0, .95, .82, 1.55); g.add(body); R.body = body; g.add(d3S(.42, bel, 0, .85, .22, .85, .7, 1.2)); g.add(d3S(.46, sc, 0, 1.08, .5, 1, .95, .9));
+  // คอโค้งรูปตัว S
+  g.add(d3Tube([[0, 1.15, .65], [0, 1.6, 1.0], [0, 2.05, .95], [0, 2.3, 1.2]], .22, sc, t => 1 - t * .35));
+  g.add(d3Tube([[0, 1.05, .78], [0, 1.5, 1.08], [0, 1.95, 1.04]], .14, bel, t => 1 - t * .3));
+  // หัว
+  const head = new T.Group(); head.position.set(0, 2.35, 1.25); head.rotation.x = .28; g.add(head); R.head = head;
+  head.add(d3S(.23, sc, 0, .02, 0, .95, .78, 1.25));
+  const snout = d3S(.16, sc, 0, -.02, .36, .82, .62, 1.6); head.add(snout);
+  const sn = d3K(.12, .22, sc, 0, -.03, .62); sn.rotation.x = Math.PI / 2; sn.scale.set(1, 1, .55); head.add(sn);
+  // คิ้วหนาเฉียงลง ทำหน้าดุ
+  [-1, 1].forEach(s => { const br = d3S(.07, dk, s * .12, .13, .14, 1, .45, 1.9); br.rotation.z = s * -.35; br.rotation.x = .3; head.add(br);
+    const e = d3S(.04, eye, s * .14, .07, .2, 1, .6, 1.2); head.add(e); const pu = d3B(.012, .05, .01, d3Mat(0x000000), s * .155, .07, .245); head.add(pu);
+    const ns = d3S(.018, d3Mat(0x0A0206), s * .05, .04, .74); head.add(ns);
+    // เขาใหญ่โค้งไปด้านหลัง และเขาเล็ก
+    const h1 = d3Tube([[s * .1, .14, -.08], [s * .2, .32, -.32], [s * .26, .42, -.62], [s * .22, .46, -.82]], .055, cry, t => 1 - t * .9); head.add(h1);
+    const h2 = d3Tube([[s * .17, .04, -.12], [s * .3, .1, -.34], [s * .36, .12, -.5]], .035, cry, t => 1 - t * .9); head.add(h2);
+    [0, 1, 2].forEach(i => { const sp = d3K(.025, .12, cry, s * (.2 + i * .03), -.06 - i * .03, .02 - i * .1); sp.rotation.z = s * -1.6; head.add(sp); }); });
+  // กรามล่าง อ้าปาก มีฟันสองแถวและลิ้น
+  const jaw = new T.Group(); jaw.position.set(0, -.1, .08); head.add(jaw); R.rjaw = jaw;
+  jaw.add(d3S(.14, sc, 0, -.03, .3, .78, .32, 1.7)); jaw.add(d3S(.1, mouth, 0, .02, .28, .7, .2, 1.5));
+  [-1, 1].forEach(s => { for (let i = 0; i < 6; i++) { const t = d3K(.016, .07, tooth, s * (.09 - i * .006), .05, .52 - i * .07); jaw.add(t); const tu = d3K(.016, .075, tooth, s * (.1 - i * .006), -.1, .66 - i * .075); tu.rotation.x = Math.PI; head.add(tu); } });
+  const fang = d3K(.024, .13, tooth, 0, 0, 0); [-1, 1].forEach(s => { const f = fang.clone(); f.position.set(s * .1, -.1, .5); f.rotation.x = Math.PI; head.add(f); });
+  // หนามคริสตัลเรืองแสงตามแนวกระดูกสันหลัง ตั้งแต่คอถึงหาง
+  const spinePts = [[0, 2.36, .98], [0, 2.18, .9], [0, 1.95, .93], [0, 1.72, .92], [0, 1.48, .7], [0, 1.4, .35], [0, 1.4, 0], [0, 1.33, -.35], [0, 1.2, -.7], [0, 1.0, -1.05], [0, .82, -1.4], [0, .66, -1.75], [0, .5, -2.05]];
+  spinePts.forEach(([x, y, z], i) => { const h = i < 4 ? .16 : i < 8 ? .26 - (i - 4) * .02 : .2 - (i - 8) * .03; const k = d3K(.05 + h * .2, h, cry, x, y + h * .4, z); k.rotation.x = -.35; g.add(k); });
+  // หางยาว ปลายเป็นใบมีด
+  const tail = d3Tube([[0, .85, -.7], [0, .7, -1.2], [.2, .55, -1.6], [.45, .45, -1.95], [.7, .4, -2.15]], .2, sc, t => 1 - t * .85); g.add(tail); R.tail = tail;
+  const blade = d3K(.09, .32, cry, .78, .4, -2.25); blade.rotation.set(Math.PI / 2, 0, .6); blade.scale.set(1, 1, .35); g.add(blade);
+  // ขาแข็งแรง กรงเล็บดำ
+  R.legs = [[-.34, .6, .9], [.34, .6, .9], [-.4, -.45, 1.05], [.4, -.45, 1.05]].map(([x, z, s]) => { const lg = new T.Group(); lg.position.set(x, .62, z); g.add(lg);
+    lg.add(d3S(.2 * s, sc, 0, .08, 0, 1, 1.2, 1.1)); lg.add(d3Cap(.11 * s, .38, sc, 0, -.22, .04)); lg.add(d3S(.11 * s, sc, 0, -.5, .1, 1.1, .55, 1.4));
+    [-1, 0, 1].forEach(t => { const c2 = d3K(.025, .13, claw, t * .06, -.54, .25); c2.rotation.x = 1.9; lg.add(c2); }); return lg; });
+  // ปีกพังผืดใหญ่
+  [-1, 1].forEach(s => { const w = d3BoneWing(s, 1.75, 0x6A1A44, 0x2A0818); w.position.set(s * .3, 1.35, .25); w.rotation.y = s * .25; w.rotation.x = -.15; g.add(w); (R.wings = R.wings || []).push(w); });
+  return {g, R, kind:'dragon'}; }
+{ const epic0 = d3Epic; d3Epic = function(c){ if (c.art && c.art.epic === 'pdragon') return d3RealDragon(); return epic0.apply(this, arguments); }; }
+// อ้าปากคำรามเป็นจังหวะ หัวส่ายช้า ๆ
+{ const anim0 = d3Anim; d3Anim = function(r, t){ anim0.apply(this, arguments); const R = r.R; if (!R || !R.rjaw) return; const k = t + (r.t0 || 0), roar = Math.max(0, Math.sin(k * .9)) ** 6;
+    R.rjaw.rotation.x = .32 + Math.sin(k * 2.1) * .05 + roar * .25 + (r.want === 'atk' ? .25 : 0); if (R.head) { R.head.rotation.x = .28 - roar * .18; } }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

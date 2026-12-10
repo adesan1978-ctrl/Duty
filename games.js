@@ -6750,6 +6750,10 @@ function dfqStep(){ const S = DF.S; if (!S) return; DFQ.lvl++;
   else if (DFQ.lvl === 4) { S.rd.setPixelRatio(1); DF.w = 0; } }
 { const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments); const now = performance.now(); if (DFQ.last) { const dt = now - DFQ.last; if (dt < 200) { DFQ.acc += dt; DFQ.n++; } } DFQ.last = now;
     if (DFQ.n >= 90) { const avg = DFQ.acc / DFQ.n; DFQ.acc = 0; DFQ.n = 0; if (avg > 23 && DFQ.lvl < 4 && now > DFQ.cool) { dfqStep(); DFQ.cool = now + 1500; } } }; }
+
+/* ---------- ตอนเปิดหน้าดูการ์ด เปิดซอง หรือฉากตำนานทับอยู่ ให้กระดานด้านหลังหยุดวาดชั่วคราว เครื่องจะได้ไม่ทำงานซ้อน ---------- */
+{ const t0 = d3FieldTick; d3FieldTick = function(){ if (DF.run && document.querySelector('.dc-insp,.dc-po,.dc-lgd,.dc-starup,.dc-bt')) { requestAnimationFrame(d3FieldTick); return; } return t0.apply(this, arguments); }; }
+{ const st = document.createElement('style'); st.textContent = '.toast{z-index:2147483000!important}'; document.head.appendChild(st); }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

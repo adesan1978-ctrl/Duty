@@ -6754,6 +6754,28 @@ function dfqStep(){ const S = DF.S; if (!S) return; DFQ.lvl++;
 /* ---------- ตอนเปิดหน้าดูการ์ด เปิดซอง หรือฉากตำนานทับอยู่ ให้กระดานด้านหลังหยุดวาดชั่วคราว เครื่องจะได้ไม่ทำงานซ้อน ---------- */
 { const t0 = d3FieldTick; d3FieldTick = function(){ if (DF.run && document.querySelector('.dc-insp,.dc-po,.dc-lgd,.dc-starup,.dc-bt')) { requestAnimationFrame(d3FieldTick); return; } return t0.apply(this, arguments); }; }
 { const st = document.createElement('style'); st.textContent = '.toast{z-index:2147483000!important}'; document.head.appendChild(st); }
+/* ===== ดวลการ์ด: อัปดาวได้แม้การ์ดซ้ำอยู่ในเด็คทั้งหมด =====
+   ถ้าใบที่เกินอยู่ในเด็ค ระบบจะถามก่อน แล้วสลับการ์ดใบอื่นเข้าเด็คแทนให้อัตโนมัติ เด็คยังครบ 20 ใบเหมือนเดิม */
+function dcDeckRefill(deck, col, keep){ const cnt = {}; deck.forEach(x => cnt[x] = (cnt[x] || 0) + 1); const out = [], swapped = [];
+  deck.forEach(x => { if (cnt[x] > Math.min(3, col[x] || 0)) { cnt[x]--; swapped.push(x); } else out.push(x); });
+  const used = {}; out.forEach(x => used[x] = (used[x] || 0) + 1); const c0 = DC_CARDS[keep] || {}, added = [];
+  const cand = Object.keys(col).filter(x => DC_CARDS[x] && !DC_CARDS[x].fu && x !== keep).sort((a, b) => { const A = DC_CARDS[a], B = DC_CARDS[b]; const sa = (A.k === 'm' ? 1 : 0) * 2 + (A.el === c0.el ? 1 : 0), sb = (B.k === 'm' ? 1 : 0) * 2 + (B.el === c0.el ? 1 : 0); return sb - sa || (B.atk || 0) - (A.atk || 0); });
+  while (out.length < DC_DECK) { const x = cand.find(y => (used[y] || 0) < Math.min(3, col[y] || 0)); if (!x) break; out.push(x); used[x] = (used[x] || 0) + 1; added.push(x); }
+  return {deck:out, swapped, added}; }
+function dcStarTry(id, after){ const k = dcStarOf(id); if (k >= 5) { gToast('การ์ดใบนี้ดาวเต็มแล้ว'); return; }
+  const col = dcCol(), need = k + 1, total = col[id] || 0, cost = dcStarCost(id), inDeck = dcDeckCnt(id);
+  if (total - 1 < need) { gToast(`อัปเป็น ${need} ดาว ต้องมีการ์ดใบนี้อย่างน้อย ${need + 1} ใบ (เก็บไว้ใช้ 1 ใบ) ตอนนี้มี ${total} ใบ`); return; }
+  if (dcCoin() < cost) { gToast(`เหรียญไม่พอ ต้องใช้ ${cost} เหรียญ ตอนนี้มี ${dcCoin()} เหรียญ`); return; }
+  const free = total - Math.max(1, inDeck);
+  const go = () => { const c2 = dcCol(); c2[id] -= need; dcPut('dutyDcCol', c2); dcAddCoin(-cost); const m = dcStarMap(); m[id] = k + 1; dcPut('dutyDcStar', m);
+    const d = dcGet('dutyDcDeck', null); if (Array.isArray(d) && d.length === DC_DECK && !dcDeckOk(d, c2)) { const r = dcDeckRefill(d, c2, id); if (r.deck.length === DC_DECK && dcDeckOk(r.deck, c2)) { dcPut('dutyDcDeck', r.deck); if (r.added.length) setTimeout(() => gToast(`สลับ ${DC_CARDS[id].n} ออกจากเด็ค ${r.swapped.length} ใบ ใส่ ${r.added.map(x => DC_CARDS[x].n).join(', ')} แทนแล้ว`), 2600); } }
+    after && after(); };
+  if (free >= need) { go(); return; }
+  // ใบที่เกินอยู่ในเด็ค: ถามก่อน
+  const b = dcPop(`<b class="dc-pt">อัปดาว ${gEsc(DC_CARDS[id].n)}</b><p class="dc-note" style="font-size:14px;line-height:1.6">ใบที่ใช้อัปอยู่ในเด็คของเราตอนนี้ ถ้าอัป ระบบจะเอา ${gEsc(DC_CARDS[id].n)} ออกจากเด็ค ${need - free} ใบ แล้วใส่การ์ดใบอื่นที่มีอยู่แทนให้อัตโนมัติ เด็คยังครบ ${DC_DECK} ใบ</p><div class="ms-prebtn"><button type="button" class="dc-btn main" data-ok>อัปเลย</button><button type="button" class="dc-btn" data-x style="background:#EEE6F5;color:#5A4A68">ไม่เอา</button></div>`, 'dc-stq');
+  b.style.zIndex = 9900; document.body.appendChild(b); b.querySelector('[data-ok]').onclick = () => { b.remove(); go(); }; }
+{ const insp0 = dcInspect; dcInspect = function(id){ const r = insp0.apply(this, arguments); try { const b = [...document.querySelectorAll('.dc-insp')].pop(), bt = b && b.querySelector('[data-star]');
+    if (bt) bt.onclick = () => dcStarTry(id, () => { b.remove(); dcStarCine(id); }); } catch(e){} return r; }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

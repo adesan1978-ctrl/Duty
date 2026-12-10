@@ -5310,6 +5310,270 @@ function d3PartTick(){ const now = performance.now(); if (D3FX.lt && now - D3FX.
     if (f.flash) { f.m.scale.setScalar((1 + e * 2.5) * f.s); f.m.material.opacity = .9 * (1 - e); }
     if (e >= 1) { f.m.parent && f.m.parent.remove(f.m); f.m.material.dispose(); D3FX.splice(i, 1); } } }
 const d3Clear0 = d3Clear; d3Clear = function(){ D3FX.forEach(f => { f.m.parent && f.m.parent.remove(f.m); f.m.material.dispose(); }); D3FX.length = 0; D3.hs = 0; return d3Clear0.apply(this, arguments); };
+/* ===== ดวลการ์ด: เอฟเฟกต์ท่าแบบ 3 มิติ (อนุภาค แสง เงา กล้อง) ใช้แทนภาพ 2 มิติเมื่อฉากต่อสู้ 3D เปิดอยู่ ===== */
+const V3 = {live:0, rA:null, rT:null, tw:[], em:[], lights:[], cam:null, exp:0};
+const V3PAL = {
+  fire:{core:0xFFF6D8, a:0xFFC060, b:0xFF6A24, c:0xC0280C, smoke:0x40302C, lt:0xFF8A3A},
+  water:{core:0xF4FDFF, a:0xA6E8FF, b:0x46AEF6, c:0x1F62C4, smoke:0xCFEFFF, lt:0x66C4FF},
+  wind:{core:0xF6FFF9, a:0xC4F8DE, b:0x56CA8D, c:0x1F8A5A, smoke:0xE4F8EE, lt:0x86F2B8},
+  light:{core:0xFFFFFF, a:0xFFF2B0, b:0xFFCB44, c:0xE0900F, smoke:0xFFF6D8, lt:0xFFDC74},
+  dark:{core:0xF2E6FF, a:0xCDA8FF, b:0x9062DC, c:0x3E1878, smoke:0x1C0C2C, lt:0xA070FF}
+};
+const v3Pal = el => V3PAL[el] || V3PAL.dark;
+// แปลงสีที่ส่งมา (เช่น #FF6B3D) เป็นธาตุที่ใกล้ที่สุด
+function v3El(x){ if (V3PAL[x]) return x; let best = 'light', bd = 1e9; try { const c = new THREE.Color(x);
+  Object.keys(DC_EL).forEach(k => { const e = new THREE.Color(DC_EL[k].c); const d = (e.r - c.r) ** 2 + (e.g - c.g) ** 2 + (e.b - c.b) ** 2; if (d < bd) { bd = d; best = k; } }); } catch(e){} return best; }
+const v3On = () => V3.live && D3.S && document.querySelector('.dc-bt.d3on');
+const v3Rand = (a, b) => a + Math.random() * (b - a);
+const v3Sk = o => !!(o && o.skip);
+
+/* ---------- พื้นผิวที่ใช้ ---------- */
+const V3TX = {};
+function v3Tex(k){ if (V3TX[k]) return V3TX[k]; const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), h = N / 2;
+  if (k === 'dot') { const g = x.createRadialGradient(h, h, 0, h, h, h); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.85)'); g.addColorStop(.6, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N); }
+  else if (k === 'glow') { const g = x.createRadialGradient(h, h, 0, h, h, h); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(255,255,255,.9)'); g.addColorStop(.35, 'rgba(255,255,255,.32)'); g.addColorStop(.7, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N); }
+  else if (k === 'smoke') { for (let i = 0; i < 9; i++) { const px = h + v3Rand(-18, 18), py = h + v3Rand(-18, 18), r = v3Rand(22, 40), g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N); } }
+  else if (k === 'ring') { const g = x.createRadialGradient(h, h, h * .55, h, h, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.55, 'rgba(255,255,255,.95)'); g.addColorStop(.7, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N); }
+  else if (k === 'beam') { cv.width = 64; cv.height = 128; const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.3, 'rgba(255,255,255,.45)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(.7, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128);
+    x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(0,0,0,${v3Rand(.1, .5)})`; x.fillRect(0, v3Rand(0, 128), 64, v3Rand(2, 9)); } }
+  else if (k === 'rays') { x.translate(h, h); for (let i = 0; i < 18; i++) { x.rotate(Math.PI * 2 / 18 + v3Rand(-.05, .05)); const g = x.createLinearGradient(0, 0, h, 0); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(h, -v3Rand(2, 6)); x.lineTo(h, v3Rand(2, 6)); x.fill(); } }
+  const t = new THREE.CanvasTexture(cv); if (k === 'beam') { t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; } V3TX[k] = t; return t; }
+
+/* ---------- ระบบอนุภาค ---------- */
+function v3Parts(N, additive){ const T = THREE, g = new T.BufferGeometry();
+  const P = new Float32Array(N * 3), Cl = new Float32Array(N * 3), Sz = new Float32Array(N), Al = new Float32Array(N);
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(Cl, 3)); g.setAttribute('size', new T.BufferAttribute(Sz, 1)); g.setAttribute('alpha', new T.BufferAttribute(Al, 1));
+  const m = new T.ShaderMaterial({uniforms:{map:{value:v3Tex(additive ? 'dot' : 'smoke')}, sc:{value:600}}, transparent:true, depthWrite:false, blending:additive ? T.AdditiveBlending : T.NormalBlending, vertexColors:true,
+    vertexShader:'attribute float size;attribute float alpha;varying vec3 vC;varying float vA;uniform float sc;void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=size*sc/max(.1,-mv.z);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform sampler2D map;varying vec3 vC;varying float vA;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(vC*t.rgb,t.a*vA);if(gl_FragColor.a<.004)discard;}'});
+  const pts = new T.Points(g, m); pts.frustumCulled = false; pts.userData.d3tmp = 1; pts.renderOrder = additive ? 5 : 4;
+  const s = {pts, N, P, Cl, Sz, Al, i:0, live:new Float32Array(N), max:new Float32Array(N), V:new Float32Array(N * 3), c0:new Float32Array(N * 3), c1:new Float32Array(N * 3), s0:new Float32Array(N), s1:new Float32Array(N), gr:new Float32Array(N), dr:new Float32Array(N), sw:new Float32Array(N * 4), a0:new Float32Array(N), bo:new Uint8Array(N), fl:new Uint8Array(N)};
+  return s; }
+let _c0 = null, _c1 = null;
+function v3Spawn(s, o){ if (!_c0) { _c0 = new THREE.Color(); _c1 = new THREE.Color(); } const i = s.i; s.i = (s.i + 1) % s.N; const k = i * 3;
+  s.P[k] = o.x; s.P[k + 1] = o.y; s.P[k + 2] = o.z; s.V[k] = o.vx || 0; s.V[k + 1] = o.vy || 0; s.V[k + 2] = o.vz || 0;
+  _c0.set(o.c0); _c1.set(o.c1 != null ? o.c1 : o.c0); s.c0[k] = _c0.r; s.c0[k + 1] = _c0.g; s.c0[k + 2] = _c0.b; s.c1[k] = _c1.r; s.c1[k + 1] = _c1.g; s.c1[k + 2] = _c1.b;
+  s.live[i] = s.max[i] = o.life || .6; s.s0[i] = o.s0 || .12; s.s1[i] = o.s1 != null ? o.s1 : s.s0[i] * .2; s.gr[i] = o.g || 0; s.dr[i] = o.drag != null ? o.drag : 1; s.a0[i] = o.a != null ? o.a : 1; s.bo[i] = o.bounce ? 1 : 0; s.fl[i] = o.flicker ? 1 : 0;
+  const q = i * 4; if (o.sw) { s.sw[q] = o.sw.x; s.sw[q + 1] = o.sw.z; s.sw[q + 2] = o.sw.w; s.sw[q + 3] = o.sw.pull || 0; } else s.sw[q + 2] = 0; }
+function v3Step(s, dt){ for (let i = 0; i < s.N; i++) { const k = i * 3; if (s.live[i] <= 0) { if (s.Al[i]) { s.Al[i] = 0; s.Sz[i] = 0; } continue; }
+    s.live[i] -= dt; const t = 1 - Math.max(0, s.live[i]) / s.max[i], dk = Math.pow(s.dr[i], dt);
+    s.V[k] *= dk; s.V[k + 1] = s.V[k + 1] * dk - s.gr[i] * dt; s.V[k + 2] *= dk;
+    const q = i * 4; if (s.sw[q + 2]) { const cx = s.sw[q], cz = s.sw[q + 1], w = s.sw[q + 2] * dt, dx = s.P[k] - cx, dz = s.P[k + 2] - cz, cs = Math.cos(w), sn = Math.sin(w), pl = 1 - s.sw[q + 3] * dt;
+      s.P[k] = cx + (dx * cs - dz * sn) * pl; s.P[k + 2] = cz + (dx * sn + dz * cs) * pl; }
+    s.P[k] += s.V[k] * dt; s.P[k + 1] += s.V[k + 1] * dt; s.P[k + 2] += s.V[k + 2] * dt;
+    if (s.bo[i] && s.P[k + 1] < .02) { s.P[k + 1] = .02; s.V[k + 1] *= -.32; s.V[k] *= .6; s.V[k + 2] *= .6; }
+    s.Cl[k] = s.c0[k] + (s.c1[k] - s.c0[k]) * t; s.Cl[k + 1] = s.c0[k + 1] + (s.c1[k + 1] - s.c0[k + 1]) * t; s.Cl[k + 2] = s.c0[k + 2] + (s.c1[k + 2] - s.c0[k + 2]) * t;
+    s.Sz[i] = s.s0[i] + (s.s1[i] - s.s0[i]) * t;
+    let a = Math.min(1, t * 10) * Math.pow(1 - t, 1.4) * s.a0[i]; if (s.fl[i]) a *= .6 + .4 * Math.random(); s.Al[i] = a; }
+  const g = s.pts.geometry; g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = g.attributes.size.needsUpdate = g.attributes.alpha.needsUpdate = true; }
+
+/* ---------- ของชั่วคราว: แสงเรือง วง เสา สายฟ้า ไฟจุด ---------- */
+function v3Add(o){ o.userData.d3tmp = 1; D3.S.sc.add(o); return o; }
+function v3Tw(dur, fn, done){ V3.tw.push({t:0, dur, fn, done}); }
+function v3Glow(pos, col, size, dur, o){ o = o || {}; const m = new THREE.SpriteMaterial({map:v3Tex(o.tex || 'glow'), color:col, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, opacity:0});
+  const s = v3Add(new THREE.Sprite(m)); s.position.copy(pos); s.renderOrder = 6; s.scale.setScalar(.01);
+  v3Tw(dur, k => { const a = o.hold ? Math.min(1, k * 6) * (k > .8 ? (1 - k) * 5 : 1) : Math.min(1, k * 8) * Math.pow(1 - k, 1.6); m.opacity = a * (o.op || 1); s.scale.setScalar(size * (o.grow ? .3 + k * .9 : o.shrink ? 1.3 - k * .5 : .7 + .3 * Math.min(1, k * 4))); if (o.spin) m.rotation = k * o.spin; if (o.follow) s.position.copy(o.follow()); },
+    () => { D3.S.sc.remove(s); m.dispose(); }); return s; }
+function v3Ring(pos, col, size, dur, o){ o = o || {}; const m = new THREE.MeshBasicMaterial({map:v3Tex('ring'), color:col, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, side:THREE.DoubleSide});
+  const r = v3Add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m)); r.position.copy(pos); r.renderOrder = 5;
+  if (o.face) r.lookAt(D3.S.cam.position); else r.rotation.x = -Math.PI / 2;
+  v3Tw(dur, k => { const e = 1 - Math.pow(1 - k, 3); r.scale.setScalar(.2 + size * e); m.opacity = Math.pow(1 - k, 1.3) * (o.op || 1); }, () => { D3.S.sc.remove(r); r.geometry.dispose(); m.dispose(); }); }
+function v3Light(pos, col, inten, dur, dist){ const L = V3.lights.find(l => !l.busy); if (!L) return; L.busy = 1; L.position.copy(pos); L.color.set(col); L.distance = dist || 9;
+  v3Tw(dur, k => { L.intensity = inten * Math.min(1, k * 10) * Math.pow(1 - k, 1.5); }, () => { L.intensity = 0; L.busy = 0; }); }
+function v3Beam(a, b, col, w, dur, o){ o = o || {}; const T = THREE, d = b.clone().sub(a), L = d.length(), grp = v3Add(new T.Group());
+  grp.position.copy(a).add(b).multiplyScalar(.5); grp.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+  const tx = v3Tex('beam').clone(); tx.needsUpdate = true; tx.repeat.set(1, L / 1.2);
+  const mk = (r, c, op) => { const m = new T.MeshBasicMaterial({map:tx, color:c, blending:T.AdditiveBlending, depthWrite:false, transparent:true, opacity:op, side:T.DoubleSide}); const me = new T.Mesh(new T.CylinderGeometry(r, r, L, 18, 1, true), m); me.renderOrder = 6; grp.add(me); return me; };
+  const outer = mk(w, col, .75), inner = mk(w * .38, 0xFFFFFF, 1);
+  v3Tw(dur, k => { const sw = Math.min(1, k * 7) * (k > .7 ? (1 - k) / .3 : 1), wob = 1 + Math.sin(k * 60) * .08; outer.scale.set(sw * wob, 1, sw * wob); inner.scale.set(sw, 1, sw); tx.offset.y -= .06 * (o.speed || 1); outer.material.opacity = .75 * sw; },
+    () => { D3.S.sc.remove(grp); grp.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); tx.dispose(); });
+  return grp; }
+function v3BoltPts(a, b, jag, n){ const pts = [a.clone()]; for (let i = 1; i < n; i++) { const p = a.clone().lerp(b, i / n); p.x += v3Rand(-jag, jag); p.y += v3Rand(-jag, jag) * .5; p.z += v3Rand(-jag, jag) * .6; pts.push(p); } pts.push(b.clone()); return pts; }
+function v3Bolt(a, b, col, w, dur, flick){ const T = THREE, grp = v3Add(new T.Group()); let left = flick || 3;
+  const build = () => { grp.children.slice().forEach(c => { grp.remove(c); c.geometry.dispose(); c.material.dispose(); });
+    const pts = v3BoltPts(a, b, a.distanceTo(b) * .09, 12), path = new T.CurvePath(); for (let i = 0; i < pts.length - 1; i++) path.add(new T.LineCurve3(pts[i], pts[i + 1]));
+    [[w, 0xFFFFFF, .9], [w * 2.6, col, .4], [w * 6, col, .1]].forEach(([r, c, op]) => { const m = new T.Mesh(new T.TubeGeometry(path, 48, r, 6, false), new T.MeshBasicMaterial({color:c, transparent:true, opacity:op, blending:T.AdditiveBlending, depthWrite:false})); m.renderOrder = 6; grp.add(m); });
+    // กิ่งแตกแขนง
+    for (let j = 0; j < 2; j++) { const s = pts[3 + Math.floor(Math.random() * 6)], e = s.clone().add(new T.Vector3(v3Rand(-.9, .9), v3Rand(-.8, -.2), v3Rand(-.5, .5))), bp = v3BoltPts(s, e, .15, 5), pp = new T.CurvePath(); for (let i = 0; i < bp.length - 1; i++) pp.add(new T.LineCurve3(bp[i], bp[i + 1]));
+      const m = new T.Mesh(new T.TubeGeometry(pp, 16, w * .6, 5, false), new T.MeshBasicMaterial({color:c2(col), transparent:true, opacity:.7, blending:T.AdditiveBlending, depthWrite:false})); grp.add(m); } };
+  const c2 = c => c; build(); let acc = 0;
+  v3Tw(dur, (k, dt) => { acc += dt; if (acc > dur / (flick || 3) && left > 1) { acc = 0; left--; build(); } grp.children.forEach(m => m.material.opacity *= k > .6 ? .9 : 1); grp.visible = Math.random() > .08; },
+    () => { D3.S.sc.remove(grp); grp.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }); }
+function v3Emit(dur, rate, fn){ V3.em.push({t:0, dur, rate, acc:0, fn}); }
+
+/* ---------- ตำแหน่ง: จุดบนจอ -> จุดในฉาก ---------- */
+function v3Chest(r){ const p = r.wrap.position.clone(); p.y += 1.0 * (r.wrap.scale.y || r.sc || 1); return p; }
+function v3Scr(p){ const q = p.clone().project(D3.S.cam); return {x:(q.x * .5 + .5) * innerWidth, y:(-q.y * .5 + .5) * innerHeight}; }
+function v3W(pt){ const S = D3.S; let best = null, bd = 1e9;
+  [V3.rA, V3.rT].forEach(r => { if (!r) return; const c = v3Chest(r), s = v3Scr(c), d = Math.hypot(s.x - pt.x, s.y - pt.y); if (d < bd) { bd = d; best = c; } });
+  if (best && bd < Math.max(90, innerWidth * .2)) return best;
+  const v = new THREE.Vector3((pt.x / innerWidth) * 2 - 1, -(pt.y / innerHeight) * 2 + 1, .5).unproject(S.cam).sub(S.cam.position).normalize();
+  return S.cam.position.clone().add(v.multiplyScalar(8)); }
+const v3Gnd = p => new THREE.Vector3(p.x, .03, p.z);
+const v3Scale = () => (V3.rA && V3.rA.sc) || 1;
+
+/* ---------- ลักษณะอนุภาคของแต่ละธาตุ ---------- */
+function v3Particle(el, at, kind, pw){ const P = v3Pal(el), s = V3.add, m = V3.mix, u = v3Scale() * (pw || 1) * (kind === 'trail' ? 1.4 : 1.15), R = v3Rand;
+  if (kind === 'trail') {
+    if (el === 'fire') { v3Spawn(s, {x:at.x + R(-.08, .08) * u, y:at.y + R(-.08, .08) * u, z:at.z, vx:R(-.3, .3), vy:R(.4, 1.2), vz:R(-.3, .3), c0:P.core, c1:P.c, life:R(.35, .7), s0:R(.25, .45) * u, s1:.03, drag:.2, flicker:1});
+      if (Math.random() < .35) v3Spawn(m, {x:at.x, y:at.y, z:at.z, vy:R(.4, .9), vx:R(-.2, .2), c0:P.smoke, life:R(.7, 1.2), s0:.2 * u, s1:.7 * u, a:.5, drag:.4}); }
+    else if (el === 'water') { v3Spawn(s, {x:at.x + R(-.1, .1) * u, y:at.y, z:at.z + R(-.1, .1) * u, vx:R(-.6, .6), vy:R(-.2, .8), vz:R(-.6, .6), c0:P.core, c1:P.b, life:R(.4, .8), s0:R(.08, .16) * u, s1:.04, g:4, bounce:1}); }
+    else if (el === 'wind') { const a = R(0, 6.28); v3Spawn(s, {x:at.x + Math.cos(a) * .25 * u, y:at.y + R(-.15, .15), z:at.z + Math.sin(a) * .25 * u, c0:P.core, c1:P.b, life:R(.4, .7), s0:R(.1, .2) * u, s1:.02, sw:{x:at.x, z:at.z, w:R(7, 11)}}); }
+    else if (el === 'light') { v3Spawn(s, {x:at.x + R(-.12, .12) * u, y:at.y + R(-.12, .12) * u, z:at.z, vx:R(-.4, .4), vy:R(-.4, .4), vz:R(-.4, .4), c0:0xFFFFFF, c1:P.b, life:R(.3, .6), s0:R(.12, .28) * u, s1:.02, flicker:1}); }
+    else { v3Spawn(s, {x:at.x + R(-.1, .1) * u, y:at.y, z:at.z, vx:R(-.3, .3), vy:R(-.1, .5), vz:R(-.3, .3), c0:P.a, c1:P.c, life:R(.5, .9), s0:R(.2, .35) * u, s1:.05, drag:.3});
+      if (Math.random() < .3) v3Spawn(m, {x:at.x, y:at.y, z:at.z, vy:R(.1, .4), c0:P.smoke, life:R(.8, 1.3), s0:.25 * u, s1:.8 * u, a:.55, drag:.5}); }
+    return; }
+  if (kind === 'blast') { const n = Math.round(60 * (pw || 1));
+    for (let i = 0; i < n; i++) { const a = R(0, 6.28), b = R(-1, 1), sp = R(1.5, 4.5) * u, cx = Math.cos(a) * Math.sqrt(1 - b * b), cz = Math.sin(a) * Math.sqrt(1 - b * b);
+      if (el === 'fire') v3Spawn(s, {x:at.x, y:at.y, z:at.z, vx:cx * sp, vy:b * sp * .8 + 1.2, vz:cz * sp, c0:P.core, c1:P.c, life:R(.4, .9), s0:R(.3, .6) * u, s1:.04, drag:.08, flicker:1, g:-.6});
+      else if (el === 'water') v3Spawn(s, {x:at.x, y:at.y, z:at.z, vx:cx * sp * .8, vy:Math.abs(b) * sp + 1.5, vz:cz * sp * .8, c0:P.core, c1:P.b, life:R(.7, 1.2), s0:R(.1, .22) * u, s1:.05, g:7, bounce:1, drag:.7});
+      else if (el === 'wind') v3Spawn(s, {x:at.x + cx * .3 * u, y:at.y + b * .3, z:at.z + cz * .3 * u, vy:R(.5, 2), c0:P.core, c1:P.b, life:R(.5, .9), s0:R(.12, .24) * u, s1:.02, sw:{x:at.x, z:at.z, w:R(8, 13), pull:-.9}});
+      else if (el === 'light') v3Spawn(s, {x:at.x, y:at.y, z:at.z, vx:cx * sp * 1.4, vy:b * sp * 1.4, vz:cz * sp * 1.4, c0:0xFFFFFF, c1:P.b, life:R(.25, .55), s0:R(.15, .3) * u, s1:.02, drag:.05});
+      else v3Spawn(s, {x:at.x + cx * 1.4 * u, y:at.y + b * 1.2, z:at.z + cz * 1.4 * u, vx:-cx * sp * .6, vy:-b * sp * .5, vz:-cz * sp * .6, c0:P.c, c1:P.a, life:R(.35, .6), s0:R(.25, .45) * u, s1:.05}); }
+    const sm = el === 'fire' ? 14 : el === 'dark' ? 18 : el === 'water' ? 10 : 6;
+    for (let i = 0; i < sm * (pw || 1); i++) v3Spawn(m, {x:at.x + R(-.3, .3) * u, y:at.y + R(-.2, .3), z:at.z + R(-.3, .3) * u, vx:R(-.6, .6), vy:R(.3, 1.1), vz:R(-.6, .6), c0:P.smoke, life:R(1, 1.8), s0:.4 * u, s1:1.6 * u, a:el === 'dark' ? .75 : .45, drag:.35});
+    return; }
+}
+
+/* ---------- เอฟเฟกต์ที่เรียกจากฉากต่อสู้ ---------- */
+function v3Charge(pt, colOrEl){ const el = v3El(colOrEl), P = v3Pal(el), c = v3W(pt), u = v3Scale();
+  v3Glow(c, P.b, 1.6 * u, .75, {grow:1}); v3Light(c, P.lt, 3.2, .8, 6); v3Ring(v3Gnd(c), P.b, 2.4 * u, .8);
+  v3Emit(.6, 90, () => { const a = v3Rand(0, 6.28), b = v3Rand(-1, 1), r = v3Rand(1, 1.6) * u, x = Math.cos(a) * Math.sqrt(1 - b * b) * r, y = b * r * .8, z = Math.sin(a) * Math.sqrt(1 - b * b) * r;
+    v3Spawn(V3.add, {x:c.x + x, y:c.y + y, z:c.z + z, vx:-x * 2.2, vy:-y * 2.2, vz:-z * 2.2, c0:P.a, c1:P.core, life:.45, s0:.08 * u, s1:.2 * u}); }); }
+async function v3Projectile(el, a, b, big){ el = v3El(el); const P = v3Pal(el), A = v3W(a), B = v3W(b), u = v3Scale() * (big ? 1.4 : 1), dist = A.distanceTo(B), dur = Math.min(.6, .25 + dist * .05);
+  const head = new THREE.Vector3().copy(A); const g1 = v3Glow(head, P.b, 1.2 * u, dur + .05, {hold:1, follow:() => head}), g2 = v3Glow(head, P.core, .5 * u, dur + .05, {hold:1, follow:() => head});
+  let done; const pr = new Promise(r => done = r); let t = 0;
+  V3.em.push({t:0, dur, rate:0, fn:null, step:dt => { t += dt / dur; const k = Math.min(1, t); head.lerpVectors(A, B, k); head.y += Math.sin(k * Math.PI) * .5 * u;
+    for (let i = 0; i < 5; i++) v3Particle(el, head, 'trail', big ? 1.3 : 1); if (k >= 1) { done(); return 1; } }});
+  v3Light(A, P.lt, 2.5, dur + .1, 7); return pr; }
+async function v3BeamFx(el, a, b){ el = v3El(el); const P = v3Pal(el), A = v3W(a), B = v3W(b), u = v3Scale();
+  v3Glow(A, P.core, 1.6 * u, .8, {hold:1}); v3Beam(A, B, P.b, .2 * u, .8); v3Light(B, P.lt, 4, .9, 8);
+  v3Emit(.75, 160, () => { const k = Math.random(), p = A.clone().lerp(B, k); v3Particle(el, p, 'trail', 1); });
+  v3Emit(.7, 60, () => v3Spawn(V3.add, {x:B.x, y:B.y, z:B.z, vx:v3Rand(-3, 3), vy:v3Rand(-1, 3), vz:v3Rand(-3, 3), c0:0xFFFFFF, c1:P.b, life:.4, s0:.15 * u, s1:.02, g:5}));
+  await dcW(780); }
+function v3Hit(el, pt){ el = v3El(el); const P = v3Pal(el), c = v3W(pt), u = v3Scale();
+  v3Glow(c, 0xFFFFFF, 2.2 * u, .22); v3Glow(c, P.b, 3.4 * u, .5); v3Glow(c, P.a, 4 * u, .35, {tex:'rays', spin:.8}); v3Light(c, P.lt, 6, .55, 9);
+  if (el === 'light' || el === 'dark') v3Bolt(c.clone().add(new THREE.Vector3(v3Rand(-.5, .5), 6, -.5)), c, P.b, .016 * u, .32, 3); }
+function v3Burst(pt, el, pw){ el = v3El(el); const c = v3W(pt); v3Particle(el, c, 'blast', Math.min(2.4, pw || 1)); if (el === 'water') v3Ring(v3Gnd(c), v3Pal(el).a, 3 * v3Scale(), .8); }
+function v3Sparks(pt, col, n){ const el = v3El(col), P = v3Pal(el), c = v3W(pt), u = v3Scale();
+  for (let i = 0; i < (n || 12) * 1.6; i++) v3Spawn(V3.add, {x:c.x, y:c.y, z:c.z, vx:v3Rand(-3.5, 3.5) * u, vy:v3Rand(-.5, 4) * u, vz:v3Rand(-3, 3) * u, c0:0xFFFFFF, c1:P.b, life:v3Rand(.35, .7), s0:v3Rand(.06, .12) * u, s1:.01, g:7, bounce:1, drag:.5}); }
+function v3Shock(pt, col, big){ const el = v3El(col), P = v3Pal(el), c = v3W(pt), u = v3Scale();
+  v3Ring(v3Gnd(c), P.a, (big ? 6 : 3.6) * u, big ? .8 : .6); v3Ring(c, P.core, (big ? 4 : 2.4) * u, .45, {face:1, op:.8}); }
+function v3Bolts(pt, col, n){ const el = v3El(col), P = v3Pal(el), c = v3W(pt), g = v3Gnd(c);
+  for (let i = 0; i < (n || 1); i++) setTimeout(() => { if (!V3.live) return; const x = g.clone().add(new THREE.Vector3(v3Rand(-.6, .6), 0, v3Rand(-.4, .4))); v3Bolt(x.clone().add(new THREE.Vector3(v3Rand(-1, 1), 8, v3Rand(-1, 0))), x, P.b, .016, .35, 3); v3Glow(x, P.core, 2.4, .35); v3Light(x.clone().setY(1), P.lt, 6, .4, 8); v3Ring(x, P.a, 2.2, .5); }, i * 110); }
+
+/* ---------- ปลดปล่อยวิญญาณ: พลังธาตุรวมตัวเป็นร่างแสง แล้วพุ่งใส่เป้าหมาย ---------- */
+async function v3Spirit(el, a, b, o, S0, god){ el = v3El(el); const S = S0 || DC_SPIRIT[el] || DC_SPIRIT.dark, P = v3Pal(el), sk = () => v3Sk(o), A = v3W(a), B = v3W(b), u = v3Scale() * 1.7;
+  const sk2 = document.querySelector('.dc-btsk'); if (sk2) sk2.style.opacity = 0;
+  const lab = document.createElement('div'); lab.className = 'dc-splab'; lab.style.setProperty('--sc', S.b); lab.innerHTML = `<small>${god ? 'ปลดปล่อยวิญญาณเทพ' : 'ปลดปล่อยวิญญาณ'}</small><b>${gEsc(S.n)}</b>`; document.body.appendChild(lab); dcSay(S.n);
+  const C = A.clone().lerp(B, .35); C.y = Math.max(A.y, B.y) + 1.6 * u;
+  const core = C.clone(); let phase = 'form';
+  try {
+    dcSnd('boss'); V3.exp = .62; v3Dim(.5); v3Charge(a, el);
+    // ก่อตัว: เกลียวพลังพุ่งขึ้นจากผู้โจมตีไปรวมกันกลางอากาศ
+    v3Emit(1.1, 220, () => { const k = Math.random(), p = A.clone().lerp(C, k), a2 = k * 14 + performance.now() / 120; p.x += Math.cos(a2) * .5 * u * (1 - k); p.z += Math.sin(a2) * .5 * u * (1 - k); v3Particle(el, p, 'trail', 1.1); });
+    v3Glow(core, P.b, 3.2 * u, 1.9, {hold:1, follow:() => core}); v3Glow(core, P.core, 1.3 * u, 1.9, {hold:1, follow:() => core}); v3Glow(core, P.a, 4.6 * u, 1.9, {hold:1, tex:'rays', spin:2.5, follow:() => core, op:.7});
+    // วงแหวนพลังหมุนรอบแกน
+    V3.em.push({t:0, dur:1.9, step:(dt, e) => { if (phase !== 'form') return 1; for (let r = 0; r < 3; r++) { const ang = e.t * (5 + r * 2) + r * 2.1, tilt = r * 1.05, rr = (1.1 + r * .25) * u;
+        const x = Math.cos(ang) * rr, y = Math.sin(ang) * rr * Math.sin(tilt), z = Math.sin(ang) * rr * Math.cos(tilt); v3Spawn(V3.add, {x:core.x + x, y:core.y + y, z:core.z + z, c0:P.core, c1:P.b, life:.35, s0:.16 * u, s1:.02}); } }});
+    v3Light(core, P.lt, 5, 2, 10);
+    await dcW(sk() ? 100 : 900);
+    // คำราม: คลื่นพลังขยายออกจากร่างแสง กล้องสั่น
+    gVib([60, 30, 90]); for (let i = 0; i < 3; i++) setTimeout(() => { if (V3.live) v3Ring(core, P.a, (5 + i * 2) * u, .6, {face:1}); }, i * 130); V3.shake = 1;
+    if (S.k === 'lion') for (let i = 0; i < 3; i++) setTimeout(() => { if (!V3.live) return; const p = core.clone(); let t = 0; V3.em.push({t:0, dur:.45, step:dt => { t += dt / .45; p.lerpVectors(core, B, Math.min(1, t)); v3Ring(p, P.a, 2.2 * u, .12, {face:1, op:.5}); if (t >= 1) return 1; }}); }, 200 + i * 150);
+    await dcW(sk() ? 60 : 520);
+    lab.classList.add('bye'); dcSnd('atk'); phase = 'go';
+    if (S.k === 'angel') {
+      // หอกแสงพุ่งลงจากฟ้า
+      v3Beam(core, B, P.b, .12 * u, .5, {speed:3}); v3Bolts(b, el, 2); await dcW(sk() ? 60 : 260);
+    } else {
+      // พุ่งเข้าใส่: มังกรเป็นสายยาวคดเคี้ยว นกมีปีกสองข้าง
+      const dur = sk() ? .15 : .5, side = new THREE.Vector3().subVectors(B, core).cross(new THREE.Vector3(0, 1, 0)).normalize(); let t = 0, fin; const pr = new Promise(r => fin = r);
+      V3.em.push({t:0, dur, step:dt => { t += dt / dur; const k = Math.min(1, t), e2 = k * k; core.lerpVectors(C, B, e2);
+        if (S.k === 'dragon') core.addScaledVector(side, Math.sin(k * Math.PI * 3) * .5 * u * (1 - k));
+        for (let i = 0; i < 9; i++) v3Particle(el, core, 'trail', 1.6);
+        if (S.k === 'bird') { const f = Math.sin(k * 30) * .6 + .9; [-1, 1].forEach(sd => { const w = core.clone().addScaledVector(side, sd * f * 1.2 * u); w.y += Math.abs(Math.sin(k * 30)) * .3; for (let i = 0; i < 3; i++) v3Particle(el, w, 'trail', 1.2); }); }
+        if (k >= 1) { fin(); return 1; } }});
+      await pr;
+    }
+    // ระเบิด
+    phase = 'end'; dcFlashScreen(S.a, 200); gVib([100, 40, 140]); V3.shake = 1.4; V3.punch = 1;
+    v3Hit(el, b); v3Burst(b, el, god ? 2.4 : 2); v3Shock(b, el, true);
+    if (god) await v3Pillars(b, el, sk);
+  } finally { phase = 'end'; V3.exp = 0; v3Dim(0); if (sk2) sk2.style.opacity = ''; setTimeout(() => lab.remove(), 260); }
+}
+async function v3SpiritMini(el, a, b, o){ el = v3El(el); const P = v3Pal(el), A = v3W(a), B = v3W(b), u = v3Scale(), dur = v3Sk(o) ? .12 : .55, head = A.clone(); let t = 0, fin; const pr = new Promise(r => fin = r);
+  dcSnd('atk'); v3Glow(head, P.b, 1.8 * u, dur + .05, {hold:1, follow:() => head}); v3Glow(head, P.core, .7 * u, dur + .05, {hold:1, follow:() => head});
+  V3.em.push({t:0, dur, step:dt => { t += dt / dur; const k = Math.min(1, t); head.lerpVectors(A, B, k * k); head.y += Math.sin(k * Math.PI) * .9 * u; for (let i = 0; i < 6; i++) v3Particle(el, head, 'trail', 1.3); if (k >= 1) { fin(); return 1; } }});
+  await pr; v3Hit(el, b); v3Burst(b, el, 1.2); }
+async function v3Pillars(pt, el, sk){ el = v3El(el); const P = v3Pal(el), c = v3Gnd(v3W(pt)), u = v3Scale();
+  [-1.1, .8, -.3, 1.4, .2].forEach((dx, i) => setTimeout(() => { if (!V3.live) return; const x = c.clone().add(new THREE.Vector3(dx * u, 0, v3Rand(-.4, .4))); v3Beam(x.clone().setY(9), x, P.b, .14 * u, .6, {speed:2}); v3Ring(x, P.a, 2.6 * u, .6); v3Light(x.clone().setY(1.5), P.lt, 5, .6, 8); }, i * 90));
+  v3Bolts(pt, el, 3); V3.shake = 1.5; await dcW(sk && sk() ? 50 : 560); }
+// ฉากเปิดท่าไม้ตาย: กล้องเข้าใกล้ตัวละคร แสงลำรัศมีด้านหลัง ชื่อท่าขึ้นจอ
+function v3GodCut(c, o){ return new Promise(res => { if (o && o.skip) return res(); const r = V3.rA; if (!r) return res();
+  const E = DC_EL[c.el], P = v3Pal(c.el), ch = v3Chest(r), u = r.wrap.scale.y || 1;
+  const g = document.createElement('div'); g.className = 'v3-godc'; g.style.cssText = `--sc:${E.c};--sl:${E.l}`;
+  g.innerHTML = `<i class="v3-bars"></i><div class="v3-godt"><small>${'★'.repeat(Math.min(c.lv, 10))}</small><em>ท่าไม้ตายเทพ</em><b>${gEsc(dcSkillName(c.id))}</b><span>${gEsc(c.n)}</span></div>`;
+  document.body.appendChild(g); dcSnd('boss'); gVib([50, 30, 50, 30, 120]); dcSay('ท่าไม้ตายเทพ');
+  const dir = (V3.rT ? v3Chest(V3.rT) : ch.clone().add(new THREE.Vector3(0, 0, -3))).sub(ch).setY(0).normalize();
+  const side = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+  const bx = new THREE.Box3().setFromObject(r.wrap), hh = Math.max(.5, bx.max.y - bx.min.y), cc = bx.getCenter(new THREE.Vector3()); ch.copy(cc); V3.cam = {t:0, dur:1.55, pos:ch.clone().addScaledVector(dir, 3 * hh).addScaledVector(side, -.9 * hh).add(new THREE.Vector3(0, .1 * hh, 0)), look:ch.clone().add(new THREE.Vector3(0, .12 * hh, 0)).addScaledVector(side, .25 * hh)};
+  v3Dim(1);
+  const back = ch.clone().addScaledVector(dir, -.6 * u); v3Glow(back, P.a, 7 * u, 1.55, {hold:1, tex:'rays', spin:1.4, op:.85}); v3Glow(back, P.b, 5 * u, 1.55, {hold:1, op:.7}); v3Light(ch.clone().addScaledVector(dir, 1.2 * u), P.lt, 5, 1.55, 8);
+  v3Emit(1.45, 90, () => { const a = v3Rand(0, 6.28), rr = v3Rand(.6, 1.4) * u; v3Spawn(V3.add, {x:r.wrap.position.x + Math.cos(a) * rr, y:v3Rand(0, .3), z:r.wrap.position.z + Math.sin(a) * rr, vy:v3Rand(1.2, 2.6) * u, c0:P.core, c1:P.b, life:v3Rand(.6, 1), s0:v3Rand(.06, .14) * u, s1:.01, flicker:1}); });
+  const done = () => { V3.cam = null; v3Dim(0); g.classList.add('bye'); setTimeout(() => { g.remove(); res(); }, 260); };
+  const t = setTimeout(done, 1550); g.onclick = () => { clearTimeout(t); done(); }; }); }
+
+// หรี่ฉากหลังที่เป็นภาพ 2 มิติ ตอนกล้องเคลื่อนหรือปล่อยพลัง ให้ตัวละครกับแสงเด่นขึ้น
+function v3Dim(k){ const bg = document.querySelector('.dc-bt .dc-btbg'), sk = document.querySelector('.dc-bt .dc-btsk'); if (bg) { bg.style.transition = 'filter .35s'; bg.style.filter = k ? (k > .7 ? 'brightness(.3) saturate(1.3) blur(3px)' : 'brightness(.55) saturate(1.2)') : ''; } if (sk) sk.style.opacity = k ? 0 : ''; }
+
+/* ---------- วนรอบเฟรม: เรียกก่อนเรนเดอร์ทุกครั้ง ---------- */
+let v3Last = 0;
+function v3Tick(){ const now = performance.now(), dt = Math.min(.05, v3Last ? (now - v3Last) / 1000 : .016); v3Last = now; const S = D3.S;
+  V3.tw = V3.tw.filter(w => { w.t += dt; const k = Math.min(1, w.t / w.dur); try { w.fn(k, dt); } catch(e){} if (k >= 1) { try { w.done && w.done(); } catch(e){} return false; } return true; });
+  V3.em = V3.em.filter(e => { e.t += dt; if (e.step) { if (e.step(dt, e)) return false; return e.t < e.dur + .02; } e.acc += e.rate * dt; while (e.acc >= 1) { e.acc--; e.fn(); } return e.t < e.dur; });
+  if (V3.add) { v3Step(V3.add, dt); v3Step(V3.mix, dt); const sc = S.rd.domElement.height / (2 * Math.tan(S.cam.fov * Math.PI / 360)); V3.add.pts.material.uniforms.sc.value = sc; V3.mix.pts.material.uniforms.sc.value = sc; }
+  // กล้อง: สั่น กระแทก และมุมพิเศษตอนท่าไม้ตาย
+  if (V3.cam) { const c = V3.cam; if (!c.t0) c.t0 = now; c.t = (now - c.t0) / 1000; const k = Math.min(1, c.t / c.dur), w = k < .25 ? ease3(k / .25) : k > .85 ? 1 - ease3((k - .85) / .15) : 1, drift = k * .25;
+    S.cam.position.lerp(c.pos.clone().add(new THREE.Vector3(drift, drift * .2, 0)), w); const lk = new THREE.Vector3(); S.cam.getWorldDirection(lk); lk.multiplyScalar(5).add(S.cam.position).lerp(c.look, w); S.cam.lookAt(lk); }
+  if (V3.punch > .01) { S.cam.fov = 34 - V3.punch * 4; S.cam.updateProjectionMatrix(); V3.punch *= .86; } else if (S.cam.fov !== 34 && !V3.cam) { S.cam.fov = 34; S.cam.updateProjectionMatrix(); }
+  if (V3.shake > .01) { S.cam.position.x += (Math.random() - .5) * .16 * V3.shake; S.cam.position.y += (Math.random() - .5) * .12 * V3.shake; V3.shake *= .88; }
+  S.rd.toneMappingExposure += ((V3.exp || .9) - S.rd.toneMappingExposure) * Math.min(1, dt * 5);
+}
+const ease3 = x => 1 - Math.pow(1 - x, 3);
+
+/* ---------- ต่อเข้ากับฉากต่อสู้ 3D เดิม ---------- */
+{
+  const build0 = d3Build; let catching = null;
+  d3Build = function(id){ const r = build0.apply(this, arguments); if (catching && r) catching.push(r); return r; };
+  const start0 = d3BattleStart;
+  d3BattleStart = function(b, A, T){ catching = []; let ret = null;
+    try { ret = start0.apply(this, arguments); } finally { const got = catching; catching = null; if (ret) { V3.rA = got[0] || null; V3.rT = T ? got[1] || null : null; } }
+    if (!ret) return ret; const S = D3.S;
+    V3.add = v3Parts(innerWidth < 600 ? 1400 : 2200, true); V3.mix = v3Parts(360, false); v3Add(V3.add.pts); v3Add(V3.mix.pts);
+    V3.lights = [0, 1, 2].map(() => { const L = new THREE.PointLight(0xFFFFFF, 0, 9, 2); return v3Add(L); });
+    V3.tw = []; V3.em = []; V3.cam = null; V3.shake = 0; V3.punch = 0; V3.exp = 0; v3Last = 0; V3.live = 1;
+    if (!S.rd.__v3) { const r0 = S.rd.render.bind(S.rd); S.rd.render = (sc, cam) => { if (V3.live && sc === S.sc) { try { v3Tick(); } catch(e){ console.warn('v3', e); } } r0(sc, cam); }; S.rd.__v3 = 1; }
+    const stop0 = ret.stop; ret.stop = () => { v3Dim(0); V3.live = 0; V3.cam = null; V3.tw.forEach(w => { try { w.done && w.done(); } catch(e){} }); V3.tw = []; V3.em = []; V3.rA = V3.rT = null; S.rd.toneMappingExposure = .9; S.cam.fov = 34; stop0(); };
+    return ret; };
+  // ใช้เวอร์ชัน 3D แทนภาพแบน เมื่อฉากต่อสู้ 3D เปิดอยู่ ถ้าไม่เปิด ใช้แบบเดิม
+  const wrap = (f0, f3) => function(){ return v3On() ? f3.apply(this, arguments) : f0.apply(this, arguments); };
+  dcCharge = wrap(dcCharge, (c, col) => v3Charge(c, col));
+  dcProjectile = wrap(dcProjectile, (el, a, b, big) => v3Projectile(el, a, b, big));
+  dcBeam = wrap(dcBeam, (el, a, b) => v3BeamFx(el, a, b));
+  dcHitFx = wrap(dcHitFx, (el, x, y) => v3Hit(el, {x, y}));
+  dcBurst = wrap(dcBurst, (x, y, el, pw) => v3Burst({x, y}, el, pw));
+  dcSparks = wrap(dcSparks, (x, y, col, n) => v3Sparks({x, y}, col, n));
+  dcShock = wrap(dcShock, (x, y, col, big) => v3Shock({x, y}, col, big));
+  dcCrack = wrap(dcCrack, () => {});
+  dcGhosts = wrap(dcGhosts, () => {});
+  dcSpeedLines = wrap(dcSpeedLines, () => {});
+  dcBoltDown = wrap(dcBoltDown, (x, y, c, n) => v3Bolts({x, y}, c, n));
+  dcSpirit = wrap(dcSpirit, (el, A, T, o, cus, god) => v3Spirit(el, A, T, o, cus, god));
+  dcSpiritMini = wrap(dcSpiritMini, (el, A, T, o) => v3SpiritMini(el, A, T, o));
+  dcGodCut = wrap(dcGodCut, (c, o) => v3GodCut(c, o));
+  dcGodPillars = wrap(dcGodPillars, (T, S2, skip) => v3Pillars(T, S2 && S2.b ? v3El(S2.b) : 'light', skip));
+}
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [
@@ -8181,6 +8445,18 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-achi{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;background:#EFE6F5;color:#B9A9C4;font-size:18px;font-weight:900}
 .dc-ach.ok{border-color:#FFC93C;background:#FFFBEA}.dc-ach.ok .dc-achi{background:#E5484D;color:#fff}
 .dc-ach.got .dc-achi{background:linear-gradient(180deg,#FFE36E,#E2A400);color:#fff}.dc-achr{font-size:11.5px;font-weight:800;color:#9A86B0;white-space:nowrap}
+
+.v3-godc{position:fixed;inset:0;z-index:9625;pointer-events:auto;animation:v3In .25s ease-out both}.v3-godc.bye{animation:v3Out .25s ease-in both}
+.v3-godc .v3-bars{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000 0 9%,transparent 9% 91%,#000 91%)}
+.v3-godt{position:absolute;left:0;right:0;bottom:15%;text-align:center;color:#fff;pointer-events:none}
+.v3-godt small{display:block;color:#FFE36E;letter-spacing:3px;font-size:14px;text-shadow:0 0 10px #FFB300;animation:v3Up .5s .1s cubic-bezier(.2,1.4,.4,1) both}
+.v3-godt em{display:inline-block;font-style:normal;font-weight:900;font-size:12px;letter-spacing:4px;padding:3px 12px;border-radius:99px;background:#000a;border:1px solid var(--sc);margin:6px 0 4px;animation:v3Up .5s .18s cubic-bezier(.2,1.4,.4,1) both}
+.v3-godt b{display:block;font:900 clamp(30px,8.5vw,46px) var(--head,inherit);line-height:1.1;color:#fff;-webkit-text-stroke:2px var(--sc);paint-order:stroke fill;text-shadow:0 0 24px var(--sc),0 4px 0 #000a;animation:v3Slam .55s .26s cubic-bezier(.2,1.5,.4,1) both}
+.v3-godt span{display:block;margin-top:4px;font-size:14px;font-weight:800;color:var(--sl);text-shadow:0 2px 6px #000;animation:v3Up .5s .4s ease-out both}
+@keyframes v3In{from{opacity:0}}@keyframes v3Out{to{opacity:0}}
+@keyframes v3Up{from{opacity:0;transform:translateY(14px)}}
+@keyframes v3Slam{from{opacity:0;transform:scale(1.8);filter:blur(6px)}60%{opacity:1;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){.v3-godc,.v3-godt *{animation:none!important}}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

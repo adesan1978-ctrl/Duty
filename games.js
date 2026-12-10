@@ -5909,6 +5909,54 @@ function d3ShieldMat(){ const T = THREE; return new T.ShaderMaterial({uniforms:{
     const fl = DF.board && DF.board.children[0]; if (fl && fl.material && fl.material.emissiveMap) { const m = fl.material; if (m.userData.ei0 == null) m.userData.ei0 = m.emissiveIntensity; m.emissiveIntensity = m.userData.ei0 * (.82 + Math.sin(t * 1.3) * .18); }
     // ขอบภาพมืดลงเล็กน้อย
     if (!stg.querySelector('.dc-vig') && DF.cv && DF.cv.parentNode === stg) { const v = document.createElement('i'); v.className = 'dc-vig'; DF.cv.after(v); } }; }
+/* ===== ดวลการ์ด: เงาสะท้อนบนพื้นเงา และกระสุนพลังแต่ละธาตุมีรูปร่างของตัวเอง ===== */
+
+/* ---------- 1) เงาสะท้อนของตัวละครบนพื้นลานที่เงา (น้ำแข็ง สถานี วิหาร ลาวา) ---------- */
+const D3RF = {ice:.45, pink:.28, magic:.2, lava:.1, sakura:0};
+{ const board0 = d3Board; d3Board = function(SS, k){ const grp = board0.apply(this, arguments);
+    try { const fl = grp.children[0], ed = grp.children[1]; if ((D3RF[k] || 0) > 0 && fl) { fl.material.depthWrite = false; fl.renderOrder = -1; if (ed) { ed.renderOrder = -2; ed.material.depthWrite = false; } } SS.sc.children.forEach(o => { if (o.material && o.material.isShadowMaterial) o.material.depthWrite = false; }); } catch(e){}
+    return grp; }; }
+function d3MirMat(col, op){ const T = THREE; return new T.ShaderMaterial({uniforms:{c:{value:new T.Color(col)}, op:{value:op}, h:{value:1}}, transparent:true, depthWrite:false, side:T.DoubleSide,
+  vertexShader:'varying float vY;void main(){vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform vec3 c;uniform float op;uniform float h;varying float vY;void main(){float a=op*(1.0-smoothstep(0.0,h,-vY));if(vY>0.0||a<.004)discard;gl_FragColor=vec4(c,a);}'}); }
+function d3MirBuild(r, op){ const src = [], dst = [], g = r.g.clone(true);
+  r.g.traverse(o => src.push(o)); g.traverse(o => dst.push(o));
+  dst.forEach((o, i) => { if (o.isMesh || o.isSprite) { const m = src[i].material, col = m && m.color ? m.color.clone() : new THREE.Color(0xFFFFFF); if (m && m.emissive && m.emissiveIntensity > .3) col.lerp(m.emissive, .5);
+      if (o.isSprite || src[i].userData.face || src[i].userData.glow) { o.visible = false; o.material = new THREE.MeshBasicMaterial({visible:false}); } else o.material = d3MirMat(col, op); o.castShadow = o.receiveShadow = false; o.renderOrder = 0; } });
+  const hold = new THREE.Group(); hold.add(g); const root = new THREE.Group(); root.scale.y = -1; root.add(hold); root.userData.d3tmp = 1; root.userData.mir = 1;
+  return {root, hold, g, src, dst}; }
+{ const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments); if (!DF.S || !DF.board) return; const op = D3RF[DF.board.userData.board] || 0;
+    Object.keys(DF.M).forEach(key => { const r = DF.M[key]; if (!r || !r.wrap) return;
+      if (r.__mr && r.__mrOp !== op) { DF.S.sc.remove(r.__mr.root); r.__mr.dst.forEach(o => o.material && o.material.dispose && o.material.dispose()); r.__mr = null; }
+      if (!op) return; if (!r.__mr) { try { r.__mr = d3MirBuild(r, op); r.__mrOp = op; DF.S.sc.add(r.__mr.root); } catch(e){ r.__mrOp = op; return; } }
+      if (r.plat && r.plat.material) r.plat.material.depthWrite = false;
+      const M = r.__mr, vis = r.wrap.visible && !r.dead; M.root.visible = vis; if (!vis) return;
+      M.hold.position.copy(r.wrap.position).setY(0); M.hold.rotation.copy(r.wrap.rotation); M.hold.scale.copy(r.wrap.scale);
+      for (let i = 0; i < M.src.length; i++) { const a = M.src[i], b = M.dst[i]; b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }
+      const hh = 1.4 * (r.wrap.scale.y || 1); M.dst.forEach(o => { if (o.material && o.material.uniforms) o.material.uniforms.h.value = hh; }); });
+    DF.S.sc.children.filter(o => o.userData.mir && !Object.keys(DF.M).some(k => DF.M[k].__mr && DF.M[k].__mr.root === o)).forEach(o => { DF.S.sc.remove(o); o.traverse(m => { if (m.material && m.material.dispose) m.material.dispose(); }); }); }; }
+
+/* ---------- 2) กระสุนพลังแยกตามธาตุ: แสงวาบตอนปล่อย และรูปร่างหัวกระสุนของตัวเอง ---------- */
+let V3ORB = null;
+{ const proj0 = v3Projectile; v3Projectile = async function(el, a, b, big){ el = v3El(el); const P = v3Pal(el), A = v3Org(a), B = v3W(b), u = v3Scale() * (big ? 1.4 : 1);
+    // แสงวาบที่ปากกระบอก
+    v3Glow(A, P.core, 1.4 * u, .22); v3Ring(A, P.a, 1.6 * u, .28, {face:1, op:.8}); for (let i = 0; i < 10; i++) { const d = B.clone().sub(A).normalize(); v3Spawn(V3.add, {x:A.x, y:A.y, z:A.z, vx:(d.x + v3Rand(-.5, .5)) * 3 * u, vy:(d.y + v3Rand(-.4, .6)) * 3 * u, vz:(d.z + v3Rand(-.5, .5)) * 3 * u, c0:0xFFFFFF, c1:P.b, life:.2, s0:.08 * u, s1:.01}); }
+    const dist = A.distanceTo(B), dur = Math.min(.6, .25 + dist * .05), head = A.clone(); let t = 0, extra = null;
+    if (el === 'water') { if (!V3ORB) V3ORB = new THREE.SphereGeometry(1, 24, 16); const m = new THREE.MeshStandardMaterial({color:P.a, roughness:.05, metalness:0, transparent:true, opacity:.55, envMapIntensity:1.5, emissive:P.b, emissiveIntensity:.25}); extra = v3Add(new THREE.Mesh(V3ORB, m)); extra.scale.setScalar(.22 * u); }
+    if (el === 'dark') { if (!V3ORB) V3ORB = new THREE.SphereGeometry(1, 24, 16); extra = v3Add(new THREE.Mesh(V3ORB, new THREE.MeshBasicMaterial({color:0x0A0414}))); extra.scale.setScalar(.16 * u); }
+    let acc = 0; const tick = dt => { t += dt / dur; acc += dt; const k = Math.min(1, t); head.lerpVectors(A, B, k); head.y += Math.sin(k * Math.PI) * .5 * u;
+      if (extra) { extra.position.copy(head); extra.rotation.y += dt * 8; extra.scale.setScalar((el === 'water' ? .22 : .16) * u * (1 + Math.sin(t * 40) * .06)); }
+      if (el === 'wind' && acc > .045) { acc = 0; v3Arc(head, P.b, .35 * u, .12 * u, v3Rand(-.4, .4) + t * 9, .22); }
+      if (el === 'dark' && acc > .07) { acc = 0; const e = head.clone().add(new THREE.Vector3(v3Rand(-.5, .5), v3Rand(-.4, .4), v3Rand(-.5, .5)).multiplyScalar(u)); v3Bolt(head.clone(), e, P.a, .012 * u, .12, 1); }
+      if (el === 'light' && acc > .05) { acc = 0; v3Glow(head.clone(), P.core, .9 * u, .25, {tex:'rays', spin:4}); }
+      if (el === 'water') v3Spawn(V3.add, {x:head.x, y:head.y, z:head.z, vx:v3Rand(-.5, .5), vy:v3Rand(0, 1), vz:v3Rand(-.5, .5), c0:P.core, c1:P.b, life:.5, s0:.06 * u, s1:.02, g:6, bounce:1});
+      if (k >= 1) return 1; };
+    V3.em.push({t:0, dur:dur + .05, step:dt => tick(dt)});
+    try { await proj0.call(this, el, a, b, big); } finally { if (extra) { D3.S.sc.remove(extra); extra.material.dispose(); } }
+    if (big) v3Crack(B, el, false); }; }
+
+/* ---------- 3) วิญญาณย่อ (ดาว 3-4) กระแทกแล้วพื้นแตก ฝุ่นฟุ้ง ---------- */
+{ const mini0 = v3SpiritMini; v3SpiritMini = async function(el, a, b, o){ await mini0.apply(this, arguments); if (!V3.live) return; const B = v3W(b); v3Ring(v3Gnd(B), v3Pal(v3El(el)).a, 3 * v3Scale(), .5); v3Dust(v3Gnd(B), 10, 1.1); V3.shake = Math.max(V3.shake, .9); }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

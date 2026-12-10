@@ -458,6 +458,24 @@ html,body{overflow-x:clip}
 .lcbtn{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:14px;font:inherit;text-align:left;cursor:pointer}
 .lcbtn span{flex:1}.lcbtn small{display:block;color:var(--sub);font-size:12.5px}
 .lcov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.dq{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.dq-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dq-h h2{margin:0;font-size:17px}.dq-h small{color:var(--sub);font-size:12.5px}
+.dq-q{margin:8px 0 10px;font-size:15.5px;line-height:1.55;font-weight:600}
+.dq-o{display:flex;flex-direction:column;gap:7px}
+.dq-o button{text-align:left;border:1px solid var(--line);background:var(--o2);color:var(--ink);border-radius:13px;padding:11px 12px;font:inherit;font-size:14.5px;line-height:1.45;cursor:pointer}
+.dq-o button.ok{border-color:var(--h1);background:var(--hS);color:var(--hF)}.dq-o button.no{border-color:#D9534F;background:#FBE6E5;color:#8E2B28}
+.dq-o button:disabled{cursor:default}
+.dq-ex{margin-top:10px;font-size:13.5px;line-height:1.6;color:var(--sub)}.dq-ex b{color:var(--ink)}
+.dq-f{display:flex;gap:8px;margin-top:12px}.dq-f button{flex:1;border:0;border-radius:13px;padding:11px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent-soft);color:var(--accent)}
+.wkc{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.wkc-b{flex:1;overflow:auto;padding:8px 14px calc(24px + env(safe-area-inset-bottom,0px));max-width:640px;margin:0 auto;width:100%}
+.wkc-sit{background:var(--card);border-radius:16px;padding:14px;line-height:1.6;font-size:15px;margin:6px 0 12px;border:1px solid var(--line)}
+.wkc-sit small{display:block;color:var(--sub);font-size:12.5px;margin-bottom:2px}
+.wkc ol{margin:0 0 10px;padding-left:22px;line-height:1.55;font-size:14.5px}.wkc ol li{margin:5px 0;color:var(--hF)}
+.wkc-p{display:flex;flex-direction:column;gap:7px}
+.wkc-p button{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;padding:11px 12px;font:inherit;font-size:14.5px;line-height:1.45;cursor:pointer}
+.wkc-p button.no{border-color:#D9534F;background:#FBE6E5;animation:dqsh .3s}
+@keyframes dqsh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .lcbody{flex:1;overflow:auto;padding:6px 14px calc(24px + env(safe-area-inset-bottom,0px))}
 .lcday{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-radius:16px;padding:8px;margin:6px 0 4px}
 .lcday button{border:0;background:var(--accent-soft);color:var(--accent);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer}.lcday button:disabled{opacity:.35}
@@ -2727,6 +2745,7 @@ function viewToday(p){
     <button type="button" class="thxbtn" data-open-thx>${I('users')}ส่งการ์ดขอบคุณเพื่อน</button>
   </section>
   ${lcCard(p, d)}
+  ${dqCard()}
   <section class="sec fade"><div class="sec-h"><h2>สิ่งที่กำลังจะมาถึง</h2></div><div class="ups">${ups}</div></section>
   <section class="card fade" aria-label="ภาพรวมเดือน">
     <div class="sec-h"><h2>ภาพรวม${MONTH.thFull}</h2></div>
@@ -2823,6 +2842,60 @@ function viewTeam(p){
   <p class="muted small fade" style="margin:0">แตะแต่ละจุดเพื่อดูรายชื่อ กลุ่มที่มีกรอบชมพูคือกลุ่มของคุณ</p>
   <div class="sec fade" id="tbody">${body}</div>`;
 }
+
+/* ---------- ควิซวันละข้อ และเคสจำลองประจำสัปดาห์ (quiz.json เขียนจาก WI/OI ในคลังเอกสาร) ----------
+   ตอบถูกได้ 20 เหรียญเกมการ์ด ตอบถูกติดกันครบ 7 วันได้เพิ่ม 50, เรียงเคสครบได้ 30 เหรียญ สัปดาห์ละครั้ง */
+let QUIZ = null;
+function loadQuiz(){ if (QUIZ) return; QUIZ = {q:[], cases:[]}; fetch('quiz.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.q) && j.q.length) { QUIZ = j; if (st.tab === 'today') render(); } }).catch(() => {}); }
+const dqDay = (o = 0) => { const n = new Date(); n.setDate(n.getDate() + o); return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate(); };
+const dqGet = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch(e){ return {}; } };
+const dqSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const dqNum = () => { const n = new Date(); return Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(2026, 0, 1)) / 864e5); };
+function dqCoin(n){ try { const v = JSON.parse(localStorage.getItem('dutyDcCoin')); localStorage.setItem('dutyDcCoin', JSON.stringify(Math.max(0, (typeof v === 'number' ? v : 300) + n))); } catch(e){} }
+// สลับลำดับตัวเลือกแบบคงที่ต่อวัน ทุกคนเห็นเหมือนกัน
+function dqOrd(n, seed){ const a = [...Array(n).keys()]; let x = seed * 9301 + 49297; for (let i = n - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function dqCard(){
+  loadQuiz(); if (!QUIZ || !QUIZ.q.length) return '';
+  const day = dqNum(), qi = ((day * 17) % QUIZ.q.length + QUIZ.q.length) % QUIZ.q.length, q = QUIZ.q[qi], ord = dqOrd(q.o.length, day), S = dqGet('dutyDQ'), done = S.d === dqDay();
+  const streak = done ? (S.st || 0) : (S.d === dqDay(-1) ? (S.st || 0) : 0);
+  const opts = ord.map(i => { const cls = !done ? '' : i === q.a ? 'ok' : i === S.p ? 'no' : ''; return `<button type="button" data-dq="${i}" class="${cls}" ${done ? 'disabled' : ''}>${esc(q.o[i])}</button>`; }).join('');
+  const res = done ? `<div class="dq-ex">${S.ok ? '<b style="color:var(--h2)">ถูกต้อง ได้ 20 เหรียญเกมการ์ด</b>' : '<b>ยังไม่ถูก พรุ่งนี้มาลองใหม่นะ</b>'}<br>${esc(q.ex)}<br><span>อ้างอิง ${esc(q.ref)}</span></div>` : '';
+  return `<section class="dq fade" id="dqCard" aria-label="ควิซวันนี้">
+    <div class="dq-h"><h2>ควิซวันนี้</h2><small>${streak ? `ตอบถูกติดกัน ${streak} วัน` : 'ตอบถูกได้ 20 เหรียญ'}</small></div>
+    <div class="dq-q">${esc(q.q)}</div><div class="dq-o">${opts}</div>${res}
+    ${QUIZ.cases && QUIZ.cases.length ? `<div class="dq-f"><button type="button" data-dcase>เคสจำลองประจำสัปดาห์</button></div>` : ''}</section>`;
+}
+function dqAnswer(i){
+  const day = dqNum(), q = QUIZ.q[((day * 17) % QUIZ.q.length + QUIZ.q.length) % QUIZ.q.length], S = dqGet('dutyDQ'); if (S.d === dqDay()) return;
+  const ok = i === q.a, st0 = S.d === dqDay(-1) ? (S.st || 0) : 0, stn = ok ? st0 + 1 : 0;
+  dqSet('dutyDQ', {d:dqDay(), p:i, ok, st:stn});
+  if (ok) { dqCoin(20); let m = 'ถูกต้อง ได้ 20 เหรียญเกมการ์ด'; if (stn && stn % 7 === 0) { dqCoin(50); m = `ถูกติดกัน ${stn} วัน ได้เพิ่ม 50 เหรียญ`; } toast(m); }
+  const el = document.getElementById('dqCard'); if (el) el.outerHTML = dqCard();
+}
+function openCase(){
+  const cs = QUIZ.cases, wk = Math.floor((dqNum() + 3) / 7), c = cs[((wk % cs.length) + cs.length) % cs.length], key = 'w' + wk;
+  const mix = dqOrd(c.steps.length, wk + 11), d = document.createElement('div'); d.className = 'wkc'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'เคสจำลองประจำสัปดาห์');
+  let n = 0, miss = 0;
+  const draw = () => {
+    const fin = n >= c.steps.length;
+    d.innerHTML = `<div class="lesson-h"><button type="button" data-x>${I('left')}กลับ</button><b>เคสจำลองประจำสัปดาห์</b></div><div class="wkc-b">
+      <div class="wkc-sit"><small>${esc(c.t)}</small>${esc(c.sit)}</div>
+      <p class="muted small" style="margin:0 0 6px">${fin ? 'ลำดับที่ถูกต้อง' : `แตะขั้นตอนที่ต้องทำเป็นลำดับที่ ${n + 1}`}</p>
+      ${n ? `<ol>${c.steps.slice(0, n).map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${fin ? `<div class="wkc-sit" style="font-size:14px">${miss ? `เลือกผิดไป ${miss} ครั้ง ลองอ่านทวนอีกรอบนะ` : 'ไม่ผิดเลยสักครั้ง เก่งมาก'}<br><span class="muted small">อ้างอิง ${esc(c.ref)} หน้างานจริงยึดตามคำสั่ง CCR/LC และ WI/OI ฉบับล่าสุด</span></div>`
+        : `<div class="wkc-p">${mix.filter(i => i >= n).map(i => `<button type="button" data-st="${i}">${esc(c.steps[i])}</button>`).join('')}</div>`}</div>`;
+    d.querySelector('[data-x]').onclick = () => d.remove();
+    d.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+      if (+b.dataset.st === n) { n++; if (n >= c.steps.length) { const W = dqGet('dutyDCase'); if (!W[key]) { W[key] = 1; dqSet('dutyDCase', W); dqCoin(30); toast('เรียงครบแล้ว ได้ 30 เหรียญเกมการ์ด'); } } draw(); }
+      else { miss++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
+    });
+  };
+  draw(); document.body.appendChild(d);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dq],[data-dcase]'); if (!b || !QUIZ) return;
+  if (b.dataset.dq != null) dqAnswer(+b.dataset.dq); else openCase();
+});
 
 /* ---------- ตาราง Duty LC (lc-ปปปป-ดด.json บอมถอดจากรูปตาราง LC ที่มดส่งมา) ----------
    ตำแหน่ง LN = Line PK01-PK11, LM = Line PK12-PK30, C = Commu, DC = Depot

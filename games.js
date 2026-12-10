@@ -2818,9 +2818,21 @@ function dcBgFx(id, c){ let h = 0; for (const ch of id) h = (h * 31 + ch.charCod
   return `<g class="dc-bga">${o}</g>`; }
 function dcBack(){
   const u = 'dk' + (++dcU);
-  return `<svg viewBox="0 0 100 146" class="dc-svg"><defs><radialGradient id="k${u}" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#6A3FB8"/><stop offset="1" stop-color="#1E0F3A"/></radialGradient></defs>
-    <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#k${u})" stroke="#C9A2FF" stroke-width="3"/><rect x="8" y="8" width="84" height="130" rx="6" fill="none" stroke="#C9A2FF" stroke-width="1" opacity=".6"/>
-    <circle cx="50" cy="73" r="30" fill="none" stroke="#FFD23F" stroke-width="2"/><path d="M50 48l7 18h19l-15 11l6 19l-17-12l-17 12l6-19l-15-11h19z" fill="#FFD23F" opacity=".9"/><circle cx="50" cy="73" r="40" fill="#C9A2FF" opacity=".08"/></svg>`;
+  return `<svg viewBox="0 0 100 146" class="dc-svg dc-back"><defs><radialGradient id="k${u}" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#7A4AD0"/><stop offset=".55" stop-color="#3A1E78"/><stop offset="1" stop-color="#140A30"/></radialGradient>
+    <linearGradient id="g${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".3" stop-color="#E2A71E"/><stop offset=".55" stop-color="#FFF1A8"/><stop offset=".8" stop-color="#9A6200"/><stop offset="1" stop-color="#FFD54A"/></linearGradient>
+    <pattern id="q${u}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="none"/><path d="M0 4h8M4 0v8" stroke="#C9A2FF" stroke-width=".35" opacity=".5"/><circle cx="4" cy="4" r=".8" fill="#FF8FD0" opacity=".6"/></pattern>
+    <linearGradient id="s${u}" x1="0" y1="0" x2="1" y2="1"><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 -1;1 1;1 1" keyTimes="0;.5;1" dur="5s" repeatCount="indefinite"/></linearGradient></defs>
+    <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#g${u})"/><rect x="4.2" y="4.2" width="91.6" height="137.6" rx="6.8" fill="url(#k${u})" stroke="#000" stroke-opacity=".35" stroke-width=".7"/><rect x="4.2" y="4.2" width="91.6" height="137.6" rx="6.8" fill="url(#q${u})"/>
+    <rect x="8" y="8" width="84" height="130" rx="5" fill="none" stroke="url(#g${u})" stroke-width=".9"/><rect x="10" y="10" width="80" height="126" rx="4" fill="none" stroke="#FFD23F" stroke-width=".4" stroke-dasharray="1.5 1.5" opacity=".7"/>
+    ${[[10, 10, 0], [90, 10, 90], [90, 136, 180], [10, 136, 270]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0h10c-3 1-5 2-6 4c-2 1-3 3-4 6zM2.5 2.5l3 0l-3 3z" fill="url(#g${u})"/>`).join('')}
+    <g transform="translate(50 70)"><circle r="31" fill="#140A30" opacity=".55"/><circle r="31" fill="none" stroke="url(#g${u})" stroke-width="1.6"/><circle r="27" fill="none" stroke="#FFD23F" stroke-width=".5" stroke-dasharray="2 2.5" class="dc-bkring"/>
+      ${Array.from({length:12}, (_, i) => `<path transform="rotate(${i * 30})" d="M0-31l1.6 3.2h-3.2z" fill="#FFD23F"/>`).join('')}
+      <path d="M0-21l5.3 13.4h14.3l-11.5 8.8l4.4 14l-12.5-8.6l-12.5 8.6l4.4-14l-11.5-8.8h14.3z" fill="url(#g${u})" stroke="#7A4A00" stroke-width=".6"/>
+      <path d="M-14 20h28a3 3 0 0 1 3 3v2h-34v-2a3 3 0 0 1 3-3z" fill="#FF8FB8"/><rect x="-11" y="21.6" width="5" height="2.6" rx=".6" fill="#fff" opacity=".9"/><rect x="-3" y="21.6" width="5" height="2.6" rx=".6" fill="#fff" opacity=".9"/><rect x="5" y="21.6" width="5" height="2.6" rx=".6" fill="#fff" opacity=".9"/><path d="M-19 26h38" stroke="#C9A2FF" stroke-width="1.4" stroke-linecap="round"/></g>
+    <path d="M18 112h64l-4 4l4 4h-64l4-4z" fill="url(#g${u})"/><text x="50" y="118.3" text-anchor="middle" font-size="7" font-weight="900" fill="#3A1E08" font-family="system-ui,sans-serif" letter-spacing=".5">ดวลการ์ด</text>
+    <text x="50" y="128.5" text-anchor="middle" font-size="3.6" font-weight="800" fill="#E8D8FF" font-family="system-ui,sans-serif" opacity=".85">ทีมสายสีชมพู</text>
+    <text x="50" y="24" text-anchor="middle" font-size="3.4" font-weight="800" fill="#FFE88A" font-family="system-ui,sans-serif" letter-spacing="1.2" opacity=".85">PINK LINE DUEL</text>
+    <rect x="1.5" y="1.5" width="97" height="143" rx="9" fill="url(#s${u})"/></svg>`;
 }
 const dcAtk = m => { const c = DC_CARDS[m.id]; return Math.max(0, c.atk + (m.buff || 0) + (m.sb || 0)); };
 /* ===== ดวลการ์ด: กติกาและบอท =====
@@ -6037,6 +6049,190 @@ function v3Ghost(r, col){ if (!r || !r.g || !V3.live) return; r.g.updateMatrixWo
 
 /* ---------- 3) หยุดภาพชั่วพริบตาตอนกระทบ และกล้องกระแทกตามแรง ---------- */
 { const hit0 = v3Hit; v3Hit = function(el, pt){ const mel = V3.melee, r = hit0.apply(this, arguments); V3.hs = Math.max(V3.hs || 0, mel ? .11 : .07); return r; }; }
+/* ===== ดวลการ์ด: ของสะสม =====
+   ฉากเปิดซองแบบลุ้น การ์ดบนมือเอียงตามนิ้ว แชร์รูปการ์ดเข้า LINE เกร็ดความรู้หลังการ์ด สมุดสะสมแบ่งชุดพร้อมตัวกรอง */
+
+/* ---------- เกร็ดความรู้รถไฟฟ้าสายสีชมพู (ที่มา: คู่มือ PK-VATC Hardwares, Cityflo-650 VATC Sub System) ---------- */
+const DC_FACTS = [
+  ['30 สถานี', 'สายสีชมพูมีสถานียกระดับ 30 สถานี ตั้งแต่ PK01 ถึง PK30', 5],
+  ['42 ขบวน', 'มีรถ 42 ขบวน รหัส PM01 ถึง PM42 ขบวนละ 4 ตู้', 5],
+  ['เรียงตู้ยังไง', 'ตู้ในหนึ่งขบวนเรียงเป็น A1 C1 D1 B1 ตู้หัวท้ายคือ A1 กับ B1', 34],
+  ['รองรับ 7 ตู้', 'ชานชาลาออกแบบไว้ให้รับรถได้ถึง 7 ตู้ในอนาคต', 5],
+  ['คร่อมคาน', 'รถวิ่งคร่อมคานคอนกรีตรูปตัว I คานกว้างแค่ 0.69 เมตร', 5],
+  ['เร็วแค่ไหน', 'ความเร็วออกแบบ 90 กม./ชม. แต่ใช้งานจริงสูงสุด 80 กม./ชม.', 8],
+  ['โหมด NRM', 'ขับเองโหมด NRM ได้ไม่เกิน 5 กม./ชม. ถ้าเปิดสวิตช์ Line Speed ได้ถึง 25 กม./ชม.', 37],
+  ['ไร้คนขับ', 'ระบบอาณัติสัญญาณ CityFlo-650 เป็นแบบ Moving Block ระดับ GoA 4 คือเดินรถอัตโนมัติไม่มีคนขับ', 18],
+  ['ไฟ 750 โวลต์', 'รถรับไฟฟ้ากระแสตรง 750 โวลต์ จากรางตัวนำ 2 เส้น ขั้วบวกกับขั้วลบ ที่ติดอยู่ข้างคาน', 59],
+  ['มอเตอร์ในล้อ', 'มอเตอร์แม่เหล็กถาวรอยู่ในดุมล้อ ต่อกับเกียร์แพลนเนตารี พื้นรถเลยต่ำและเดินทะลุระหว่างตู้ได้', 56],
+  ['ยางเติมไนโตรเจน', 'ยางรับน้ำหนักเติมไนโตรเจน 11.5 บาร์ มีเซนเซอร์คอยวัดแรงดันกับอุณหภูมิทุกล้อ', 58],
+  ['ยางนำทาง 6 เส้น', 'โบกี้หนึ่งชุดมียางนำทาง 6 เส้น ข้างละ 3 เส้น คอยประคองรถไม่ให้เอียง', 58],
+  ['Hostling Panel', 'แผงขับเองซ่อนอยู่ในตู้ A1 และ B1 ใช้ตอนรถขัดข้อง และต้องได้รับอนุญาตจาก OCC ก่อนเปิด', 62],
+  ['สมองรถ 2 ชุด', 'อุปกรณ์ VATC มีขบวนละ 2 ชุด อยู่ในตู้ A1 และ B1 ส่วนตู้ C1 กับ D1 ไม่มี', 85],
+  ['ป้ายบอกตำแหน่ง', 'NPR ใต้รถอ่านป้าย Norming point ข้างทาง เพื่อแก้ตำแหน่งรถที่คลาดเคลื่อน', 160],
+  ['568 คน', 'ที่ความหนาแน่น AW3 (6 คนต่อตารางเมตร) รถหนึ่งขบวนจุผู้โดยสารได้ 568 คน', 40],
+  ['738 คน', 'ที่ความหนาแน่น AW4 (8 คนต่อตารางเมตร) หนึ่งขบวนจุได้ถึง 738 คน', 40],
+  ['หนัก 59 ตัน', 'รถเปล่าไม่มีผู้โดยสาร (AW0) หนักทั้งขบวน 59,000 กิโลกรัม', 41],
+  ['ทุก 2 นาที', 'ระยะห่างระหว่างขบวนปกติ 120 วินาที ช่วงเร่งฟื้นตัวลดได้ถึง 90 วินาที', 15],
+  ['ชั่วโมงเร่งด่วน', 'เดินรถ 06.00 ถึง 24.00 น. ชั่วโมงเร่งด่วนคือ 07.00 ถึง 09.00 และ 17.00 ถึง 20.00 น.', 10],
+  ['ชันสุด 6%', 'ทางลาดชันที่สุดของสายชัน 6% และโค้งแคบสุดบนทางหลักมีรัศมี 70 เมตร', 12],
+  ['ชิดซ้าย', 'เดินรถชิดซ้าย ขาออก (EB) วิ่งจาก PK01 ไป PK30 ขากลับ (WB) วิ่งจาก PK30 ไป PK01', 15],
+  ['ประตูกว้าง', 'ประตูข้างกว้าง 1.60 เมตร สูง 1.93 เมตร ตู้หนึ่งมี 4 ประตู ข้างละ 2', 34],
+  ['ยาว 50 เมตร', 'รถหนึ่งขบวนยาวทั้งหมด 50.474 เมตร', 34],
+  ['บ้านของรถ', 'ศูนย์ซ่อมมีรางจอด 10 ราง S01 ถึง S10 รางละ 6 ตำแหน่ง', 9],
+  ['วิทยุ 5.8 GHz', 'รถคุยกับระบบข้างทางผ่านวิทยุ 5.8 GHz ด้วยเสาอากาศ LOS บนหลังคาตู้หัวท้าย', 20],
+  ['เร่งนุ่มนวล', 'อัตราเร่งและอัตราหน่วงใช้งานอยู่ที่ 1.2 เมตรต่อวินาทีกำลังสอง', 37],
+  ['แบตเตอรี่สำรอง', 'รถมีแบตเตอรี่ 80 แอมป์ชั่วโมง ที่ 113 โวลต์ ไว้จ่ายไฟสำรอง', 49]];
+function dcFactOf(id){ let h = 0; for (const ch of (DC_CARDS[id] && DC_CARDS[id].base) || id) h = (h * 31 + ch.charCodeAt(0)) % 99991; return DC_FACTS[h % DC_FACTS.length]; }
+
+/* ---------- แชร์การ์ดเป็นรูป ---------- */
+function dcSvgExport(svg){ const cv = document.createElement('canvas').getContext('2d');
+  const wrap = (t, fs, W) => { cv.font = `700 ${fs}px system-ui,sans-serif`; const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('th', {granularity:'word'}).segment(t)].map(s => s.segment) : t.split(''); const L = []; let cur = '';
+    seg.forEach(w => { if (cv.measureText(cur + w).width > W && cur) { L.push(cur); cur = w.trimStart(); } else cur += w; }); if (cur) L.push(cur); return L; };
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  svg = svg.replace(/<foreignObject x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"><div[^>]*class="dc-ct([^"]*)"[^>]*>([\s\S]*?)<\/div><\/foreignObject>/g, (m, x, y, w, h, cls, html) => {
+    x = +x; y = +y; w = +w; h = +h; const t = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), sm = /\bsm\b/.test(cls), dim = /\bdim\b/.test(cls), fs = sm ? 5.7 : 6.6, lh = fs * 1.25;
+    const L = wrap(t, fs, w - 6).slice(0, Math.max(1, Math.floor((h - 3) / lh))), y0 = dim ? y + h / 2 - (L.length - 1) * lh / 2 + fs * .35 : y + 2 + fs;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#fff" fill-opacity=".91"/>` + L.map((l, i) => `<text x="${dim ? x + w / 2 : x + 3}" y="${(y0 + i * lh).toFixed(2)}" font-size="${fs}" font-weight="700" font-family="system-ui,sans-serif" fill="${dim ? '#6A5A70' : '#3B2340'}"${dim ? ' text-anchor="middle"' : ''}>${esc(l)}</text>`).join(''); });
+  return svg.replace('<svg viewBox="0 0 100 146"', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="876" viewBox="0 0 100 146"'); }
+async function dcShareCard(id){ const c = DC_CARDS[id]; if (!c) return; const E = c.k === 'm' ? DC_EL[c.el] : {c:'#3FBF9A', d:'#1F7A5E', n:''};
+  try { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dcSvgExport(dcCard(id))); await img.decode();
+    const W = 1080, H = 1440, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const g = x.createRadialGradient(W / 2, H * .42, 60, W / 2, H * .42, H * .8); g.addColorStop(0, E.c); g.addColorStop(.55, E.d); g.addColorStop(1, '#120A2A'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.save(); x.translate(W / 2, H * .44); x.globalAlpha = .12; x.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { x.rotate(Math.PI / 9); x.beginPath(); x.moveTo(0, 0); x.lineTo(900, -60); x.lineTo(900, 60); x.fill(); } x.restore();
+    for (let i = 0; i < 40; i++) { x.globalAlpha = Math.random() * .7; x.fillStyle = '#fff'; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 3 + 1, 0, 6.3); x.fill(); } x.globalAlpha = 1;
+    const cw = 660, ch = cw * 1.46, cx0 = (W - cw) / 2, cy0 = 170; x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 60; x.shadowOffsetY = 30; x.drawImage(img, cx0, cy0, cw, ch); x.restore();
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '800 54px system-ui,sans-serif'; x.fillText('การ์ดของฉัน', W / 2, 110);
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 12; x.font = '800 46px system-ui,sans-serif'; x.fillText(c.n, W / 2, cy0 + ch + 80); x.font = '700 32px system-ui,sans-serif'; x.fillStyle = '#FFF3B0'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 10; x.fillText((DC_RAR[c.r] ? DC_RAR[c.r].n : '') + (c.k === 'm' ? '   ธาตุ' + E.n + '   ' + '★'.repeat(c.lv) : ''), W / 2, cy0 + ch + 130);
+    x.shadowBlur = 0; x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '600 26px system-ui,sans-serif'; x.fillText('ดวลการ์ด ในแอป Duty   ทีมสายสีชมพู', W / 2, H - 40);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], `card-${id}.png`, {type:'image/png'});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title:c.n, text:`การ์ด ${c.n} ของฉัน มาดวลกันในแอป Duty!`}); } catch(e) {} return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); gToast('บันทึกรูปการ์ดแล้ว ส่งเข้า LINE ได้เลย');
+  } catch(e) { console.warn('share', e); gToast('ทำรูปการ์ดไม่สำเร็จ ลองใหม่อีกครั้งนะ'); } }
+
+/* ---------- ดูการ์ด: เพิ่มเกร็ดความรู้ด้านหลัง และปุ่มแชร์ ---------- */
+{ const insp0 = dcInspect; dcInspect = function(id){ const r = insp0.apply(this, arguments); try { const b = [...document.querySelectorAll('.dc-insp')].pop(); if (!b) return r;
+    const f = dcFactOf(id), back = b.querySelector('.dc-inb'); if (back && !back.querySelector('.dc-fact')) back.insertAdjacentHTML('beforeend', `<div class="dc-fact"><small>รู้ไหม</small><b>${gEsc(f[0])}</b><p>${gEsc(f[1])}</p><i>ที่มา คู่มือ PK-VATC Hardwares หน้า ${f[2]}</i></div>`);
+    const sh = b.querySelector('.dc-shb'); if (sh && !sh.querySelector('[data-share]')) { sh.insertAdjacentHTML('afterbegin', '<button type="button" class="dc-btn share" data-share>แชร์รูปการ์ด</button>'); sh.querySelector('[data-share]').onclick = () => dcShareCard(id); }
+    const fl = b.querySelector('[data-flip]'); if (fl) fl.textContent = 'พลิกดูเกร็ดความรู้'; } catch(e){} return r; }; }
+
+/* ---------- ฉากเปิดซองแบบลุ้น ---------- */
+const DC_RORD = ['N', 'R', 'SR', 'UR', 'LR'];
+dcOpenPack = function(){
+  const got = [dcRoll(true), dcRoll(), dcRoll(), dcRoll(), dcRoll()].sort((a, b) => DC_RORD.indexOf(DC_CARDS[a].r) - DC_RORD.indexOf(DC_CARDS[b].r));
+  const col = dcCol(), before = Object.assign({}, col); got.forEach(id => col[id] = (col[id] || 0) + 1); dcPut('dutyDcCol', col);
+  const best = got.reduce((m, id) => Math.max(m, DC_RORD.indexOf(DC_CARDS[id].r)), 0), bestR = DC_RORD[best], hint = {N:'#FFFFFF', R:'#BFD8FF', SR:'#FFD23F', UR:'#FF8FD0', LR:'#FF7A3D'}[bestR];
+  const b = document.createElement('div'); b.className = 'dc-po r-' + bestR; b.style.setProperty('--hc', hint);
+  b.innerHTML = `<i class="po-bg"></i><i class="po-rays"></i><div class="po-pack"><span class="po-pk">${dcPackSvg()}</span><i class="po-leak"></i><i class="po-top"></i></div><p class="po-tip">แตะซอง 3 ครั้งเพื่อฉีก</p>
+    <div class="po-cards">${got.map((id, i) => `<button type="button" class="po-c g-${DC_CARDS[id].r}" style="--i:${i}" data-i="${i}"><span class="po-ci"><span class="po-b">${dcBack()}</span><span class="po-f">${dcCard(id)}${before[id] ? '' : '<em class="po-new">ใหม่</em>'}</span></span></button>`).join('')}</div>
+    <div class="po-end"><button type="button" class="dc-btn" data-all>เปิดทั้งหมด</button><button type="button" class="dc-btn share" data-share hidden>แชร์ใบเด่น</button><button type="button" class="dc-btn" data-again hidden>เปิดอีกซอง</button><button type="button" class="dc-btn main" data-x>เก็บเข้าสมุด</button></div>`;
+  (gRoot || document.body).appendChild(b); dcSnd('spell');
+  let taps = 0, open = 0, done = 0; const pk = b.querySelector('.po-pack');
+  const tear = () => { open = 1; b.classList.add('torn'); gVib([30, 20, 80]); dcSnd(best >= 2 ? 'boss' : 'win'); setTimeout(() => b.classList.add('show'), 520); };
+  pk.onclick = () => { if (open) return; taps++; pk.classList.remove('sh'); void pk.offsetWidth; pk.classList.add('sh'); b.style.setProperty('--lk', taps / 3); dcSnd('draw'); gVib(15 * taps); if (taps >= 3) tear(); };
+  const finish = () => { if (done) return; done = 1; b.querySelector('[data-all]').hidden = true; b.querySelector('[data-share]').hidden = false; const ag = b.querySelector('[data-again]'); ag.hidden = dcCoin() < 100; const n = got.filter(id => !before[id]).length; const tip = b.querySelector('.po-tip'); tip.textContent = n ? `ได้การ์ดใหม่ ${n} ใบ!` : 'แตะการ์ดเพื่อดูใกล้ ๆ'; tip.classList.add('on'); };
+  const flip = x => { if (!open) return; const i = +x.dataset.i, id = got[i], r = DC_CARDS[id].r; if (x.classList.contains('f')) { dcInspect(id); return; }
+    x.classList.add('f'); dcSnd(r === 'UR' || r === 'LR' ? 'boss' : r === 'SR' ? 'win' : 'draw');
+    if (DC_RORD.indexOf(r) >= 2) { x.classList.add('hit'); b.classList.remove('fl'); void b.offsetWidth; b.classList.add('fl'); gVib(r === 'SR' ? 40 : [60, 30, 100]); dcFloat(x, r === 'LR' ? 'ตำนานสูงสุด!' : r === 'UR' ? 'ตำนาน!' : 'หายากมาก!', r === 'SR' ? 'sr' : 'ur'); }
+    if (r === 'LR') { dcBanner('ตำนานสูงสุด!!', 'lr', 1400); pcConfetti(); } else if (r === 'UR') pcConfetti();
+    if (id.endsWith('_a')) setTimeout(() => dcBanner('ลายพิเศษ!!', 'lr', 1300), 300);
+    if (b.querySelectorAll('.po-c.f').length === got.length) setTimeout(finish, 500); };
+  b.querySelectorAll('.po-c').forEach(x => x.onclick = () => flip(x));
+  b.querySelector('[data-all]').onclick = () => { if (!open) { tear(); setTimeout(() => b.querySelectorAll('.po-c:not(.f)').forEach((x, i) => setTimeout(() => flip(x), i * 260)), 900); return; } b.querySelectorAll('.po-c:not(.f)').forEach((x, i) => setTimeout(() => flip(x), i * 260)); };
+  b.querySelector('[data-share]').onclick = () => dcShareCard(got[got.length - 1]);
+  b.querySelector('[data-again]').onclick = () => { if (dcCoin() < 100) { gToast('เหรียญยังไม่พอ'); return; } dcAddCoin(-100); b.remove(); dcOpenPack(); };
+  b.querySelector('[data-x]').onclick = () => b.remove();
+};
+
+/* ---------- การ์ดบนมือเอียงตามนิ้ว แสงรุ้งวิ่งตาม ---------- */
+{ let last = null; const reset = () => { if (last) { last.style.removeProperty('--tf'); last.style.setProperty('--go', 0); last = null; } };
+  const mv = e => { const el = e.target && e.target.closest && e.target.closest('.dc-hc, .po-c.f, .dc-book button[data-id]'); if (el !== last) reset(); if (!el) return; last = el; const R = el.getBoundingClientRect(), px = (e.clientX - R.left) / R.width, py = (e.clientY - R.top) / R.height;
+    el.style.setProperty('--tf', `perspective(520px) rotateX(${(-(py - .5) * 18).toFixed(1)}deg) rotateY(${((px - .5) * 22).toFixed(1)}deg)`); el.style.setProperty('--gx', (px * 100).toFixed(0) + '%'); el.style.setProperty('--gy', (py * 100).toFixed(0) + '%'); el.style.setProperty('--ga', (100 + px * 60).toFixed(0) + 'deg'); el.style.setProperty('--go', 1); };
+  document.addEventListener('pointermove', mv, {passive:true}); document.addEventListener('pointerdown', mv, {passive:true}); document.addEventListener('pointerup', () => setTimeout(reset, 250), {passive:true}); document.addEventListener('pointercancel', reset, {passive:true}); }
+
+/* ---------- สมุดสะสม: แบ่งชุด เหรียญครบชุด ตัวกรอง ---------- */
+const DC_SETS = [{k:'t', n:'ทีมน้องรถไฟ', sn:'น้องรถไฟ', f:c => c.k === 'm' && c.side === 't'}, {k:'m', n:'ทีมมอนสเตอร์', sn:'มอนสเตอร์', f:c => c.k === 'm' && c.side === 'm'}, {k:'b', n:'ทีมสัตว์เทพ', sn:'สัตว์เทพ', f:c => c.k === 'm' && c.side === 'b'}, {k:'h', n:'ทีมผู้กล้า', sn:'ผู้กล้า', f:c => c.k === 'm' && c.side === 'h'}, {k:'s', n:'เวทและกับดัก', sn:'เวท กับดัก', f:c => c.k !== 'm'}];
+const DC_SETPRIZE = 300;
+function dcSetMedal(k, full){ const col = {t:'#FF8FB8', m:'#9062DC', b:'#F2B21E', h:'#46AEF6', s:'#3FBF9A'}[k] || '#ccc';
+  return `<svg viewBox="0 0 40 46" class="dc-medal${full ? ' on' : ''}"><path d="M12 0h6l4 12h-8zM28 0h-6l-4 12h8z" fill="${full ? '#E5484D' : '#8A8098'}"/><circle cx="20" cy="27" r="16" fill="${full ? '#FFD23F' : '#6A6080'}" stroke="${full ? '#A86B00' : '#4A4060'}" stroke-width="2"/><circle cx="20" cy="27" r="11.5" fill="${full ? col : '#4A4060'}"/><path d="M20 19l2.4 5l5.4.6l-4 3.7l1.1 5.3l-4.9-2.8l-4.9 2.8l1.1-5.3l-4-3.7l5.4-.6z" fill="${full ? '#fff' : '#8A8098'}"/></svg>`; }
+dcBook = function(){
+  const col = dcCol(), done = dcGet('dutyDcSetDone', {}), F = {set:'all', el:'all', r:'all', have:'all'};
+  const ids = DC_IDS.slice(), alts = DC_ALTS.filter(id => col[id]), own = ids.filter(id => col[id]).length;
+  // ครบชุดครั้งแรก รับเหรียญ
+  const newly = DC_SETS.filter(s => { const L = ids.filter(id => s.f(DC_CARDS[id])); return L.length && L.every(id => col[id]) && !done[s.k]; });
+  newly.forEach(s => { done[s.k] = 1; dcAddCoin(DC_SETPRIZE); }); if (newly.length) { dcPut('dutyDcSetDone', done); setTimeout(() => { dcBanner('สะสมครบชุด ' + newly.map(s => s.n).join(' ') + '!', 'lr', 1800); pcConfetti(); gToast(`ได้รางวัลครบชุด ${DC_SETPRIZE * newly.length} เหรียญ`); }, 400); }
+  const medals = DC_SETS.map(s => { const L = ids.filter(id => s.f(DC_CARDS[id])), n = L.filter(id => col[id]).length; return `<button type="button" class="dc-mdl" data-set="${s.k}">${dcSetMedal(s.k, n === L.length)}<b>${s.sn}</b><small>${n}/${L.length}</small><i style="--p:${(n / L.length * 100).toFixed(0)}%"></i></button>`; }).join('');
+  const chip = (g, v, t) => `<button type="button" class="dc-chip" data-g="${g}" data-v="${v}">${t}</button>`;
+  const b = dcPop(`<b class="dc-pt">สมุดสะสมการ์ด</b><div class="dc-bkbar"><i style="--p:${(own / ids.length * 100).toFixed(1)}%"></i><span>สะสมแล้ว ${own}/${ids.length} แบบ${alts.length ? `   ลายพิเศษ ${alts.length} ใบ` : ''}</span></div>
+    <div class="dc-mdls">${medals}</div><p class="dc-note">ครบชุดไหนได้เหรียญรางวัล ${DC_SETPRIZE} เหรียญ</p>
+    <div class="dc-chips">${chip('set', 'all', 'ทุกชุด')}${DC_SETS.map(s => chip('set', s.k, s.n)).join('')}${alts.length ? chip('set', 'alt', 'ลายพิเศษ') : ''}</div>
+    <div class="dc-chips">${chip('el', 'all', 'ทุกธาตุ')}${Object.keys(DC_EL).map(k => chip('el', k, DC_EL[k].n)).join('')}</div>
+    <div class="dc-chips">${chip('r', 'all', 'ทุกระดับ')}${['N', 'R', 'SR', 'UR', 'LR'].map(r => chip('r', r, DC_RAR[r].n)).join('')}${chip('have', 'miss', 'ที่ยังไม่มี')}</div>
+    <div class="dc-book"></div><button type="button" class="dc-btn" data-x>ปิด</button>`, 'dc-bookp');
+  const grid = b.querySelector('.dc-book');
+  const render = () => { b.querySelectorAll('.dc-chip').forEach(x => x.classList.toggle('on', F[x.dataset.g] === x.dataset.v || (x.dataset.g === 'have' && F.have === 'miss')));
+    const S = DC_SETS.find(s => s.k === F.set), L = (F.set === 'alt' ? alts : ids).filter(id => { const c = DC_CARDS[id]; if (S && !S.f(c)) return false; if (F.el !== 'all' && c.el !== F.el) return false; if (F.r !== 'all' && c.r !== F.r) return false; if (F.have === 'miss' && col[id]) return false; return true; });
+    grid.innerHTML = L.length ? L.map(id => col[id] ? `<button type="button" data-id="${id}"><span>${dcCard(id)}</span><em>x${col[id]}${dcStarOf(id) ? ' <b class="dc-bst">' + '★'.repeat(dcStarOf(id)) + '</b>' : ''}</em></button>` : `<button type="button" class="no"><span>${dcBack()}</span><em>No.${String(DC_IDS.indexOf(id) + 1).padStart(3, '0')}</em></button>`).join('') : '<p class="dc-note">ไม่มีการ์ดที่ตรงกับตัวกรอง</p>';
+    grid.querySelectorAll('[data-id]').forEach(x => x.onclick = () => dcInspect(x.dataset.id)); };
+  b.querySelectorAll('.dc-chip').forEach(x => x.onclick = () => { const g = x.dataset.g; F[g] = g === 'have' ? (F.have === 'miss' ? 'all' : 'miss') : x.dataset.v; render(); });
+  b.querySelectorAll('.dc-mdl').forEach(x => x.onclick = () => { F.set = x.dataset.set; render(); });
+  render(); };
+
+/* ---------- หน้าตา ---------- */
+{ const st = document.createElement('style'); st.textContent = `
+.dc-hc .dc-svg,.po-c.f .po-f .dc-svg,.dc-book button[data-id] .dc-svg{transform:var(--tf,none);transition:transform .18s ease-out}
+.dc-hc::before,.dc-book button[data-id]>span::after{content:'';position:absolute;inset:0;border-radius:9%/6%;pointer-events:none;z-index:2;opacity:var(--go,0);transition:opacity .25s;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),#ffffff70,transparent 42%),linear-gradient(var(--ga,120deg),transparent 32%,#FF8FB840 42%,#FFE36E40 48%,#8FE0B040 54%,#8EC5F240 60%,transparent 70%)}
+.dc-book button[data-id]>span{position:relative;display:block}
+.dc-insp .dc-inb{position:absolute}.dc-fact{position:absolute;left:9%;right:9%;top:16%;bottom:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:12px;border-radius:14px;background:#140A30d9;border:1.5px solid #FFD23F99;box-shadow:0 0 24px #9A6AE880 inset;color:#fff;font-family:system-ui,sans-serif}
+.dc-fact small{font-size:12px;font-weight:900;letter-spacing:.06em;color:#FFD23F;background:#FFD23F22;border:1px solid #FFD23F88;border-radius:999px;padding:1px 10px}
+.dc-fact b{font-size:19px;font-weight:900;line-height:1.2}.dc-fact p{margin:0;font-size:14px;line-height:1.5;font-weight:600;color:#F1E9FF}.dc-fact i{font-style:normal;font-size:10px;color:#C9B8E8;margin-top:4px}
+.dc-btn.share{background:linear-gradient(180deg,#5FD87A,#1FA84A);color:#fff;border-color:#138A38}
+.dc-po{position:fixed;inset:0;z-index:9700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;--lk:0;font-family:system-ui,sans-serif}
+.po-bg{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 42%,color-mix(in srgb,var(--hc) calc(var(--lk) * 35%),#2B1B5A),#0B0618 75%);transition:background .4s}
+.po-rays{position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--hc) 40%,transparent) 0 5deg,transparent 5deg 15deg);opacity:calc(var(--lk) * .5);animation:bfSpin 24s linear infinite;transition:opacity .4s;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
+.dc-po.r-UR .po-rays{background:repeating-conic-gradient(from 0deg,#FF8FD066 0 5deg,transparent 5deg 10deg,#8EC5F266 10deg 15deg,transparent 15deg 20deg,#FFE36E66 20deg 25deg,transparent 25deg 30deg)}
+.po-pack{position:relative;width:min(46vw,190px);cursor:pointer;animation:dcFloatPk 2s ease-in-out infinite;z-index:2;transition:transform .5s,opacity .5s}
+.po-pk{display:block;filter:drop-shadow(0 0 calc(var(--lk) * 30px) var(--hc)) drop-shadow(0 16px 20px #0008)}
+.po-pack.sh{animation:poShake .38s}
+.po-leak{position:absolute;inset:-10%;pointer-events:none;background:radial-gradient(closest-side,var(--hc),transparent);opacity:calc(var(--lk) * .55);mix-blend-mode:screen;animation:poPulse 1s ease-in-out infinite}
+.po-top{position:absolute;left:0;right:0;top:0;height:12%;background:linear-gradient(90deg,transparent,var(--hc),transparent);opacity:calc(var(--lk) * .9);filter:blur(4px)}
+.po-tip{position:relative;z-index:2;color:#fff;font-weight:800;font-size:16px;margin:4px 0 0;text-shadow:0 2px 8px #000;animation:poBlink 1.4s ease-in-out infinite}.po-tip.on{animation:none;color:#FFE36E;font-size:20px;opacity:1}
+.dc-po.torn .po-tip{position:absolute;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 52px);left:0;right:0;text-align:center;opacity:0;transition:opacity .3s}.dc-po.torn .po-tip.on{opacity:1}
+.dc-po.torn .po-pack{transform:scale(1.5);opacity:0;pointer-events:none;animation:none}
+.dc-po.torn .po-bg{background:radial-gradient(70% 55% at 50% 42%,color-mix(in srgb,var(--hc) 30%,#2B1B5A),#0B0618 75%)}
+.dc-po.torn::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff,color-mix(in srgb,var(--hc) 70%,#fff) 30%,transparent 70%);animation:poFlash .7s ease-out forwards;pointer-events:none;z-index:5}
+.dc-po.fl::before{content:'';position:absolute;inset:0;background:#fff;animation:poFlash .45s ease-out forwards;pointer-events:none;z-index:6}
+.po-cards{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;padding:0 10px;z-index:3;pointer-events:none}
+.dc-po.show .po-cards{pointer-events:auto}
+.po-c{position:relative;width:min(27vw,118px);aspect-ratio:100/146;border:none;background:none;padding:0;cursor:pointer;perspective:700px;opacity:0;transform:translateY(40px) scale(.3)}
+.dc-po.show .po-c{animation:poIn .55s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(var(--i) * .1s)}
+.po-ci{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.3,.5,1)}
+.po-c.f .po-ci{transform:rotateY(180deg)}
+.po-b,.po-f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.po-f{transform:rotateY(180deg)}
+.po-c.g-SR:not(.f) .po-b{filter:drop-shadow(0 0 10px #FFD23F);animation:poGlow 1.2s ease-in-out infinite}
+.po-c.g-UR:not(.f) .po-b,.po-c.g-LR:not(.f) .po-b{filter:drop-shadow(0 0 14px #FF8FD0) drop-shadow(0 0 6px #fff);animation:poGlow .8s ease-in-out infinite}
+.po-c.hit::before{content:'';position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,#FFF3B066 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);animation:bfSpin 8s linear infinite;z-index:-1}
+.po-c.g-UR.hit::before,.po-c.g-LR.hit::before{background:repeating-conic-gradient(from 0deg,#FF8FD077 0 6deg,transparent 6deg 12deg,#8EC5F277 12deg 18deg,transparent 18deg 24deg)}
+.po-new{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:linear-gradient(180deg,#FF6A8A,#E0306A);border:1.5px solid #fff;border-radius:999px;padding:1px 7px;box-shadow:0 2px 6px #0006;animation:poNew 1s ease-in-out infinite}
+.po-end{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:4;padding:0 10px}.po-end [hidden]{display:none}
+@keyframes poShake{0%,100%{transform:none}20%{transform:rotate(-7deg) scale(1.05)}40%{transform:rotate(6deg) scale(1.08)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
+@keyframes poPulse{50%{transform:scale(1.08)}}@keyframes poBlink{50%{opacity:.45}}
+@keyframes poFlash{from{opacity:1}to{opacity:0}}
+@keyframes poIn{to{opacity:1;transform:none}}
+@keyframes poGlow{50%{filter:drop-shadow(0 0 20px var(--hc,#FFD23F)) drop-shadow(0 0 8px #fff)}}
+@keyframes poNew{50%{transform:scale(1.12)}}
+.dc-bkbar{position:relative;height:22px;border-radius:999px;background:#EDE6F5;overflow:hidden;margin:4px 0 8px}.dc-bkbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);background:linear-gradient(90deg,#FF8FB8,#B48BF0)}.dc-bkbar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:900;line-height:22px;color:#3B2340}
+.dc-mdls{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:2px}
+.dc-mdl{position:relative;border:none;background:#F6F1FA;border-radius:12px;padding:6px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;overflow:hidden}
+.dc-bookp .dc-mdl b{font-size:10px!important;line-height:1.2!important;color:#3B2340;text-align:center;font-weight:900;margin:0!important;white-space:nowrap}.dc-bookp .dc-mdl small{font-size:10px!important;font-weight:900;color:#8A6AB0}
+.dc-mdl i{position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:#B48BF0}
+.dc-medal{width:30px;height:34px}.dc-medal.on{filter:drop-shadow(0 0 6px #FFD23F);animation:poNew 2.4s ease-in-out infinite}
+.dc-chips{display:flex;gap:5px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.dc-chips::-webkit-scrollbar{display:none}
+.dc-chip{flex:none;border:1.5px solid #E2D6EE;background:#fff;color:#5A4A68;border-radius:999px;padding:4px 11px;font:800 12px system-ui,sans-serif;cursor:pointer}
+.dc-chip.on{background:linear-gradient(180deg,#FF8FB8,#E0699B);border-color:#E0699B;color:#fff}
+.dc-bkring{animation:bfSpin 24s linear infinite;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.dc-bkring,.po-pack,.po-rays,.po-c.hit::before,.po-new,.dc-medal.on{animation:none!important}}
+`; document.head.appendChild(st); }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

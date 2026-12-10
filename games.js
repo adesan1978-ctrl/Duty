@@ -5506,6 +5506,7 @@ async function v3Spirit(el, a, b, o, S0, god){ el = v3El(el); const S = S0 || DC
     // ระเบิด
     phase = 'end'; dcFlashScreen(S.a, 200); gVib([100, 40, 140]); V3.shake = 1.4; V3.punch = 1;
     v3Hit(el, b); v3Burst(b, el, god ? 2.4 : 2); v3Shock(b, el, true);
+    if (god || (V3.cA && V3.cA.lv >= 6)) await v3Sig(el, b, god, sk);
     if (god) await v3Pillars(b, el, sk);
   } finally { phase = 'end'; V3.exp = 0; v3Dim(0); if (sk2) sk2.style.opacity = ''; setTimeout(() => lab.remove(), 260); }
 }
@@ -5621,7 +5622,7 @@ const ease3 = x => 1 - Math.pow(1 - x, 3);
   dcBurst = wrap(dcBurst, (x, y, el, pw) => v3Burst({x, y}, el, pw));
   dcSparks = wrap(dcSparks, (x, y, col, n) => v3Sparks({x, y}, col, n));
   dcShock = wrap(dcShock, (x, y, col, big) => v3Shock({x, y}, col, big));
-  dcCrack = wrap(dcCrack, () => {});
+  dcCrack = wrap(dcCrack, (x, y) => v3Crack({x, y}, V3.cA ? V3.cA.el : 'light', true));
   dcGhosts = wrap(dcGhosts, () => {});
   dcSpeedLines = wrap(dcSpeedLines, () => { V3.melee = 1; const r = V3.rA; if (!r) return; v3Dust(v3Gnd(r.wrap.position), 10, 1); const el = V3.cA ? V3.cA.el : 'light', P = v3Pal(el), a = v3Chest(r), b = V3.rT ? v3Chest(V3.rT) : a; v3Emit(.35, 120, () => { const p = a.clone().lerp(b, Math.random()); v3Spawn(V3.add, {x:p.x + v3Rand(-.2, .2), y:p.y + v3Rand(-.2, .2), z:p.z, vx:(b.x - a.x) * 2, vy:0, vz:(b.z - a.z) * 2, c0:P.core, c1:P.b, life:.18, s0:.06 * v3Scale(), s1:.01}); }); });
   dcBoltDown = wrap(dcBoltDown, (x, y, c, n) => v3Bolts({x, y}, c, n));
@@ -5652,6 +5653,140 @@ function dcFairHand(st, p){ const H = st.hand[p], D = st.deck[p];
   DC.beginTurn = function(st){ try { const p = st.turn; if (st.tn >= 1 && st.deck[p].length && !dcCanField(st, p)) { const di = st.deck[p].findIndex(dcLowM); if (di > 0) { const id = st.deck[p].splice(di, 1)[0]; st.deck[p].unshift(id); } } } catch(e){}
     return begin0.apply(this, arguments); };
 }
+/* ===== ดวลการ์ด: ตัวละคร 3 มิติเคลื่อนไหวเป็นธรรมชาติ และท่าไม้ตายประจำธาตุแบบอลังการ ===== */
+
+/* ---------- 1) ตัวละครมีชีวิต: หันหน้ามองคู่ต่อสู้ หู หาง แผงคอ ปีก สะบัดตามแรงเหวี่ยง ---------- */
+{ const anim0 = d3Anim; d3Anim = function(r, t){ anim0.apply(this, arguments); try { d3Life(r, t); } catch(e){} }; }
+function d3Life(r, t){ const R = r.R; if (!R || !r.wrap) return; const k = t + (r.t0 || 0);
+  const L = r.__lf || (r.__lf = {p:r.wrap.position.clone(), s:0, sv:0, y:0, yv:0, look:0, nod:0});
+  // แรงเหวี่ยง: ตัวพุ่งไปทางไหน ส่วนที่ห้อยอยู่จะเหวี่ยงตามช้ากว่าเล็กน้อยแล้วเด้งกลับ (สปริง)
+  const dx = r.wrap.position.x - L.p.x, dy = r.wrap.position.y - L.p.y, dz = r.wrap.position.z - L.p.z; L.p.copy(r.wrap.position);
+  const sc = r.wrap.scale.y || 1, sp = Math.max(-1.2, Math.min(1.2, Math.hypot(dx, dz) * 30 / sc)), up = Math.max(-1.2, Math.min(1.2, dy * 30 / sc));
+  L.sv += (sp - L.s) * .22; L.sv *= .74; L.s += L.sv; L.yv += (up - L.y) * .2; L.yv *= .72; L.y += L.yv;
+  const sw = L.s, bob = L.y;
+  if (R.ears) R.ears.forEach((e, i) => { e.rotation.x += -sw * .55 + bob * .35; e.rotation.z = (e.userData.rz0 != null ? e.userData.rz0 : (e.userData.rz0 = e.rotation.z)) + Math.sin(k * 5.3 + i * 2) * .03 * (1 + sw); });
+  if (R.tail) R.tail.rotation.y += Math.sin(k * 7) * .25 * Math.abs(sw);
+  if (R.mane) R.mane.forEach((m, i) => { m.rotation.x += -sw * .3 + bob * .2 * Math.sin(i); });
+  if (R.wings) R.wings.forEach((w, i) => { w.rotation.y += (i ? 1 : -1) * (Math.abs(sw) * .5 + Math.max(0, bob) * .6); });
+  // หันหน้ามองคู่ต่อสู้ระหว่างดวล ถ้าไม่ได้ดวลก็เหลียวซ้ายขวาเป็นครั้งคราว
+  if (R.head) { const h = R.head; if (h.userData.ry0 == null) h.userData.ry0 = h.rotation.y; let want = 0;
+    const o = V3.live ? (r === V3.rA ? V3.rT : r === V3.rT ? V3.rA : null) : null;
+    if (o) { const d = o.wrap.position.clone().sub(r.wrap.position), wy = Math.atan2(d.x, d.z) - r.g.rotation.y - r.wrap.rotation.y; want = Math.atan2(Math.sin(wy), Math.cos(wy)); want = Math.max(-.55, Math.min(.55, want)); }
+    else { const g = Math.sin(k * .37) + Math.sin(k * .23 + 1.3); want = Math.abs(g) > 1.4 ? Math.sign(g) * .32 : 0; }
+    L.look += (want - L.look) * .08; h.rotation.y = h.userData.ry0 + L.look;
+    L.nod += ((r.want === 'atk' ? .12 : 0) - L.nod) * .15; if (h.userData.rx0 == null) h.userData.rx0 = h.rotation.x; const bx = R.legs && R.legs.length === 2 ? h.rotation.x : h.userData.rx0; h.rotation.x = bx + L.nod + Math.sin(k * 2.4) * .015; }
+}
+
+/* ---------- 2) พุ่งเข้าใส่แบบสามมิติจริง: วิ่งเข้าหาเป้าหมายตามความลึกของฉาก แล้วหยุดก่อนชน ---------- */
+{ const sync0 = d3Sync; d3Sync = function(r, el){ sync0.apply(this, arguments); try { d3Dash(r, el); } catch(e){} }; }
+function d3Dash(r, el){ if (!V3.live || r !== V3.rA || !V3.rT || !r.home || !V3.rT.home) return;
+  const cs = getComputedStyle(el); if (cs.transform === 'none') return; const m = new DOMMatrixReadOnly(cs.transform);
+  const a = v3Scr(r.home.clone()), b = v3Scr(V3.rT.home.clone()), vx = b.x - a.x, vy = b.y - a.y, vv = vx * vx + vy * vy; if (vv < 100) return;
+  const p = (m.e * vx + m.f * vy) / vv; if (Math.abs(p) < .02) return;
+  const H = r.home, T = V3.rT.home, D = Math.max(.01, H.distanceTo(T)); v3Box(r); v3Box(V3.rT);
+  const stop = Math.max(0, 1 - (r.__rad + V3.rT.__rad) * 1.05 / D), f = p > 0 ? Math.min(1.1, p / .8) * stop : p;
+  const k = r.kpx || .01, perp = -(m.f - p * vy) * k;
+  r.wrap.position.set(H.x + (T.x - H.x) * f, Math.max(0, perp), H.z + (T.z - H.z) * f); }
+
+/* ---------- 3) พื้นแตก มีเศษหินกระเด็นจริง ---------- */
+const V3CR = {};
+function v3CrackTex(seed){ if (V3CR[seed]) return V3CR[seed]; const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), h = N / 2; let s = seed * 97 + 13; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  const branch = (px, py, a, len, w) => { x.lineWidth = w; x.beginPath(); x.moveTo(px, py); let cx = px, cy = py; const n = 6; for (let i = 0; i < n; i++) { a += (rnd() - .5) * .9; cx += Math.cos(a) * len / n; cy += Math.sin(a) * len / n; x.lineTo(cx, cy); if (w > 1.6 && rnd() < .28) { x.stroke(); branch(cx, cy, a + (rnd() - .5) * 1.8, len * .45, w * .55); x.lineWidth = w; x.beginPath(); x.moveTo(cx, cy); } } x.stroke(); };
+  x.shadowColor = '#fff'; x.shadowBlur = 8; x.strokeStyle = 'rgba(255,255,255,.95)';
+  const n = 7 + Math.floor(rnd() * 3); for (let i = 0; i < n; i++) branch(h, h, i / n * 6.283 + rnd() * .5, h * (.6 + rnd() * .35), 5);
+  const g = x.createRadialGradient(h, h, 0, h, h, h * .35); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+  return (V3CR[seed] = new THREE.CanvasTexture(cv)); }
+function v3Crack(pt, el, big){ el = v3El(el); const P = v3Pal(el), G = v3Gnd(pt.isVector3 ? pt : v3W(pt)), u = v3Scale() * (big ? 1.5 : 1.1);
+  const m = new THREE.MeshBasicMaterial({map:v3CrackTex(Math.floor(Math.random() * 4)), color:P.b, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:0});
+  const me = v3Add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m)); me.rotation.x = -Math.PI / 2; me.rotation.z = Math.random() * 6.28; me.position.copy(G).setY(.04); me.renderOrder = 4;
+  const S = 3.4 * u; v3Tw(2.2, k => { me.scale.setScalar(S * (k < .08 ? .4 + k / .08 * .6 : 1)); m.opacity = k < .08 ? 1 : Math.pow(1 - (k - .08) / .92, 1.6); m.color.set(k < .3 ? P.a : P.b); }, () => { D3.S.sc.remove(me); me.geometry.dispose(); m.dispose(); });
+  v3Rocks(G, big ? 14 : 8, el); v3Dust(G, big ? 22 : 12, big ? 1.6 : 1.2); }
+// เศษหินเป็นก้อน 3 มิติจริง มีแรงโน้มถ่วง กระดอนกับพื้น หมุนกลางอากาศ
+let V3ROCK = null;
+function v3Rocks(G, n, el){ const T = THREE, u = v3Scale(); if (!V3ROCK) V3ROCK = new T.DodecahedronGeometry(.5, 0);
+  const col = el === 'water' ? 0x8FB8D0 : el === 'light' ? 0xD8C8A0 : el === 'dark' ? 0x4A3A5A : el === 'fire' ? 0x5A4038 : 0x8A8478;
+  const mat = new T.MeshStandardMaterial({color:col, roughness:.9, metalness:0, flatShading:true, emissive:el === 'fire' ? 0xFF5A1A : 0x000000, emissiveIntensity:el === 'fire' ? .6 : 0});
+  const L = []; for (let i = 0; i < n; i++) { const me = v3Add(new T.Mesh(V3ROCK, mat)); const s = v3Rand(.05, .16) * u; me.scale.set(s, s * v3Rand(.6, 1), s * v3Rand(.7, 1.2)); me.castShadow = true;
+    const a = v3Rand(0, 6.28), v = v3Rand(1.5, 4) * u; me.position.set(G.x + Math.cos(a) * .2 * u, .1, G.z + Math.sin(a) * .2 * u);
+    L.push({me, v:new T.Vector3(Math.cos(a) * v, v3Rand(3, 6.5) * u, Math.sin(a) * v), w:new T.Vector3(v3Rand(-9, 9), v3Rand(-9, 9), v3Rand(-9, 9)), s}); }
+  V3.em.push({t:0, dur:1.8, step:(dt, e) => { L.forEach(o => { o.v.y -= 14 * u * dt; o.me.position.addScaledVector(o.v, dt); o.me.rotation.x += o.w.x * dt; o.me.rotation.y += o.w.y * dt; o.me.rotation.z += o.w.z * dt;
+      if (o.me.position.y < o.s * .5) { o.me.position.y = o.s * .5; o.v.y *= -.3; o.v.x *= .55; o.v.z *= .55; o.w.multiplyScalar(.5); } if (e.t > 1.3) o.me.scale.multiplyScalar(.9); });
+    if (e.t >= 1.75) { L.forEach(o => D3.S.sc.remove(o.me)); mat.dispose(); return 1; } }}); }
+
+/* ---------- 4) ท่าไม้ตายประจำธาตุ เกิดหลังวิญญาณพุ่งชน (ดาว 5 ขึ้นไป) ---------- */
+function v3Sig(el, pt, god, sk){ el = v3El(el); const f = V3SIG[el]; if (!f || !V3.live) return Promise.resolve(); const G = v3Gnd(v3W(pt)), r = V3.rT || null, h = r ? v3Box(r).__h : 1.6, u = v3Scale() * (god ? 1.25 : 1);
+  V3.sig = el; return f(G, h, u, v3Pal(el), god, () => (sk && sk()) || !V3.live).finally(() => { V3.sig = 0; }); }
+const v3Sleep = (ms, sk) => new Promise(res => { if (sk()) return res(); const t0 = performance.now(); const tick = () => (sk() || performance.now() - t0 >= ms) ? res() : setTimeout(tick, 30); tick(); });
+const V3SIG = {
+  // ไฟ: ฝนดาวตก ลูกไฟหลายลูกตกจากฟ้า พื้นลุกเป็นไฟ
+  fire: async (G, h, u, P, god, sk) => { const n = god ? 9 : 6, P2 = [];
+    v3Light(G.clone().setY(4), P.lt, 3, 2.2, 14); V3.exp = .75;
+    for (let i = 0; i < n; i++) P2.push(v3Sleep(i * (god ? 110 : 140), sk).then(() => new Promise(done => { if (!V3.live) return done();
+      const a = v3Rand(0, 6.28), rr = v3Rand(0, 1.3) * u, E = G.clone().add(new THREE.Vector3(Math.cos(a) * rr, .05, Math.sin(a) * rr)), S = E.clone().add(new THREE.Vector3(v3Rand(1, 2) * u, v3Rand(5.5, 6.5) * u, -v3Rand(1, 2) * u)), head = S.clone(), dur = .38; let t = 0;
+      v3Glow(head, P.b, 2.6 * u, dur + .02, {hold:1, follow:() => head}); v3Glow(head, P.core, 1 * u, dur + .02, {hold:1, follow:() => head});
+      V3.em.push({t:0, dur, step:dt => { t += dt / dur; const k = Math.min(1, t); head.lerpVectors(S, E, k * k);
+        for (let j = 0; j < 8; j++) v3Spawn(V3.add, {x:head.x + v3Rand(-.15, .15) * u, y:head.y, z:head.z, vx:v3Rand(-.3, .3), vy:v3Rand(0, .6), vz:v3Rand(-.3, .3), c0:P.a, c1:P.c, life:v3Rand(.35, .6), s0:.5 * u, s1:.02, flicker:1});
+        v3Spawn(V3.mix, {x:head.x, y:head.y, z:head.z, vy:.4, c0:0x3A2A26, life:.9, s0:.25 * u, s1:.7 * u, a:.4, drag:.3});
+        if (k >= 1) { v3Particle('fire', E.clone().setY(.3 * u), 'blast', .9); v3Ring(E, P.b, 2.4 * u, .5); v3Light(E.clone().setY(.8), P.lt, 4, .45, 6); v3Rocks(E, 3, 'fire'); V3.shake = Math.max(V3.shake, .9); dcSnd('hit'); done(); return 1; } }}); })));
+    await Promise.all(P2); if (sk()) return;
+    v3Emit(god ? 1.1 : .8, 160, () => { const a = v3Rand(0, 6.28), rr = Math.sqrt(Math.random()) * 1.6 * u; v3Spawn(V3.add, {x:G.x + Math.cos(a) * rr, y:.05, z:G.z + Math.sin(a) * rr, vy:v3Rand(.8, 2) * u, c0:P.core, c1:P.c, life:v3Rand(.35, .6), s0:.28 * u, s1:.02, flicker:1}); });
+    await v3Sleep(500, sk); },
+  // น้ำ: คลื่นยักษ์ม้วนตัวเข้าหาเป้าหมายแล้วแตกกระจาย มีฝนตามมา
+  water: async (G, h, u, P, god, sk) => { const A = V3.rA ? V3.rA.wrap.position.clone().setY(0) : G.clone().add(new THREE.Vector3(0, 0, 3)), dir = G.clone().sub(A).setY(0), D = dir.length() || 1; dir.normalize();
+    const side = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), W = (god ? 4 : 3.2) * u, Hm = (god ? 3.8 : 3.1) * u, dur = .95; let t = 0, fin; const pr = new Promise(r => fin = r);
+    v3Light(G.clone().setY(3), P.lt, 3, 1.6, 12);
+    V3.em.push({t:0, dur, step:dt => { t += dt / dur; const k = Math.min(1, t), fr = A.clone().addScaledVector(dir, -.4 * D + k * 1.35 * D), H = Hm * Math.sin(Math.min(1, k * 1.2) * Math.PI * .5) * (k > .85 ? 1 - (k - .85) / .15 : 1);
+      for (let j = 0; j < 90; j++) { const s = v3Rand(-1, 1), wf = 1 - s * s * .6, y = Math.random() * H * wf, curl = Math.pow(y / Math.max(.01, H), 3), p = fr.clone().addScaledVector(side, s * W).addScaledVector(dir, curl * .6 * u);
+        const top = y > H * wf * .82; v3Spawn(top ? V3.add : V3.mix, {x:p.x, y, z:p.z, vx:dir.x * 3 * u, vy:top ? v3Rand(.5, 2) * u : 0, vz:dir.z * 3 * u, c0:top ? P.core : P.a, c1:top ? P.a : P.b, life:v3Rand(.3, .5), s0:(top ? .26 : .55) * u, s1:(top ? .06 : .4) * u, a:top ? 1 : .8, g:top ? 6 : 0}); }
+      if (k >= 1) { fin(); return 1; } }});
+    await pr; if (sk()) return;
+    V3.shake = 1.4; dcSnd('hit'); v3Particle('water', G.clone().setY(h * .5), 'blast', 2); for (let i = 0; i < 3; i++) setTimeout(() => V3.live && v3Ring(G, P.a, (3 + i * 1.5) * u, .7), i * 120);
+    for (let i = 0; i < 60; i++) { const a = v3Rand(0, 6.28), sp = v3Rand(2, 5) * u; v3Spawn(V3.add, {x:G.x, y:h * .4, z:G.z, vx:Math.cos(a) * sp, vy:v3Rand(4, 8) * u, vz:Math.sin(a) * sp, c0:P.core, c1:P.b, life:v3Rand(.6, 1), s0:.14 * u, s1:.03, g:14, bounce:1}); }
+    v3Emit(god ? 1.1 : .8, 90, () => { const x = G.x + v3Rand(-2.5, 2.5) * u, z = G.z + v3Rand(-2, 2) * u; v3Spawn(V3.add, {x, y:6 * u, z, vy:-11 * u, c0:P.a, c1:P.b, life:.55, s0:.07 * u, s1:.05 * u, a:.7}); if (Math.random() < .25) setTimeout(() => V3.live && v3Ring(new THREE.Vector3(x, .03, z), P.a, .9 * u, .5, {op:.6}), 520); });
+    await v3Sleep(650, sk); },
+  // ลม: พายุทอร์นาโดหมุนรอบเป้าหมาย ยกตัวลอยขึ้นแล้วกระแทกลงพื้น
+  wind: async (G, h, u, P, god, sk) => { const dur = god ? 1.35 : 1.1, tg = V3.rT; v3Light(G.clone().setY(2), P.lt, 3, dur, 10);
+    v3Emit(dur, 9, () => { const y0 = v3Rand(0, .4) * u; const rg = (y, k0) => { v3Ring(new THREE.Vector3(G.x, y, G.z), P.a, (1 + y * .9) * u, .45, {op:.55}); }; rg(y0); setTimeout(() => V3.live && rg(y0 + 1.5 * u), 150); setTimeout(() => V3.live && rg(y0 + 3 * u), 300); });
+    v3Emit(dur, 420, () => { const y = Math.random() * 4.5 * u, rr = (.35 + y * .45) * u * v3Rand(.8, 1.1), a = v3Rand(0, 6.28), dust = Math.random() < .3;
+      v3Spawn(dust ? V3.mix : V3.add, {x:G.x + Math.cos(a) * rr, y, z:G.z + Math.sin(a) * rr, vy:v3Rand(1, 2.5) * u, c0:dust ? 0xC8D8CC : P.core, c1:dust ? 0x8AA898 : P.b, life:v3Rand(.5, .9), s0:(dust ? .5 : .2) * u, s1:(dust ? .9 : .05) * u, a:dust ? .5 : 1, sw:{x:G.x, z:G.z, w:v3Rand(7, 10)}, drag:.6}); });
+    const deb = []; if (!V3ROCK) V3ROCK = new THREE.DodecahedronGeometry(.5, 0); const dm = new THREE.MeshStandardMaterial({color:0x7A8A7E, roughness:.9, flatShading:true});
+    for (let i = 0; i < (god ? 12 : 8); i++) { const me = v3Add(new THREE.Mesh(V3ROCK, dm)), s = v3Rand(.05, .13) * u; me.scale.setScalar(s); deb.push({me, a:v3Rand(0, 6.28), y:v3Rand(0, .5), sp:v3Rand(4, 7)}); }
+    let t = 0; V3.em.push({t:0, dur:dur + .5, step:(dt, e) => { t = e.t; deb.forEach(o => { o.a += o.sp * dt; o.y += (t < dur ? 2.6 : -9) * u * dt; const rr = (.5 + o.y * .45) * u; o.me.position.set(G.x + Math.cos(o.a) * rr, Math.max(.05, o.y), G.z + Math.sin(o.a) * rr); o.me.rotation.x += 8 * dt; o.me.rotation.y += 6 * dt; });
+      if (tg && !tg.dead && tg.home) { const lift = t < dur ? Math.min(1, t / (dur * .7)) : Math.max(0, 1 - (t - dur) / .15); tg.wrap.position.y += lift * h * .55; tg.g.rotation.y += dt * 14 * lift; }
+      if (t >= dur + .45) { deb.forEach(o => D3.S.sc.remove(o.me)); dm.dispose(); return 1; } }});
+    await v3Sleep(dur * 1000 + 150, sk); if (sk()) return;
+    V3.shake = 1.6; V3.punch = 1; dcSnd('hit'); v3Crack(G, 'wind', true); v3Ring(G, P.a, 5 * u, .6); v3Particle('wind', G.clone().setY(.4 * u), 'blast', 1.6);
+    await v3Sleep(350, sk); },
+  // แสง: ประตูสวรรค์ เสาแสงใหญ่ลงจากฟ้า วงเวทหมุนบนพื้น ขนนกโปรยลงมา
+  light: async (G, h, u, P, god, sk) => { const T = THREE, dur = god ? 1.5 : 1.15;
+    const sig = new T.Group(); v3Add(sig); sig.position.copy(G).setY(.05);
+    const mk = (tex, s, col, op) => { const m = new T.MeshBasicMaterial({map:v3Tex(tex), color:col, blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, side:T.DoubleSide}), me = new T.Mesh(new T.PlaneGeometry(s, s), m); me.rotation.x = -Math.PI / 2; me.userData.op = op; sig.add(me); return me; };
+    const r1 = mk('ring', 4.4 * u, P.b, 1), r2 = mk('rays', 5.2 * u, P.a, .8), r3 = mk('ring', 2.6 * u, P.core, .9);
+    v3Tw(dur + .3, k => { const a = k < .12 ? k / .12 : k > .8 ? (1 - k) / .2 : 1; sig.children.forEach(me => me.material.opacity = a * me.userData.op); r1.rotation.z = k * 2; r2.rotation.z = -k * 1.4; r3.rotation.z = k * 4; sig.scale.setScalar(.6 + Math.min(1, k * 5) * .4); },
+      () => { D3.S.sc.remove(sig); sig.children.forEach(me => { me.geometry.dispose(); me.material.dispose(); }); });
+    await v3Sleep(260, sk); if (sk()) return;
+    V3.exp = 1.15; dcSnd('boss'); v3Beam(G.clone().setY(14), G.clone().setY(0), P.a, (god ? .9 : .7) * u, dur, {speed:1.5}); v3Beam(G.clone().setY(14), G.clone().setY(0), P.core, .3 * u, dur, {speed:2.5});
+    v3Light(G.clone().setY(2), P.lt, 7, dur, 12); v3Glow(G.clone().setY(h * .5), P.core, 4 * u, dur, {hold:1, op:.6}); V3.shake = 1.1;
+    v3Emit(dur, 70, () => { const a = v3Rand(0, 6.28), rr = v3Rand(.4, 2.6) * u; v3Spawn(V3.add, {x:G.x + Math.cos(a) * rr, y:v3Rand(3, 5) * u, z:G.z + Math.sin(a) * rr, vx:v3Rand(-.3, .3), vy:-v3Rand(.7, 1.2) * u, c0:0xFFFFFF, c1:P.a, life:v3Rand(1.4, 2), s0:.13 * u, s1:.08 * u, a:.9, sw:{x:G.x, z:G.z, w:v3Rand(-1, 1)}}); });
+    v3Emit(dur, 120, () => { const a = v3Rand(0, 6.28), rr = v3Rand(0, .8) * u; v3Spawn(V3.add, {x:G.x + Math.cos(a) * rr, y:.1, z:G.z + Math.sin(a) * rr, vy:v3Rand(2, 5) * u, c0:P.core, c1:P.b, life:.6, s0:.12 * u, s1:.01}); });
+    await v3Sleep(dur * 1000 - 200, sk); if (sk()) return; v3Ring(G, P.a, 6 * u, .6); v3Crack(G, 'light', god); await v3Sleep(250, sk); },
+  // มืด: หลุมดำดูดทุกอย่างเข้าไป แล้วยุบตัวระเบิดออก
+  dark: async (G, h, u, P, god, sk) => { const T = THREE, R0 = (god ? .85 : .65) * u * Math.max(.7, h / 1.6), C = G.clone().setY(h * 1.05 + R0 * 1.3), dur = god ? 1.35 : 1.1;
+    const hole = v3Add(new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.MeshBasicMaterial({color:0x000000}))); hole.position.copy(C); hole.scale.setScalar(.01); hole.renderOrder = 6;
+    const halo = v3Glow(C, P.b, R0 * 4, dur + .2, {hold:1, op:.9}), rays = v3Glow(C, P.a, R0 * 5.5, dur + .2, {hold:1, tex:'rays', spin:-3, op:.6});
+    v3Light(C, P.lt, 4, dur + .3, 10); V3.exp = .55; dcSnd('boss');
+    v3Tw(dur, k => { const s = R0 * (k < .2 ? ease3(k / .2) : 1) * (1 + Math.sin(k * 40) * .03); hole.scale.setScalar(s); });
+    v3Emit(dur, 240, () => { const a = v3Rand(0, 6.28), rr = v3Rand(2.2, 3.4) * u, y = C.y + v3Rand(-.25, .25) * u; v3Spawn(Math.random() < .25 ? V3.mix : V3.add, {x:C.x + Math.cos(a) * rr, y, z:C.z + Math.sin(a) * rr * .55, c0:P.a, c1:P.c, life:v3Rand(.5, .8), s0:.12 * u, s1:.02, sw:{x:C.x, z:C.z, w:v3Rand(5, 8), pull:2.2}, a:.9}); });
+    v3Emit(dur, 6, () => { const a = v3Rand(0, 6.28), s = C.clone().add(new T.Vector3(Math.cos(a) * 2.6 * u, v3Rand(-.6, .9) * u, Math.sin(a) * 1.4 * u)); v3Bolt(s, C, P.a, .025 * u, .18, 2); });
+    await v3Sleep(dur * 1000, sk);
+    // ยุบตัวแล้วระเบิด
+    await new Promise(res => v3Tw(.16, k => hole.scale.setScalar(R0 * (1 - k)), () => { D3.S.sc.remove(hole); hole.geometry.dispose(); hole.material.dispose(); res(); }));
+    if (!V3.live) return; V3.exp = 1.1; V3.shake = 1.7; V3.punch = 1; dcSnd('hit'); dcFlashScreen('#E8D8FF', 220);
+    v3Particle('dark', C, 'blast', 2.2); for (let i = 0; i < 3; i++) setTimeout(() => V3.live && v3Ring(C, i ? P.b : P.core, (4 + i * 2.2) * u, .6, {face:1}), i * 90); v3Ring(G, P.a, 6 * u, .7); v3Crack(G, 'dark', true);
+    await v3Sleep(400, sk); }
+};
+
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

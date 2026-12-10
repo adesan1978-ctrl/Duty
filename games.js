@@ -6714,6 +6714,32 @@ function d3BeamTex(){ if (D3BEAMT) return D3BEAMT; const cv = document.createEle
 { const au0 = d3Aura; d3Aura = function(c){ const g = au0.apply(this, arguments); if (!g) return g;
     g.children.forEach(o => { if (o.userData.beam) { o.material.map = d3BeamTex(); o.material.needsUpdate = true; o.userData.soft = 1; } if (o.userData.ring) { o.material.opacity = .45; } }); return g; }; }
 { const aa0 = d3AuraAnim; d3AuraAnim = function(a, t){ aa0.apply(this, arguments); if (!a) return; a.children.forEach(o => { if (o.userData.soft) o.material.opacity = .32 + Math.sin(t * 2) * .08; }); }; }
+/* ===== ดวลการ์ด: แสงเรืองแบบกล้องจริง (Bloom) =====
+   ส่วนที่สว่าง เช่น คริสตัล ตาเรืองแสง ไฟ เวทมนตร์ จะเรืองฟุ้งออกมารอบ ๆ เหมือนเลนส์กล้อง ใช้ทั้งบนกระดานและฉากต่อสู้ */
+function d3BloomAttach(S, opt){ if (!S || !S.rd || S.rd.__bloom) return; const rd = S.rd, T = THREE; rd.__bloom = 1; opt = opt || {};
+  const raw = T.WebGLRenderer.prototype.render.bind(rd), prev = rd.render; let ok = 1, W = 0, H = 0, rtS, rtA, rtB, rtC;
+  const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadSc = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quadSc.add(quad);
+  const vs = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const bright = new T.ShaderMaterial({uniforms:{t:{value:null}, th:{value:opt.th || .7}}, vertexShader:vs, depthTest:false, depthWrite:false, toneMapped:false,
+    fragmentShader:'uniform sampler2D t;uniform float th;varying vec2 vUv;void main(){vec4 c=texture2D(t,vUv);vec3 col=c.a>0.001?c.rgb/c.a:vec3(0.);float l=dot(col,vec3(.299,.587,.114));float k=smoothstep(th,th+.25,l);gl_FragColor=vec4(col*k*c.a,1.);}'});
+  const blur = new T.ShaderMaterial({uniforms:{t:{value:null}, d:{value:new T.Vector2()}}, vertexShader:vs, depthTest:false, depthWrite:false, toneMapped:false,
+    fragmentShader:'uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 s=texture2D(t,vUv).rgb*.227;s+=texture2D(t,vUv+d*1.385).rgb*.316;s+=texture2D(t,vUv-d*1.385).rgb*.316;s+=texture2D(t,vUv+d*3.231).rgb*.07;s+=texture2D(t,vUv-d*3.231).rgb*.07;gl_FragColor=vec4(s,1.);}'});
+  const comp = new T.ShaderMaterial({uniforms:{s:{value:null}, b1:{value:null}, b2:{value:null}, k:{value:opt.k || .9}}, vertexShader:vs, depthTest:false, depthWrite:false, toneMapped:false, transparent:false,
+    fragmentShader:'uniform sampler2D s;uniform sampler2D b1;uniform sampler2D b2;uniform float k;varying vec2 vUv;void main(){vec4 c=texture2D(s,vUv);vec3 b=(texture2D(b1,vUv).rgb*.6+texture2D(b2,vUv).rgb*.8)*k;float bl=clamp(dot(b,vec3(.33)),0.,1.);gl_FragColor=vec4(c.rgb+b,clamp(c.a+bl,0.,1.));}'});
+  const mk = (w, h, ms) => { const o = {minFilter:T.LinearFilter, magFilter:T.LinearFilter, format:T.RGBAFormat}; let r; if (ms && rd.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget) { r = new T.WebGLMultisampleRenderTarget(w, h, o); r.samples = 4; } else r = new T.WebGLRenderTarget(w, h, o); return r; };
+  const size = () => { const v = rd.getDrawingBufferSize(new T.Vector2()), w = Math.max(2, v.x | 0), h = Math.max(2, v.y | 0); if (w === W && h === H) return; W = w; H = h; [rtS, rtA, rtB, rtC].forEach(r => r && r.dispose());
+    rtS = mk(W, H, 1); rtS.texture.encoding = T.sRGBEncoding; rtA = mk(W >> 1, H >> 1); rtB = mk(W >> 1, H >> 1); rtC = mk(W >> 2, H >> 2); };
+  const pass = (mat, out) => { quad.material = mat; rd.setRenderTarget(out); raw(quadSc, quadCam); };
+  rd.render = (sc, cam) => { if (!ok || sc !== S.sc || rd.getRenderTarget()) return prev(sc, cam);
+    try { size(); const ac = rd.autoClear; rd.setRenderTarget(rtS); rd.setClearColor(0x000000, 0); rd.clear(); prev(sc, cam); rd.autoClear = ac;
+      bright.uniforms.t.value = rtS.texture; pass(bright, rtA);
+      blur.uniforms.t.value = rtA.texture; blur.uniforms.d.value.set(1.2 / (W >> 1), 0); pass(blur, rtB); blur.uniforms.t.value = rtB.texture; blur.uniforms.d.value.set(0, 1.2 / (H >> 1)); pass(blur, rtA);
+      blur.uniforms.t.value = rtA.texture; blur.uniforms.d.value.set(2.4 / (W >> 2), 0); pass(blur, rtC); blur.uniforms.t.value = rtC.texture; blur.uniforms.d.value.set(0, 2.4 / (H >> 2)); pass(blur, rtB);
+      comp.uniforms.s.value = rtS.texture; comp.uniforms.b1.value = rtA.texture; comp.uniforms.b2.value = rtB.texture; rd.setRenderTarget(null); rd.setClearColor(0x000000, 0); rd.clear(); quad.material = comp; raw(quadSc, quadCam);
+    } catch(e) { ok = 0; console.warn('bloom off', e); rd.setRenderTarget(null); prev(sc, cam); } }; }
+// ต่อเข้ากระดานและฉากต่อสู้
+{ const tick0 = d3FieldTick; d3FieldTick = function(){ const r = tick0.apply(this, arguments); try { if (DF.S && DF.S.rd.__fl && !DF.S.rd.__bloom) { d3BloomAttach(DF.S, {th:.78, k:.7}); DF.S.key.shadow.mapSize.set(2048, 2048); if (DF.S.key.shadow.map) { DF.S.key.shadow.map.dispose(); DF.S.key.shadow.map = null; } } } catch(e){} return r; }; }
+{ const bs0 = d3BattleStart; d3BattleStart = function(){ const r = bs0.apply(this, arguments); try { if (r && D3.S && D3.S.rd.__v3) d3BloomAttach(D3.S, {th:.82, k:.55}); } catch(e){} return r; }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

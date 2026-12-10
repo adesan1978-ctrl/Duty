@@ -5586,7 +5586,9 @@ function v3Flinch(r, col, pow){ if (!r || r.__fl) return; r.__fl = 1; const ms =
 
 /* ---------- วนรอบเฟรม: เรียกก่อนเรนเดอร์ทุกครั้ง ---------- */
 let v3Last = 0;
-function v3Tick(){ const now = performance.now(), dt = Math.min(.05, v3Last ? (now - v3Last) / 1000 : .016); v3Last = now; const S = D3.S;
+function v3Tick(){ const now = performance.now(), raw = Math.min(.05, v3Last ? (now - v3Last) / 1000 : .016); v3Last = now; const S = D3.S;
+  // หยุดภาพชั่วพริบตาตอนกระทบ (hit-stop) ให้รู้สึกถึงน้ำหนักของหมัด
+  let dt = raw; if (V3.hs > 0) { V3.hs -= raw; dt = raw * .07; }
   V3.tw = V3.tw.filter(w => { w.t += dt; const k = Math.min(1, w.t / w.dur); try { w.fn(k, dt); } catch(e){} if (k >= 1) { try { w.done && w.done(); } catch(e){} return false; } return true; });
   V3.em = V3.em.filter(e => { e.t += dt; if (e.step) { if (e.step(dt, e)) return false; return e.t < e.dur + .02; } e.acc += e.rate * dt; while (e.acc >= 1) { e.acc--; e.fn(); } return e.t < e.dur; });
   if (V3.add) { v3Step(V3.add, dt); v3Step(V3.mix, dt); const sc = S.rd.domElement.height / (2 * Math.tan(S.cam.fov * Math.PI / 360)); V3.add.pts.material.uniforms.sc.value = sc; V3.mix.pts.material.uniforms.sc.value = sc; }
@@ -5957,6 +5959,38 @@ let V3ORB = null;
 
 /* ---------- 3) วิญญาณย่อ (ดาว 3-4) กระแทกแล้วพื้นแตก ฝุ่นฟุ้ง ---------- */
 { const mini0 = v3SpiritMini; v3SpiritMini = async function(el, a, b, o){ await mini0.apply(this, arguments); if (!V3.live) return; const B = v3W(b); v3Ring(v3Gnd(B), v3Pal(v3El(el)).a, 3 * v3Scale(), .5); v3Dust(v3Gnd(B), 10, 1.1); V3.shake = Math.max(V3.shake, .9); }; }
+/* ===== ดวลการ์ด: เก็บรายละเอียดให้เนียนตา =====
+   ลำแสงส่องลงกระดาน หมอกบาง ๆ ให้แถวหลังดูไกลจริง ภาพติดตาตอนพุ่ง และหยุดภาพชั่วพริบตาตอนกระทบ */
+
+/* ---------- 1) ลำแสงจากฟ้าเฉียงลงบนกระดาน ---------- */
+const D3SHAFT = {magic:0xE8C8FF, pink:0xFFFFFF, lava:0xFFB070, ice:0xD8F4FF, sakura:0xFFF0D0};
+let D3SHT = null;
+function d3ShaftTex(){ if (D3SHT) return D3SHT; const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.6, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  x.globalCompositeOperation = 'destination-in'; const h = x.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(.5, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = h; x.fillRect(0, 0, 64, 256);
+  return (D3SHT = new THREE.CanvasTexture(cv)); }
+{ const board0 = d3Board; d3Board = function(SS, k){ const grp = board0.apply(this, arguments);
+    try { const col = D3SHAFT[k] || 0xFFFFFF, L = [];
+      [[-4.2, -5.5, .35, 2.4], [-1.2, -6.5, .3, 1.8], [2.6, -5, .28, 2.8]].forEach(([x, z, tilt, w], i) => { const m = new THREE.MeshBasicMaterial({map:d3ShaftTex(), color:col, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false});
+        const me = new THREE.Mesh(new THREE.PlaneGeometry(w, 13), m); me.position.set(x, 6.5, z); me.rotation.z = tilt; me.rotation.y = .25; me.renderOrder = 8; me.userData.shaft = {ph:i * 2.1, base:k === 'lava' ? .07 : k === 'ice' || k === 'pink' ? .09 : .11}; grp.add(me); L.push(me); });
+      grp.userData.shafts = L; } catch(e){}
+    return grp; }; }
+{ const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments); if (!DF.S || !DF.board) return; const t = performance.now() / 1000;
+    (DF.board.userData.shafts || []).forEach(me => { const s = me.userData.shaft; me.material.opacity = s.base * (.7 + Math.sin(t * .6 + s.ph) * .3); me.position.x += Math.sin(t * .15 + s.ph) * .0015; });
+    // หมอกบาง ๆ: แถวหลังจางลงนิดหนึ่ง ให้รู้สึกถึงระยะ
+    const f = DF.S.sc.fog; if (f && f.near > 12) { f.near = 11.5; f.far = 25; } }; }
+
+/* ---------- 2) ภาพติดตาตอนพุ่งเข้าใส่ ---------- */
+function v3Ghost(r, col){ if (!r || !r.g || !V3.live) return; r.g.updateMatrixWorld(true); const g = r.g.clone(true), mats = [];
+  g.traverse(o => { if (o.isSprite || o.userData.face || o.userData.glow) { o.visible = false; return; } if (o.isMesh) { const m = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.35, blending:THREE.AdditiveBlending, depthWrite:false}); o.material = m; o.castShadow = false; mats.push(m); } });
+  g.matrixAutoUpdate = false; g.matrix.copy(r.g.matrixWorld); v3Add(g);
+  v3Tw(.28, k => mats.forEach(m => m.opacity = .35 * Math.pow(1 - k, 1.5)), () => { D3.S.sc.remove(g); mats.forEach(m => m.dispose()); }); }
+{ const dash0 = d3Dash; d3Dash = function(r, el){ const before = r.wrap.position.clone(); dash0.apply(this, arguments);
+    try { const mv = r.wrap.position.distanceTo(before), now = performance.now(); r.__gl = r.__gl || 0; r.__gp = r.__gp || before;
+      if (V3.live && r === V3.rA && now - r.__gl > 45 && r.wrap.position.distanceTo(r.__gp) > .25 * (r.wrap.scale.y || 1)) { r.__gl = now; r.__gp = r.wrap.position.clone(); v3Ghost(r, v3Pal(V3.cA ? V3.cA.el : 'light').b); } } catch(e){} }; }
+
+/* ---------- 3) หยุดภาพชั่วพริบตาตอนกระทบ และกล้องกระแทกตามแรง ---------- */
+{ const hit0 = v3Hit; v3Hit = function(el, pt){ const mel = V3.melee, r = hit0.apply(this, arguments); V3.hs = Math.max(V3.hs || 0, mel ? .11 : .07); return r; }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

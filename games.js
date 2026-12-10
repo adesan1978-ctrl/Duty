@@ -6332,7 +6332,10 @@ dcBook = function(){
 
 /* ---------- ผิวกระจก: อ่านการเอียงโทรศัพท์ ---------- */
 { let on = 0, last = 0; const set = (gx, gy) => { document.documentElement.classList.add('tilt-on'); const r = document.documentElement.style; r.setProperty('--tg', gx.toFixed(3)); r.setProperty('--tb', gy.toFixed(3)); };
-  const ori = e => { if (e.gamma == null) return; const n = performance.now(); if (n - last < 40) return; last = n; set(Math.max(-1, Math.min(1, e.gamma / 35)), Math.max(-1, Math.min(1, (e.beta - 45) / 35))); };
+  let pg = 9, pb = 9; const ori = e => { if (e.gamma == null) return; const n = performance.now(); if (n - last < 50) return; last = n;
+    // ระหว่างเล่นบนกระดาน ไม่ต้องเอียงแสงการ์ด เพราะการเปลี่ยนค่าที่หัวเอกสารทำให้ทั้งหน้าต้องคำนวณใหม่
+    if (typeof DF !== 'undefined' && DF.run && !document.querySelector('.dc-insp,.dc-book,.dc-po')) return;
+    const gx = Math.max(-1, Math.min(1, e.gamma / 35)), gy = Math.max(-1, Math.min(1, (e.beta - 45) / 35)); if (Math.abs(gx - pg) < .02 && Math.abs(gy - pb) < .02) return; pg = gx; pb = gy; set(gx, gy); };
   const start = () => { if (on) return; on = 1; window.addEventListener('deviceorientation', ori, {passive:true}); };
   window.dcTiltAsk = () => { try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') start(); }).catch(() => {}); } else start(); } catch(e){} };
   if (!(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')) start();
@@ -6749,11 +6752,11 @@ function d3BloomAttach(S, opt){ if (!S || !S.rd || S.rd.__bloom) return; const r
     fragmentShader:'uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 s=texture2D(t,vUv).rgb*.227;s+=texture2D(t,vUv+d*1.385).rgb*.316;s+=texture2D(t,vUv-d*1.385).rgb*.316;s+=texture2D(t,vUv+d*3.231).rgb*.07;s+=texture2D(t,vUv-d*3.231).rgb*.07;gl_FragColor=vec4(s,1.);}'});
   const comp = new T.ShaderMaterial({uniforms:{s:{value:null}, b1:{value:null}, b2:{value:null}, k:{value:opt.k || .9}}, vertexShader:vs, depthTest:false, depthWrite:false, toneMapped:false, transparent:false,
     fragmentShader:'uniform sampler2D s;uniform sampler2D b1;uniform sampler2D b2;uniform float k;varying vec2 vUv;void main(){vec4 c=texture2D(s,vUv);vec3 b=(texture2D(b1,vUv).rgb*.6+texture2D(b2,vUv).rgb*.8)*k;float bl=clamp(dot(b,vec3(.33)),0.,1.);gl_FragColor=vec4(c.rgb+b,clamp(c.a+bl,0.,1.));}'});
-  const mk = (w, h, ms) => { const o = {minFilter:T.LinearFilter, magFilter:T.LinearFilter, format:T.RGBAFormat}; let r; if (ms && rd.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget) { r = new T.WebGLMultisampleRenderTarget(w, h, o); r.samples = 4; } else r = new T.WebGLRenderTarget(w, h, o); return r; };
+  const mk = (w, h, ms) => { const o = {minFilter:T.LinearFilter, magFilter:T.LinearFilter, format:T.RGBAFormat}; let r; if (ms && rd.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget) { r = new T.WebGLMultisampleRenderTarget(w, h, o); r.samples = innerWidth < 600 ? 2 : 4; } else r = new T.WebGLRenderTarget(w, h, o); return r; };
   const size = () => { const v = rd.getDrawingBufferSize(new T.Vector2()), w = Math.max(2, v.x | 0), h = Math.max(2, v.y | 0); if (w === W && h === H) return; W = w; H = h; [rtS, rtA, rtB, rtC].forEach(r => r && r.dispose());
     rtS = mk(W, H, 1); rtS.texture.encoding = T.sRGBEncoding; rtA = mk(W >> 1, H >> 1); rtB = mk(W >> 1, H >> 1); rtC = mk(W >> 2, H >> 2); };
   const pass = (mat, out) => { quad.material = mat; rd.setRenderTarget(out); raw(quadSc, quadCam); };
-  rd.render = (sc, cam) => { if (!ok || sc !== S.sc || rd.getRenderTarget()) return prev(sc, cam);
+  rd.render = (sc, cam) => { if (!ok || rd.__bloomOff || sc !== S.sc || rd.getRenderTarget()) return prev(sc, cam);
     try { size(); const ac = rd.autoClear; rd.setRenderTarget(rtS); rd.setClearColor(0x000000, 0); rd.clear(); prev(sc, cam); rd.autoClear = ac;
       bright.uniforms.t.value = rtS.texture; pass(bright, rtA);
       blur.uniforms.t.value = rtA.texture; blur.uniforms.d.value.set(1.2 / (W >> 1), 0); pass(blur, rtB); blur.uniforms.t.value = rtB.texture; blur.uniforms.d.value.set(0, 1.2 / (H >> 1)); pass(blur, rtA);
@@ -6802,6 +6805,76 @@ function dcStarTry(id, after){ const k = dcStarOf(id); if (k >= 5) { gToast('ก
 
 { const st = document.createElement('style'); st.textContent = `.dc-book em b.dc-bst{display:inline!important;font-size:9px!important;line-height:1!important;margin:0 0 0 2px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;color:#FFD23F!important}
 .dc-book .dc-aura2{display:none}.dc-book button{overflow:visible}`; document.head.appendChild(st); }
+/* ===== ดวลการ์ด: ทำให้กระดานและฉากปล่อยสกิลไหลลื่น =====
+   1) เก็บโปรแกรมเชดเดอร์ (shader สูตรวาดภาพของการ์ดจอ) ไว้ใช้ซ้ำ ไม่ต้องคอมไพล์ใหม่ทุกครั้งที่ปล่อยสกิล
+   2) อุ่นเครื่องล่วงหน้า: ตอนเริ่มเกม เตรียมโมเดลมอนสเตอร์ในเด็คทั้งสองฝั่งไว้ก่อน ฉากสู้ครั้งแรกจะไม่กระตุก
+   3) ตอนเล่นเกม หยุดหน้าแอปที่อยู่ข้างหลังไว้ก่อน ไม่ต้องวาดซ้ำ
+   4) ฉากต่อสู้วัดความลื่นเอง ถ้าเครื่องไม่ไหวจะลดแสงเรืองก่อน แล้วจำไว้ใช้รอบหน้า */
+const DCQ = {f:+(dcGet('dutyDcQf', 0) || 0), b:+(dcGet('dutyDcQb', 0) || 0)};
+function dcKeepProg(){ const T = window.THREE; if (!T || T.__keep) return; T.__keep = 1;
+  // ไม่ส่งสัญญาณทิ้งวัสดุให้ตัวเรนเดอร์ โปรแกรมเชดเดอร์จึงอยู่ในแคชต่อ ส่วนรูปและรูปทรงยังคืนหน่วยความจำตามปกติ
+  T.Material.prototype.dispose = function(){}; }
+{ const st0 = d3Stage; d3Stage = function(){ dcKeepProg(); const r = st0.apply(this, arguments); try { r.rd.debug.checkShaderErrors = false; } catch(e){} return r; }; }
+
+/* ---------- อุ่นเครื่องตอนเริ่มเกม ---------- */
+const DCW = {key:'', busy:0};
+function dcWarm(st){ try {
+  if (!st || !st.decks || !window.THREE || !dc3Want() || D3.ok === false) return; const ids = [...new Set([].concat(st.decks[0] || [], st.decks[1] || []))].filter(id => DC_CARDS[id] && DC_CARDS[id].k === 'm');
+  const key = ids.join(','); if (!ids.length || DCW.key === key || DCW.busy) return; DCW.key = key; DCW.busy = 1;
+  // ฉากสู้จริงจะมีไฟจุดเพิ่ม 3 ดวงและฝุ่นประกาย ตอนอุ่นเครื่องจึงใส่ของแบบเดียวกันชั่วคราว เชดเดอร์ที่ได้จะตรงกับตอนใช้จริง
+  const extra = SS => { const L = []; if (SS === D3.S) { for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0xFFFFFF, 0, 9, 2); SS.sc.add(p); L.push(p); }
+      try { [v3Parts(16, true), v3Parts(16, false)].forEach(o => { SS.sc.add(o.pts); L.push(o.pts); }); } catch(e){} } return L; };
+  const drop = (SS, L) => L.forEach(o => { SS.sc.remove(o); if (o.geometry) o.geometry.dispose(); });
+  const q = ids.slice(); const step = () => { if (!gRoot) { DCW.busy = 0; return; }
+    if (document.querySelector('.dc-bt')) { setTimeout(step, 400); return; }
+    try { if (dc3Ready()) {
+      if (!q.length) { DCW.busy = 0; const S3 = D3.S; if (!S3.rd.__bloom) d3BloomAttach(S3, {th:.82, k:.55}); dcQ3Apply(); const keep = new Set(S3.sc.children); const L = extra(S3);
+        try { const pl = d3Plat('#FF8FB8'); S3.sc.add(pl); const au = d3Aura({r:'LR', el:Object.keys(DC_EL)[0]}); if (au) S3.sc.add(au); d3Dust(S3.sc, 0xFFFFFF, 8); } catch(e){}
+        S3.rd.setSize(64, 64, false); S3.rd.render(S3.sc, S3.cam); drop(S3, L);
+        S3.sc.children.filter(o => !keep.has(o)).forEach(o => { S3.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }); return; }
+      const id = q.shift();
+      [D3.S, DF.S].filter(Boolean).forEach(SS => { const r = d3Build(id); if (!r) return; const L = extra(SS); r.wrap.position.set(0, -50, 0); SS.sc.add(r.wrap);
+        try { SS.rd.compile(SS.sc, SS.cam); } catch(e){} SS.sc.remove(r.wrap); drop(SS, L); r.wrap.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }); } else if (!q.length) { DCW.busy = 0; return; } else q.shift(); } catch(e){ if (!q.length) { DCW.busy = 0; return; } }
+    setTimeout(step, 90); };
+  setTimeout(step, 700); } catch(e){ DCW.busy = 0; } }
+{ const t0 = d3FieldTick; let seen = null; d3FieldTick = function(){ const r = t0.apply(this, arguments); try { if (DF.S && S && S.k === 'dc' && S.st && S.st !== seen && S.st.decks && S.st.decks[0]) { seen = S.st; dcWarm(S.st); } } catch(e){} return r; }; }
+
+/* ---------- ฉากต่อสู้: วัดความลื่น ลดคุณภาพเองถ้าจำเป็น และจำค่าไว้ ---------- */
+function dcQ3Apply(){ const S3 = D3.S; if (!S3) return; const rd = S3.rd, mob = innerWidth < 600;
+  rd.__bloomOff = DCQ.b >= 1 ? 1 : 0;
+  rd.setPixelRatio(Math.min(DCQ.b >= 2 ? 1.2 : mob ? 1.6 : 2, devicePixelRatio || 1));
+  const sh = DCQ.b < 3; if (rd.shadowMap.enabled !== sh) { rd.shadowMap.enabled = sh; S3.sc.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } }
+{ const bs0 = d3BattleStart; d3BattleStart = function(){ if (D3.S) dcQ3Apply(); const r = bs0.apply(this, arguments);
+    try { if (r && D3.S) { dcQ3Apply(); const rd = D3.S.rd; if (!rd.__q3) { rd.__q3 = 1; const rnd = rd.render; let last = 0, acc = 0, n = 0;
+        rd.render = function(sc, cam){ if (sc === D3.S.sc && !rd.getRenderTarget()) { const now = performance.now(); if (last && now - last < 250) { acc += now - last; n++; } last = now;
+            if (n >= 45) { const avg = acc / n; acc = 0; n = 0; if (avg > 22 && DCQ.b < 3) { DCQ.b++; dcPut('dutyDcQb', DCQ.b); if (DCQ.b === 1) rd.__bloomOff = 1; /* ขั้นอื่นค่อยใช้ตอนเริ่มฉากหน้า ไม่ให้กระตุกกลางฉาก */ } } }
+          return rnd.apply(this, arguments); }; } } } catch(e){} return r; }; }
+
+/* ---------- กระดาน: จำระดับคุณภาพที่เครื่องไหว ไม่ต้องเริ่มกระตุกใหม่ทุกเกม ---------- */
+{ const t0 = d3FieldTick; let done = null; d3FieldTick = function(){ const r = t0.apply(this, arguments);
+    try { if (DF.S && done !== DF.S) { done = DF.S; const want = Math.max(0, DCQ.f - 1); while (DFQ.lvl < want) dfqStep(); } } catch(e){} return r; }; }
+{ const st0 = dfqStep; dfqStep = function(){ const r = st0.apply(this, arguments); if (DFQ.lvl > DCQ.f) { DCQ.f = DFQ.lvl; dcPut('dutyDcQf', DCQ.f); } return r; }; }
+
+/* ---------- ตอนเปิดเกม: หน้าแอปข้างหลังหยุดนิ่งไว้ ---------- */
+const DCA = {on:0, svg:[], el:[], t:0};
+function dcAppHold(on){
+  if (on) { if (DCA.on) return; DCA.on = 1;
+    const sweep = () => { document.querySelectorAll('svg').forEach(v => { try { if (!v.ownerSVGElement && !(gRoot && gRoot.contains(v)) && !v.closest('.dc-insp,.dc-pop,.toast') && !v.animationsPaused()) { v.pauseAnimations(); DCA.svg.push(v); } } catch(_){} }); };
+    [...document.body.children].forEach(e => { if (e === gRoot || e.matches('svg,script,style,link,.toast,.pcx-conf,[class^="dc-"],[class^="gm-"]') || e.style.contentVisibility) return; e.style.contentVisibility = 'hidden'; DCA.el.push(e); });
+    sweep(); DCA.t = setInterval(() => { if (!gRoot) { dcAppHold(0); return; } sweep(); }, 4000);
+  } else { if (!DCA.on) return; DCA.on = 0; clearInterval(DCA.t); DCA.svg.forEach(v => { try { v.unpauseAnimations(); } catch(_){} }); DCA.el.forEach(e => e.style.contentVisibility = ''); DCA.svg = []; DCA.el = []; }
+}
+{ const sh0 = gShell; gShell = function(){ const had = !!gRoot, r = sh0.apply(this, arguments); if (!had && gRoot) setTimeout(() => { if (gRoot) dcAppHold(1); }, 50); return r; }; }
+{ const c0 = gClose; gClose = function(){ dcAppHold(0); return c0.apply(this, arguments); }; }
+
+/* ---------- CSS: เลี่ยงฟิลเตอร์ที่ต้องคำนวณใหม่ทุกเฟรม ---------- */
+{ const st = document.createElement('style'); st.textContent = `
+.dc-stage .dc-bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#140A30e0}
+.gm-root.dc-fs .gm-top,.gm-root:has(.dc-board) .gm-top{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.dc-hc{filter:none!important}
+.dc-hc .dc-svg{border-radius:9%/6.2%;box-shadow:0 6px 10px #000a}
+.dc-hc.ok .dc-svg{filter:none!important;box-shadow:0 6px 10px #000a,0 0 10px 2px #FFD23Fcc}
+`; document.head.appendChild(st); }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

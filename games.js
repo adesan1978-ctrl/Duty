@@ -6776,6 +6776,9 @@ function dcStarTry(id, after){ const k = dcStarOf(id); if (k >= 5) { gToast('ก
   b.style.zIndex = 9900; document.body.appendChild(b); b.querySelector('[data-ok]').onclick = () => { b.remove(); go(); }; }
 { const insp0 = dcInspect; dcInspect = function(id){ const r = insp0.apply(this, arguments); try { const b = [...document.querySelectorAll('.dc-insp')].pop(), bt = b && b.querySelector('[data-star]');
     if (bt) bt.onclick = () => dcStarTry(id, () => { b.remove(); dcStarCine(id); }); } catch(e){} return r; }; }
+
+{ const st = document.createElement('style'); st.textContent = `.dc-book em b.dc-bst{display:inline!important;font-size:9px!important;line-height:1!important;margin:0 0 0 2px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;color:#FFD23F!important}
+.dc-book .dc-aura2{display:none}.dc-book button{overflow:visible}`; document.head.appendChild(st); }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

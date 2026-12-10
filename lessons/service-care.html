@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>บริการและปฐมพยาบาลเบื้องต้นบนรถ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#FFF9F2;--card:#fff;--line:#F1E4DA;--ink:#3A3340;--ink2:#7A7083;--pink:#E0558F;--pink2:#FBE3EC;--blue:#4E8FD0;--blue2:#E3F0FB;--ok:#2E9D62;--ok2:#E2F4EA;--bad:#C9443F;--bad2:#FBE6E5;--f:'Mali','Sarabun',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-left,0px)) calc(28px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 84%,#FFF9F200);padding:10px 0 8px}
+h1{font-size:21px;margin:2px 0}
+.sub{color:var(--ink2);font-size:13.5px;margin:0 0 10px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:9px 4px;font-size:15px;font-weight:600}
+.tabs button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2);color:#A8235C}
+.call{display:flex;gap:10px;align-items:center;background:var(--bad2);border-radius:16px;padding:12px 14px;margin:10px 0;line-height:1.5;font-size:14px}
+.call b{font-size:22px;color:var(--bad)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;margin:12px 0;overflow:hidden}
+.card>button{width:100%;text-align:left;border:0;background:none;padding:14px;display:flex;align-items:center;gap:10px}
+.card>button .t{flex:1}
+.card>button b{display:block;font-size:17px}
+.card>button small{color:var(--ink2);font-size:13px}
+.card>button i{font-style:normal;font-size:20px;color:var(--ink2);transition:transform .2s}
+.card.open>button i{transform:rotate(90deg)}
+.body{display:none;padding:0 14px 14px}
+.card.open .body{display:block}
+.do,.dont{border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14.5px;line-height:1.6}
+.do{background:var(--ok2)}.dont{background:var(--bad2)}
+.do h4,.dont h4{margin:0 0 4px;font-size:14px}
+.do h4{color:var(--ok)}.dont h4{color:var(--bad)}
+.do ol,.dont ul{margin:0;padding-left:20px}
+.say{background:var(--blue2);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14.5px;line-height:1.6}
+.say h4{margin:0 0 4px;font-size:14px;color:#245E96}
+.src{color:var(--ink2);font-size:12px;margin-top:8px}
+.btn{width:100%;border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:600;background:var(--pink);color:#fff;box-shadow:0 3px 0 #B93B71;margin-top:14px}
+.sum{background:var(--card);border:1.5px dashed var(--pink);border-radius:18px;padding:14px;margin-top:14px;line-height:1.7;font-size:14.5px}
+.sum h3{margin:0 0 4px;font-size:16px;color:#A8235C}
+.foot{color:var(--ink2);font-size:12.5px;line-height:1.6;margin:16px 2px 0}
+.qz{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding:16px max(14px,env(safe-area-inset-left,0px)) 30px}
+.qz .in{max-width:560px;margin:0 auto}
+.qz .top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--ink2)}
+.qz .top button{border:0;background:#F1ECE6;border-radius:12px;padding:8px 12px}
+.bar{height:8px;border-radius:9px;background:#F1E4DA;margin:10px 0 16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pink)}
+.q{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;font-size:17px;line-height:1.5;font-weight:600}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.opts button{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-size:15.5px;line-height:1.45}
+.opts button.ok{border-color:var(--ok);background:var(--ok2)}.opts button.no{border-color:var(--bad);background:var(--bad2)}
+.fb{margin-top:12px;font-size:14.5px;line-height:1.55}
+.res{text-align:center;padding:24px 8px}.res .sc{font-size:46px;font-weight:700;color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>บริการและปฐมพยาบาลบนรถ</h1>
+  <p class="sub">มารยาทการบริการตาม OI-0001 และการช่วยผู้โดยสารเจ็บป่วยเบื้องต้นระหว่างรอทีมช่วยเหลือ</p>
+  <div class="tabs"><button type="button" data-t="svc" aria-pressed="true">มารยาทบริการ</button><button type="button" data-t="aid" aria-pressed="false">ปฐมพยาบาล</button></div>
+</header>
+<main id="main"></main>
+<button type="button" class="btn" id="go">ทำแบบทดสอบ 6 ข้อ</button>
+<div class="sum">
+  <h3>การ์ดสรุป จำไปใช้หน้างาน</h3>
+  ยิ้ม สบตา พูดสุภาพ ลงท้ายครับ/ค่ะ เรียกผู้โดยสารว่า "ผู้โดยสาร" แทนตัวเองว่า "เจ้าหน้าที่"<br>
+  ผู้โดยสารโมโห ฟังให้จบ ยอมรับความรู้สึก ขอโทษในสิ่งที่เกิดขึ้น แล้วบอกว่าจะทำอะไรต่อ<br>
+  มีคนเจ็บป่วยบนรถ แจ้ง CCR ทันที แล้วดูแลตามอาการระหว่างรอทีมช่วยเหลือ<br>
+  คนชัก ห้ามใส่อะไรเข้าปาก ห้ามจับกด เก็บของแข็งรอบตัว หยุดชักแล้วจับนอนตะแคง<br>
+  สงสัยกระดูกคอหรือหลังเจ็บ อย่าขยับตัวเขาถ้าไม่จำเป็น
+</div>
+<p class="foot">ปฐมพยาบาลเรียบเรียงจากคำแนะนำของสภากาชาดและหน่วยงานการแพทย์ (ข้อมูล 11/12/2569) เป็นความรู้เบื้องต้นระหว่างรอทีมช่วยเหลือ ไม่แทนการอบรมปฐมพยาบาลและ CPR จริง ขั้นตอนบนรถให้ยึด WI/OI และคำสั่ง CCR เป็นหลัก<br>จัดทำโดย ทีมสายสีชมพู</p>
+</div>
+<script>
+const D = {
+ svc:[
+  {t:'การพูดกับผู้โดยสาร', s:'ตาม OI-0001 ข้อ 2', do:['ยิ้มและสบตา แสดงว่าตั้งใจฟัง','พูดน้ำเสียงปกติ สุภาพ ลงท้ายครับ/ค่ะ ทุกครั้ง','เรียกผู้โดยสารว่า "ผู้โดยสาร" แทนตัวเองว่า "เจ้าหน้าที่"'], say:['ขออนุญาตผู้โดยสาร ครับ/ค่ะ ขอที่นั่งสำรองให้ผู้โดยสารท่านนี้ด้วย ครับ/ค่ะ','เจ้าหน้าที่จะประสานงานแจ้งหน่วยงานที่เกี่ยวข้องรับทราบโดยเร็ว ขอบคุณสำหรับการแจ้งข้อมูล ครับ/ค่ะ'], src:'OI-0001 ข้อ 2.1 ถึง 2.5'},
+  {t:'ผู้โดยสารกำลังโมโห', s:'ฟังก่อน แล้วค่อยแก้', do:['ฟังให้จบ ไม่พูดแทรก ไม่เถียง','พูดสะท้อนความรู้สึก เช่น "เจ้าหน้าที่เข้าใจว่าผู้โดยสารรอนานและไม่สะดวก"','ขอโทษในสิ่งที่เกิดขึ้น แม้ไม่ใช่ความผิดเรา','บอกให้ชัดว่าจะทำอะไรต่อ และทำตามที่บอก','ถ้าเริ่มไม่ปลอดภัย ถอยห่าง และแจ้ง CCR'], dont:['พูดว่า "ไม่ใช่หน้าที่ผม/ดิฉัน" หรือ "ไม่รู้"','ยิ้มเยาะ กอดอก หรือหันหลังให้','สัญญาสิ่งที่ทำไม่ได้'], src:'หลักการรับเรื่องร้องเรียนทั่วไป ใช้ร่วมกับ OI-0001 ข้อ 2.4'},
+  {t:'ท่าทางตอนยืนประจำจุด', s:'ตาม OI-0001 ข้อ 1 และ 3', do:['ยืนข้างประตูบานแรกของตู้หัวขบวน สำรวม ไม่กีดขวางผู้โดยสาร','คนไม่แน่น เดินตรวจอุปกรณ์ และมองหาคนที่ต้องการความช่วยเหลือ','เป็นตัวอย่างที่ดี ไม่วิ่งเข้าขบวนตอนสัญญาณประตูดัง'], dont:['นั่งขณะที่มีผู้โดยสารยืน','หยอกล้อ คุยหรือคุยโทรศัพท์เสียงดัง'], src:'OI-0001 ข้อ 1.1 ถึง 1.3 และ 3.1 ถึง 3.3'},
+  {t:'ผู้โดยสารที่ต้องดูแลเป็นพิเศษ', s:'เด็ก คนท้อง ผู้สูงอายุ รถเข็น พิเศษตา', do:['ถามก่อนช่วยเสมอ เช่น "ให้เจ้าหน้าที่ช่วยไหม ครับ/คะ"','ผู้โดยสารพิเศษตา ให้เขาจับแขนเราไว้ แล้วเดินนำครึ่งก้าว บอกสิ่งที่อยู่ข้างหน้า เช่น ขั้น ช่องว่าง ประตู','ผู้ใช้รถเข็น พาไปที่ว่างสำหรับรถเข็น และดูแลจนกว่าเขาจะออกจากขบวน'], dont:['จับตัวหรือเข็นรถเข็นโดยไม่ถาม','ดึงหรือจูงแขนผู้โดยสารพิเศษตาไปเอง'], src:'OI-0001 ข้อ 1.3 ถึง 1.4'},
+ ],
+ aid:[
+  {t:'ขั้นแรกทุกเหตุ', s:'ก่อนช่วยตามอาการ', do:['ดูว่าตรงนั้นปลอดภัยสำหรับเราและผู้ป่วย','แจ้ง CCR ทันที บอกตำแหน่งรถ ตู้ และอาการ ถ้าฉุกเฉินขึ้นต้นด้วย Red Line','ถามผู้ป่วยว่าจะลงสถานีไหน ต้องการเจ้าหน้าที่ดูแลไหม','ขอคนรอบข้างช่วยเว้นที่ให้ผู้ป่วย'], src:'OI-0001 ข้อ 2.6, OI-0003 หมายเหตุ'},
+  {t:'เป็นลม หน้ามืด', s:'ล้มลงแล้วมักฟื้นใน 1 นาที', do:['ให้นอนหงายราบ ไม่ปล่อยให้นั่งพิงเพราะอาจล้มซ้ำ','ถ้าไม่มีบาดแผล ยกขาสูงขึ้นเล็กน้อย เลือดจะกลับไปเลี้ยงสมองได้ดีขึ้น','คลายเข็มขัด ปกเสื้อที่รัด ขอคนรอบข้างถอยให้อากาศถ่ายเท','ฟื้นแล้วให้ลุกช้าๆ ค่อยๆ นั่งก่อน'], dont:['ให้ลุกขึ้นเร็วๆ','ให้กินน้ำหรืออาหารตอนยังไม่รู้สึกตัวเต็มที่'], warn:'ไม่ฟื้นภายใน 1 นาที หรือหายใจผิดปกติ ให้แจ้ง CCR ว่าเป็นเหตุฉุกเฉินทันที', src:'สภากาชาดอเมริกัน, St John Ambulance, Mayo Clinic'},
+  {t:'ชัก เกร็ง กระตุก', s:'ปกป้องเขาจากการบาดเจ็บ จนหยุดชัก', do:['ตั้งสติ อยู่ข้างผู้ป่วย จับเวลาดูว่าชักนานแค่ไหน','เก็บของแข็งหรือของมีคมรอบตัวออก','หาอะไรนุ่มๆ รองศีรษะ เช่น เสื้อพับ ถอดแว่น คลายของรัดคอ','หยุดชักแล้ว จับนอนตะแคง ให้น้ำลายหรืออาเจียนไหลออก'], dont:['ใส่ช้อน นิ้ว หรือสิ่งใดเข้าไปในปาก คนชักไม่ได้กลืนลิ้นตัวเอง','จับกดหรือรั้งแขนขาไว้','ให้น้ำหรือยาจนกว่าจะรู้สึกตัวเต็มที่'], warn:'ชักนานเกิน 5 นาที ชักซ้ำ บาดเจ็บ หรือไม่รู้สึกตัวหลังชัก แจ้ง CCR ว่าเป็นเหตุฉุกเฉิน', src:'CDC, สภากาชาดอังกฤษ, สภากาชาดไทยเรื่องความเชื่อผิดเกี่ยวกับลมชัก'},
+  {t:'ล้ม หัวกระแทก สงสัยเจ็บคอหรือหลัง', s:'เช่น ล้มตอนรถเบรก', do:['บอกให้อยู่นิ่ง อย่าเพิ่งลุก','ถ้าบ่นเจ็บคอหรือหลัง ชาหรือขยับแขนขาไม่ได้ ให้คิดไว้ก่อนว่าอาจเจ็บกระดูกสันหลัง','ประคองศีรษะให้อยู่แนวเดียวกับลำตัว','มีแผลเลือดออก ใช้ผ้าสะอาดกดห้ามเลือด'], dont:['ดึง ยก หรือพลิกตัวผู้ป่วยเอง ถ้าไม่มีอันตรายบังคับ','ให้ลุกเดินทั้งที่ยังเจ็บมาก'], warn:'เจ็บคอหรือหลัง หัวกระแทกแล้วซึมลง ให้แจ้ง CCR ว่าต้องการทีมแพทย์', src:'Mayo Clinic, St John Ambulance'},
+  {t:'ไม่รู้สึกตัว ไม่หายใจ', s:'นาทีชีวิต', do:['ตบไหล่ เรียกดังๆ ถ้าไม่ตอบและไม่หายใจ แจ้ง CCR ด่วนที่สุด ขอทีมแพทย์และเครื่อง AED','ขอให้คนรอบข้างช่วยโทร 1669','ถ้าผ่านการอบรม CPR แล้ว เริ่มกดหน้าอกทันที จนกว่าทีมช่วยเหลือจะมา'], dont:['รอให้ฟื้นเองโดยไม่ทำอะไร','ปล่อยให้ผู้ป่วยอยู่คนเดียว'], src:'คณะแพทยศาสตร์ศิริราชพยาบาล, สพฉ. 1669'},
+  {t:'เมารถ คลื่นไส้ อาเจียน', s:'ตาม OI-0001 ข้อ 2.6', do:['ถามว่าจะลงสถานีไหน ต้องการเจ้าหน้าที่ดูแลไหม','ขอที่นั่งให้ ถ้าต้องการ','แจ้ง CCR และแจ้งเจ้าหน้าที่สถานีให้มารับ ถ้าต้องลงกลางทาง','มีอาเจียนบนพื้น แจ้งนายสถานีหรือเจ้าหน้าที่สถานีให้ทำความสะอาด กันคนลื่น'], src:'OI-0001 ข้อ 2.6 และ 3.4'},
+ ]};
+let tab = 'svc';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(){
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
+  const call = tab === 'aid' ? `<div class="call"><b>1669</b><span>สายด่วนการแพทย์ฉุกเฉิน ทั่วประเทศ โทรฟรี บนรถให้แจ้ง CCR ก่อนเสมอ แล้ว CCR จะประสานทีมช่วยเหลือ</span></div>` : '';
+  document.getElementById('main').innerHTML = call + D[tab].map((c, i) => `<div class="card${i === 0 ? ' open' : ''}"><button type="button"><span class="t"><b>${esc(c.t)}</b><small>${esc(c.s)}</small></span><i>›</i></button><div class="body">
+    ${c.do ? `<div class="do"><h4>ควรทำ</h4><ol>${c.do.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+    ${c.say ? `<div class="say"><h4>ประโยคที่ใช้</h4>${c.say.map(x => `"${esc(x)}"`).join('<br>')}</div>` : ''}
+    ${c.dont ? `<div class="dont"><h4>ห้ามทำ</h4><ul>${c.dont.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${c.warn ? `<div class="dont"><h4>เมื่อไหร่ต้องเร่ง</h4>${esc(c.warn)}</div>` : ''}
+    <div class="src">ที่มา ${esc(c.src)}</div></div></div>`).join('');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); scrollTo(0, 0); return; }
+  const h = e.target.closest('.card>button'); if (h) h.parentElement.classList.toggle('open');
+});
+const QZ = [
+  ['คนชักบนรถ ข้อไหนห้ามทำ', ['ใส่ช้อนหรือผ้าเข้าไปในปาก กันกัดลิ้น','เก็บของแข็งรอบตัวออก','หาอะไรนุ่มรองศีรษะ'], 0, 'ห้ามใส่อะไรเข้าปาก อาจหักฟันหรืออุดทางหายใจ คนชักไม่ได้กลืนลิ้นตัวเอง'],
+  ['ผู้โดยสารเป็นลม ล้มลง ท่าไหนเหมาะที่สุด', ['นอนหงาย ยกขาสูงเล็กน้อย','นั่งพิงประตู','ให้ลุกเดินไปลงสถานี'], 0, 'นอนราบยกขา ช่วยให้เลือดกลับไปเลี้ยงสมอง นั่งพิงอาจล้มซ้ำ'],
+  ['มีผู้โดยสารเจ็บป่วยบนรถ สิ่งที่ TA ต้องทำคืออะไร', ['แจ้ง CCR ทันที แล้วช่วยตามอาการ','รอให้ถึงสถานีปลายทางก่อน','โพสต์ในไลน์กลุ่ม'], 0, 'แจ้ง CCR ทันที CCR จะประสานทีมช่วยเหลือและเจ้าหน้าที่สถานี'],
+  ['TA ควรแทนตัวเองกับผู้โดยสารว่าอะไร', ['เจ้าหน้าที่','พี่','หนู'], 0, 'OI-0001 ให้ใช้ "เจ้าหน้าที่" และเรียกผู้โดยสารว่า "ผู้โดยสาร"'],
+  ['ผู้โดยสารล้ม บ่นเจ็บคอและชาแขน ควรทำอย่างไร', ['ให้อยู่นิ่ง ประคองศีรษะ แจ้ง CCR ขอทีมแพทย์','ช่วยพยุงให้ลุกนั่งทันที','ให้เดินไปนั่งที่ว่าง'], 0, 'อาจบาดเจ็บกระดูกสันหลัง การขยับตัวอาจทำให้แย่ลง'],
+  ['ผู้โดยสารกำลังโมโห เรื่องแรกที่ควรทำคืออะไร', ['ฟังให้จบ ไม่พูดแทรก','อธิบายว่าไม่ใช่ความผิดเรา','เดินหนี'], 0, 'ฟังให้จบก่อน แล้วค่อยขอโทษและบอกว่าจะทำอะไรต่อ'],
+];
+document.getElementById('go').onclick = () => {
+  const qs = QZ.slice().sort(() => Math.random() - .5); let k = 0, sc = 0;
+  const d = document.createElement('div'); d.className = 'qz'; document.body.appendChild(d);
+  const step = () => {
+    if (k >= qs.length) { d.innerHTML = `<div class="in"><div class="res"><div class="sc">${sc}/${qs.length}</div><p>${sc === qs.length ? 'ครบทุกข้อ เยี่ยมมาก' : 'ลองเปิดอ่านการ์ดอีกรอบ แล้วมาเล่นใหม่'}</p><button type="button" class="btn" data-x>กลับไปอ่าน</button></div></div>`; d.querySelector('[data-x]').onclick = () => d.remove(); return; }
+    const [q, o, a, ex] = qs[k], ord = [0, 1, 2].sort(() => Math.random() - .5);
+    d.innerHTML = `<div class="in"><div class="top"><span>ข้อ ${k + 1} จาก ${qs.length}</span><button type="button" data-x>ออก</button></div><div class="bar"><i style="width:${k / qs.length * 100}%"></i></div>
+      <div class="q">${esc(q)}</div><div class="opts">${ord.map(i => `<button type="button" data-o="${i}">${esc(o[i])}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`;
+    d.querySelector('[data-x]').onclick = () => d.remove();
+    d.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (d.querySelector('.ok')) return; const i = +b.dataset.o, r = i === a; if (r) sc++;
+      d.querySelectorAll('[data-o]').forEach(x => { if (+x.dataset.o === a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+      d.querySelector('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'} ${esc(ex)}`;
+      const n = document.createElement('button'); n.type = 'button'; n.className = 'btn'; n.textContent = k + 1 >= qs.length ? 'ดูคะแนน' : 'ข้อต่อไป'; n.onclick = () => { k++; step(); }; d.querySelector('.in').appendChild(n); });
+  };
+  step();
+};
+draw();
+</script>
+</body>
+</html>

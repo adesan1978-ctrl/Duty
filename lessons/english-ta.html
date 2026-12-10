@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ห้องเรียนอังกฤษ TA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#FFF9F2;--card:#fff;--line:#F1E4DA;--ink:#3A3340;--ink2:#7A7083;--pink:#E0558F;--pink2:#FBE3EC;--pinkd:#A8235C;--blue:#4E8FD0;--blue2:#E3F0FB;--blued:#245E96;--ok:#2E9D62;--ok2:#E2F4EA;--bad:#C9443F;--bad2:#FBE6E5;--yel:#FFF4D6;--f:'Mali','Sarabun',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{max-width:620px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-left,0px)) calc(28px + env(safe-area-inset-bottom,0px))}
+h1{font-size:21px;margin:4px 0 2px}
+.sub{color:var(--ink2);font-size:13.5px;margin:0}
+.stats{display:flex;gap:8px;margin:12px 0}
+.stats div{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:9px 6px;text-align:center}
+.stats b{display:block;font-size:20px;color:var(--pinkd)}.stats small{font-size:12px;color:var(--ink2)}
+.big{width:100%;border:0;border-radius:16px;padding:14px;font-size:17px;font-weight:700;background:var(--pink);color:#fff;box-shadow:0 3px 0 #B93B71;margin:4px 0 6px}
+.big.b{background:var(--blue);box-shadow:0 3px 0 #2F6CA8}
+.big.g{background:#F1ECE6;color:var(--ink);box-shadow:none}
+.big:disabled{opacity:.5}
+.unit{width:100%;text-align:left;display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px;margin:9px 0}
+.unit .n{width:40px;height:40px;border-radius:12px;background:var(--pink2);color:var(--pinkd);display:grid;place-items:center;font-weight:700;flex:none}
+.unit .tx{flex:1}.unit b{display:block;font-size:15.5px}.unit small{color:var(--ink2);font-size:12.5px}
+.dots{display:flex;gap:4px;margin-top:5px}.dots i{width:9px;height:9px;border-radius:50%;background:#EADFD6}.dots i.on{background:var(--ok)}
+.bar0{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.back{border:0;background:#F1ECE6;border-radius:12px;padding:8px 12px;font-size:14px}
+.bar0 .ttl{flex:1;font-weight:700;font-size:15.5px}
+.prog{height:8px;border-radius:9px;background:#F1E4DA;overflow:hidden;margin:0 0 14px}.prog i{display:block;height:100%;background:var(--pink);transition:width .3s}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sk{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:14px 10px;text-align:center}
+.sk b{display:block;font-size:16px;margin-top:4px}.sk small{color:var(--ink2);font-size:12px}
+.sk.on{border-color:var(--ok);background:var(--ok2)}
+.sk svg{width:30px;height:30px}
+.sk.wide{grid-column:1/-1}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:18px 16px;text-align:center}
+.en{font-size:26px;font-weight:700;line-height:1.3}
+.en.s{font-size:21px}
+.rd{color:var(--pink);font-weight:600;font-size:16px;margin-top:6px}
+.th{color:var(--ink2);font-size:15px;margin-top:4px}
+.ex{background:var(--blue2);border-radius:12px;padding:8px 10px;margin-top:12px;font-size:15px;color:var(--blued)}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.pill{border:0;border-radius:12px;padding:10px 14px;font-size:14.5px;font-weight:600;background:var(--pink2);color:var(--pinkd);display:inline-flex;align-items:center;gap:6px}
+.pill.b{background:var(--blue2);color:var(--blued)}.pill.g{background:#F1ECE6;color:var(--ink)}
+.pill svg{width:18px;height:18px}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--pink);color:#fff;display:grid;place-items:center;margin:14px auto 4px;box-shadow:0 4px 0 #B93B71}
+.mic svg{width:38px;height:38px}
+.mic.rec{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.words{font-size:21px;line-height:1.6;margin-top:10px}
+.words span{padding:0 2px;border-radius:5px}.words .y{background:var(--ok2);color:var(--ok)}.words .n{background:var(--bad2);color:var(--bad)}
+.heard{color:var(--ink2);font-size:13.5px;margin-top:6px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.opts button{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.4}
+.opts button.ok{border-color:var(--ok);background:var(--ok2)}.opts button.no{border-color:var(--bad);background:var(--bad2)}
+.fb{margin-top:12px;font-size:15px;line-height:1.55;min-height:1.2em;text-align:center}
+.inp{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);margin-top:14px;text-align:center}
+.inp.ok{border-color:var(--ok);background:var(--ok2)}.inp.no{border-color:var(--bad);background:var(--bad2)}
+.built{min-height:56px;border:1.5px dashed var(--pink);border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 11px;font-size:17px;font-weight:600}
+.built .chip{background:var(--pink2);border-color:var(--pink2)}
+.chat{display:flex;flex-direction:column;gap:8px}
+.bub{max-width:86%;border-radius:16px;padding:10px 12px;font-size:16px;line-height:1.45;text-align:left;border:0}
+.bub.T{align-self:flex-end;background:var(--pink2)}.bub.P{align-self:flex-start;background:var(--card);border:1.5px solid var(--line)}
+.bub small{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:2px}
+.bub .tt{display:none;color:var(--ink2);font-size:13.5px;margin-top:3px}
+.showth .bub .tt{display:block}
+.bub.play{outline:2px solid var(--blue)}
+.res{text-align:center;padding:20px 6px}
+.res .sc{font-size:48px;font-weight:700;color:var(--pink)}
+.tip{background:var(--yel);border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.55;margin-top:12px;text-align:left}
+.foot{color:var(--ink2);font-size:12.5px;line-height:1.6;margin:16px 2px 0}
+.hid{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="english-units.js"></script>
+<script>
+/* ===== ห้องเรียนอังกฤษ TA: ฟัง พูด อ่าน เขียน ===== */
+const U = window.ENG || [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const IC = {
+ play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',
+ mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ v:'<svg viewBox="0 0 32 32" fill="none" stroke="#E0558F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="20" height="22" rx="3"/><path d="M11 12h10M11 17h10M11 22h6"/></svg>',
+ l:'<svg viewBox="0 0 32 32" fill="none" stroke="#4E8FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20v-4a8 8 0 0 1 16 0v4"/><rect x="5" y="19" width="6" height="8" rx="2"/><rect x="21" y="19" width="6" height="8" rx="2"/></svg>',
+ s:'<svg viewBox="0 0 32 32" fill="none" stroke="#E0558F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="4" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4"/></svg>',
+ r:'<svg viewBox="0 0 32 32" fill="none" stroke="#2E9D62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9a3 3 0 0 1 3 3v16a3 3 0 0 0-3-3H4zM28 7h-9a3 3 0 0 0-3 3v16a3 3 0 0 1 3-3h9z"/></svg>',
+ w:'<svg viewBox="0 0 32 32" fill="none" stroke="#C88A12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5l6 6L12 26H6v-6z"/><path d="M18 8l6 6"/></svg>'
+};
+const SK = [['v','คำศัพท์','ดู ฟัง จำคำ'],['l','ฟัง','ฟังแล้วตอบ พิมพ์ตาม'],['s','พูด','พูดใส่มือถือ'],['r','อ่าน','บทสนทนาจริง'],['w','เขียน','เรียงคำ เติมคำ']];
+
+/* ---------- บันทึกความคืบหน้า ---------- */
+const P = (() => { try { return Object.assign({done:{}, known:{}, days:[]}, JSON.parse(localStorage.getItem('dutyEng') || '{}')); } catch(e){ return {done:{}, known:{}, days:[]}; } })();
+const save = () => { try { localStorage.setItem('dutyEng', JSON.stringify(P)); } catch(e){} };
+const today = () => { const n = new Date(); return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate(); };
+function practiced(){ const t = today(); if (!P.days.includes(t)) { P.days.push(t); P.days = P.days.slice(-60); save(); } }
+function streak(){ let n = 0; const d = new Date(); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (P.days.includes(k)) { n++; d.setDate(d.getDate() - 1); } else if (n === 0 && k === today()) { d.setDate(d.getDate() - 1); } else break; } return n; }
+function coin(n){ try { const v = JSON.parse(localStorage.getItem('dutyDcCoin')); localStorage.setItem('dutyDcCoin', JSON.stringify(Math.max(0, (typeof v === 'number' ? v : 300) + n))); } catch(e){} }
+function finish(key){ practiced(); if (key && !P.done[key]) { P.done[key] = 1; save(); coin(10); return true; } save(); return false; }
+
+/* ---------- เสียงอ่าน (เสียงในเครื่อง) ---------- */
+let VO = [];
+const loadVo = () => { try { VO = speechSynthesis.getVoices() || []; } catch(e){} };
+if ('speechSynthesis' in window) { loadVo(); speechSynthesis.onvoiceschanged = loadVo; }
+function voice(alt){ const en = VO.filter(v => /^en[-_]/i.test(v.lang)); const us = en.filter(v => /US/i.test(v.lang)); const pool = us.length ? us : en; return pool.length ? pool[alt ? Math.min(1, pool.length - 1) : 0] : null; }
+function say(t, o = {}){ return new Promise(res => { if (!('speechSynthesis' in window)) return res();
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = o.slow ? .6 : .88; u.pitch = o.alt ? 1.25 : 1; const v = voice(o.alt); if (v) u.voice = v; u.onend = u.onerror = () => res(); speechSynthesis.speak(u); }); }
+const stopSay = () => { try { speechSynthesis.cancel(); } catch(e){} };
+
+/* ---------- ฟังเสียงพูด ---------- */
+const SR0 = window.SpeechRecognition || window.webkitSpeechRecognition;
+// iPhone ที่เปิดแอปจากหน้าจอโฮม ระบบฟังเสียงพูดของเว็บใช้ไม่ได้ ให้ไปใช้แบบอัดเสียงเทียบแทน
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = (() => { try { return !!(window.top.navigator.standalone || window.top.matchMedia('(display-mode: standalone)').matches); } catch(e){ return !!navigator.standalone; } })();
+let SR = SR0 && !(IOS && STANDALONE) ? SR0 : null;
+const norm = s => s.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function listenOnce(){ return new Promise((res, rej) => { try { const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 3; let got = false; const to = setTimeout(() => { if (!got) { try { r.abort(); } catch(_){} rej('timeout'); } }, 9000);
+  r.onresult = e => { got = true; clearTimeout(to); const alts = [...e.results[0]].map(a => a.transcript); res(alts); }; r.onerror = e => rej(e.error || 'err'); r.onend = () => { if (!got) rej('nospeech'); }; r.start(); } catch(e){ rej('nosr'); } }); }
+function scoreSpeech(target, alts){ const tw = norm(target).split(' '); let best = null;
+  alts.forEach(a => { const hw = norm(a).split(' '), pool = {}; hw.forEach(w => pool[w] = (pool[w] || 0) + 1); const m = tw.map(w => { if (pool[w]) { pool[w]--; return 1; } return 0; }); const s = m.reduce((x, y) => x + y, 0) / tw.length; if (!best || s > best.s) best = {s, m, heard:a}; });
+  return best; }
+/* อัดเสียงตัวเอง สำหรับเครื่องที่แอปฟังเสียงพูดไม่ได้ */
+let REC = null;
+async function recStart(){ const st = await navigator.mediaDevices.getUserMedia({audio:true}); const mr = new MediaRecorder(st), ch = []; mr.ondataavailable = e => ch.push(e.data); REC = {mr, st, ch}; mr.start(); }
+function recStop(){ return new Promise(res => { if (!REC) return res(null); const {mr, st, ch} = REC; mr.onstop = () => { st.getTracks().forEach(t => t.stop()); res(URL.createObjectURL(new Blob(ch, {type: mr.mimeType || 'audio/webm'}))); }; mr.stop(); REC = null; }); }
+const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+
+/* ---------- หน้าแรก ---------- */
+function home(){
+  stopSay();
+  const doneU = U.filter(u => SK.every(s => P.done[u.id + '.' + s[0]])).length, words = Object.keys(P.known).length;
+  $('#app').innerHTML = `<h1>ห้องเรียนอังกฤษ TA</h1><p class="sub">ฝึกฟัง พูด อ่าน เขียน จากงานจริงบนสายสีชมพู ทีละบท วันละนิด</p>
+    <div class="stats"><div><b>${streak()}</b><small>วันติดกัน</small></div><div><b>${words}</b><small>คำที่จำได้</small></div><div><b>${doneU}/${U.length}</b><small>บทที่จบ</small></div></div>
+    <button type="button" class="big" id="mix">ฝึก 5 นาทีวันนี้</button>
+    ${U.map((u, i) => `<button type="button" class="unit" data-u="${i}"><span class="n">${i}</span><span class="tx"><b>${esc(u.t)}</b><small>${esc(u.e)}</small><span class="dots">${SK.map(s => `<i class="${P.done[u.id + '.' + s[0]] ? 'on' : ''}"></i>`).join('')}</span></span></button>`).join('')}
+    <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรก ได้ 10 เหรียญเกมการ์ด ฝึกทุกวันให้ติดกันนะ ภาษาจะดีขึ้นจากการทำซ้ำ ไม่ใช่จากการอ่านรวดเดียว</div>
+    <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
+  $('#mix').onclick = mix;
+  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => unit(+b.dataset.u));
+}
+function unit(i){
+  stopSay(); const u = U[i];
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">บทที่ ${i} ${esc(u.t)}</span></div>
+    <p class="sub" style="margin-bottom:12px">ทำเรียงจากคำศัพท์ไปเขียน จะง่ายที่สุด</p>
+    <div class="skills">${SK.map(([k, n, d], j) => `<button type="button" class="sk${P.done[u.id + '.' + k] ? ' on' : ''}${j === 4 ? ' wide' : ''}" data-k="${k}">${IC[k]}<b>${n}</b><small>${P.done[u.id + '.' + k] ? 'ทำแล้ว ทำซ้ำได้' : d}</small></button>`).join('')}</div>`;
+  $('#bk').onclick = home;
+  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => ({v:vocab, l:listen, s:speak, r:read, w:write})[b.dataset.k](i));
+}
+function frame(i, title, step, total){ return `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">${esc(title)}</span><small style="color:var(--ink2)">${step}/${total}</small></div><div class="prog"><i style="width:${(step - 1) / total * 100}%"></i></div>`; }
+function result(i, key, sc, tot, again){
+  const first = finish(sc / tot >= .6 ? key : null);
+  $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${tot}</div><p>${sc === tot ? 'เยี่ยมมาก ครบทุกข้อ' : sc / tot >= .6 ? 'ดีมาก ฝึกซ้ำอีกนิดจะคล่อง' : 'ไม่เป็นไร ลองอีกรอบนะ ค่อยๆ ไป'}</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 10 เหรียญเกมการ์ด</p>' : ''}
+    <button type="button" class="big" id="ag">ทำอีกรอบ</button><button type="button" class="big g" id="bk">${i == null ? 'กลับหน้าแรก' : 'กลับไปที่บท'}</button></div>`;
+  $('#ag').onclick = again; $('#bk').onclick = () => i == null ? home() : unit(i);
+}
+
+/* ---------- คำศัพท์ ---------- */
+function vocab(i){
+  const u = U[i], L = u.v; let k = 0;
+  const step = () => {
+    if (k >= L.length) { finish(u.id + '.v') && 0; return result(i, null, L.filter(w => P.known[w[0]]).length, L.length, () => vocab(i)); }
+    const w = L[k];
+    $('#app').innerHTML = frame(i, 'คำศัพท์', k + 1, L.length) + `<div class="box"><div class="en">${esc(w[0])}</div>
+      <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟัง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
+      <div id="ans" class="hid"><div class="rd">${esc(w[2])}</div><div class="th">${esc(w[1])}</div><div class="ex">${esc(w[3])} <button type="button" class="pill b" id="p3" style="padding:4px 8px;margin-left:4px">${IC.play}</button></div></div>
+      <button type="button" class="big b" id="sh" style="margin-top:14px">ดูความหมาย</button>
+      <div class="row hid" id="rate"><button type="button" class="pill g" id="no">ยังไม่แม่น</button><button type="button" class="pill" id="yes">จำได้แล้ว</button></div></div>`;
+    $('#bk').onclick = () => unit(i);
+    $('#p1').onclick = () => say(w[0]); $('#p2').onclick = () => say(w[0], {slow:1});
+    $('#sh').onclick = () => { $('#ans').classList.remove('hid'); $('#rate').classList.remove('hid'); $('#sh').classList.add('hid'); $('#p3').onclick = () => say(w[3]); };
+    $('#yes').onclick = () => { P.known[w[0]] = 1; save(); k++; step(); };
+    $('#no').onclick = () => { delete P.known[w[0]]; save(); k++; step(); };
+    setTimeout(() => say(w[0]), 250);
+  };
+  P.done[u.id + '.v'] = P.done[u.id + '.v'] || 0; step();
+}
+
+/* ---------- ฟัง ---------- */
+function listenItems(u){
+  const A = shuf(u.p).slice(0, 4).map(p => ({t:'mean', a:p, pool:u.p})), B = shuf(u.v).slice(0, 3).map(v => ({t:'dict', a:v})), C = shuf(u.v).slice(0, 2).map(v => ({t:'mean', a:[v[0], v[1]], pool:u.v}));
+  return shuf([...A, ...C]).concat(B);
+}
+function listen(i, items, back){
+  const u = i == null ? null : U[i], L = items || listenItems(u); let k = 0, sc = 0;
+  const step = () => {
+    if (k >= L.length) return result(i, u ? u.id + '.l' : null, sc, L.length, () => listen(i, items ? mixItems() : null));
+    const it = L[k]; let body;
+    if (it.t === 'mean') { const opts = shuf([it.a, ...shuf(it.pool.filter(x => x !== it.a)).slice(0, 2)]);
+      body = `<div class="box"><p class="sub">ฟังแล้วเลือกความหมาย</p><div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
+        <div class="opts">${opts.map((o, j) => `<button type="button" data-o="${j}">${esc(o[1])}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`;
+      $('#app').innerHTML = frame(i, 'ฟัง', k + 1, L.length) + body;
+      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const o = opts[+b.dataset.o], r = o === it.a; if (r) sc++;
+        document.querySelectorAll('[data-o]').forEach((x, j) => { if (opts[j] === it.a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+        $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'}<br><b>${esc(it.a[0])}</b>`; nextBtn(); });
+    } else {
+      body = `<div class="box"><p class="sub">ฟังแล้วพิมพ์คำที่ได้ยิน</p><div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
+        <div class="th">คำใบ้ ${esc(it.a[1])} ขึ้นต้นด้วย ${esc(it.a[0][0])}</div><input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์ภาษาอังกฤษ"><button type="button" class="big b" id="ck" style="margin-top:10px">ตรวจคำตอบ</button><div class="fb" id="fb"></div></div>`;
+      $('#app').innerHTML = frame(i, 'ฟัง', k + 1, L.length) + body;
+      $('#ck').onclick = () => { if ($('#ck').disabled) return; const r = norm($('#in').value) === norm(it.a[0]); if (r) sc++; $('#in').classList.add(r ? 'ok' : 'no'); $('#ck').disabled = true;
+        $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'} คำนี้สะกดว่า <b>${esc(it.a[0])}</b> อ่านว่า ${esc(it.a[2])}`; nextBtn(); };
+      $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
+    }
+    $('#bk').onclick = () => back ? back() : unit(i);
+    $('#p1').onclick = () => say(it.a[0]); $('#p2').onclick = () => say(it.a[0], {slow:1});
+    setTimeout(() => say(it.a[0]), 300);
+  };
+  const nextBtn = () => { const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูคะแนน' : 'ข้อต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); };
+  step();
+}
+
+/* ---------- พูด ---------- */
+function speak(i, items, back){
+  const u = i == null ? null : U[i], L = items || u.p; let k = 0, sc = 0;
+  const step = () => {
+    if (k >= L.length) return result(i, u ? u.id + '.s' : null, sc, L.length, () => speak(i, items ? mixSpeak() : null, back));
+    const p = L[k];
+    $('#app').innerHTML = frame(i, 'พูด', k + 1, L.length) + `<div class="box"><div class="en s">${esc(p[0])}</div><div class="rd">${esc(p[2])}</div><div class="th">${esc(p[1])}</div>
+      <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังตัวอย่าง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
+      <button type="button" class="mic" id="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub" id="hint">${SR ? 'กดไมค์ แล้วพูดประโยคนี้' : canRec ? 'กดไมค์ อัดเสียงตัวเอง แล้วเทียบกับตัวอย่าง' : 'ฟังตัวอย่าง แล้วพูดตามดังๆ'}</div>
+      <div id="out"></div></div>`;
+    $('#bk').onclick = () => back ? back() : unit(i);
+    $('#p1').onclick = () => say(p[0]); $('#p2').onclick = () => say(p[0], {slow:1});
+    let tried = false, best = 0;
+    const done = (ok) => { if (tried) return; tried = true; if (ok) sc++; const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูคะแนน' : 'ประโยคต่อไป'; n.style.marginTop = '14px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); };
+    const self = () => { $('#out').insertAdjacentHTML('beforeend', `<div class="row" id="sr"><button type="button" class="pill g" data-r="0">ยังไม่ชัด</button><button type="button" class="pill" data-r="1">พูดได้แล้ว</button></div>`);
+      document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { $('#sr').remove(); done(b.dataset.r === '1'); }); };
+    let busy = false;
+    $('#mic').onclick = async () => {
+      if (busy) return; busy = true; try { await micTap(); } finally { busy = false; } };
+    const micTap = async () => {
+      stopSay(); const m = $('#mic');
+      if (SR) { m.classList.add('rec'); $('#hint').textContent = 'กำลังฟัง พูดได้เลย';
+        try { const alts = await listenOnce(); const r = scoreSpeech(p[0], alts), pct = Math.round(r.s * 100); best = Math.max(best, pct);
+          const tw = p[0].split(' ');
+          $('#out').innerHTML = `<div class="words">${tw.map((w, j) => `<span class="${r.m[j] ? 'y' : 'n'}">${esc(w)}</span>`).join(' ')}</div><div class="heard">แอปได้ยินว่า "${esc(r.heard)}"</div>
+            <div class="fb"><b style="color:${pct >= 70 ? 'var(--ok)' : 'var(--bad)'}">${pct}%</b> ${pct >= 90 ? 'ชัดมาก' : pct >= 70 ? 'ดีแล้ว คำสีแดงลองพูดให้ชัดขึ้น' : 'ลองฟังตัวอย่างแบบช้าๆ แล้วพูดอีกครั้ง'}</div>`;
+          $('#hint').textContent = 'กดไมค์พูดซ้ำได้'; if (pct >= 70) done(true); else if (!$('#skip')) { $('#out').insertAdjacentHTML('beforeend', '<div class="row"><button type="button" class="pill g" id="skip">ข้ามไปก่อน</button></div>'); $('#skip').onclick = () => done(false); }
+        } catch(e){ m.classList.remove('rec');
+          if (e === 'no-speech' || e === 'nospeech' || e === 'aborted') { $('#hint').textContent = 'ไม่ได้ยินเสียง กดไมค์แล้วพูดใกล้ๆ อีกครั้ง'; return; }
+          // เครื่องนี้ฟังเสียงพูดไม่ได้ เปลี่ยนเป็นอัดเสียงเทียบกับตัวอย่าง
+          SR = null; $('#hint').textContent = canRec ? 'เครื่องนี้ให้แอปฟังเสียงพูดไม่ได้ กดไมค์อีกครั้งเพื่ออัดเสียงตัวเองแทน' : 'ฟังตัวอย่าง แล้วพูดตามดังๆ ได้เลย'; if (!canRec && !$('#sr')) self(); return; }
+        m.classList.remove('rec'); return; }
+      if (canRec) {
+        if (!REC) { try { await recStart(); m.classList.add('rec'); $('#hint').textContent = 'กำลังอัด พูดเสร็จแล้วกดไมค์อีกครั้ง'; setTimeout(() => { if (REC && m.isConnected && m.classList.contains('rec')) m.click(); }, 7000); } catch(e){ $('#hint').textContent = 'ใช้ไมค์ไม่ได้ ฟังตัวอย่างแล้วพูดตามดังๆ ได้เลย'; if (!$('#sr')) self(); } return; }
+        const url = await recStop(); m.classList.remove('rec'); $('#hint').textContent = 'ฟังเทียบกัน แล้วให้คะแนนตัวเอง';
+        $('#out').innerHTML = `<div class="row"><button type="button" class="pill" id="me">${IC.play}เสียงฉัน</button><button type="button" class="pill b" id="ex">${IC.play}ตัวอย่าง</button></div>`;
+        const au = new Audio(url); $('#me').onclick = () => { stopSay(); au.currentTime = 0; au.play(); }; $('#ex').onclick = () => say(p[0]); if (!$('#sr')) self(); return; }
+      self();
+    };
+    setTimeout(() => say(p[0]), 300);
+  };
+  step();
+}
+
+/* ---------- อ่าน ---------- */
+function read(i){
+  const u = U[i];
+  const draw = () => {
+    $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">อ่านบทสนทนา</span></div>
+      <p class="sub">อ่านเองก่อน แตะข้อความเพื่อฟัง ไม่เข้าใจค่อยเปิดคำแปล</p>
+      <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="all">${IC.play}ฟังทั้งบท</button><button type="button" class="pill g" id="tt">แสดงคำแปล</button></div>
+      <div class="chat" id="chat" style="margin-top:12px">${u.d.map((l, j) => `<button type="button" class="bub ${l[0]}" data-l="${j}"><small>${l[0] === 'T' ? 'TA' : 'ผู้โดยสาร'}</small>${esc(l[1])}<span class="tt">${esc(l[2])}</span></button>`).join('')}</div>
+      <button type="button" class="big" id="qz" style="margin-top:16px">ตอบคำถาม ${u.q.length} ข้อ</button>`;
+    $('#bk').onclick = () => { stopSay(); unit(i); };
+    $('#tt').onclick = () => { const c = $('#chat').classList.toggle('showth'); $('#tt').textContent = c ? 'ซ่อนคำแปล' : 'แสดงคำแปล'; };
+    document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const l = u.d[+b.dataset.l]; mark(b); say(l[1], {alt:l[0] === 'P'}).then(() => mark(null)); });
+    let tok = 0; $('#all').onclick = async () => { const my = ++tok; for (let j = 0; j < u.d.length; j++) { if (my !== tok || !$('#chat')) return; const b = document.querySelector(`[data-l="${j}"]`); mark(b); await say(u.d[j][1], {alt:u.d[j][0] === 'P'}); await new Promise(r => setTimeout(r, 250)); } mark(null); };
+    $('#qz').onclick = () => { tok++; stopSay(); quiz(); };
+  };
+  const mark = b => { document.querySelectorAll('.bub.play').forEach(x => x.classList.remove('play')); if (b) b.classList.add('play'); };
+  const quiz = () => { const L = u.q; let k = 0, sc = 0;
+    const step = () => { if (k >= L.length) return result(i, u.id + '.r', sc, L.length, () => read(i));
+      const [q, o, a] = L[k], ord = shuf(o.map((_, j) => j));
+      $('#app').innerHTML = frame(i, 'อ่าน', k + 1, L.length) + `<div class="box" style="text-align:left"><b style="font-size:17px">${esc(q)}</b><div class="opts">${ord.map(j => `<button type="button" data-o="${j}">${esc(o[j])}</button>`).join('')}</div><div class="fb" id="fb"></div>
+        <button type="button" class="pill g" id="rb" style="margin-top:8px">กลับไปอ่านบทสนทนา</button></div>`;
+      $('#bk').onclick = () => unit(i); $('#rb').onclick = draw;
+      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const r = +b.dataset.o === a; if (r) sc++;
+        document.querySelectorAll('[data-o]').forEach(x => { if (+x.dataset.o === a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+        $('#fb').innerHTML = r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>';
+        const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูคะแนน' : 'ข้อต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); }); };
+    step(); };
+  draw();
+}
+
+/* ---------- เขียน ---------- */
+function writeItems(u){
+  const A = shuf(u.p.filter(p => p[0].split(' ').length <= 9)).slice(0, 4).map(p => ({t:'order', a:p}));
+  const B = shuf(u.v.filter(v => v[3].toLowerCase().includes(v[0].toLowerCase()))).slice(0, 3).map(v => ({t:'fill', a:v}));
+  return A.concat(B);
+}
+function write(i, items, back){
+  const u = i == null ? null : U[i], L = items || writeItems(u); let k = 0, sc = 0;
+  const step = () => {
+    if (k >= L.length) return result(i, u ? u.id + '.w' : null, sc, L.length, () => write(i, items ? mixItems('w') : null, back));
+    const it = L[k];
+    const next = (r, msg) => { if (r) sc++; $('#fb').innerHTML = msg; const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูคะแนน' : 'ข้อต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); say(it.t === 'order' ? it.a[0] : it.a[3]); };
+    if (it.t === 'order') {
+      const words = it.a[0].split(' ').map((w, j) => { w = w.replace(/[.,?!]+$/, ''); return j === 0 && w !== 'I' && !/^I'/.test(w) && w.slice(1) === w.slice(1).toLowerCase() ? w.toLowerCase() : w; }), mixw = shuf(words.map((w, j) => j)); let built = [];
+      $('#app').innerHTML = frame(i, 'เขียน', k + 1, L.length) + `<div class="box"><p class="sub">เรียงคำให้เป็นประโยค</p><div class="th" style="font-size:17px;color:var(--ink)">${esc(it.a[1])}</div>
+        <div class="built" id="bt"></div><div class="chips" id="cp">${mixw.map(j => `<button type="button" class="chip" data-w="${j}">${esc(words[j])}</button>`).join('')}</div>
+        <div class="row"><button type="button" class="pill g" id="clr">ล้าง</button><button type="button" class="pill b" id="ck">ตรวจ</button></div><div class="fb" id="fb"></div></div>`;
+      const redraw = () => { $('#bt').innerHTML = built.map((j, x) => `<button type="button" class="chip" data-b="${x}">${esc(words[j])}</button>`).join(''); document.querySelectorAll('#cp [data-w]').forEach(b => b.classList.toggle('hid', built.includes(+b.dataset.w)));
+        document.querySelectorAll('#bt [data-b]').forEach(b => b.onclick = () => { if ($('#ck').disabled) return; built.splice(+b.dataset.b, 1); redraw(); }); };
+      document.querySelectorAll('#cp [data-w]').forEach(b => b.onclick = () => { if ($('#ck').disabled) return; built.push(+b.dataset.w); redraw(); });
+      $('#clr').onclick = () => { if ($('#ck').disabled) return; built = []; redraw(); };
+      $('#ck').onclick = () => { if ($('#ck').disabled || built.length < words.length) { if (!$('#ck').disabled) $('#fb').textContent = 'ใช้คำให้ครบก่อนนะ'; return; } $('#ck').disabled = true;
+        const r = norm(built.map(j => words[j]).join(' ')) === norm(it.a[0]); $('#bt').style.borderColor = r ? 'var(--ok)' : 'var(--bad)';
+        next(r, `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'}<br><b>${esc(it.a[0])}</b>`); };
+    } else {
+      const v = it.a, re = new RegExp(v[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), blank = v[3].replace(re, '_____');
+      $('#app').innerHTML = frame(i, 'เขียน', k + 1, L.length) + `<div class="box"><p class="sub">เติมคำที่หายไป</p><div class="en s">${esc(blank)}</div><div class="th">คำที่หายไปแปลว่า "${esc(v[1])}" ขึ้นต้นด้วย ${esc(v[0][0])}</div>
+        <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำที่หายไป"><button type="button" class="big b" id="ck" style="margin-top:10px">ตรวจคำตอบ</button><div class="fb" id="fb"></div></div>`;
+      $('#ck').onclick = () => { if ($('#ck').disabled) return; $('#ck').disabled = true; const r = norm($('#in').value) === norm(v[0]); $('#in').classList.add(r ? 'ok' : 'no');
+        next(r, `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'} คำตอบคือ <b>${esc(v[0])}</b><br>${esc(v[3])}`); };
+      $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
+    }
+    $('#bk').onclick = () => back ? back() : unit(i);
+  };
+  step();
+}
+
+/* ---------- ฝึก 5 นาที: ผสมจากบทที่เริ่มแล้ว ---------- */
+function pool(){ const st = U.filter(u => SK.some(s => P.done[u.id + '.' + s[0]] != null)); return st.length ? st : U.slice(0, 2); }
+function mixItems(kind){ const us = pool();
+  if (kind === 'w') return shuf(us.flatMap(u => writeItems(u))).slice(0, 4);
+  return shuf(us.flatMap(u => listenItems(u))).slice(0, 4); }
+function mixSpeak(){ return shuf(pool().flatMap(u => u.p)).slice(0, 3); }
+function mix(){
+  const parts = [['l', 'ฟัง'], ['s', 'พูด'], ['w', 'เขียน']]; let n = 0, total = 0;
+  const go = () => { if (n >= parts.length) { practiced(); $('#app').innerHTML = `<div class="res"><div class="sc">เสร็จแล้ว</div><p>ฝึกครบทั้งฟัง พูด เขียนของวันนี้ ทำต่อเนื่องทุกวันนะ ตอนนี้ฝึกติดกัน ${streak()} วัน</p><button type="button" class="big" id="bk">กลับหน้าแรก</button></div>`; $('#bk').onclick = home; return; }
+    const k = parts[n][0]; n++;
+    const back = home;
+    if (k === 'l') listen(null, mixItems(), back); else if (k === 's') speak(null, mixSpeak(), back); else write(null, mixItems('w'), back);
+    // ต่อชุดถัดไปอัตโนมัติเมื่อจบแต่ละชุด
+    const obs = new MutationObserver(() => { const ag = $('#ag'); if (ag) { obs.disconnect(); const bk = $('#bk'); bk.textContent = n >= parts.length ? 'จบการฝึกวันนี้' : 'ไปชุดถัดไป ' + parts[n][1]; bk.onclick = go; ag.classList.add('hid'); } });
+    obs.observe($('#app'), {childList:true});
+  };
+  go();
+}
+home();
+</script>
+</body>
+</html>

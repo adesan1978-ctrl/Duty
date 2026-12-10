@@ -3294,7 +3294,7 @@ function openLesson(k){
     const pr = window.__silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){}
   layer.innerHTML = `<div class="lesson" role="dialog" aria-modal="true" aria-label="${esc(l.title)}">
     <div class="lesson-h"><button type="button" id="xs" aria-label="ปิดบทเรียน">${I('left')}กลับ</button><b>${esc(l.title)}</b></div>
-    <iframe src="${esc(l.file)}" title="${esc(l.title)}" allow="autoplay"></iframe></div>`;
+    <iframe src="${esc(l.file)}" title="${esc(l.title)}" allow="autoplay; microphone"></iframe></div>`;
   const close = () => { const fr = layer.querySelector('iframe'); try { fr.contentWindow.SFX && fr.contentWindow.SFX.stop(); } catch(e){} layer.innerHTML = ''; document.removeEventListener('keydown', key); const tok = window.__lessonTok; setTimeout(() => { if (tok !== window.__lessonTok) return; try { window.__lessonAC && window.__lessonAC.suspend(); } catch(e){} try { window.__silentEl && window.__silentEl.pause(); } catch(e){} }, 400); };
   const key = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);

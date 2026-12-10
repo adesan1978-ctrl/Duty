@@ -5043,7 +5043,7 @@ function d3Viewer(el, id, mood){ if (!dc3Ready()) return null; const S = D3.S; d
 const DF = {S:null, cv:null, M:{}, run:0};
 function d3FieldTick(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (!stg || !S || S.k !== 'dc') { DF.run = 0; return; }
   if (!dc3Want() || !window.THREE || D3.ok === false) { stg.classList.remove('f3on'); DF.run = 0; return; }
-  if (!DF.S) { try { DF.cv = document.createElement('canvas'); DF.cv.className = 'dc-f3d'; DF.S = d3Stage(DF.cv, 300, 300); DF.S.rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); DF.S.key.shadow.mapSize.set(1024, 1024); DF.S.key.shadow.camera.left = -7; DF.S.key.shadow.camera.right = 7; DF.S.key.shadow.camera.top = 7; DF.S.key.shadow.camera.bottom = -7; DF.board = d3Board(DF.S, dcArenaK()); } catch(e) { D3.ok = false; return; } }
+  if (!DF.S) { try { DF.cv = document.createElement('canvas'); DF.cv.className = 'dc-f3d'; DF.S = d3Stage(DF.cv, 300, 300); DF.S.rd.setPixelRatio(Math.min(innerWidth < 600 ? 1.5 : 2, devicePixelRatio || 1)); DF.S.key.shadow.mapSize.set(1024, 1024); DF.S.key.shadow.camera.left = -7; DF.S.key.shadow.camera.right = 7; DF.S.key.shadow.camera.top = 7; DF.S.key.shadow.camera.bottom = -7; DF.board = d3Board(DF.S, dcArenaK()); } catch(e) { D3.ok = false; return; } }
   const SS = DF.S; if (DF.cv.parentNode !== stg) { stg.insertBefore(DF.cv, stg.querySelector('#dcB')); }
   stg.classList.add('f3on'); const R0 = stg.getBoundingClientRect(); if (!R0.width) { requestAnimationFrame(d3FieldTick); return; }
   if (DF.w !== R0.width || DF.h !== R0.height) { DF.w = R0.width; DF.h = R0.height; SS.rd.setSize(R0.width, R0.height, false); SS.cam.aspect = R0.width / R0.height; SS.cam.fov = 30; SS.cam.position.set(0, 5.5, 11); SS.cam.lookAt(0, 0, 0); SS.cam.updateProjectionMatrix(); SS.cam.updateMatrixWorld(true); }
@@ -6683,7 +6683,7 @@ function dfxTick(){ if (!dfxEnsure()) return; const S = DF.S, now = performance.
   // วงเวทหมุน หายใจ
   DFX.ring.rotation.z = t * .12; DFX.ring2.rotation.z = -t * .35; DFX.ring.material.opacity = .22 + Math.sin(t * 1.4) * .08; DFX.ring2.material.opacity = .28 + Math.sin(t * 1.9 + 1) * .1;
   // บรรยากาศเฉพาะลาน
-  const rate = innerWidth < 600 ? .6 : 1;
+  const rate = (innerWidth < 600 ? .6 : 1) * (typeof DFQ !== 'undefined' && DFQ.lvl >= 2 ? .5 : 1);
   if (k === 'ice') { if (R() < 20 * dt * rate) v3Spawn(add, {x:(R() - .5) * 14, y:6 + R() * 2, z:-8 + R() * 14, vx:(R() - .5) * .4, vy:-(.5 + R() * .5), vz:(R() - .5) * .3, c0:0xFFFFFF, c1:0xD8F4FF, life:9, s0:.06 + R() * .05, s1:.05, a:.9, drag:1}); }
   else if (k === 'sakura') { if (R() < 12 * dt * rate) v3Spawn(mix, {x:(R() - .5) * 14, y:6 + R() * 2, z:-8 + R() * 14, vx:.3 + R() * .4, vy:-(.4 + R() * .3), vz:(R() - .5) * .3, c0:R() < .5 ? 0xFFB8D2 : 0xFF9AC0, life:10, s0:.12, s1:.1, a:.95, drag:1, sw:{x:(R() - .5) * 10, z:(R() - .5) * 10, w:(R() - .5) * .6}}); }
   else if (k === 'lava') { if (R() < 20 * dt * rate) v3Spawn(add, {x:(R() - .5) * 14, y:0, z:-8 + R() * 14, vx:(R() - .5) * .3, vy:.6 + R() * 1, vz:(R() - .5) * .3, c0:0xFFE08A, c1:0xFF3A10, life:2.5 + R() * 2, s0:.07, s1:.01, flicker:1, drag:.8});
@@ -6738,8 +6738,18 @@ function d3BloomAttach(S, opt){ if (!S || !S.rd || S.rd.__bloom) return; const r
       comp.uniforms.s.value = rtS.texture; comp.uniforms.b1.value = rtA.texture; comp.uniforms.b2.value = rtB.texture; rd.setRenderTarget(null); rd.setClearColor(0x000000, 0); rd.clear(); quad.material = comp; raw(quadSc, quadCam);
     } catch(e) { ok = 0; console.warn('bloom off', e); rd.setRenderTarget(null); prev(sc, cam); } }; }
 // ต่อเข้ากระดานและฉากต่อสู้
-{ const tick0 = d3FieldTick; d3FieldTick = function(){ const r = tick0.apply(this, arguments); try { if (DF.S && DF.S.rd.__fl && !DF.S.rd.__bloom) { d3BloomAttach(DF.S, {th:.78, k:.7}); DF.S.key.shadow.mapSize.set(2048, 2048); if (DF.S.key.shadow.map) { DF.S.key.shadow.map.dispose(); DF.S.key.shadow.map = null; } } } catch(e){} return r; }; }
+{ const tick0 = d3FieldTick; d3FieldTick = function(){ const r = tick0.apply(this, arguments); try { if (DF.S && DF.S.rd.__fl && !DF.S.rd.__bloom && innerWidth >= 600) { d3BloomAttach(DF.S, {th:.78, k:.7}); } } catch(e){} return r; }; }
 { const bs0 = d3BattleStart; d3BattleStart = function(){ const r = bs0.apply(this, arguments); try { if (r && D3.S && D3.S.rd.__v3) d3BloomAttach(D3.S, {th:.82, k:.55}); } catch(e){} return r; }; }
+
+/* ---------- ปรับคุณภาพอัตโนมัติ: ถ้าเครื่องเริ่มหน่วง ลดของที่กินแรงทีละขั้นจนลื่น ---------- */
+const DFQ = {lvl:0, acc:0, n:0, last:0, cool:0};
+function dfqStep(){ const S = DF.S; if (!S) return; DFQ.lvl++;
+  if (DFQ.lvl === 1) { S.rd.setPixelRatio(Math.min(1.2, devicePixelRatio || 1)); DF.w = 0; }
+  else if (DFQ.lvl === 2) { D3RF.ice = D3RF.pink = D3RF.magic = D3RF.lava = 0; }
+  else if (DFQ.lvl === 3) { S.rd.shadowMap.enabled = false; S.sc.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+  else if (DFQ.lvl === 4) { S.rd.setPixelRatio(1); DF.w = 0; } }
+{ const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments); const now = performance.now(); if (DFQ.last) { const dt = now - DFQ.last; if (dt < 200) { DFQ.acc += dt; DFQ.n++; } } DFQ.last = now;
+    if (DFQ.n >= 90) { const avg = DFQ.acc / DFQ.n; DFQ.acc = 0; DFQ.n = 0; if (avg > 23 && DFQ.lvl < 4 && now > DFQ.cool) { dfqStep(); DFQ.cool = now + 1500; } } }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

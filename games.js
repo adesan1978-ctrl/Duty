@@ -5671,10 +5671,12 @@ function d3Life(r, t){ const R = r.R; if (!R || !r.wrap) return; const k = t + (
   // หันหน้ามองคู่ต่อสู้ระหว่างดวล ถ้าไม่ได้ดวลก็เหลียวซ้ายขวาเป็นครั้งคราว
   if (R.head) { const h = R.head; if (h.userData.ry0 == null) h.userData.ry0 = h.rotation.y; let want = 0;
     const o = V3.live ? (r === V3.rA ? V3.rT : r === V3.rT ? V3.rA : null) : null;
-    if (o) { const d = o.wrap.position.clone().sub(r.wrap.position), wy = Math.atan2(d.x, d.z) - r.g.rotation.y - r.wrap.rotation.y; want = Math.atan2(Math.sin(wy), Math.cos(wy)); want = Math.max(-.55, Math.min(.55, want)); }
+    const tp = o ? o.wrap.position : (!V3.live && r.__lookAt) || null;
+    if (tp) { const d = tp.clone().sub(r.wrap.position), wy = Math.atan2(d.x, d.z) - r.g.rotation.y - r.wrap.rotation.y; want = Math.atan2(Math.sin(wy), Math.cos(wy)); want = Math.max(-.55, Math.min(.55, want)); }
     else { const g = Math.sin(k * .37) + Math.sin(k * .23 + 1.3); want = Math.abs(g) > 1.4 ? Math.sign(g) * .32 : 0; }
+    if (r.__glance) want = Math.max(-.8, Math.min(.8, want + r.__glance));
     L.look += (want - L.look) * .08; h.rotation.y = h.userData.ry0 + L.look;
-    L.nod += ((r.want === 'atk' ? .12 : 0) - L.nod) * .15; if (h.userData.rx0 == null) h.userData.rx0 = h.rotation.x; const bx = R.legs && R.legs.length === 2 ? h.rotation.x : h.userData.rx0; h.rotation.x = bx + L.nod + Math.sin(k * 2.4) * .015; }
+    L.nod += ((r.want === 'atk' ? .12 : 0) + (r.__tired || 0) * (.18 + Math.sin(k * 6.5) * .05) - L.nod) * .15; if (h.userData.rx0 == null) h.userData.rx0 = h.rotation.x; const bx = R.legs && R.legs.length === 2 ? h.rotation.x : h.userData.rx0; h.rotation.x = bx + L.nod + Math.sin(k * 2.4) * .015; }
 }
 
 /* ---------- 2) พุ่งเข้าใส่แบบสามมิติจริง: วิ่งเข้าหาเป้าหมายตามความลึกของฉาก แล้วหยุดก่อนชน ---------- */
@@ -5787,6 +5789,53 @@ const V3SIG = {
     await v3Sleep(400, sk); }
 };
 
+/* ===== ดวลการ์ด: ตัวละครบนกระดานมีชีวิตแบบสมจริง =====
+   หันหน้ามองศัตรู ท่าตั้งรับ ท่าพร้อมบุก ตัวที่ตีไปแล้วดูเหนื่อย และมีท่าทางระหว่างรอแบบสุ่มของแต่ละตัว */
+{ const tick0 = d3FieldTick; d3FieldTick = function(){ const r = tick0.apply(this, arguments);
+    try { if (DF.S && !DF.S.rd.__fl) { const S0 = DF.S, r0 = S0.rd.render.bind(S0.rd); S0.rd.render = (sc, cam) => { if (sc === S0.sc && !document.querySelector('.dc-bt')) { try { d3FieldLife(); } catch(e){ console.warn('fl', e); } } r0(sc, cam); }; S0.rd.__fl = 1; } } catch(e){}
+    return r; }; }
+const FL_ACT = ['hop', 'stretch', 'look', 'wiggle', 'look', 'hop'];
+const flSm = (a, b, k) => a + (b - a) * k;
+function d3FieldLife(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (!stg) return; const now = performance.now() / 1000;
+  const L = []; Object.keys(DF.M).forEach(key => { const r = DF.M[key]; if (!r || !r.wrap.visible || r.dead) return; const f = stg.querySelector(`.dc-fig[data-u="${key.split(':')[0]}"]`); if (!f) return; const z = f.closest('.dc-z');
+    L.push({r, mine:f.classList.contains('mine'), def:f.classList.contains('def'), tired:f.classList.contains('hit'), sel:!!(z && z.classList.contains('sel')), pick:!!(z && z.classList.contains('pick')), can:!!(z && z.classList.contains('can')), boss:f.classList.contains('boss')}); });
+  const selU = L.find(o => o.sel);
+  L.forEach(o => { const r = o.r, R = r.R, g = r.g; if (!R) return; const st = r.__fs || (r.__fs = {cr:0, lean:0, yaw:0, rdy:0, tir:0, next:now + 1.5 + Math.random() * 5, act:null}); const k = now + (r.t0 || 0);
+    // มองใคร: ตัวที่ถูกเลือกจะจ้องศัตรูที่ใกล้ที่สุด ฝั่งตรงข้ามจะจ้องกลับตัวที่ถูกเลือก ไม่งั้นมองศัตรูตัวที่ใกล้ที่สุด
+    const foes = L.filter(x => x.mine !== o.mine); let tgt = null;
+    if (selU && o.mine !== selU.mine) tgt = selU.r; else if (foes.length) { let bd = 1e9; foes.forEach(x => { const d = x.r.wrap.position.distanceTo(r.wrap.position); if (d < bd) { bd = d; tgt = x.r; } }); }
+    r.__lookAt = tgt ? tgt.wrap.position : null;
+    // ลำตัวหมุนตามเป้าหมายครึ่งหนึ่ง (ตัวตั้งรับยังหันข้างอยู่)
+    if (tgt && !o.def) { const d = tgt.wrap.position.clone().sub(r.wrap.position), want = Math.atan2(d.x, d.z) - g.rotation.y, w = Math.atan2(Math.sin(want), Math.cos(want)); st.yaw = flSm(st.yaw, Math.max(-.6, Math.min(.6, w)) * (o.sel ? .85 : .45), .06); } else st.yaw = flSm(st.yaw, 0, .06);
+    g.rotation.y += st.yaw;
+    // ท่าตามสถานะ: ตั้งรับย่อตัว พร้อมบุกเด้งตัว ถูกเลือกย่อตัวเตรียมพุ่ง ตีไปแล้วหอบ
+    st.cr = flSm(st.cr, o.def ? 1 : o.sel ? .8 : o.pick ? .35 : 0, .1); st.rdy = flSm(st.rdy, o.sel ? 1 : o.can ? .5 : 0, .08); st.tir = flSm(st.tir, o.tired && !o.sel ? 1 : 0, .05);
+    st.lean = flSm(st.lean, o.def ? -.1 : o.sel ? .2 : o.pick ? -.06 : st.tir * .12, .1);
+    const gs = r.gs || 1, sq = st.cr * .09, br = st.tir * (Math.sin(k * 6.5) * .5 + .5) * .035;
+    g.scale.x *= 1 + sq * .6 + br * .5; g.scale.z *= 1 + sq * .6 + br * .5; g.scale.y *= 1 - sq - br * .3;
+    g.rotation.x += st.lean;
+    if (st.rdy > .05 && !o.def) { const ph = k * (o.sel ? 9 : 5.5); g.position.y += Math.abs(Math.sin(ph)) * .07 * st.rdy * gs; g.rotation.z += Math.sin(ph) * .025 * st.rdy; if (o.sel) g.position.x += Math.sin(k * 47) * .006 * gs; }
+    if (R.armR && R.armL) { const guard = st.cr * (o.def ? 1.1 : .6); R.armR.rotation.x -= guard; R.armL.rotation.x -= guard; R.armR.rotation.z -= guard * .35; R.armL.rotation.z += guard * .35; }
+    if (R.wings) R.wings.forEach((w2, i) => { w2.rotation.y += (i ? -1 : 1) * st.cr * .5; });
+    if (R.tail) R.tail.rotation.y *= 1 + st.rdy * 1.5;
+    r.__tired = st.tir;
+    // ท่าทางระหว่างรอ สุ่มทีละตัว ไม่พร้อมกัน
+    if (!st.act && now > st.next && !o.sel) { const pool = o.def ? ['look', 'stretch'] : FL_ACT; st.act = {k:pool[Math.floor(Math.random() * pool.length)], t0:now, sd:Math.random() < .5 ? -1 : 1}; st.act.dur = {hop:.6, stretch:1.3, look:1.6, wiggle:.7}[st.act.k]; }
+    const a = st.act; if (a) { const t = (now - a.t0) / a.dur;
+      if (t >= 1 || o.sel) { st.act = null; r.__glance = 0; st.next = now + 3 + Math.random() * 6 * (o.boss ? .7 : 1); }
+      else if (a.k === 'hop') { const air = t > .18 && t < .82 ? Math.sin((t - .18) / .64 * Math.PI) : 0, sq2 = t < .18 ? Math.sin(t / .18 * Math.PI) : t > .82 ? Math.sin((t - .82) / .18 * Math.PI) : 0;
+        g.position.y += air * (R.float ? .25 : .32) * gs; g.scale.y *= 1 - sq2 * .14 + air * .06; g.scale.x *= 1 + sq2 * .08 - air * .03; g.scale.z *= 1 + sq2 * .08 - air * .03; if (r.cs) r.cs.scale.multiplyScalar(1 - air * .3);
+        if (t > .82 && !a.land) { a.land = 1; try { d3LandDust(r); } catch(e){} } }
+      else if (a.k === 'stretch') { const s = Math.sin(t * Math.PI); g.scale.y *= 1 + s * .08; g.scale.x *= 1 - s * .035; g.scale.z *= 1 - s * .035; g.rotation.x -= s * .12; if (R.armR && R.armL) { R.armR.rotation.x -= s * 2; R.armL.rotation.x -= s * 2; } }
+      else if (a.k === 'look') { r.__glance = a.sd * .6 * Math.sin(Math.min(1, t * 1.4) * Math.PI); }
+      else if (a.k === 'wiggle') { const s = Math.sin(t * Math.PI); g.rotation.z += Math.sin(t * 34) * .09 * s; g.rotation.y += Math.sin(t * 34 + 1) * .12 * s; } }
+  }); }
+// ฝุ่นจาง ๆ ตอนลงพื้นหลังกระโดด (ใช้อนุภาคแบบเบา ๆ ของกระดาน)
+const DFL = {s:null};
+function d3LandDust(r){ const S = DF.S; if (!S) return; if (!DFL.s || DFL.s.pts.parent !== S.sc) { DFL.s = v3Parts(240, false); S.sc.add(DFL.s.pts); DFL.s.pts.userData.d3tmp = 0; DFL.last = 0; }
+  const s = DFL.s, p = r.wrap.position, u = r.wrap.scale.y || 1;
+  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, sp = (.4 + Math.random() * .6) * u; v3Spawn(s, {x:p.x + Math.cos(a) * .25 * u, y:.04, z:p.z + Math.sin(a) * .25 * u, vx:Math.cos(a) * sp, vy:.15 * u, vz:Math.sin(a) * sp, c0:0xD8CCE0, life:.7, s0:.12 * u, s1:.35 * u, a:.35, drag:.05}); }
+  if (!DFL.run) { DFL.run = 1; const step = () => { const t = performance.now(), dt = Math.min(.05, DFL.last ? (t - DFL.last) / 1000 : .016); DFL.last = t; if (!DFL.s || !DF.S) { DFL.run = 0; return; } const sc = DF.S.rd.domElement.height / (2 * Math.tan(DF.S.cam.fov * Math.PI / 360)); DFL.s.pts.material.uniforms.sc.value = sc; v3Step(DFL.s, dt); if (DFL.s.live.some(x => x > 0)) requestAnimationFrame(step); else { DFL.run = 0; DFL.last = 0; } }; requestAnimationFrame(step); } }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [
@@ -8671,6 +8720,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes v3Slam{from{opacity:0;transform:scale(1.8);filter:blur(6px)}60%{opacity:1;transform:scale(.96)}}
 @media (prefers-reduced-motion:reduce){.v3-godc,.v3-godt *{animation:none!important}}
 .dc-note.warn{color:#FFB4A8;font-weight:800}
+#dcStg.f3on .dc-z.mon.has::before{opacity:0}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

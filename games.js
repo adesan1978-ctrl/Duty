@@ -4182,6 +4182,15 @@ function dcCardAlt(c, art, inst, u0){
     <text x="54" y="137" font-size="4.6" font-weight="900" fill="#9EC5FF" font-family="system-ui,sans-serif">DEF</text><text x="80" y="138.4" text-anchor="middle" font-size="10.4" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">${c.def}</text></svg>`;
 }
 /* ---------- ดูการ์ด 3 มิติ: ลากหมุน ฟอยล์ตามนิ้ว พลิกดูหลัง เรียกตัวละคร ---------- */
+/* ตอนเปิดดูการ์ด: หยุดแอนิเมชันการ์ดทุกใบที่อยู่ข้างหลัง และไม่ต้องวาดหน้าข้างหลังซ้ำ เครื่องจะได้เหลือแรงหมุนการ์ดลื่นๆ */
+const DCH = {n:0, svg:[], el:[]};
+function dcHold(on){
+  if (on) { if (DCH.n++) return;
+    document.querySelectorAll('svg').forEach(v => { try { if (!v.ownerSVGElement && !v.closest('.dc-insp') && !v.animationsPaused()) { v.pauseAnimations(); DCH.svg.push(v); } } catch(_){} });
+    const hide = e => { if (e.matches('.dc-insp,.toast,script,style,link') || e.style.contentVisibility) return; e.style.contentVisibility = 'hidden'; DCH.el.push(e); };
+    [...document.body.children].forEach(e => { if (e === gRoot) [...e.children].forEach(hide); else hide(e); });
+  } else { if (!DCH.n || --DCH.n) return; DCH.svg.forEach(v => { try { v.unpauseAnimations(); } catch(_){} }); DCH.el.forEach(e => e.style.contentVisibility = ''); DCH.svg = []; DCH.el = []; }
+}
 function dcInspect(id){
   const c = DC_CARDS[id]; if (!c) return; const col = dcCol(), have = col[id] || 0, evo = DC_EVO[c.base || id] && !c.alt ? DC_EVO[id] : null;
   const b = document.createElement('div'); b.className = 'dc-insp';
@@ -4191,23 +4200,28 @@ function dcInspect(id){
   document.body.appendChild(b); dcSnd('spell');
   const card = b.querySelector('.dc-in3d'), glare = b.querySelector('.dc-glare'), stg = b.querySelector('.dc-instage'); let flip = 0, rx = 0, ry = 0;
   // หมุนการ์ดตามนิ้ว: ลากซ้ายขวาหมุนรอบตัว ปล่อยแล้วหมุนต่อด้วยแรงเหวี่ยง แล้วค่อยหยุดที่ด้านหน้าหรือด้านหลัง
-  let base = 0, vy = 0, drag = null, spin = 0; stg.style.touchAction = 'none';
-  const apply = () => { card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; const v = ((ry % 360) + 360) % 360, f = v > 90 && v < 270 ? 1 : 0; if (f !== flip) flip = f; const gy = ry - base;
-    glare.style.background = `radial-gradient(circle at ${50 + gy * 2.2}% ${50 - rx * 2.2}%,#ffffff${Math.min(40, Math.round(Math.hypot(rx, gy) * 1.6)).toString(16).padStart(2, '0')},transparent 38%),linear-gradient(${110 + gy * 3}deg,transparent 32%,#FF8FB82a 42%,#FFE36E2a 50%,#8EC5F22a 58%,transparent 68%)`; };
+  // ให้ลื่น: ไม่มี transition หน่วง, อัปเดตแค่เฟรมละครั้ง, แสงสะท้อนขยับด้วย transform, หยุดแอนิเมชันข้างหลังทั้งหมดตอนเปิดดูการ์ด
+  let base = 0, vy = 0, drag = null, spin = 0, dirty = 1, still = 0; stg.style.touchAction = 'none';
+  card.style.transition = 'none'; card.style.willChange = 'transform'; glare.style.mixBlendMode = 'normal'; glare.style.background = 'none'; glare.innerHTML = '<i class="dc-glr"></i>'; const gl = glare.firstChild;
+  dcHold(1);
+  const calm = on => { if (still === on) return; still = on; card.classList.toggle('dc-still', !!on); card.querySelectorAll('svg').forEach(v => { try { on ? v.pauseAnimations() : v.unpauseAnimations(); } catch(_){} }); };
+  const apply = () => { card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`; const v = ((ry % 360) + 360) % 360; flip = v > 90 && v < 270 ? 1 : 0;
+    const gy = Math.max(-40, Math.min(40, ry - Math.round(ry / 180) * 180)); gl.style.transform = `translate(${(-gy * 1.1).toFixed(1)}%,${(rx * 1.1).toFixed(1)}%)`; gl.style.opacity = Math.min(1, Math.hypot(rx, gy) / 22).toFixed(2); };
   let t0 = 0, lx = 0, lt = 0;
-  stg.onpointerdown = e => { drag = {x:e.clientX, y:e.clientY, ry, rx}; lx = e.clientX; lt = performance.now(); vy = 0; spin = 0; t0 = Date.now(); try { stg.setPointerCapture(e.pointerId); } catch(_){} };
-  stg.onpointermove = e => { if (!drag) return; t0 = Date.now(); const dx = e.clientX - drag.x, dy = e.clientY - drag.y; ry = drag.ry + dx * .6; rx = Math.max(-35, Math.min(35, drag.rx - dy * .35)); const n = performance.now(); vy = (e.clientX - lx) * .6 / Math.max(8, n - lt) * 16; lx = e.clientX; lt = n; apply(); };
-  const up = () => { if (!drag) return; drag = null; t0 = Date.now(); spin = 1; };
+  stg.onpointerdown = e => { drag = {x:e.clientX, y:e.clientY, ry, rx}; lx = e.clientX; lt = performance.now(); vy = 0; spin = 0; t0 = Date.now(); calm(1); try { stg.setPointerCapture(e.pointerId); } catch(_){} };
+  stg.onpointermove = e => { if (!drag) return; t0 = Date.now(); const dx = e.clientX - drag.x, dy = e.clientY - drag.y; ry = drag.ry + dx * .7; rx = Math.max(-35, Math.min(35, drag.rx - dy * .35)); const n = performance.now(), dt = n - lt; if (dt > 4) { vy = vy * .4 + ((e.clientX - lx) * .7 / dt * 16) * .6; lx = e.clientX; lt = n; } dirty = 1; };
+  const up = () => { if (!drag) return; drag = null; t0 = Date.now(); if (performance.now() - lt > 90) vy = 0; vy = Math.max(-28, Math.min(28, vy)); spin = 1; };
   stg.onpointerup = up; stg.onpointercancel = up;
-  const idle = () => { if (!b.isConnected) return;
-    if (spin) { ry += vy; vy *= .93; if (Math.abs(vy) < .4) { const tgt = Math.round(ry / 180) * 180; ry += (tgt - ry) * .14; rx *= .88; if (Math.abs(tgt - ry) < .3) { ry = tgt; base = tgt; spin = 0; } } apply(); t0 = Date.now(); }
-    else if (!drag && Date.now() - t0 > 1500) { const t = Date.now() / 1000; rx = Math.sin(t * 1.1) * 6; ry = base + Math.cos(t * .8) * 10; apply(); }
+  const idle = () => { if (!b.isConnected) { calm(0); dcHold(0); return; }
+    if (spin) { ry += vy; vy *= .92; if (Math.abs(vy) < .5) { vy = 0; const tgt = Math.round(ry / 180) * 180; ry += (tgt - ry) * .16; rx *= .86; if (Math.abs(tgt - ry) < .25 && Math.abs(rx) < .25) { ry = tgt; rx = 0; base = tgt; spin = 0; calm(0); } } dirty = 1; t0 = Date.now(); }
+    else if (!drag && Date.now() - t0 > 1500) { const t = Date.now() / 1000; rx = Math.sin(t * 1.1) * 6; ry = base + Math.cos(t * .8) * 10; dirty = 1; }
+    if (dirty) { dirty = 0; apply(); }
     requestAnimationFrame(idle); }; idle();
-  const ori = e => { if (e.beta == null || drag || spin) return; t0 = Date.now(); rx = Math.max(-25, Math.min(25, (e.beta - 45) * .6)); ry = base + Math.max(-30, Math.min(30, e.gamma * .8)); apply(); };
+  const ori = e => { if (e.beta == null || drag || spin) return; t0 = Date.now(); rx = Math.max(-25, Math.min(25, (e.beta - 45) * .6)); ry = base + Math.max(-30, Math.min(30, e.gamma * .8)); dirty = 1; };
   window.addEventListener('deviceorientation', ori);
   const close = () => { window.removeEventListener('deviceorientation', ori); b.remove(); };
   b.querySelector('[data-x]').onclick = close; b.querySelector('.dc-inbg').onclick = close;
-  b.querySelector('[data-flip]').onclick = () => { vy = 0; base = Math.round(ry / 180) * 180 + 180; spin = 0; const from = ry, to = base, t1 = performance.now(); const an = () => { const k = Math.min(1, (performance.now() - t1) / 600), e2 = 1 - Math.pow(1 - k, 3); ry = from + (to - from) * e2; apply(); if (k < 1) requestAnimationFrame(an); else t0 = Date.now(); }; t0 = Date.now() + 99999; an(); setTimeout(() => t0 = Date.now(), 700); dcSnd('set'); };
+  b.querySelector('[data-flip]').onclick = () => { calm(1); vy = 0; drag = null; const from = ry, to = Math.round(ry / 180) * 180 + 180, t1 = performance.now(); spin = 0; t0 = Date.now() + 99999; const an = () => { const k = Math.min(1, (performance.now() - t1) / 650), e2 = 1 - Math.pow(1 - k, 3); ry = from + (to - from) * e2; rx *= .85; dirty = 1; if (k < 1 && b.isConnected) requestAnimationFrame(an); else { base = to; t0 = Date.now(); calm(0); } }; an(); dcSnd('set'); };
   const cb = b.querySelector('[data-call]'); if (cb) cb.onclick = () => { const pop = b.querySelector('.dc-inpop'); pop.innerHTML = `<i class="dc-inpil"></i><span class="dc-inchar">${dcFigArt(c, 'win')}</span>`; pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on'); dcSnd(c.lv >= 7 ? 'boss' : 'summon'); try { if (c.k === 'm') d3Viewer(pop.querySelector('.dc-inchar'), id, 'win'); } catch(e) {} };
   const sbt = b.querySelector('[data-star]'); if (sbt) sbt.onclick = () => { if (dcStarUp(id)) { close(); dcStarCine(id); } };
   const eb = b.querySelector('[data-evo]'); if (eb) eb.onclick = () => { const col2 = dcCol(); if ((col2[id] || 0) < evo.n) { gToast(`ต้องมีการ์ดใบนี้ ${evo.n} ใบ ตอนนี้มี ${col2[id] || 0} ใบ`); return; } if (dcCoin() < evo.c) { gToast(`เหรียญไม่พอ ต้องใช้ ${evo.c} เหรียญ`); return; }
@@ -9219,7 +9233,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-in3d{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.3,1)}
 .dc-inf,.dc-inb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;overflow:hidden;box-shadow:0 20px 34px #000a}
 .dc-inb{transform:rotateY(180deg)}
-.dc-glare{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;border-radius:12px}
+.dc-glare{position:absolute;inset:0;pointer-events:none;border-radius:12px;overflow:hidden}
+.dc-glr{position:absolute;inset:-45%;opacity:0;will-change:transform,opacity;background:radial-gradient(circle at 50% 50%,#ffffff2e,#ffffff10 16%,transparent 30%),linear-gradient(115deg,transparent 38%,#FF8FB81c 45%,#FFE36E1c 50%,#8EC5F21c 55%,transparent 62%)}
+.dc-still *{animation-play-state:paused!important}
 .dc-inpop{position:absolute;left:-30%;right:-30%;bottom:40%;height:120%;pointer-events:none;display:flex;justify-content:center;align-items:flex-end}
 .dc-inpop.on .dc-inchar{animation:dcInChar 1s cubic-bezier(.2,1.4,.4,1) both}
 .dc-inchar{width:80%;filter:drop-shadow(0 0 20px #fff8)}.dc-inchar svg{width:100%!important;height:auto!important;overflow:visible}

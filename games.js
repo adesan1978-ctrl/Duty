@@ -4190,7 +4190,7 @@ function dcInspect(id){
     <div class="dc-shb">${c.k === 'm' ? '<button type="button" class="dc-btn main" data-call>เรียกตัวละครออกมา</button>' : ''}<button type="button" class="dc-btn" data-flip>พลิกดูด้านหลัง</button>${c.k === 'm' && have && !c.fu ? `<button type="button" class="dc-btn star" data-star>${dcStarOf(id) >= 5 ? 'ดาวเต็ม ★★★★★' : `อัปดาว ${'★'.repeat(dcStarOf(id))}☆ (${dcStarOf(id) + 1} ใบ + ${dcStarCost(id)} เหรียญ)`}</button>` : ''}${evo ? `<button type="button" class="dc-btn evo" data-evo>วิวัฒนาการ (${evo.n} ใบ + ${evo.c} เหรียญ)</button>` : ''}<button type="button" class="dc-btn ghost" data-x>ปิด</button></div><small class="dc-inhint">ลากนิ้วบนการ์ดเพื่อเอียงดูประกาย</small></div>`;
   document.body.appendChild(b); dcSnd('spell');
   const card = b.querySelector('.dc-in3d'), glare = b.querySelector('.dc-glare'), stg = b.querySelector('.dc-instage'); let flip = 0, rx = 0, ry = 0;
-  const apply = () => { card.style.transform = `rotateX(${rx}deg) rotateY(${ry + flip * 180}deg)`; { const ag = card.querySelector('.dc-inf .dc-art'), bg = card.querySelector('.dc-inf .dc-bga'), px = (ry * .14).toFixed(2), py = (-rx * .14).toFixed(2); if (ag) ag.setAttribute('transform', `translate(${px} ${py})`); if (bg) bg.setAttribute('transform', `translate(${(-px / 2).toFixed(2)} ${(-py / 2).toFixed(2)})`); } glare.style.background = `radial-gradient(circle at ${50 + ry * 2.2}% ${50 - rx * 2.2}%,#ffffff${Math.min(40, Math.round(Math.hypot(rx, ry) * 1.6)).toString(16).padStart(2, '0')},transparent 38%),linear-gradient(${110 + ry * 3}deg,transparent 32%,#FF8FB82a 42%,#FFE36E2a 50%,#8EC5F22a 58%,transparent 68%)`; };
+  const apply = () => { card.style.transform = `rotateX(${rx}deg) rotateY(${ry + flip * 180}deg)`;  glare.style.background = `radial-gradient(circle at ${50 + ry * 2.2}% ${50 - rx * 2.2}%,#ffffff${Math.min(40, Math.round(Math.hypot(rx, ry) * 1.6)).toString(16).padStart(2, '0')},transparent 38%),linear-gradient(${110 + ry * 3}deg,transparent 32%,#FF8FB82a 42%,#FFE36E2a 50%,#8EC5F22a 58%,transparent 68%)`; };
   stg.onpointermove = e => { const R = stg.getBoundingClientRect(); ry = ((e.clientX - R.left) / R.width - .5) * 36; rx = -((e.clientY - R.top) / R.height - .5) * 30; apply(); };
   stg.onpointerleave = () => { rx = 0; ry = 0; apply(); };
   let t0 = 0; const idle = () => { if (!b.isConnected) return; if (Date.now() - t0 > 1200) { const t = Date.now() / 1000; rx = Math.sin(t * 1.1) * 6; ry = Math.cos(t * .8) * 10; apply(); } requestAnimationFrame(idle); }; stg.addEventListener('pointermove', () => t0 = Date.now()); idle();
@@ -6320,7 +6320,7 @@ dcBook = function(){
 { const insp0 = dcInspect; dcInspect = function(id){ const r = insp0.apply(this, arguments); try { if (window.dcTiltAsk) dcTiltAsk(); const b = [...document.querySelectorAll('.dc-insp')].pop(), card = b && b.querySelector('.dc-in3d');
     if (b && !b.querySelector('.in-rays')) { const c = DC_CARDS[id], E = c && c.k === 'm' ? DC_EL[c.el] : {c:'#B48BF0', l:'#E4C8FF'}, hi = c && ['UR', 'LR'].includes(c.r); b.style.setProperty('--ec', E.c); b.style.setProperty('--el', E.l || E.c); b.classList.add('in-' + (c ? c.r : 'N'));
       const bg = b.querySelector('.dc-inbg'); if (bg) bg.insertAdjacentHTML('afterend', `<i class="in-rays"></i><i class="in-pts">${Array.from({length:hi ? 22 : 12}, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(0)}%;animation-delay:-${(Math.random() * 5).toFixed(1)}s;animation-duration:${(3.5 + Math.random() * 3).toFixed(1)}s;--s:${(.5 + Math.random()).toFixed(2)}"></i>`).join('')}</i>`); }
-    if (card) { const mo = new MutationObserver(() => { const ag = card.querySelector('.dc-inf .dc-art'); if (!ag) return; const t = ag.getAttribute('transform'); card.querySelectorAll('.dc-inf .dc-art').forEach(x => { if (x !== ag && t) x.setAttribute('transform', t); }); }); mo.observe(card, {attributes:true, attributeFilter:['style']}); } } catch(e){} return r; }; }
+  } catch(e){} return r; }; }
 
 /* ---------- ฉากเปิดตัวการ์ดตำนาน ---------- */
 function dcLegendReveal(id){ return new Promise(res => { const c = DC_CARDS[id]; if (!c) return res(); const E = DC_EL[c.el] || {c:'#FFD23F', l:'#FFF3B0'};
@@ -9208,7 +9208,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-inbg{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#4A3290,#0A0418 75%)}
 .dc-instage{position:relative;width:min(62vw,250px);aspect-ratio:100/146;perspective:900px;touch-action:none}
 .dc-in3d{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.3,1)}
-.dc-inf,.dc-inb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;overflow:hidden;filter:drop-shadow(0 20px 30px #000a)}
+.dc-inf,.dc-inb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;overflow:hidden;box-shadow:0 20px 34px #000a}
 .dc-inb{transform:rotateY(180deg)}
 .dc-glare{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;border-radius:12px}
 .dc-inpop{position:absolute;left:-30%;right:-30%;bottom:40%;height:120%;pointer-events:none;display:flex;justify-content:center;align-items:flex-end}

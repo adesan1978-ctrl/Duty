@@ -3270,7 +3270,7 @@ function dcDeckBuilder(){
   const b = dcPop('', 'dc-deckp');
   const draw = () => { const cnt = {}; deck.forEach(id => cnt[id] = (cnt[id] || 0) + 1); const sorted = deck.slice().sort((a, c) => DC_IDS.indexOf(a) - DC_IDS.indexOf(c));
     const mons = deck.filter(id => DC_CARDS[id].k === 'm').length;
-    b.querySelector('.gm-endc').innerHTML = `<b class="dc-pt">จัดเด็ค ${deck.length}/${DC_DECK} ใบ</b><p class="dc-note">มอนสเตอร์ ${mons} เวท ${deck.filter(id => DC_CARDS[id].k === 's').length} กับดัก ${deck.filter(id => DC_CARDS[id].k === 'r').length} ใส่ได้แบบละไม่เกิน 3 ใบ แนะนำมอนสเตอร์ 12 ใบขึ้นไป</p>
+    b.querySelector('.gm-endc').innerHTML = `<b class="dc-pt">จัดเด็ค ${deck.length}/${DC_DECK} ใบ</b><p class="dc-note">มอนสเตอร์ ${mons} เวท ${deck.filter(id => DC_CARDS[id].k === 's').length} กับดัก ${deck.filter(id => DC_CARDS[id].k === 'r').length} ใส่ได้แบบละไม่เกิน 3 ใบ แนะนำมอนสเตอร์ 12 ใบขึ้นไป</p><p class="dc-note${deck.filter(dcLowM).length < 8 ? ' warn' : ''}">มอนสเตอร์ที่ลงได้ทันที (ไม่เกิน 4 ดาว ไม่ต้องสังเวย) ${deck.filter(dcLowM).length} ใบ ${deck.filter(dcLowM).length < 8 ? 'น้อยไป แนะนำ 8 ใบขึ้นไป ไม่งั้นจะมีแต่ตัวดาวสูงที่ลงไม่ได้' : 'กำลังดี'}</p>
       <div class="dc-dk">${sorted.map((id, i) => `<button type="button" data-rm="${id}" title="เอาออก"><span>${dcCard(id)}</span></button>`).join('') || '<p class="dc-note">ยังไม่มีการ์ดในเด็ค</p>'}</div>
       <h4 class="dc-h4">การ์ดที่มี แตะเพื่อใส่เด็ค</h4><div class="dc-book">${DC_IDS.concat(DC_ALTS).filter(id => col[id]).map(id => { const left = Math.min(3, col[id]) - (cnt[id] || 0); return `<button type="button" data-add="${id}" class="${left <= 0 ? 'no' : ''}"><span>${dcCard(id)}</span><em>${cnt[id] || 0}/${Math.min(3, col[id])}</em></button>`; }).join('')}</div>
       <div class="dc-shb"><button type="button" class="dc-btn main" data-save ${deck.length === DC_DECK ? '' : 'disabled'}>บันทึกเด็ค</button><button type="button" class="dc-btn" data-reset>เด็คเริ่มต้น</button><button type="button" class="dc-btn" data-x>ปิด</button></div>`;
@@ -5573,6 +5573,28 @@ const ease3 = x => 1 - Math.pow(1 - x, 3);
   dcSpiritMini = wrap(dcSpiritMini, (el, A, T, o) => v3SpiritMini(el, A, T, o));
   dcGodCut = wrap(dcGodCut, (c, o) => v3GodCut(c, o));
   dcGodPillars = wrap(dcGodPillars, (T, S2, skip) => v3Pillars(T, S2 && S2.b ? v3El(S2.b) : 'light', skip));
+}
+/* ===== ดวลการ์ด: กันมือตัน (มีแต่การ์ดดาวสูงที่ต้องสังเวย ลงสนามไม่ได้) ใช้กับทั้งเราและบอทเท่ากัน ===== */
+const dcLowM = id => { const c = DC_CARDS[id]; return !!c && c.k === 'm' && dcTrib(c.lv) === 0; };
+// ตอนนี้ลงมอนสเตอร์ได้สักตัวไหม (มีตัวไม่ต้องสังเวย หรือมีตัวบนสนามพอให้สังเวย)
+function dcCanField(st, p){ const n = st.mon[p].filter(Boolean).length; return st.hand[p].some(h => { const c = DC_CARDS[h.id]; return c && c.k === 'm' && dcTrib(c.lv) <= n; }); }
+// ไพ่เปิดมือ: ให้มีมอนสเตอร์ที่ไม่ต้องสังเวยอย่างน้อย 2 ใบ ถ้าในเด็คมีพอ
+function dcFairHand(st, p){ const H = st.hand[p], D = st.deck[p];
+  let low = H.filter(h => dcLowM(h.id)).length;
+  while (low < 2) {
+    const di = D.findIndex(dcLowM); if (di < 0) break;
+    // เอาใบที่ลงยากที่สุดในมือ (ดาวสูงสุด) ออกไปแทน
+    let hi = -1, best = -1; H.forEach((h, i) => { const c = DC_CARDS[h.id]; if (dcLowM(h.id)) return; const w = c.k === 'm' ? 10 + c.lv : 1; if (w > best) { best = w; hi = i; } });
+    if (hi < 0) break;
+    const out = H[hi].id; H[hi] = {u:H[hi].u, id:D[di]}; D.splice(di, 1);
+    D.splice(Math.floor(D.length / 2 + Math.random() * (D.length / 2 + 1)), 0, out); low++;
+  } }
+{
+  const start0 = DC.start, begin0 = DC.beginTurn;
+  DC.start = function(st, first){ const r = start0.apply(this, arguments); try { for (let p = 0; p < 2; p++) dcFairHand(st, p); } catch(e){} return r; };
+  // ก่อนจั่วประจำเทิร์น ถ้ามือตันจริงๆ ให้จั่วมอนสเตอร์ที่ลงได้ขึ้นมาแทน
+  DC.beginTurn = function(st){ try { const p = st.turn; if (st.tn >= 1 && st.deck[p].length && !dcCanField(st, p)) { const di = st.deck[p].findIndex(dcLowM); if (di > 0) { const id = st.deck[p].splice(di, 1)[0]; st.deck[p].unshift(id); } } } catch(e){}
+    return begin0.apply(this, arguments); };
 }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
@@ -8457,6 +8479,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes v3Up{from{opacity:0;transform:translateY(14px)}}
 @keyframes v3Slam{from{opacity:0;transform:scale(1.8);filter:blur(6px)}60%{opacity:1;transform:scale(.96)}}
 @media (prefers-reduced-motion:reduce){.v3-godc,.v3-godt *{animation:none!important}}
+.dc-note.warn{color:#FFB4A8;font-weight:800}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

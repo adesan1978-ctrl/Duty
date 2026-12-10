@@ -6607,6 +6607,53 @@ function d3RealPhoenix(){ const T = THREE, g = new T.Group(), R = {};
   [-1, 1].forEach(s => { g.add(d3C(.035, .03, .35, gold, s * .12, .55, .05)); [-1, 0, 1].forEach(t => { const cl = d3K(.018, .1, gold, s * .12 + t * .04, .38, .12); cl.rotation.x = 1.6; g.add(cl); }); });
   R.float = 1; return {g, R, kind:'phoenix'}; }
 { const epic0 = d3Epic; d3Epic = function(c){ const e = c.art && c.art.epic; if (e === 'emperor') return d3RealEmperor(); if (e === 'phoenix') return d3RealPhoenix(); return epic0.apply(this, arguments); }; }
+/* ===== ดวลการ์ด: กระดานและมอนสเตอร์บนกระดานแบบอลังการ =====
+   วงเวทยักษ์หมุนกลางลาน บรรยากาศเฉพาะแต่ละลาน (หิมะ กลีบซากุระ สะเก็ดลาวา ละอองเวท) และพลังธาตุรอบตัวมอนสเตอร์ */
+const DFX = {add:null, mix:null, last:0, ring:null, ringK:'', geys:0};
+const DFX_COL = {magic:[0xD8B0FF, 0xFF8FD8], pink:[0xFFFFFF, 0xFFB8DA], lava:[0xFFB040, 0xFF5A1A], ice:[0xE8F8FF, 0x9EE8FF], sakura:[0xFFD0E4, 0xFF9AC0]};
+function dfxRingTex(k){ const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), h = N / 2; x.translate(h, h); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineCap = 'round';
+  const ring = (r, w, dash) => { x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.stroke(); x.setLineDash([]); };
+  ring(246, 5); ring(232, 2); ring(200, 3, [4, 10]); ring(150, 4); ring(138, 1.5); ring(60, 3);
+  let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 36; i++) { x.save(); x.rotate(i / 36 * 6.283); x.translate(0, -216); x.lineWidth = 2; x.beginPath(); const t = Math.floor(R() * 4); if (t === 0) { x.moveTo(-6, -6); x.lineTo(6, 6); x.moveTo(6, -6); x.lineTo(-6, 6); } else if (t === 1) { x.arc(0, 0, 6, 0, 6.283); } else if (t === 2) { x.moveTo(0, -8); x.lineTo(7, 6); x.lineTo(-7, 6); x.closePath(); } else { x.moveTo(-7, 0); x.lineTo(7, 0); x.moveTo(0, -7); x.lineTo(0, 7); } x.stroke(); x.restore(); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 - Math.PI / 2, b = a + 6.283 / 3; x.lineWidth = 2.5; x.beginPath(); x.moveTo(Math.cos(a) * 150, Math.sin(a) * 150); x.lineTo(Math.cos(b) * 150, Math.sin(b) * 150); x.stroke(); }
+  for (let i = 0; i < 12; i++) { x.save(); x.rotate(i / 12 * 6.283); x.fillRect(-1.5, -200, 3, 50); x.restore(); }
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.18)'); g.addColorStop(.6, 'rgba(255,255,255,.04)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, h, 0, 6.283); x.fill();
+  return new THREE.CanvasTexture(cv); }
+function dfxEnsure(){ const S = DF.S; if (!S) return false;
+  if (!DFX.add || DFX.add.pts.parent !== S.sc) { DFX.add = v3Parts(innerWidth < 600 ? 500 : 800, true); DFX.mix = v3Parts(200, false); [DFX.add, DFX.mix].forEach(p => { p.pts.userData.d3tmp = 0; S.sc.add(p.pts); }); }
+  const k = dcArenaK(); if (!DFX.ring || DFX.ring.parent !== S.sc || DFX.ringK !== k) { if (DFX.ring) { S.sc.remove(DFX.ring); DFX.ring.material.map.dispose(); DFX.ring.material.dispose(); }
+    const m = new THREE.MeshBasicMaterial({map:dfxRingTex(k), color:DFX_COL[k][1], transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false});
+    DFX.ring = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 7.5), m); DFX.ring.rotation.x = -Math.PI / 2; DFX.ring.position.set(0, .025, -.3); DFX.ring.renderOrder = 1; S.sc.add(DFX.ring); DFX.ringK = k;
+    DFX.ring2 = DFX.ring.clone(); DFX.ring2.material = m.clone(); DFX.ring2.material.color.set(DFX_COL[k][0]); DFX.ring2.scale.setScalar(.55); DFX.ring.add(DFX.ring2); }
+  return true; }
+const DFX_EL = {fire:[0xFFE08A, 0xFF5A1A], water:[0xE8FAFF, 0x46AEF6], wind:[0xEFFFF6, 0x56CA8D], light:[0xFFFFFF, 0xFFD23F], dark:[0xE2C8FF, 0x7A3FC8]};
+function dfxTick(){ if (!dfxEnsure()) return; const S = DF.S, now = performance.now(), dt = Math.min(.05, DFX.last ? (now - DFX.last) / 1000 : .016), t = now / 1000; DFX.last = now;
+  const k = dcArenaK(), C = DFX_COL[k], R = Math.random, add = DFX.add, mix = DFX.mix;
+  // วงเวทหมุน หายใจ
+  DFX.ring.rotation.z = t * .12; DFX.ring2.rotation.z = -t * .35; DFX.ring.material.opacity = .22 + Math.sin(t * 1.4) * .08; DFX.ring2.material.opacity = .28 + Math.sin(t * 1.9 + 1) * .1;
+  // บรรยากาศเฉพาะลาน
+  const rate = innerWidth < 600 ? .6 : 1;
+  if (k === 'ice') { if (R() < 20 * dt * rate) v3Spawn(add, {x:(R() - .5) * 14, y:6 + R() * 2, z:-8 + R() * 14, vx:(R() - .5) * .4, vy:-(.5 + R() * .5), vz:(R() - .5) * .3, c0:0xFFFFFF, c1:0xD8F4FF, life:9, s0:.06 + R() * .05, s1:.05, a:.9, drag:1}); }
+  else if (k === 'sakura') { if (R() < 12 * dt * rate) v3Spawn(mix, {x:(R() - .5) * 14, y:6 + R() * 2, z:-8 + R() * 14, vx:.3 + R() * .4, vy:-(.4 + R() * .3), vz:(R() - .5) * .3, c0:R() < .5 ? 0xFFB8D2 : 0xFF9AC0, life:10, s0:.12, s1:.1, a:.95, drag:1, sw:{x:(R() - .5) * 10, z:(R() - .5) * 10, w:(R() - .5) * .6}}); }
+  else if (k === 'lava') { if (R() < 20 * dt * rate) v3Spawn(add, {x:(R() - .5) * 14, y:0, z:-8 + R() * 14, vx:(R() - .5) * .3, vy:.6 + R() * 1, vz:(R() - .5) * .3, c0:0xFFE08A, c1:0xFF3A10, life:2.5 + R() * 2, s0:.07, s1:.01, flicker:1, drag:.8});
+    DFX.geys -= dt; if (DFX.geys <= 0) { DFX.geys = 2.5 + R() * 3; const gx = (R() < .5 ? -1 : 1) * (5 + R() * 1.5), gz = -6 + R() * 10; for (let i = 0; i < 40; i++) v3Spawn(add, {x:gx, y:.1, z:gz, vx:(R() - .5) * 1.2, vy:3 + R() * 3, vz:(R() - .5) * 1.2, c0:0xFFF0A0, c1:0xFF3A10, life:1 + R() * .8, s0:.18, s1:.02, g:5, flicker:1}); for (let i = 0; i < 6; i++) v3Spawn(mix, {x:gx, y:.5, z:gz, vy:1 + R(), vx:(R() - .5) * .4, c0:0x3A2420, life:2.5, s0:.4, s1:1.4, a:.5, drag:.5}); } }
+  else { if (R() < 15 * dt * rate) v3Spawn(add, {x:(R() - .5) * 12, y:R() * .3, z:-7 + R() * 12, vx:(R() - .5) * .2, vy:.25 + R() * .4, vz:(R() - .5) * .2, c0:C[0], c1:C[1], life:4 + R() * 3, s0:.07, s1:.01, flicker:1}); }
+  // พลังธาตุรอบตัวมอนสเตอร์แต่ละตัว ตัวเลเวลสูงมีพลังเยอะกว่า
+  Object.keys(DF.M).forEach(key => { const r = DF.M[key]; if (!r || !r.wrap.visible || r.dead) return; const c = DC_CARDS[key.split(':')[1]]; if (!c || c.k !== 'm') return; const E = DFX_EL[c.el] || DFX_EL.light, sc = r.wrap.scale.y || 1, p = r.wrap.position, lv = c.lv || 1, n = (lv >= 7 ? 3 : lv >= 5 ? 1.6 : .7) * rate;
+    if (R() < n * dt * 10) { const a = R() * 6.28, rr = (.5 + R() * .4) * sc, el = c.el;
+      if (el === 'fire') v3Spawn(add, {x:p.x + Math.cos(a) * rr, y:.1 + R() * .5 * sc, z:p.z + Math.sin(a) * rr, vy:(.8 + R()) * sc, c0:E[0], c1:E[1], life:.9, s0:.12 * sc, s1:.01, flicker:1});
+      else if (el === 'water') v3Spawn(add, {x:p.x + Math.cos(a) * rr, y:.05, z:p.z + Math.sin(a) * rr, vy:(.4 + R() * .4) * sc, c0:E[0], c1:E[1], life:1.6, s0:.06 * sc, s1:.09 * sc, a:.8});
+      else if (el === 'wind') v3Spawn(add, {x:p.x + Math.cos(a) * rr, y:.2 + R() * 1.2 * sc, z:p.z + Math.sin(a) * rr, vy:.2 * sc, c0:E[0], c1:E[1], life:1.4, s0:.06 * sc, s1:.01, sw:{x:p.x, z:p.z, w:3}});
+      else if (el === 'dark') v3Spawn(mix, {x:p.x + Math.cos(a) * rr, y:.05, z:p.z + Math.sin(a) * rr, vy:(.3 + R() * .3) * sc, c0:0x2A1040, life:1.8, s0:.12 * sc, s1:.4 * sc, a:.45, drag:.6});
+      else v3Spawn(add, {x:p.x + Math.cos(a) * rr, y:R() * 1.4 * sc, z:p.z + Math.sin(a) * rr, vy:.3 * sc, c0:0xFFFFFF, c1:E[1], life:1.1, s0:.09 * sc, s1:.01, flicker:1}); }
+    // มอนสเตอร์เลเวล 7 ขึ้นไป มีวงแสงที่พื้นเต้นเป็นจังหวะ
+    if (lv >= 7) { if (!r.__lvR) { const m = new THREE.MeshBasicMaterial({map:v3Tex('ring'), color:E[1], transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, opacity:.5}); r.__lvR = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); r.__lvR.rotation.x = -Math.PI / 2; r.__lvR.userData.d3tmp = 1; S.sc.add(r.__lvR); }
+      const ph = (t * .8 + (r.t0 || 0)) % 1; r.__lvR.position.set(p.x, .03, p.z); r.__lvR.scale.setScalar((.8 + ph * 1.4) * sc * 1.2); r.__lvR.material.opacity = .55 * (1 - ph); r.__lvR.visible = r.wrap.visible; } });
+  // ลบวงแสงของตัวที่ออกไปแล้ว
+  S.sc.children.filter(o => o.material && o.material.map === V3TX.ring && o.userData.d3tmp && !Object.keys(DF.M).some(k2 => DF.M[k2].__lvR === o)).forEach(o => { S.sc.remove(o); o.geometry.dispose(); o.material.dispose(); });
+  const scv = S.rd.domElement.height / (2 * Math.tan(S.cam.fov * Math.PI / 360)); add.pts.material.uniforms.sc.value = scv; mix.pts.material.uniforms.sc.value = scv; v3Step(add, dt); v3Step(mix, dt); }
+{ const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments); try { dfxTick(); } catch(e){ console.warn('dfx', e); } }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

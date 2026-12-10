@@ -5836,6 +5836,51 @@ function d3LandDust(r){ const S = DF.S; if (!S) return; if (!DFL.s || DFL.s.pts.
   const s = DFL.s, p = r.wrap.position, u = r.wrap.scale.y || 1;
   for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, sp = (.4 + Math.random() * .6) * u; v3Spawn(s, {x:p.x + Math.cos(a) * .25 * u, y:.04, z:p.z + Math.sin(a) * .25 * u, vx:Math.cos(a) * sp, vy:.15 * u, vz:Math.sin(a) * sp, c0:0xD8CCE0, life:.7, s0:.12 * u, s1:.35 * u, a:.35, drag:.05}); }
   if (!DFL.run) { DFL.run = 1; const step = () => { const t = performance.now(), dt = Math.min(.05, DFL.last ? (t - DFL.last) / 1000 : .016); DFL.last = t; if (!DFL.s || !DF.S) { DFL.run = 0; return; } const sc = DF.S.rd.domElement.height / (2 * Math.tan(DF.S.cam.fov * Math.PI / 360)); DFL.s.pts.material.uniforms.sc.value = sc; v3Step(DFL.s, dt); if (DFL.s.live.some(x => x > 0)) requestAnimationFrame(step); else { DFL.run = 0; DFL.last = 0; } }; requestAnimationFrame(step); } }
+/* ===== ดวลการ์ด: กระดานและตัวละครบนกระดานให้ดูเสมือนจริง =====
+   พื้นมีมิติ (ร่องลึก ขอบกระเบื้องรับแสง ความเงาไม่เท่ากัน) เงาใต้เท้าแนบพื้น และช่องวางการ์ดกลืนไปกับพื้น */
+
+/* ---------- 1) ผิวพื้น: สร้างแผนที่นูนต่ำและความเงาจากลายของพื้นเอง ---------- */
+const D3RL = {magic:[.42, .95, 1.6], pink:[.32, .9, 1.3], lava:[.8, .97, 2.2], ice:[.1, .55, 1.1], sakura:[.92, 1, 2.6]};
+function d3Relief(tx, et, k){ const cv = tx.image, N = cv.width, x = cv.getContext('2d'), I = x.getImageData(0, 0, N, N), d = I.data;
+  let E = null; try { E = et.image.getContext('2d').getImageData(0, 0, N, N).data; } catch(e){}
+  const [rf, rg, ns] = D3RL[k] || D3RL.magic, H = new Float32Array(N * N);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0, p = 0; i < N * N; i++, p += 4) { let h = (d[p] * .3 + d[p + 1] * .55 + d[p + 2] * .15) / 255; if (E) h -= (E[p] + E[p + 1] + E[p + 2]) / 765 * 1.2; H[i] = h;
+    // เม็ดผิววัสดุเล็ก ๆ ให้สีไม่เรียบเกินจริง
+    const g = (rnd() - .5) * 10; d[p] = Math.max(0, Math.min(255, d[p] + g)); d[p + 1] = Math.max(0, Math.min(255, d[p + 1] + g)); d[p + 2] = Math.max(0, Math.min(255, d[p + 2] + g)); }
+  x.putImageData(I, 0, 0); tx.needsUpdate = true;
+  // เกลี่ยความสูงเล็กน้อย ให้ขอบโค้งมนแบบลบมุม ไม่คมเป็นขั้นบันได
+  const B = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) { let a = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = xx + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; a += H[Y * N + X]; c++; } B[y * N + xx] = a / c; }
+  const nc = document.createElement('canvas'), rc = document.createElement('canvas'); nc.width = nc.height = rc.width = rc.height = N;
+  const nx = nc.getContext('2d'), rx = rc.getContext('2d'), NI = nx.createImageData(N, N), RI = rx.createImageData(N, N), nd = NI.data, rd = RI.data;
+  for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) { const i = y * N + xx, p = i * 4, l = B[y * N + Math.max(0, xx - 1)], r = B[y * N + Math.min(N - 1, xx + 1)], u = B[Math.max(0, y - 1) * N + xx], dn = B[Math.min(N - 1, y + 1) * N + xx];
+    let vx = (l - r) * ns * 4, vy = (dn - u) * ns * 4, vz = 1; const m = Math.hypot(vx, vy, vz); vx /= m; vy /= m; vz /= m;
+    nd[p] = (vx * .5 + .5) * 255; nd[p + 1] = (vy * .5 + .5) * 255; nd[p + 2] = (vz * .5 + .5) * 255; nd[p + 3] = 255;
+    // ร่องและจุดต่ำหยาบด้าน หน้ากระเบื้องเงากว่า มีคราบไม่สม่ำเสมอ
+    const low = Math.max(0, Math.min(1, (.35 - B[i]) * 3)), smear = (Math.sin(xx * .013 + Math.sin(y * .02) * 2) * .5 + .5) * .12, ro = rf + (rg - rf) * low + smear + (rnd() - .5) * .05;
+    rd[p] = rd[p + 2] = 0; rd[p + 1] = Math.max(0, Math.min(1, ro)) * 255; rd[p + 3] = 255; }
+  nx.putImageData(NI, 0, 0); rx.putImageData(RI, 0, 0);
+  const T = THREE, nt = new T.CanvasTexture(nc), rt = new T.CanvasTexture(rc); nt.anisotropy = rt.anisotropy = 8; return [nt, rt]; }
+{ const board0 = d3Board; d3Board = function(SS, k){ const grp = board0.apply(this, arguments);
+    try { const fl = grp.children[0], m = fl && fl.material; if (m && m.map) { const [nt, rt] = d3Relief(m.map, m.emissiveMap, k); m.normalMap = nt; m.normalScale = new THREE.Vector2(1, -1); m.roughnessMap = rt; m.roughness = 1; m.envMapIntensity = k === 'ice' ? 1.1 : .75; m.needsUpdate = true; }
+      // ขอบกระดานเป็นหินลบมุม ไม่ใช่กล่องเรียบ
+      const ed = grp.children[1]; if (ed && ed.material) { ed.material.roughness = .7; ed.material.metalness = .05; }
+      // แสงตกกระทบจากฟ้าเฉียง ๆ ให้ขอบกระเบื้องมีไฮไลต์
+      if (SS.key) { SS.key.intensity = 1.35; SS.key.shadow.radius = 5; if (innerWidth >= 600 && SS.key.shadow.mapSize.x < 2048) { SS.key.shadow.mapSize.set(2048, 2048); if (SS.key.shadow.map) { SS.key.shadow.map.dispose(); SS.key.shadow.map = null; } } }
+    } catch(e){ console.warn('relief', e); }
+    return grp; }; }
+
+/* ---------- 2) ตัวละครแนบพื้น: เงาทึบใต้เท้า วงเวทจางลง ---------- */
+let D3AO = null;
+function d3AOTex(){ if (D3AO) return D3AO; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(.35, 'rgba(0,0,0,.5)'); g.addColorStop(.7, 'rgba(0,0,0,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (D3AO = new THREE.CanvasTexture(cv)); }
+{ const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments);
+    Object.keys(DF.M).forEach(key => { const r = DF.M[key]; if (!r || !r.wrap) return;
+      if (!r.__ao) { const me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:d3AOTex(), transparent:true, depthWrite:false, opacity:.85})); me.rotation.x = -Math.PI / 2; me.renderOrder = 1; me.userData.d3tmp = 1; DF.S.sc.add(me); r.__ao = me; const bb = new THREE.Box3().setFromObject(r.g); r.__aoW = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 / (r.wrap.scale.y || 1); }
+      const ao = r.__ao, lift = Math.max(0, (r.g.position.y - (r.base || 0)) / (r.gs || 1));
+      ao.visible = r.wrap.visible && !r.dead; ao.position.set(r.wrap.position.x, .012, r.wrap.position.z); ao.scale.setScalar(Math.max(.4, (r.__aoW || .6) * 1.7) * (r.wrap.scale.y || 1) * (1 - Math.min(.5, lift * .6)));
+      ao.material.opacity = (r.R && r.R.float ? .45 : .85) * (1 - Math.min(.7, lift)); if (r.plat && r.plat.material) r.plat.material.opacity = .55; });
+    // ลบเงาของตัวที่ออกจากกระดานแล้ว
+    DF.S.sc.children.filter(o => o.material && o.material.map === D3AO && !Object.keys(DF.M).some(k => DF.M[k].__ao === o)).forEach(o => { DF.S.sc.remove(o); o.geometry.dispose(); o.material.dispose(); }); }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [
@@ -8721,6 +8766,8 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.v3-godc,.v3-godt *{animation:none!important}}
 .dc-note.warn{color:#FFB4A8;font-weight:800}
 #dcStg.f3on .dc-z.mon.has::before{opacity:0}
+#dcStg.f3on .dc-z::before{opacity:.42;box-shadow:inset 0 0 0 1px #ffffff38;filter:blur(.3px)}
+#dcStg.f3on .dc-z.trp::before{opacity:.55}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

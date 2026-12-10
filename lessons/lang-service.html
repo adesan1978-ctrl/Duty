@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ภาษาหน้างาน TA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Noto+Sans+SC:wght@500&family=Noto+Sans+JP:wght@500&display=swap">
+<style>
+:root{
+  --bg:#FFF9F2; --card:#FFFFFF; --line:#F1E4DA; --ink:#3A3340; --ink2:#7A7083;
+  --pink:#E0558F; --pink2:#FBE3EC; --blue:#4E8FD0; --blue2:#E3F0FB; --ok:#2E9D62; --ok2:#E2F4EA; --bad:#D9534F; --bad2:#FBE6E5;
+  --f:'Mali','Sarabun',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);-webkit-text-size-adjust:100%}
+body{padding:0 0 calc(24px + env(safe-area-inset-bottom,0px))}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-left,0px)) 0}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 82%,#FFF9F200);padding:10px 0 8px}
+h1{font-size:21px;margin:2px 0 2px;font-weight:700}
+.sub{color:var(--ink2);font-size:13.5px;margin:0 0 10px}
+.langs{display:flex;gap:6px}
+.langs button{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px 4px;font-size:15px;font-weight:600}
+.langs button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2);color:#A8235C}
+.langs small{display:block;font-size:11.5px;font-weight:400;color:var(--ink2)}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13.5px}
+.cats button[aria-pressed=true]{border-color:var(--blue);background:var(--blue2);color:#245E96;font-weight:600}
+.tip{background:var(--blue2);border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.55;margin:10px 0}
+.tip b{color:#245E96}
+.ph{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 12px 10px;margin:10px 0;display:flex;flex-direction:column;gap:2px}
+.ph .th{font-size:14px;color:var(--ink2)}
+.ph .fx{font-size:19px;font-weight:600;line-height:1.35;color:var(--ink)}
+.ph .fx[lang=zh]{font-family:'Noto Sans SC',var(--f)}
+.ph .fx[lang=ja]{font-family:'Noto Sans JP',var(--f)}
+.ph .rm{font-size:13px;color:var(--ink2)}
+.ph .rd{font-size:15px;color:var(--pink);font-weight:600}
+.ph .bt{display:flex;gap:6px;margin-top:8px}
+.ph .bt button{height:36px;padding:0 12px;border-radius:11px;border:none;background:var(--pink2);display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:#A8235C}
+.ph .bt button.s{color:#245E96}.ph .bt button.v{color:#5E5566;margin-left:auto}
+.ph .bt button.s{background:var(--blue2)}
+.ph .bt button.v{background:#F4EFE9}
+.ph .bt svg{width:18px;height:18px}
+.ph.playing{border-color:var(--pink)}
+.prac{display:flex;gap:8px;margin:14px 0 4px}
+.prac button{flex:1;border:none;border-radius:14px;padding:12px 8px;font-size:15px;font-weight:600;background:var(--pink);color:#fff;box-shadow:0 3px 0 #B93B71}
+.prac button.b{background:var(--blue);box-shadow:0 3px 0 #2F6CA8}
+.foot{color:var(--ink2);font-size:12.5px;line-height:1.6;margin:18px 2px 0}
+/* โชว์ให้ผู้โดยสารอ่าน */
+.show{position:fixed;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.show .big{font-size:clamp(30px,8.5vw,54px);font-weight:700;line-height:1.3;color:var(--ink)}
+.show .big[lang=zh]{font-family:'Noto Sans SC',var(--f)}
+.show .big[lang=ja]{font-family:'Noto Sans JP',var(--f)}
+.show .small{margin-top:18px;font-size:16px;color:var(--ink2)}
+.show .row{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;gap:10px;justify-content:center}
+.show .row button{border:none;border-radius:14px;padding:12px 18px;font-size:15px;font-weight:600;background:var(--pink2);color:#A8235C}
+.show .row button.x{background:#F1ECE6;color:var(--ink)}
+/* แบบฝึก */
+.qz{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding:16px max(14px,env(safe-area-inset-left,0px)) 30px}
+.qz .in{max-width:560px;margin:0 auto}
+.qz .top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--ink2)}
+.qz .top button{border:none;background:#F1ECE6;border-radius:12px;padding:8px 12px;font-size:14px}
+.bar{height:8px;border-radius:9px;background:#F1E4DA;margin:10px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pink);border-radius:9px;transition:width .3s}
+.qz .q{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;font-size:17px;line-height:1.5}
+.qz .q small{display:block;color:var(--ink2);font-size:13px;margin-bottom:4px}
+.qz .q .play{margin-top:10px;border:none;background:var(--pink2);border-radius:12px;padding:10px 14px;font-size:15px;font-weight:600;color:#A8235C;display:inline-flex;gap:8px;align-items:center}
+.qz .q .play svg{width:20px;height:20px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.opts button{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.4}
+.opts button[lang=zh]{font-family:'Noto Sans SC',var(--f)}
+.opts button[lang=ja]{font-family:'Noto Sans JP',var(--f)}
+.opts button.ok{border-color:var(--ok);background:var(--ok2)}
+.opts button.no{border-color:var(--bad);background:var(--bad2)}
+.fb{margin-top:12px;font-size:14.5px;line-height:1.55;min-height:1em}
+.next{margin-top:12px;width:100%;border:none;border-radius:14px;padding:13px;font-size:16px;font-weight:600;background:var(--pink);color:#fff;box-shadow:0 3px 0 #B93B71}
+.res{text-align:center;padding:24px 8px}
+.res .sc{font-size:46px;font-weight:700;color:var(--pink)}
+.hid{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ภาษาหน้างาน TA</h1>
+  <p class="sub">ประโยคที่ใช้คุยกับผู้โดยสารต่างชาติ กดฟังเสียงได้ทุกประโยค</p>
+  <div class="langs" id="langs"></div>
+  <div class="cats" id="cats"></div>
+</header>
+<div class="tip" id="tip"></div>
+<div class="prac"><button type="button" id="pq">ฝึกเลือกประโยค</button><button type="button" class="b" id="pl">ฝึกฟังแล้วแปล</button></div>
+<main id="list"></main>
+<p class="foot">ชื่อสถานีและจุดเปลี่ยนสาย ตรวจกับข้อมูลสายสีชมพูที่เผยแพร่ (11/12/2569) คำประกาศและขั้นตอนเวลาเกิดเหตุจริง ให้ยึดตาม WI/OI ของหน่วยงานเป็นหลัก<br>จัดทำโดย ทีมสายสีชมพู</p>
+</div>
+
+<script>
+/* ข้อมูลประโยค: [ไทย, ภาษาต่างประเทศ, คำอ่านโรมัน (จีน/ญี่ปุ่น), คำอ่านภาษาไทย] */
+const IC = {
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="#A8235C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  slow:'<svg viewBox="0 0 24 24" fill="none" stroke="#245E96" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c0-4 3-7 7-7 3.5 0 6 2.4 6 5.5 0 2-1.4 3.5-3.4 3.5H4z"/><path d="M17 12.5h2.5a1.5 1.5 0 0 0 0-3H18"/><path d="M7 16v2M13 16v2"/></svg>',
+  view:'<svg viewBox="0 0 24 24" fill="none" stroke="#5E5566" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 6h4M9 11h6M9 14h6"/></svg>'
+};
+const L = {
+ en:{name:'English', th:'อังกฤษ', voice:'en-US', tip:'<b>เคล็ดลับ</b> พูดช้าๆ ทีละคำ ไม่ต้องกลัวผิด ผู้โดยสารส่วนใหญ่เข้าใจ ถ้าพูดแล้วไม่เข้าใจกัน ให้กดปุ่ม ยื่นให้อ่าน แล้วหันจอให้ผู้โดยสารอ่านได้เลย', cats:[
+  ['เริ่มช่วยเหลือ',[
+   ['ให้ช่วยอะไรไหมครับ/คะ','May I help you?','','เมย์ ไอ เฮลพ์ ยู'],
+   ['จะไปสถานีไหนครับ/คะ','Where would you like to go?','','แวร์ วุด ยู ไลค์ ทู โก'],
+   ['รอสักครู่นะครับ/คะ','One moment, please.','','วัน โมเมนท์ พลีส'],
+   ['ช่วยพูดช้าๆ อีกครั้งได้ไหม','Could you say that again slowly, please?','','คุด ยู เซย์ แดท อะเกน สโลว์ลี่ พลีส'],
+   ['ช่วยชี้บนแผนที่ให้ดูหน่อย','Can you show me on the map?','','แคน ยู โชว์ มี ออน เดอะ แมพ'],
+   ['ขอโทษ ฉันไม่เข้าใจ','Sorry, I don\'t understand.','','ซอร์รี่ ไอ ด้อนท์ อันเดอร์สแตนด์'],
+   ['ยินดีครับ/ค่ะ','You\'re welcome.','','ยัวร์ เวลคัม'],
+   ['เดินทางปลอดภัยนะครับ/คะ','Have a safe trip.','','แฮฟ อะ เซฟ ทริป']]],
+  ['บอกทาง เปลี่ยนสาย',[
+   ['ขบวนนี้ไปมีนบุรี','This train goes to Min Buri.','','ดิส เทรน โกส์ ทู มีนบุรี'],
+   ['ขบวนนี้ไปศูนย์ราชการนนทบุรี','This train goes to Nonthaburi Civic Center.','','ดิส เทรน โกส์ ทู นนทบุรี ซีวิค เซ็นเตอร์'],
+   ['ขึ้นรถชานชาลาฝั่งตรงข้ามนะครับ/คะ','Please take the train on the other platform.','','พลีส เทค เดอะ เทรน ออน ดิ อัดเธอร์ แพลทฟอร์ม'],
+   ['ลงสถานีหน้าครับ/ค่ะ','Get off at the next station.','','เก็ท ออฟ แอท เดอะ เน็กซ์ สเตชั่น'],
+   ['อีก 3 สถานีครับ/ค่ะ','It\'s three stops from here.','','อิทส์ ทรี สต็อปส์ ฟรอม เฮียร์'],
+   ['ไป BTS สายสีเขียว เปลี่ยนที่สถานีวัดพระศรีมหาธาตุ','For the BTS Green Line, change at Wat Phra Sri Mahathat.','','ฟอร์ เดอะ บีทีเอส กรีน ไลน์ เชนจ์ แอท วัดพระศรีมหาธาตุ'],
+   ['ไปสายสีม่วง เปลี่ยนที่สถานีศูนย์ราชการนนทบุรี','For the Purple Line, change at Nonthaburi Civic Center.','','ฟอร์ เดอะ เพอร์เพิล ไลน์ เชนจ์ แอท นนทบุรี ซีวิค เซ็นเตอร์'],
+   ['ไปสนามบินดอนเมือง ลงที่หลักสี่ แล้วต่อรถไฟสายสีแดง','For Don Mueang Airport, get off at Lak Si and take the Red Line.','','ฟอร์ ดอนเมือง แอร์พอร์ท เก็ท ออฟ แอท หลักสี่ แอนด์ เทค เดอะ เรด ไลน์'],
+   ['ไปอิมแพ็ค เปลี่ยนที่เมืองทองธานี ต่อสายแยก','For IMPACT, change at Muang Thong Thani to the branch line.','','ฟอร์ อิมแพ็ค เชนจ์ แอท เมืองทองธานี ทู เดอะ บรานช์ ไลน์'],
+   ['ทางออกอยู่ทางนี้','The exit is this way.','','ดิ เอ็กซิท อิส ดิส เวย์'],
+   ['ลิฟต์อยู่ทางโน้น','The elevator is over there.','','ดิ เอลลิเวเตอร์ อิส โอเวอร์ แดร์'],
+   ['ซื้อตั๋วที่ตู้ขายตั๋วได้เลย','Please buy a ticket at the ticket machine.','','พลีส บาย อะ ทิคเก็ท แอท เดอะ ทิคเก็ท แมชชีน']]],
+  ['ชานชาลา บนรถ',[
+   ['กรุณายืนหลังเส้นเหลือง','Please stand behind the yellow line.','','พลีส สแตนด์ บีไฮนด์ เดอะ เยลโล่ว ไลน์'],
+   ['ให้คนลงก่อนนะครับ/คะ','Please let passengers get off first.','','พลีส เล็ท แพสเซนเจอร์ส เก็ท ออฟ เฟิร์สท์'],
+   ['ขยับเข้าไปด้านในหน่อยครับ/ค่ะ','Please move inside.','','พลีส มูฟ อินไซด์'],
+   ['จับราวด้วยนะครับ/คะ','Please hold the handrail.','','พลีส โฮลด์ เดอะ แฮนด์เรล'],
+   ['ระวังช่องว่างระหว่างรถกับชานชาลา','Please mind the gap.','','พลีส ไมนด์ เดอะ แก็พ'],
+   ['ประตูกำลังปิด รอขบวนถัดไปนะครับ/คะ','The doors are closing. Please wait for the next train.','','เดอะ ดอร์ส อาร์ โคลสซิ่ง พลีส เวท ฟอร์ เดอะ เน็กซ์ เทรน'],
+   ['อย่ายืนพิงประตูนะครับ/คะ','Please don\'t lean on the doors.','','พลีส ด้อนท์ ลีน ออน เดอะ ดอร์ส'],
+   ['ห้ามกินและดื่มบนรถ','No eating or drinking on the train, please.','','โน อีททิ่ง ออร์ ดริงคิ่ง ออน เดอะ เทรน พลีส'],
+   ['ที่นั่งนี้สำรองให้ผู้สูงอายุ คนท้อง และผู้พิการ','This seat is for elderly people, pregnant women and people with disabilities.','','ดิส ซีท อิส ฟอร์ เอลเดอร์ลี่ พีเพิล เพรกแนนท์ วีเมน แอนด์ พีเพิล วิธ ดิสอะบิลิตี้ส์'],
+   ['ถอดเป้มาถือไว้ข้างหน้าได้ไหมครับ/คะ','Could you hold your backpack in front of you, please?','','คุด ยู โฮลด์ ยัวร์ แบ็คแพ็ค อิน ฟรอนท์ ออฟ ยู พลีส']]],
+  ['รถขัดข้อง ล่าช้า',[
+   ['ขออภัยในความล่าช้า','We\'re sorry for the delay.','','วีอาร์ ซอร์รี่ ฟอร์ เดอะ ดิเลย์'],
+   ['มีเหตุขัดข้อง กรุณารอสักครู่','There is a technical problem. Please wait a moment.','','แดร์ อิส อะ เทคนิคอล พร็อบเบล็ม พลีส เวท อะ โมเมนท์'],
+   ['อีกสักครู่รถจะออก','The train will move again soon.','','เดอะ เทรน วิล มูฟ อะเกน ซูน'],
+   ['กรุณาอยู่ในรถ อย่าเปิดประตูเอง','Please stay inside the train. Do not open the doors.','','พลีส สเตย์ อินไซด์ เดอะ เทรน ดู น็อท โอเพ่น เดอะ ดอร์ส'],
+   ['ขบวนนี้สิ้นสุดที่สถานีนี้ กรุณาลงจากรถ','This train ends here. Please get off.','','ดิส เทรน เอนดส์ เฮียร์ พลีส เก็ท ออฟ'],
+   ['กรุณาทำตามคำแนะนำของเจ้าหน้าที่','Please follow the staff\'s instructions.','','พลีส ฟอลโล่ว เดอะ สตาฟส์ อินสตรัคชั่นส์']]],
+  ['ฉุกเฉิน อพยพ',[
+   ['ใจเย็นๆ นะครับ/คะ','Please stay calm.','','พลีส สเตย์ คาล์ม'],
+   ['ตามฉันมาครับ/ค่ะ','Please follow me.','','พลีส ฟอลโล่ว มี'],
+   ['ออกทางนี้ครับ/ค่ะ','Please exit this way.','','พลีส เอ็กซิท ดิส เวย์'],
+   ['เดินช้าๆ อย่าวิ่ง','Walk slowly. Don\'t run.','','วอล์ค สโลว์ลี่ ด้อนท์ รัน'],
+   ['วางกระเป๋าไว้ก่อน','Please leave your bags.','','พลีส ลีฟ ยัวร์ แบ็กส์'],
+   ['ช่วยดูคนข้างๆ ด้วยนะครับ/คะ','Please help the person next to you.','','พลีส เฮลพ์ เดอะ เพอร์ซัน เน็กซ์ ทู ยู'],
+   ['เป็นอะไรไหมครับ/คะ','Are you okay?','','อาร์ ยู โอเค'],
+   ['เจ็บตรงไหน','Where does it hurt?','','แวร์ ดัส อิท เฮิร์ท'],
+   ['นั่งพักตรงนี้ก่อนนะครับ/คะ','Please sit down here.','','พลีส ซิท ดาวน์ เฮียร์'],
+   ['ฉันจะเรียกคนมาช่วย','I\'ll call for help.','','ไอล์ คอล ฟอร์ เฮลพ์']]],
+  ['ช่วยผู้โดยสาร',[
+   ['ให้ฉันช่วยนะครับ/คะ','Let me help you.','','เล็ท มี เฮลพ์ ยู'],
+   ['จับแขนฉันไว้ได้เลย (ผู้โดยสารพิเศษตา)','You can hold my arm.','','ยู แคน โฮลด์ มาย อาร์ม'],
+   ['ข้างหน้ามีขั้นบันได','There is a step in front of you.','','แดร์ อิส อะ สเต็พ อิน ฟรอนท์ ออฟ ยู'],
+   ['ประตูรถอยู่ตรงหน้าแล้ว','The train door is right in front of you.','','เดอะ เทรน ดอร์ อิส ไรท์ อิน ฟรอนท์ ออฟ ยู'],
+   ['ฉันจะพาไปที่ลิฟต์','I\'ll take you to the elevator.','','ไอล์ เทค ยู ทู ดิ เอลลิเวเตอร์'],
+   ['ที่สำหรับรถเข็นอยู่ตรงนี้','The wheelchair space is here.','','เดอะ วีลแชร์ สเปซ อิส เฮียร์'],
+   ['ของหายที่ไหนครับ/คะ','Where did you lose it?','','แวร์ ดิด ยู ลูส อิท'],
+   ['ครอบครัวอยู่ไหน (เด็กพลัดหลง)','Where is your family?','','แวร์ อิส ยัวร์ แฟมิลี่'],
+   ['ติดต่อเจ้าหน้าที่สถานีได้เลย','Please ask the station staff for help.','','พลีส อาสค์ เดอะ สเตชั่น สตาฟ ฟอร์ เฮลพ์']]]
+ ]},
+ zh:{name:'中文', th:'จีน', voice:'zh-CN', tip:'<b>เคล็ดลับ</b> ภาษาจีนมีเสียงสูงต่ำ ให้กดฟังแล้วพูดตาม คำอ่านไทยช่วยได้แค่ใกล้เคียง ถ้าไม่มั่นใจ กดปุ่ม ยื่นให้อ่าน แล้วหันจอให้ผู้โดยสารอ่าน จะชัวร์ที่สุด', cats:[
+  ['เริ่มช่วยเหลือ',[
+   ['สวัสดี ให้ช่วยอะไรไหม','您好，需要帮忙吗？','Nín hǎo, xūyào bāngmáng ma?','หนิน หาว ซวีเย่า ปังหมาง มะ'],
+   ['จะไปสถานีไหน','您要去哪个站？','Nín yào qù nǎge zhàn?','หนิน เย่า ชวี่ หน่าเก่อ จ้าน'],
+   ['รอสักครู่','请稍等。','Qǐng shāo děng.','ฉิ่ง ซาว เติ่ง'],
+   ['ขอบคุณ','谢谢。','Xièxie.','เซี่ยเซีย'],
+   ['ไม่เป็นไร ยินดี','不客气。','Bú kèqi.','ปู๋ เค่อชี่']]],
+  ['บอกทาง เปลี่ยนสาย',[
+   ['ขึ้นรถชานชาลาฝั่งตรงข้าม','请到对面站台坐车。','Qǐng dào duìmiàn zhàntái zuò chē.','ฉิ่ง เต้า ตุ้ยเมี่ยน จ้านไถ จั้ว เชอ'],
+   ['ลงสถานีหน้า','请在下一站下车。','Qǐng zài xià yí zhàn xià chē.','ฉิ่ง ไจ้ เซี่ย อี๋ จ้าน เซี่ย เชอ'],
+   ['เปลี่ยนสายที่สถานีหน้า','请在下一站换乘。','Qǐng zài xià yí zhàn huànchéng.','ฉิ่ง ไจ้ เซี่ย อี๋ จ้าน ฮ่วนเฉิง'],
+   ['ทางออกอยู่ทางนี้','出口在这边。','Chūkǒu zài zhèbiān.','ชูโข่ว ไจ้ เจ้อเปียน'],
+   ['ลิฟต์อยู่ทางโน้น','电梯在那边。','Diàntī zài nàbiān.','เตี้ยนที ไจ้ น่าเปียน']]],
+  ['ชานชาลา บนรถ',[
+   ['กรุณายืนหลังเส้นเหลือง','请站在黄线后面。','Qǐng zhàn zài huángxiàn hòumiàn.','ฉิ่ง จ้าน ไจ้ หวงเซี่ยน โฮ่วเมี่ยน'],
+   ['ให้คนลงก่อน','请先下后上。','Qǐng xiān xià hòu shàng.','ฉิ่ง เซียน เซี่ย โฮ่ว ซั่ง'],
+   ['ขยับเข้าไปด้านใน','请往里走。','Qǐng wǎng lǐ zǒu.','ฉิ่ง หวัง หลี่ โจ่ว'],
+   ['จับราวด้วย','请扶好扶手。','Qǐng fú hǎo fúshǒu.','ฉิ่ง ฝู ห่าว ฝูโส่ว'],
+   ['ระวังช่องว่าง','小心空隙。','Xiǎoxīn kòngxì.','เสี่ยวซิน คงซี่']]],
+  ['รถขัดข้อง ฉุกเฉิน',[
+   ['ขออภัย รถล่าช้า','对不起，列车延误了。','Duìbùqǐ, lièchē yánwù le.','ตุ้ยปู้ฉี่ เลี่ยเชอ เหยียนอู้ เลอ'],
+   ['กรุณาอยู่ในรถ','请留在车内。','Qǐng liú zài chē nèi.','ฉิ่ง หลิว ไจ้ เชอ เน่ย'],
+   ['ใจเย็นๆ','请保持冷静。','Qǐng bǎochí lěngjìng.','ฉิ่ง เป่าฉือ เหลิ่งจิ้ง'],
+   ['ตามฉันมา','请跟我来。','Qǐng gēn wǒ lái.','ฉิ่ง เกิน หว่อ ไหล'],
+   ['ออกทางนี้','请从这边出去。','Qǐng cóng zhèbiān chūqù.','ฉิ่ง ฉง เจ้อเปียน ชูชวี่']]],
+  ['ช่วยผู้โดยสาร',[
+   ['เป็นอะไรไหม','您还好吗？','Nín hái hǎo ma?','หนิน ไห ห่าว มะ'],
+   ['ไม่สบายตรงไหน','哪里不舒服？','Nǎlǐ bù shūfu?','หน่าหลี่ ปู้ ซูฝู'],
+   ['ฉันจะไปเรียกคนมาช่วย','我去叫人帮忙。','Wǒ qù jiào rén bāngmáng.','หว่อ ชวี่ เจี้ยว เหริน ปังหมาง'],
+   ['ให้ฉันช่วยนะ','我来帮您。','Wǒ lái bāng nín.','หว่อ ไหล ปัง หนิน']]]
+ ]},
+ ja:{name:'日本語', th:'ญี่ปุ่น', voice:'ja-JP', tip:'<b>เคล็ดลับ</b> ภาษาญี่ปุ่นออกเสียงตรงตามคำอ่าน พูดช้าๆ ได้เลย ลงท้ายด้วย คุดาไซ (ください) จะสุภาพเสมอ ถ้าไม่มั่นใจ กดปุ่ม ยื่นให้อ่าน แล้วหันจอให้ผู้โดยสารอ่าน', cats:[
+  ['เริ่มช่วยเหลือ',[
+   ['มีอะไรให้ช่วยไหม','何かお困りですか？','Nanika okomari desu ka?','นานิกะ โอะโคะมาริ เดส คะ'],
+   ['จะไปที่ไหน','どちらへ行かれますか？','Dochira e ikaremasu ka?','โดจิระ เอะ อิคาเระมัส คะ'],
+   ['รอสักครู่','少々お待ちください。','Shōshō omachi kudasai.','โชโช โอะมาจิ คุดาไซ'],
+   ['ขอบคุณ','ありがとうございます。','Arigatō gozaimasu.','อาริงาโต โกะไซมัส']]],
+  ['บอกทาง เปลี่ยนสาย',[
+   ['ขึ้นรถชานชาลาฝั่งตรงข้าม','反対側のホームです。','Hantaigawa no hōmu desu.','ฮันไตงาวะ โนะ โฮมุ เดส'],
+   ['ลงสถานีหน้า','次の駅で降りてください。','Tsugi no eki de orite kudasai.','ซึงิ โนะ เอกิ เดะ โอริเตะ คุดาไซ'],
+   ['เปลี่ยนสายที่สถานีหน้า','次の駅で乗り換えてください。','Tsugi no eki de norikaete kudasai.','ซึงิ โนะ เอกิ เดะ โนริคาเอะเตะ คุดาไซ'],
+   ['ทางออกอยู่ทางนี้','出口はこちらです。','Deguchi wa kochira desu.','เดะงุจิ วะ โคจิระ เดส'],
+   ['ลิฟต์อยู่ทางโน้น','エレベーターはあちらです。','Erebētā wa achira desu.','เอะเระเบตา วะ อาจิระ เดส']]],
+  ['ชานชาลา บนรถ',[
+   ['กรุณายืนหลังเส้นเหลือง','黄色い線の内側でお待ちください。','Kiiroi sen no uchigawa de omachi kudasai.','คีอิโระอิ เซ็น โนะ อุจิงาวะ เดะ โอะมาจิ คุดาไซ'],
+   ['ให้คนลงก่อน','降りる方を先にお願いします。','Oriru kata o saki ni onegaishimasu.','โอริรุ คาตะ โอะ ซากิ นิ โอะเนะไงชิมัส'],
+   ['ขยับเข้าไปด้านใน','奥へお進みください。','Oku e osusumi kudasai.','โอกุ เอะ โอะซึซึมิ คุดาไซ'],
+   ['จับราวด้วย','手すりにおつかまりください。','Tesuri ni otsukamari kudasai.','เทะซึริ นิ โอะซึคามาริ คุดาไซ'],
+   ['ระวังเท้า ระวังช่องว่าง','足元にご注意ください。','Ashimoto ni gochūi kudasai.','อาชิโมโตะ นิ โกะจูอิ คุดาไซ']]],
+  ['รถขัดข้อง ฉุกเฉิน',[
+   ['ขออภัยที่ล่าช้า','遅れて申し訳ございません。','Okurete mōshiwake gozaimasen.','โอะคุเระเตะ โมชิวาเคะ โกะไซมาเซ็น'],
+   ['กรุณารอในรถ','車内でお待ちください。','Shanai de omachi kudasai.','ชาไน เดะ โอะมาจิ คุดาไซ'],
+   ['ใจเย็นๆ','落ち着いてください。','Ochitsuite kudasai.','โอจิซึอิเตะ คุดาไซ'],
+   ['ตามฉันมา','私についてきてください。','Watashi ni tsuite kite kudasai.','วาตาชิ นิ ซึอิเตะ คิเตะ คุดาไซ'],
+   ['ออกทางนี้','こちらから出てください。','Kochira kara dete kudasai.','โคจิระ คาระ เดะเตะ คุดาไซ']]],
+  ['ช่วยผู้โดยสาร',[
+   ['เป็นอะไรไหม','大丈夫ですか？','Daijōbu desu ka?','ไดโจบุ เดส คะ'],
+   ['เจ็บตรงไหน','どこが痛いですか？','Doko ga itai desu ka?','โดโกะ งะ อิไต เดส คะ'],
+   ['ฉันจะเรียกคนมาช่วย','助けを呼びます。','Tasuke o yobimasu.','ทาซึเกะ โอะ โยบิมัส'],
+   ['ให้ฉันช่วยนะ','お手伝いします。','Otetsudai shimasu.','โอะเทะซึได ชิมัส']]]
+ ]}
+};
+let lang = 'en', cat = 0;
+try { const s = JSON.parse(localStorage.getItem('dutyLang') || '{}'); if (L[s.l]) lang = s.l; } catch(e){}
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const all = l => L[l].cats.flatMap(c => c[1]);
+
+/* เสียงอ่าน ใช้เสียงในเครื่อง ไม่ต้องต่อเน็ต */
+let VO = [];
+const loadVo = () => { try { VO = speechSynthesis.getVoices() || []; } catch(e){} };
+if ('speechSynthesis' in window) { loadVo(); speechSynthesis.onvoiceschanged = loadVo; }
+function say(text, l, slow, el){
+  if (!('speechSynthesis' in window)) { alert('เครื่องนี้ยังไม่รองรับเสียงอ่าน'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text), code = L[l].voice;
+  u.lang = code; u.rate = slow ? .62 : .9;
+  const v = VO.find(x => x.lang && x.lang.replace('_', '-').toLowerCase() === code.toLowerCase()) || VO.find(x => x.lang && x.lang.toLowerCase().startsWith(code.slice(0, 2)));
+  if (v) u.voice = v;
+  if (el) { el.classList.add('playing'); u.onend = u.onerror = () => el.classList.remove('playing'); }
+  speechSynthesis.speak(u);
+}
+
+function draw(){
+  $('#langs').innerHTML = Object.entries(L).map(([k, v]) => `<button type="button" data-l="${k}" aria-pressed="${k === lang}">${esc(v.name)}<small>${esc(v.th)}</small></button>`).join('');
+  $('#cats').innerHTML = L[lang].cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${i === cat}">${esc(c[0])}</button>`).join('');
+  $('#tip').innerHTML = L[lang].tip;
+  const hl = lang === 'en' ? 'en' : lang;
+  $('#list').innerHTML = L[lang].cats[cat][1].map((p, i) => `<div class="ph" data-i="${i}">
+    <div class="th">${esc(p[0])}</div>
+    <div class="fx" lang="${hl}">${esc(p[1])}</div>
+    ${p[2] ? `<div class="rm">${esc(p[2])}</div>` : ''}
+    <div class="rd">${esc(p[3])}</div>
+    <div class="bt"><button type="button" data-say="${i}">${IC.play}ฟัง</button><button type="button" class="s" data-slow="${i}">${IC.slow}ช้าๆ</button><button type="button" class="v" data-show="${i}">${IC.view}ยื่นให้อ่าน</button></div></div>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.l) { lang = b.dataset.l; cat = 0; try { localStorage.setItem('dutyLang', JSON.stringify({l:lang})); } catch(_){} draw(); scrollTo(0, 0); return; }
+  if (b.dataset.c != null && b.closest('#cats')) { cat = +b.dataset.c; draw(); return; }
+  const P = L[lang].cats[cat][1];
+  if (b.dataset.say != null) { const i = +b.dataset.say; say(P[i][1], lang, false, b.closest('.ph')); return; }
+  if (b.dataset.slow != null) { const i = +b.dataset.slow; say(P[i][1], lang, true, b.closest('.ph')); return; }
+  if (b.dataset.show != null) { show(P[+b.dataset.show]); return; }
+});
+
+function show(p){
+  const d = document.createElement('div'); d.className = 'show';
+  d.innerHTML = `<div class="big" lang="${lang}">${esc(p[1])}</div><div class="small">${esc(p[0])}</div>
+    <div class="row"><button type="button" data-sp>ฟังเสียง</button><button type="button" class="x" data-x>ปิด</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-sp]').onclick = () => say(p[1], lang, false);
+  d.querySelector('[data-x]').onclick = () => { speechSynthesis && speechSynthesis.cancel(); d.remove(); };
+}
+
+/* แบบฝึก 8 ข้อ: mode 'pick' = เห็นภาษาไทย เลือกประโยคที่ถูก, 'listen' = ฟังเสียง เลือกความหมาย */
+function quiz(mode){
+  const pool = all(lang).slice().sort(() => Math.random() - .5), N = Math.min(8, pool.length), qs = pool.slice(0, N);
+  let k = 0, score = 0;
+  const d = document.createElement('div'); d.className = 'qz'; document.body.appendChild(d);
+  const step = () => {
+    if (k >= N) {
+      const msg = score === N ? 'เก่งมาก ครบทุกข้อ' : score >= N * .6 ? 'ดีมาก ฝึกอีกนิดก็คล่องแล้ว' : 'ไม่เป็นไร ลองฟังประโยคอีกรอบแล้วมาเล่นใหม่';
+      try { const r = JSON.parse(localStorage.getItem('dutyLangScore') || '{}'); r[lang + mode] = Math.max(r[lang + mode] || 0, score); localStorage.setItem('dutyLangScore', JSON.stringify(r)); } catch(_){}
+      d.innerHTML = `<div class="in"><div class="res"><div class="sc">${score}/${N}</div><p>${msg}</p><button type="button" class="next" data-again>เล่นอีกรอบ</button><button type="button" class="next" style="background:#F1ECE6;color:var(--ink);box-shadow:none" data-x>กลับไปดูประโยค</button></div></div>`;
+      d.querySelector('[data-again]').onclick = () => { d.remove(); quiz(mode); };
+      d.querySelector('[data-x]').onclick = () => d.remove();
+      return;
+    }
+    const q = qs[k], others = all(lang).filter(x => x !== q).sort(() => Math.random() - .5).slice(0, 2), opts = [q, ...others].sort(() => Math.random() - .5);
+    const head = mode === 'pick'
+      ? `<small>ผู้โดยสารต่างชาติอยู่ตรงหน้า อยากบอกว่า</small><b>${esc(q[0])}</b>`
+      : `<small>ฟังเสียงแล้วเลือกความหมาย</small><button type="button" class="play" data-p>${IC.play} ฟังอีกครั้ง</button>`;
+    d.innerHTML = `<div class="in"><div class="top"><span>ข้อ ${k + 1} จาก ${N}</span><button type="button" data-x>ออก</button></div>
+      <div class="bar"><i style="width:${k / N * 100}%"></i></div>
+      <div class="q">${head}</div>
+      <div class="opts">${opts.map((o, i) => `<button type="button" data-o="${i}" ${mode === 'pick' ? `lang="${lang}"` : ''}>${esc(mode === 'pick' ? o[1] : o[0])}</button>`).join('')}</div>
+      <div class="fb" id="fb"></div></div>`;
+    d.querySelector('[data-x]').onclick = () => { speechSynthesis && speechSynthesis.cancel(); d.remove(); };
+    const pb = d.querySelector('[data-p]'); if (pb) { pb.onclick = () => say(q[1], lang, false); setTimeout(() => say(q[1], lang, false), 250); }
+    d.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      if (d.querySelector('.ok,.no')) return;
+      const o = opts[+b.dataset.o], right = o === q; if (right) score++;
+      d.querySelectorAll('[data-o]').forEach((x, i) => { if (opts[i] === q) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+      $('#fb').innerHTML = `${right ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'} ประโยคนี้อ่านว่า <b style="color:var(--pink)">${esc(q[3])}</b>`;
+      say(q[1], lang, false);
+      const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'next'; nx.textContent = k + 1 >= N ? 'ดูคะแนน' : 'ข้อต่อไป';
+      nx.onclick = () => { k++; step(); }; d.querySelector('.in').appendChild(nx);
+    });
+  };
+  step();
+}
+$('#pq').onclick = () => quiz('pick');
+$('#pl').onclick = () => quiz('listen');
+draw();
+</script>
+</body>
+</html>

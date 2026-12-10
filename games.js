@@ -5807,7 +5807,9 @@ function d3FieldLife(){ const stg = gRoot && gRoot.querySelector('#dcStg'); if (
     r.__lookAt = tgt ? tgt.wrap.position : null;
     // ลำตัวหมุนตามเป้าหมายครึ่งหนึ่ง (ตัวตั้งรับยังหันข้างอยู่)
     if (tgt && !o.def) { const d = tgt.wrap.position.clone().sub(r.wrap.position), want = Math.atan2(d.x, d.z) - g.rotation.y, w = Math.atan2(Math.sin(want), Math.cos(want)); st.yaw = flSm(st.yaw, Math.max(-.6, Math.min(.6, w)) * (o.sel ? .85 : .45), .06); } else st.yaw = flSm(st.yaw, 0, .06);
-    g.rotation.y += st.yaw;
+    // หมุนตัวเปลี่ยนท่า (บุก/ตั้งรับ) แบบค่อย ๆ หัน ไม่กระตุก และตำแหน่งตัวขยับนุ่ม ๆ เวลาเลย์เอาต์ขยับ
+    { const b0 = g.rotation.y; if (st.by == null) st.by = b0; const dd = Math.atan2(Math.sin(b0 - st.by), Math.cos(b0 - st.by)); st.by += dd * .12; g.rotation.y = st.by + st.yaw;
+      const wp = r.wrap.position; if (!st.wp || st.wp.distanceTo(wp) > 3) st.wp = wp.clone(); else st.wp.lerp(wp, .3); wp.copy(st.wp); }
     // ท่าตามสถานะ: ตั้งรับย่อตัว พร้อมบุกเด้งตัว ถูกเลือกย่อตัวเตรียมพุ่ง ตีไปแล้วหอบ
     st.cr = flSm(st.cr, o.def ? 1 : o.sel ? .8 : o.pick ? .35 : 0, .1); st.rdy = flSm(st.rdy, o.sel ? 1 : o.can ? .5 : 0, .08); st.tir = flSm(st.tir, o.tired && !o.sel ? 1 : 0, .05);
     st.lean = flSm(st.lean, o.def ? -.1 : o.sel ? .2 : o.pick ? -.06 : st.tir * .12, .1);
@@ -5881,6 +5883,32 @@ function d3AOTex(){ if (D3AO) return D3AO; const cv = document.createElement('ca
       ao.material.opacity = (r.R && r.R.float ? .45 : .85) * (1 - Math.min(.7, lift)); if (r.plat && r.plat.material) r.plat.material.opacity = .55; });
     // ลบเงาของตัวที่ออกจากกระดานแล้ว
     DF.S.sc.children.filter(o => o.material && o.material.map === D3AO && !Object.keys(DF.M).some(k => DF.M[k].__ao === o)).forEach(o => { DF.S.sc.remove(o); o.geometry.dispose(); o.material.dispose(); }); }; }
+/* ===== ดวลการ์ด: ให้ภาพบนกระดานกลมกลืน =====
+   โล่ป้องกันเป็นฟองพลังงาน 3 มิติ (แทนกรอบ 2 มิติ) พื้นมีชีวิตเรืองแสงเป็นจังหวะ และขอบภาพมืดลงนิด ๆ แบบกล้องจริง */
+let D3SH = null;
+function d3ShieldMat(){ const T = THREE; return new T.ShaderMaterial({uniforms:{t:{value:0}, c:{value:new T.Color(0x8FD4FF)}, k:{value:0}, hit:{value:0}}, transparent:true, depthWrite:false, blending:T.AdditiveBlending, side:T.FrontSide,
+  vertexShader:'varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.0);vP=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`uniform float t;uniform vec3 c;uniform float k;uniform float hit;varying vec3 vN;varying vec3 vV;varying vec3 vP;
+    float hexd(vec2 p){p*=7.0;vec2 r=vec2(1.0,1.732);vec2 h=r*.5;vec2 a=mod(p,r)-h;vec2 b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;vec2 q=abs(g);return max(q.x*.866+q.y*.5,q.y);}
+    void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.6);
+      vec2 uv=vec2(atan(vP.z,vP.x)*.32,vP.y*1.1);float hx=smoothstep(.40,.47,hexd(uv+vec2(0.0,t*.04)));
+      float band=smoothstep(.0,.08,.08-abs(fract(vP.y*.5-t*.35)-.5)*.16);
+      float rip=hit*smoothstep(.15,.0,abs(length(vP.xz)+vP.y*.2-(1.0-hit)*1.2));
+      float a=(f*.85+hx*.10*(.35+f)+band*.12+rip*.8)*k;gl_FragColor=vec4(c*(1.0+f*.6)+vec3(rip*.6),a);}`}); }
+{ const life0 = d3FieldLife; d3FieldLife = function(){ life0.apply(this, arguments); const stg = gRoot && gRoot.querySelector('#dcStg'); if (!stg || !DF.S) return; const t = performance.now() / 1000;
+    Object.keys(DF.M).forEach(key => { const r = DF.M[key]; if (!r || !r.wrap) return; const f = stg.querySelector(`.dc-fig[data-u="${key.split(':')[0]}"]`), def = !!(f && f.classList.contains('def')) && r.wrap.visible && !r.dead;
+      if (!r.__sh && def) { if (!D3SH) D3SH = new THREE.SphereGeometry(1, 40, 24); const me = new THREE.Mesh(D3SH, d3ShieldMat()); me.userData.d3tmp = 1; me.renderOrder = 6; DF.S.sc.add(me); r.__sh = me; r.__shk = 0; r.__shHit = 1; }
+      const me = r.__sh; if (!me) return; r.__shk += ((def ? 1 : 0) - r.__shk) * .12; const U = me.material.uniforms; U.k.value = r.__shk; U.t.value = t; U.hit.value = Math.max(0, (r.__shHit || 0) - .03); r.__shHit = U.hit.value;
+      if (f && f.classList.contains('ouch')) r.__shHit = 1;
+      const bb = new THREE.Box3().setFromObject(r.g), sz = bb.getSize(new THREE.Vector3()), cc = bb.getCenter(new THREE.Vector3()), br = 1 + Math.sin(t * 2.2 + (r.t0 || 0)) * .015, pop = 1 + (1 - r.__shk) * .25;
+      me.position.copy(cc); me.scale.set(Math.max(sz.x, sz.z) * .72 * br * pop, sz.y * .66 * br * pop, Math.max(sz.x, sz.z) * .72 * br * pop); me.visible = r.__shk > .02;
+      if (!def && r.__shk < .03) { DF.S.sc.remove(me); me.material.dispose(); r.__sh = null; } });
+    // ฟองโล่ของตัวที่หายไปจากกระดาน
+    DF.S.sc.children.filter(o => o.geometry === D3SH && o.geometry && !Object.keys(DF.M).some(k => DF.M[k].__sh === o)).forEach(o => { DF.S.sc.remove(o); o.material.dispose(); });
+    // พื้นมีชีวิต: แสงในลายพื้นหายใจช้า ๆ
+    const fl = DF.board && DF.board.children[0]; if (fl && fl.material && fl.material.emissiveMap) { const m = fl.material; if (m.userData.ei0 == null) m.userData.ei0 = m.emissiveIntensity; m.emissiveIntensity = m.userData.ei0 * (.82 + Math.sin(t * 1.3) * .18); }
+    // ขอบภาพมืดลงเล็กน้อย
+    if (!stg.querySelector('.dc-vig') && DF.cv && DF.cv.parentNode === stg) { const v = document.createElement('i'); v.className = 'dc-vig'; DF.cv.after(v); } }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [
@@ -8768,6 +8796,9 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 #dcStg.f3on .dc-z.mon.has::before{opacity:0}
 #dcStg.f3on .dc-z::before{opacity:.42;box-shadow:inset 0 0 0 1px #ffffff38;filter:blur(.3px)}
 #dcStg.f3on .dc-z.trp::before{opacity:.55}
+#dcStg.f3on .dc-shield{opacity:0}
+#dcStg .dc-vig{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:22px;background:radial-gradient(120% 90% at 50% 48%,transparent 55%,#0a041866 100%)}
+#dcStg:not(.f3on) .dc-vig{display:none}
 `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();

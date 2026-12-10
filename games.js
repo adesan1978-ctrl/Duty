@@ -2853,6 +2853,8 @@ function dcMirror(c, u){ if (!['SR', 'UR', 'LR'].includes(c.r)) return '';
 // ฉากเฉพาะของการ์ดหายาก (SR ขึ้นไป) แยกตามทีมและธาตุ
 function dcScene(id, c){ let h = 0; for (const ch of (c.base || id)) h = (h * 31 + ch.charCodeAt(0)) % 9973; const R = () => (h = (h * 9301 + 49297) % 233280) / 233280;
   if (c.k !== 'm') return '';
+  if (c.art && c.art.epic === 'emperor') return `<rect x="8" y="33" width="84" height="62" fill="#3A1A08" opacity=".55"/>${[16, 34, 66, 84].map(x => `<rect x="${x - 3}" y="33" width="6" height="62" fill="#C8902A" opacity=".55"/><rect x="${x - 4}" y="33" width="8" height="3" fill="#FFE08A" opacity=".6"/>`).join('')}${[25, 75].map(x => `<path d="M${x - 5} 33h10v18l-5-4l-5 4z" fill="#A8182E" opacity=".85"/><circle cx="${x}" cy="41" r="1.6" fill="#FFD23F"/>`).join('')}<path d="M8 95v-6h84v6z" fill="#5A1020"/><path d="M8 89h84" stroke="#FFD23F" stroke-width=".6"/>`;
+  if (c.art && c.art.epic === 'phoenix') return `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A0A1A"/><stop offset=".55" stop-color="#C8301A"/><stop offset="1" stop-color="#FFB040"/></linearGradient></defs><rect x="8" y="33" width="84" height="62" fill="url(#sk${id})"/><circle cx="50" cy="86" r="16" fill="#FFE08A" opacity=".7"/><path d="M8 95v-9l12-6l10 4l14-8l12 6l12-5l14 6v12z" fill="#2A0604"/>`;
   if (c.art && c.art.epic === 'pdragon') return `<defs><linearGradient id="stm${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0A2A"/><stop offset=".6" stop-color="#4A1438"/><stop offset="1" stop-color="#8A2A52"/></linearGradient></defs><rect x="8" y="33" width="84" height="62" fill="url(#stm${id})"/><g opacity=".5" fill="#2A1030"><ellipse cx="22" cy="40" rx="22" ry="7"/><ellipse cx="70" cy="38" rx="26" ry="8"/><ellipse cx="48" cy="44" rx="18" ry="5"/></g><path d="M74 33l-5 9h4l-6 11" stroke="#FFB8DA" stroke-width=".9" fill="none" opacity=".85"><animate attributeName="opacity" values="0;0;1;.2;1;0;0" keyTimes="0;.6;.62;.66;.7;.78;1" dur="4s" repeatCount="indefinite"/></path><path d="M18 33l4 7h-3l5 8" stroke="#FFB8DA" stroke-width=".7" fill="none" opacity=".7"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.2;.23;.3;1" dur="5.3s" repeatCount="indefinite"/></path><path d="M8 95v-8l10-5l8 4l12-7l10 5l14-6l12 6l18-4v15z" fill="#14040C" opacity=".9"/>`;
   if (c.side === 't') { const sx = 8 + R() * 20; return `<g opacity=".85"><path d="M8 33h84v6l-4 2h-76l-4-2z" fill="#E5509A" opacity=".75"/><path d="M8 39h84" stroke="#fff" stroke-width=".6" opacity=".7"/>${[0, 1, 2, 3].map(i => `<rect x="${(sx + i * 22).toFixed(1)}" y="40" width="2.2" height="40" fill="#C8C4D0" opacity=".55"/>`).join('')}
     <g opacity=".35" fill="#6A5A8A">${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${8 + i * 14 + R() * 4}" y="${58 + R() * 10}" width="${8 + R() * 5}" height="40"/>`).join('')}</g><rect x="8" y="80" width="84" height="5" fill="#B8B4C4" opacity=".9"/><rect x="8" y="85" width="84" height="10" fill="#8A8698" opacity=".8"/><path d="M8 80h84" stroke="#FFD23F" stroke-width="1.2" stroke-dasharray="3 2"/></g>`; }
@@ -2876,7 +2878,7 @@ function dcBgFx(id, c){ let h = 0; for (const ch of id) h = (h * 31 + ch.charCod
     dark:`<path d="M74 40a9 9 0 1 0 6 15a7 7 0 1 1-6-15z" fill="#F2E6FF" opacity=".75"/><path d="M8 95v-14l6-4v-6h3v4l5-3l7 6l8-8l6 5v-9h4v9l10 6l9-7l12 9l14-4v21z" fill="#140828" opacity=".55"/>`,
     spell:`<circle cx="50" cy="64" r="30" fill="#fff" opacity=".08"/>`, trap:''};
   o += (['SR', 'UR', 'LR'].includes(c.r) && dcScene(id, c)) || sc[k] || '';
-  if (c.art && c.art.epic === 'pdragon') { for (let i = 0; i < 10; i++) o += `<circle class="bf-up" cx="${(12 + R() * 76).toFixed(1)}" cy="${(80 + R() * 14).toFixed(1)}" r="${(.5 + R() * .9).toFixed(2)}" fill="${R() < .5 ? '#FFB8DA' : '#FF4FA0'}" style="${d()}"/>`; return `<g class="dc-bga">${o}</g>`; }
+  if (c.art && ['pdragon', 'emperor', 'phoenix'].includes(c.art.epic)) { for (let i = 0; i < 10; i++) o += `<circle class="bf-up" cx="${(12 + R() * 76).toFixed(1)}" cy="${(80 + R() * 14).toFixed(1)}" r="${(.5 + R() * .9).toFixed(2)}" fill="${c.art.epic === 'pdragon' ? (R() < .5 ? '#FFB8DA' : '#FF4FA0') : (R() < .5 ? '#FFE08A' : '#FF8A1F')}" style="${d()}"/>`; return `<g class="dc-bga">${o}</g>`; }
   if (k === 'fire') { o += `<ellipse cx="50" cy="98" rx="46" ry="14" fill="#FFB040" opacity=".35"/>`; for (let i = 0; i < 9; i++) o += `<circle class="bf-up" cx="${(12 + R() * 76).toFixed(1)}" cy="${(80 + R() * 14).toFixed(1)}" r="${(.6 + R() * 1.1).toFixed(2)}" fill="${R() < .5 ? '#FFE08A' : '#FF8A3D'}" style="${d()}"/>`; }
   else if (k === 'water') { o += `<path class="bf-wave" d="M-10 86q8-4 16 0t16 0t16 0t16 0t16 0t16 0t16 0v14h-112z" fill="#fff" opacity=".18"/><path class="bf-wave b" d="M-10 90q8-4 16 0t16 0t16 0t16 0t16 0t16 0t16 0v10h-112z" fill="#fff" opacity=".14"/>`; for (let i = 0; i < 7; i++) o += `<circle class="bf-bub" cx="${(12 + R() * 76).toFixed(1)}" cy="${(84 + R() * 10).toFixed(1)}" r="${(.9 + R() * 1.6).toFixed(2)}" fill="none" stroke="#fff" stroke-width=".5" opacity=".8" style="${d()}"/>`; }
   else if (k === 'wind') { for (let i = 0; i < 6; i++) o += `<path class="bf-wind" d="M${(R() * 40).toFixed(1)} ${(38 + R() * 52).toFixed(1)}h${(10 + R() * 16).toFixed(1)}" stroke="#fff" stroke-width="${(.5 + R() * .6).toFixed(2)}" stroke-linecap="round" opacity=".55" style="${d()}"/>`; for (let i = 0; i < 4; i++) o += `<path class="bf-leaf" d="M0 0q2-2 4 0q-2 2-4 0z" transform="translate(${(10 + R() * 70).toFixed(1)} ${(40 + R() * 50).toFixed(1)})" fill="#C4F8DE" style="${d()}"/>`; }
@@ -6476,6 +6478,129 @@ function d3RealDragon(){ const T = THREE, g = new T.Group(), R = {};
 // อ้าปากคำรามเป็นจังหวะ หัวส่ายช้า ๆ
 { const anim0 = d3Anim; d3Anim = function(r, t){ anim0.apply(this, arguments); const R = r.R; if (!R || !R.rjaw) return; const k = t + (r.t0 || 0), roar = Math.max(0, Math.sin(k * .9)) ** 6;
     R.rjaw.rotation.x = .32 + Math.sin(k * 2.1) * .05 + roar * .25 + (r.want === 'atk' ? .25 : 0); if (R.head) { R.head.rotation.x = .28 - roar * .18; } }; }
+/* ===== ดวลการ์ด: ตำนานสูงสุดแบบสมจริง จักรพรรดิโมโนเรลทองคำ และฟีนิกซ์เพลิงอรุณ ===== */
+
+/* ---------- ภาพบนการ์ด: จักรพรรดิในชุดเกราะทอง ---------- */
+function dcRealEmperorArt(){ const u = 're' + (++dcU), U = id => `url(#${id}${u})`;
+  return `<defs><linearGradient id="gd${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".3" stop-color="#F2B81E"/><stop offset=".55" stop-color="#FFE88A"/><stop offset=".8" stop-color="#9A6200"/><stop offset="1" stop-color="#E2A71E"/></linearGradient>
+    <linearGradient id="gk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C88A10"/><stop offset="1" stop-color="#5A3400"/></linearGradient>
+    <linearGradient id="cp${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8203A"/><stop offset="1" stop-color="#4A0614"/></linearGradient>
+    <linearGradient id="bl${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E8F0FF"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9AA8C0"/></linearGradient>
+    <radialGradient id="gl${u}"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".9"/><stop offset="1" stop-color="#FFB040" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pk${u}"><stop offset="0" stop-color="#FFE0F0"/><stop offset=".5" stop-color="#FF4FA0"/><stop offset="1" stop-color="#8A1048"/></radialGradient></defs>
+  <circle cx="42" cy="22" r="26" fill="${U('gl')}" class="dc-pulse"/>
+  <!-- ผ้าคลุมแดง -->
+  <path d="M26 30c-6 10-10 22-12 36h56c-2-14-6-26-12-36z" fill="${U('cp')}"/><path d="M30 34c-3 10-5 20-6 32M54 34c3 10 5 20 6 32" stroke="#2A0208" stroke-width=".7" opacity=".6" fill="none"/>
+  <!-- ดาบใหญ่ยกขึ้น -->
+  <g transform="rotate(-18 64 40)"><path d="M62.5 -6l2 -4l2 4v38h-4z" fill="${U('bl')}" stroke="#6A7890" stroke-width=".4"/><path d="M64.5 -8v40" stroke="#fff" stroke-width=".4" opacity=".8"/><rect x="57" y="32" width="15" height="2.6" rx="1.2" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".4"/><rect x="63.2" y="34.6" width="2.6" height="7" fill="#5A1020"/><circle cx="64.5" cy="43" r="1.8" fill="${U('pk')}"/><path d="M64.5 -6v36" stroke="#FFF6C8" stroke-width="2.4" opacity=".25" class="dc-pulse"/></g>
+  <!-- ลำตัวเกราะ -->
+  <path d="M30 34c2-3 7-5 12-5s10 2 12 5l2 16c-4 3-9 5-14 5s-10-2-14-5z" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".5"/>
+  <path d="M42 30v24M33 40c6 2 12 2 18 0M33 46c6 2 12 2 18 0" stroke="#9A6200" stroke-width=".5" fill="none"/>
+  <circle cx="42" cy="38" r="2.6" fill="${U('pk')}" stroke="#7A4A00" stroke-width=".4"/><circle cx="41.2" cy="37.2" r=".7" fill="#fff" opacity=".8"/>
+  <!-- เข็มขัดและกระโปรงเกราะ -->
+  <rect x="31" y="50" width="22" height="3" rx="1" fill="#5A1020"/><path d="M31 53l-2 10h8l2-8zM53 53l2 10h-8l-2-8zM38 53l-1 11h10l-1-11z" fill="${U('gk')}" stroke="#5A3400" stroke-width=".4"/>
+  <!-- บ่าเกราะ -->
+  <path d="M22 34c0-5 4-8 9-8l3 8c-4 1-8 2-12 0z" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".5"/><path d="M62 34c0-5-4-8-9-8l-3 8c4 1 8 2 12 0z" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".5"/>
+  <path d="M23 31c3-1 6-1 9 1M61 31c-3-1-6-1-9 1" stroke="#FFF6C8" stroke-width=".5" opacity=".8" fill="none"/>
+  <!-- แขนถือดาบ -->
+  <path d="M56 34l6 6l2 5l-4 2l-6-6z" fill="${U('gk')}" stroke="#5A3400" stroke-width=".4"/><circle cx="62" cy="44" r="2.6" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".4"/>
+  <path d="M26 35l-4 10l2 6l4-1l2-7z" fill="${U('gk')}" stroke="#5A3400" stroke-width=".4"/><circle cx="24" cy="51" r="2.4" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".4"/>
+  <!-- หมวกเกราะ ช่องตาเรืองแสง -->
+  <path d="M34 22c0-7 4-11 8-11s8 4 8 11v6c-2 2-5 3-8 3s-6-1-8-3z" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".5"/>
+  <path d="M42 12v18" stroke="#9A6200" stroke-width=".6"/><path d="M35.5 21h13l-1 2.2h-11z" fill="#1A0A00"/><path d="M36.5 21.6h4.5M43 21.6h4.5" stroke="#FFE36E" stroke-width=".9"/><path d="M36.5 21.6h4.5M43 21.6h4.5" stroke="#FFF6C8" stroke-width="2.6" opacity=".35" class="dc-pulse"/>
+  <path d="M39 25.5h6M39.5 27.2h5" stroke="#7A4A00" stroke-width=".5"/>
+  <!-- มงกุฎ -->
+  <path d="M33.5 14l2.5-7l3 4.5l3-7l3 7l3-4.5l2.5 7z" fill="${U('gd')}" stroke="#7A4A00" stroke-width=".5"/><circle cx="42" cy="9.8" r="1.2" fill="${U('pk')}"/><circle cx="36.3" cy="10.6" r=".8" fill="#46AEF6"/><circle cx="47.7" cy="10.6" r=".8" fill="#46AEF6"/>
+  <path d="M34 14h16" stroke="#FFF6C8" stroke-width=".6"/>
+  <circle cx="18" cy="12" r=".7" fill="#fff" class="dc-tw"/><circle cx="72" cy="56" r=".7" fill="#FFF3B0" class="dc-tw" style="animation-delay:.7s"/>`; }
+
+/* ---------- ภาพบนการ์ด: ฟีนิกซ์ไฟลุกโชน ---------- */
+function dcRealPhoenixArt(){ const u = 'rp' + (++dcU), U = id => `url(#${id}${u})`;
+  // ขนปีกยาวโค้ง: วาดจากโคนปีกไปปลาย
+  const blade = (bx, by, ang, len, w, fill, curl) => { const a = ang * Math.PI / 180, tx = bx + Math.cos(a) * len, ty = by + Math.sin(a) * len, nx = -Math.sin(a), ny = Math.cos(a), mx = (bx + tx) / 2 + nx * curl, my = (by + ty) / 2 + ny * curl;
+    return `<path d="M${bx} ${by}Q${(mx + nx * w).toFixed(1)} ${(my + ny * w).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${(mx - nx * w).toFixed(1)} ${(my - ny * w).toFixed(1)} ${bx} ${by}z" fill="${fill}" stroke="#7A1A08" stroke-width=".25"/>`; };
+  let W = '';
+  [[-1, 37, 31], [1, 47, 31]].forEach(([s, bx, by]) => { const base = s < 0 ? 180 : 0;
+    for (let i = 0; i < 8; i++) { const ang = base + s * (-(8 + i * 9)), len = 34 - i * 2.2; W += blade(bx, by, ang, len, 2.6, i < 3 ? U('f3') : i < 6 ? U('f2') : U('f2'), s * -3); }
+    for (let i = 0; i < 7; i++) { const ang = base + s * (-(14 + i * 10)), len = 20 - i * 1.4; W += blade(bx, by, ang, len, 2.2, U('f1'), s * -2); }
+    for (let i = 0; i < 5; i++) { const ang = base + s * (-(20 + i * 13)), len = 10; W += blade(bx, by + 1, ang, len, 2, '#FFF3C0', s * -1); } });
+  const plume = (d, w) => `<path d="${d}" fill="none" stroke="${U('f2')}" stroke-width="${w}" stroke-linecap="round"/>`;
+  return `<defs><linearGradient id="f1${u}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".5" stop-color="#FFD23F"/><stop offset="1" stop-color="#FF9A2F"/></linearGradient>
+    <linearGradient id="f2${u}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFD23F"/><stop offset=".5" stop-color="#FF7A1F"/><stop offset="1" stop-color="#E5301A"/></linearGradient>
+    <linearGradient id="f3${u}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FF9A2F"/><stop offset=".5" stop-color="#E5301A"/><stop offset="1" stop-color="#7A0A0A"/></linearGradient>
+    <linearGradient id="bd${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".55" stop-color="#FF8A1F"/><stop offset="1" stop-color="#C8301A"/></linearGradient>
+    <radialGradient id="gl${u}"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".85"/><stop offset=".45" stop-color="#FFB040" stop-opacity=".4"/><stop offset="1" stop-color="#E5301A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ey${u}"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FFE36E"/><stop offset="1" stop-color="#FF4A1A"/></radialGradient>
+    <radialGradient id="sp${u}"><stop offset="0" stop-color="#46AEF6"/><stop offset=".45" stop-color="#FFD23F"/><stop offset="1" stop-color="#E5301A"/></radialGradient></defs>
+  <circle cx="42" cy="30" r="30" fill="${U('gl')}" class="dc-pulse"/>
+  <!-- หางพู่ยาวโค้ง ปลายมีลายดวงตา -->
+  ${plume('M42 44C38 54 30 58 22 62', 2.2)}${plume('M42 44C42 54 44 60 40 66', 2.4)}${plume('M42 44C46 54 54 58 62 62', 2.2)}
+  ${[[22, 62], [40, 66], [62, 62]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2.4" fill="${U('sp')}" stroke="#7A1A08" stroke-width=".3"/>`).join('')}
+  <!-- ปีกกาง -->
+  <g class="dc-wingL dc-wingR">${W}</g>
+  <!-- ลำตัวเพรียว อกทอง -->
+  <path d="M42 26c4 0 6.5 5 6.5 11c0 6-3 10-6.5 12c-3.5-2-6.5-6-6.5-12c0-6 2.5-11 6.5-11z" fill="${U('bd')}" stroke="#9A2A0A" stroke-width=".3"/>
+  <path d="M39 33q3 1.5 6 0M39 37q3 1.5 6 0M39.5 41q2.5 1.2 5 0" stroke="#FFF3C0" stroke-width=".5" fill="none" opacity=".8"/>
+  <!-- คอโค้ง หัวเชิด จะงอยปากคม -->
+  <path d="M40 28c-1-5 0-10 3-13c3-3 7-3 9-1c1.4 1.4 1 3.5-.6 4.6l-3 2c-2 1.4-3 3.6-3.4 6z" fill="${U('bd')}" stroke="#9A2A0A" stroke-width=".3"/>
+  <path d="M51.4 15.6l7.4 1.6l-6.6 2.6z" fill="#FFD23F" stroke="#8A4A00" stroke-width=".35"/><path d="M52 18.4l5-.6" stroke="#8A4A00" stroke-width=".3"/>
+  <path d="M44.4 15.2q3-1.4 6.6-.2" stroke="#3A0800" stroke-width=".7" fill="none"/>
+  <ellipse cx="47.6" cy="16.4" rx="1.5" ry=".9" fill="${U('ey')}"/><circle cx="47.9" cy="16.4" r=".42" fill="#1A0200"/><ellipse cx="47.6" cy="16.4" rx="3" ry="2" fill="#FFE36E" opacity=".3" class="dc-pulse"/>
+  <!-- หงอนพู่ยาวพลิ้ว -->
+  <path d="M44 13c-3-4-8-6-13-6" stroke="${U('f1')}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M45 12.4c-2-5-6-8-11-9" stroke="${U('f2')}" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M46 12c0-4-2-7-6-9" stroke="${U('f1')}" stroke-width=".9" fill="none" stroke-linecap="round"/>
+  <circle cx="31" cy="7" r="1.1" fill="#FFD23F"/><circle cx="34" cy="3.4" r="1" fill="#FF8A1F"/><circle cx="40" cy="3" r=".9" fill="#FFE08A"/>
+  <!-- ประกายไฟ -->
+  ${[[12, 48], [72, 46], [20, 12], [66, 8], [54, 56], [28, 54]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${.6 + i % 3 * .3}" fill="${i % 2 ? '#FFE08A' : '#FF8A1F'}" class="dc-tw" style="animation-delay:${i * .35}s"/>`).join('')}`; }
+{ const ep0 = dcEpicArt; dcEpicArt = function(k, mode){ if (k === 'emperor') return dcRealEmperorArt(mode); if (k === 'phoenix') return dcRealPhoenixArt(mode); return ep0.apply(this, arguments); }; }
+
+/* ---------- โมเดล 3 มิติ: จักรพรรดิเกราะทอง ---------- */
+function d3RealEmperor(){ const T = THREE, g = new T.Group(), R = {};
+  const gold = d3Mat(0xFFC93C, {m:.95, r:.22}), dgold = d3Mat(0xB07A10, {m:.9, r:.35}), steel = d3Mat(0x3A3440, {m:.8, r:.4}), red = d3Mat(0xA8182E, {r:.75}), pink = d3Mat(0xFF5FAA, {em:0xFF3F95, ei:1.2, r:.1}), visor = d3Mat(0xFFE36E, {em:0xFFC020, ei:2.4, r:.2}), blade = d3Mat(0xE8F0FF, {m:1, r:.12});
+  // ขา
+  R.legs = [-1, 1].map(s => { const L = new T.Group(); L.position.set(s * .16, .78, 0); g.add(L); L.add(d3Cap(.11, .34, dgold, 0, -.18, 0)); L.add(d3S(.09, gold, 0, -.4, .03)); L.add(d3Cap(.1, .3, gold, 0, -.6, 0)); L.add(d3S(.11, gold, 0, -.76, .07, 1, .6, 1.5)); return L; });
+  // สะโพก กระโปรงเกราะ
+  g.add(d3C(.27, .32, .22, dgold, 0, .82, 0)); [-1, 0, 1].forEach(i => { const p = d3B(.17, .26, .04, gold, i * .17, .68, .21); p.rotation.x = .18; g.add(p); });
+  // ลำตัว อกเกราะ อัญมณีชมพู
+  const torso = d3S(.33, gold, 0, 1.15, 0, 1, 1.05, .72); g.add(torso); R.body = torso; g.add(d3S(.3, dgold, 0, 1.0, 0, 1, .55, .7));
+  g.add(d3S(.065, pink, 0, 1.2, .23, 1, 1, .5)); g.add(d3B(.4, .03, .04, dgold, 0, 1.06, .22)); g.add(d3B(.36, .03, .04, dgold, 0, .98, .2));
+  // ผ้าคลุมแดง (พลิ้วตามลม)
+  const cp = new T.PlaneGeometry(.72, 1.25, 6, 10), cm = d3M(cp, d3Mat(0xA8182E, {ds:true, r:.8}), 0, .82, -.26); cm.rotation.x = .1; g.add(cm); R.cape = cm; R.capeBase = cp.attributes.position.array.slice();
+  // แขน บ่าเกราะใหญ่
+  const arm = s => { const A = new T.Group(); A.position.set(s * .42, 1.36, 0); g.add(A); const pd = d3S(.17, gold, 0, .02, 0, 1.15, .8, 1.05); A.add(pd); A.add(d3K(.05, .14, gold, s * .06, .16, 0));
+    A.add(d3Cap(.085, .3, dgold, 0, -.24, 0)); A.add(d3S(.08, gold, 0, -.44, 0)); A.add(d3Cap(.08, .24, gold, 0, -.62, .02)); A.add(d3S(.09, steel, 0, -.82, .03)); return A; };
+  R.armR = arm(1); R.armL = arm(-1);
+  // ดาบใหญ่ในมือขวา
+  const sw = new T.Group(); sw.position.set(0, -.84, .05); R.armR.add(sw); sw.add(d3B(.06, .22, .05, d3Mat(0x5A1020, {r:.6}), 0, 0, 0)); sw.add(d3B(.36, .05, .07, gold, 0, .13, 0)); sw.add(d3S(.035, pink, 0, -.13, 0));
+  const bl = d3B(.09, 1.25, .025, blade, 0, .78, 0); sw.add(bl); sw.add(d3K(.064, .16, blade, 0, 1.48, 0)); sw.add(d3B(.02, 1.2, .03, d3Mat(0xFFF6C8, {em:0xFFE08A, ei:1.4}), 0, .78, 0)); sw.rotation.x = -1.1;
+  // หัว หมวกเกราะ ช่องตาเรืองแสง มงกุฎ
+  const head = new T.Group(); head.position.set(0, 1.72, 0); g.add(head); R.head = head;
+  head.add(d3S(.19, gold, 0, 0, 0, .95, 1.1, 1)); head.add(d3B(.26, .035, .05, d3Mat(0x120800, {r:.6}), 0, .01, .17)); head.add(d3B(.22, .02, .02, visor, 0, .012, .19));
+  head.add(d3B(.02, .2, .04, dgold, 0, -.06, .18)); [-1, 1].forEach(s => { const ck = d3B(.04, .14, .14, dgold, s * .16, -.08, .05); head.add(ck); });
+  const cr = new T.Group(); cr.position.y = .17; head.add(cr); cr.add(d3C(.16, .17, .06, gold, 0, 0, 0)); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, sp = d3K(.035, i % 2 ? .1 : .16, gold, Math.sin(a) * .16, .09 + (i % 2 ? 0 : .03), Math.cos(a) * .16); cr.add(sp); if (!(i % 2)) cr.add(d3S(.025, i ? d3Mat(0x46AEF6, {em:0x2A7AF6, ei:.8}) : pink, Math.sin(a) * .17, .03, Math.cos(a) * .17)); }
+  return {g, R, kind:'emperor'}; }
+
+/* ---------- โมเดล 3 มิติ: ฟีนิกซ์ ---------- */
+function d3RealPhoenix(){ const T = THREE, g = new T.Group(), R = {};
+  const fire = (c, ei) => d3Mat(c, {em:c, ei:ei || 1, r:.4}), body = fire(0xD8401A, .35), gold = d3Mat(0xFFD23F, {m:.8, r:.25}), dark = d3Mat(0x2A0800);
+  const B = d3S(.36, body, 0, 1.0, 0, .85, .9, 1.35); g.add(B); R.body = B; g.add(d3S(.3, fire(0xF2A020, .45), 0, .95, .18, .8, .8, 1));
+  g.add(d3Tube([[0, 1.15, .35], [0, 1.45, .45], [0, 1.65, .4]], .13, body, t => 1 - t * .3));
+  const head = new T.Group(); head.position.set(0, 1.72, .45); g.add(head); R.head = head;
+  head.add(d3S(.15, body, 0, 0, 0, .9, .95, 1.15)); const bk = d3K(.06, .26, gold, 0, -.03, .24); bk.rotation.x = Math.PI / 2 + .25; head.add(bk);
+  [-1, 1].forEach(s => { head.add(d3S(.035, fire(0xFFF6C8, 2.4), s * .1, .03, .09)); head.add(d3S(.014, dark, s * .118, .03, .11)); const br = d3B(.08, .015, .03, dark, s * .09, .075, .1); br.rotation.z = s * -.45; head.add(br); });
+  for (let i = 0; i < 5; i++) { const cr = d3K(.03, .3 - i * .03, fire(i % 2 ? 0xFFD23F : 0xFF8A1F, 1.3), 0, .2 + i * .02, -.06 - i * .08); cr.rotation.x = -.6 - i * .15; head.add(cr); }
+  // ปีกขนนกเป็นชั้น ๆ
+  const feather = (len, w, c) => { const s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(w, len * .4, 0, len); s.quadraticCurveTo(-w, len * .4, 0, 0); const ge = new T.ShapeGeometry(s, 6); return d3M(ge, d3Mat(c, {em:c, ei:.9, r:.4, ds:true})); };
+  R.wings = [-1, 1].map(s => { const W = new T.Group(); W.position.set(s * .22, 1.18, -.05); g.add(W);
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const c = [0xE5301A, 0xFF7A1F, 0xFFD23F][row], f = feather(.75 - row * .18 + (i < 5 ? i * .06 : (8 - i) * .04), .08, c); const a = (i / 8) * 1.35 + .15;
+      f.position.set(s * (.12 + i * .09), .05 + i * .035 - row * .02, -.01 * row); f.rotation.z = s * -(Math.PI / 2 - a) ; f.rotation.y = s * .08; W.add(f); }
+    W.rotation.z = s * -.25; return W; });
+  // หางยาวเปลวไฟ
+  const tail = new T.Group(); tail.position.set(0, .82, -.42); g.add(tail); R.tail = tail;
+  for (let i = 0; i < 7; i++) { const f = feather(1.1 + (3 - Math.abs(i - 3)) * .18, .1, [0xE5301A, 0xFF7A1F, 0xFFD23F][i % 3]); f.rotation.x = Math.PI / 2 + .55; f.rotation.y = (i - 3) * .16; tail.add(f); }
+  // ขาและกรงเล็บทอง
+  [-1, 1].forEach(s => { g.add(d3C(.035, .03, .35, gold, s * .12, .55, .05)); [-1, 0, 1].forEach(t => { const cl = d3K(.018, .1, gold, s * .12 + t * .04, .38, .12); cl.rotation.x = 1.6; g.add(cl); }); });
+  R.float = 1; return {g, R, kind:'phoenix'}; }
+{ const epic0 = d3Epic; d3Epic = function(c){ const e = c.art && c.art.epic; if (e === 'emperor') return d3RealEmperor(); if (e === 'phoenix') return d3RealPhoenix(); return epic0.apply(this, arguments); }; }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

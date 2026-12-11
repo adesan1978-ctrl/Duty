@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ห้องเรียนอังกฤษ TA</title>
+<title>ห้องเรียนอังกฤษ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap">
@@ -174,7 +174,7 @@ function home(){
   const doneU = TR.lv.flatMap(l => l.u).map(byId).filter(Boolean).filter(uDone).length, words = Object.keys(P.known).length;
   P.tr && (TR = TRACKS.find(t => t.id === P.tr) || TR); LV = TR.lv;
   const recL = LV.findIndex((l, j) => !lvMap()[j] && unlocked(j));
-  $('#app').innerHTML = `<h1>ห้องเรียนอังกฤษ TA</h1><p class="sub">เริ่มจากศูนย์จนใช้ได้จริง ฝึกครบทั้งฟัง พูด อ่าน เขียน แยกเป็น 2 สาย เลือกด้านล่าง</p>
+  $('#app').innerHTML = `<h1>ห้องเรียนอังกฤษ</h1><p class="sub">เริ่มจากศูนย์จนใช้ได้จริง ฝึกครบทั้งฟัง พูด อ่าน เขียน แยกเป็น 2 สาย เลือกด้านล่าง</p>
     <div class="stats"><div><b>${streak()}</b><small>วันติดกัน</small></div><div><b>${words}</b><small>คำที่จำได้</small></div><div><b>${doneU}/${TR.lv.flatMap(l => l.u).length}</b><small>บทที่จบในสายนี้</small></div></div>
     <button type="button" class="big" id="mix">ฝึก 5 นาทีวันนี้</button>
     <button type="button" class="big b" id="rv">ทบทวนคำศัพท์วันนี้ ${dueList().length} คำ</button>

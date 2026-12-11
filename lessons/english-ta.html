@@ -110,6 +110,9 @@ h1{font-size:21px;margin:4px 0 2px}
 .cert{width:100%;border-radius:10px;box-shadow:0 6px 20px rgba(80,30,60,.12);display:block;margin:10px 0}
 .lvc{border:0;background:none;color:var(--pink);font:inherit;font-weight:700;font-size:13.5px;text-decoration:underline;padding:4px 0}
 .bkg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.bkg button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px;text-align:left;font:inherit}.bkg b{display:block;font-size:14.5px}.bkg small{color:var(--ink2);font-size:12px}.bkg .bar{height:5px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.bkg .bar i{display:block;height:100%;background:var(--ok)}
+.lw{text-align:center}.lw .w0{font-size:30px;font-weight:700;margin:6px 0 2px}.lw .pic{width:120px;height:120px;margin:0 auto}.lw .pic svg{width:100%;height:100%}
+.srch{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;font:inherit;font-size:16px;background:var(--card);margin:6px 0}
+.steps4{display:flex;gap:6px;justify-content:center;margin:4px 0 10px}.steps4 span{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--line);color:var(--ink2)}.steps4 span.on{background:var(--pink);color:#fff}
 .mis{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;margin:12px 0 0}.mis h3{margin:0 0 4px;font-size:15.5px}.mis .en{font-size:18px;margin:6px 0 2px}.mis.on{border-color:var(--ok)}
 .cnt{display:inline-block;font-size:12px;color:var(--ink2);background:var(--line);border-radius:99px;padding:2px 9px;margin-top:6px}.cnt.ok{background:#DDEFE3;color:#25704A}
 .tabs2{display:flex;gap:8px;margin:12px 0 2px}.tabs2 button{flex:1;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}.tabs2 b{display:block;font-size:14.5px}.tabs2 small{color:var(--ink2);font-size:12px}.tabs2 button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2)}
@@ -213,7 +216,7 @@ const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia 
 /* ---------- หน้าแรก ---------- */
 const num = u => trackOf(u).lv.flatMap(l => l.u).indexOf(u.id) + 1;
 const uDone = u => SK.every(s => P.done[u.id + '.' + s[0]]);
-function home(){
+function home(){ onHit = null;
   stopSay();
   const doneU = TR.lv.flatMap(l => l.u).map(byId).filter(Boolean).filter(uDone).length, words = Object.keys(P.known).length;
   P.tr && (TR = TRACKS.find(t => t.id === P.tr) || TR); LV = TR.lv;
@@ -302,7 +305,7 @@ function listen(i, items, back){
     const it = L[k]; let body;
     if (it.t === 'pic') { const opts = shuf([it.a, ...shuf(it.pool.filter(x => x !== it.a)).slice(0, 2)]);
       $('#app').innerHTML = frame(i, 'ฟัง', k + 1, L.length) + `<div class="box"><p class="sub">ดูรูปแล้วเลือกคำที่ตรงกัน</p>${pic(it.a[0])}<div class="opts">${opts.map((o, j) => `<button type="button" data-o="${j}">${esc(o[0])}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`;
-      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const o = opts[+b.dataset.o], r = o === it.a; if (r) sc++;
+      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const o = opts[+b.dataset.o], r = o === it.a; if (r) sc++; onHit && onHit(it, r);
         document.querySelectorAll('[data-o]').forEach((x, j) => { if (opts[j] === it.a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
         $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'}<br><b>${esc(it.a[0])}</b> แปลว่า ${esc(it.a[1])}`; say(it.a[0]); nextBtn(); });
       $('#bk').onclick = () => back ? back() : unit(i); return; }
@@ -310,14 +313,14 @@ function listen(i, items, back){
       body = `<div class="box"><p class="sub">ฟังแล้วเลือกความหมาย</p><div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
         <div class="opts">${opts.map((o, j) => `<button type="button" data-o="${j}">${esc(o[1])}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`;
       $('#app').innerHTML = frame(i, 'ฟัง', k + 1, L.length) + body;
-      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const o = opts[+b.dataset.o], r = o === it.a; if (r) sc++;
+      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const o = opts[+b.dataset.o], r = o === it.a; if (r) sc++; onHit && onHit(it, r);
         document.querySelectorAll('[data-o]').forEach((x, j) => { if (opts[j] === it.a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
         $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'}<br><b>${esc(it.a[0])}</b>`; nextBtn(); });
     } else {
       body = `<div class="box"><p class="sub">ฟังแล้วพิมพ์คำที่ได้ยิน</p><div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
         <div class="th">คำใบ้ ${esc(it.a[1])} ขึ้นต้นด้วย ${esc(it.a[0][0])}</div><input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์ภาษาอังกฤษ"><button type="button" class="big b" id="ck" style="margin-top:10px">ตรวจคำตอบ</button><div class="fb" id="fb"></div></div>`;
       $('#app').innerHTML = frame(i, 'ฟัง', k + 1, L.length) + body;
-      $('#ck').onclick = () => { if ($('#ck').disabled) return; const r = norm($('#in').value) === norm(it.a[0]); if (r) sc++; $('#in').classList.add(r ? 'ok' : 'no'); $('#ck').disabled = true;
+      $('#ck').onclick = () => { if ($('#ck').disabled) return; const r = norm($('#in').value) === norm(it.a[0]); if (r) sc++; onHit && onHit(it, r); $('#in').classList.add(r ? 'ok' : 'no'); $('#ck').disabled = true;
         $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'} คำนี้สะกดว่า <b>${esc(it.a[0])}</b> อ่านว่า ${esc(it.a[2])}`; nextBtn(); };
       $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
     }
@@ -414,7 +417,7 @@ function write(i, items, back){
   const step = () => {
     if (k >= L.length) return result(i, u ? u.id + '.w' : null, sc, L.length, () => write(i, items ? mixItems('w') : null, back));
     const it = L[k];
-    const next = (r, msg) => { if (r) sc++; $('#fb').innerHTML = msg; const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูคะแนน' : 'ข้อต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); say(it.t === 'order' ? it.a[0] : it.a[3]); };
+    const next = (r, msg) => { if (r) sc++; onHit && onHit(it, r); $('#fb').innerHTML = msg; const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูคะแนน' : 'ข้อต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); say(it.t === 'order' ? it.a[0] : it.a[3]); };
     if (it.t === 'order') {
       const words = it.a[0].split(' ').map((w, j) => { w = w.replace(/[.,?!]+$/, ''); return j === 0 && w !== 'I' && !/^I'/.test(w) && w.slice(1) === w.slice(1).toLowerCase() ? w.toLowerCase() : w; }), mixw = shuf(words.map((w, j) => j)); let built = [];
       $('#app').innerHTML = frame(i, 'เขียน', k + 1, L.length) + `<div class="box"><p class="sub">เรียงคำให้เป็นประโยค</p><div class="th" style="font-size:17px;color:var(--ink)">${esc(it.a[1])}</div>
@@ -494,6 +497,7 @@ function lvTest(j){
   runSet('l', L, sc => { got += sc; runSet('w', W, sc2 => { got += sc2; runSet('s', S, sc3 => { got += sc3; end(); }); }); });
 }
 // ใช้หน้าฝึกเดิม แต่ส่งคะแนนกลับมาแทนการแสดงผลเอง
+let onHit = null;
 function runSet(kind, items, cb){
   const orig = result; result = (i, key, sc) => { result = orig; cb(sc); };
   ({l:listen, w:write, s:speak})[kind](null, items, () => { result = orig; home(); });
@@ -620,13 +624,58 @@ function review(){
       try { const alts = await listenOnce(); const hit = alts.find(a => (' ' + norm(a) + ' ').includes(' ' + norm(v[0]) + ' ')); $('#in').value = hit ? v[0] : norm(alts[0] || ''); $('#ck').click(); }
       catch(e){ $('#fb').textContent = 'ไม่ได้ยินเสียง พิมพ์คำตอบแทนได้'; b.disabled = false; } b.classList.remove('rec'); };
     $('#ck').onclick = () => { if ($('#ck').disabled) return; $('#ck').disabled = true; const r = norm($('#in').value) === norm(v[0]), s0 = P.srs[v[0]] || {b:0};
-      const b = r ? Math.min(GAP.length - 1, (s0.b || 0) + 1) : 1; P.srs[v[0]] = {b, d:dayNo() + (r ? GAP[b] : 1)}; if (r) { sc++; P.known[v[0]] = 1; } save();
+      const b = r ? Math.min(GAP.length - 1, (s0.b || 0) + 1) : 1; P.srs[v[0]] = {b, d:dayNo() + (r ? GAP[b] : 1)}; P.hard = P.hard || {}; if (r) { sc++; P.known[v[0]] = 1; delete P.hard[v[0]]; } else P.hard[v[0]] = 1; save();
       $('#in').classList.add(r ? 'ok' : 'no'); $('#fb').innerHTML = `${r ? `<b style="color:var(--ok)">ถูกต้อง</b> จะกลับมาทบทวนอีก ${GAP[b]} วัน` : '<b style="color:var(--bad)">ยังไม่ใช่</b> พรุ่งนี้มาทบทวนอีกครั้ง'}<br><b>${esc(v[0])}</b> <span class="seen-s">${esc(v[3])}</span>${(o => o ? `<div class="ex seen-s" style="margin-top:8px">${esc(o[0])}${o[1] ? `<span class="tt" style="display:block;font-size:13px;color:var(--ink2)">${esc(o[1])}</span>` : ''}</div><small style="color:var(--ink2)">ประโยคใหม่ที่มีคำนี้ อ่านให้เห็นคำในบริบทอื่น</small>` : '')(otherS(v[0], v[3]))}<div>${cntHtml(v[0])}</div>`; say(v[0]); scanApp(); const cn = $('#fb .cnt'); if (cn) cn.outerHTML = cntHtml(v[0]);
       const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = 'ต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); };
     $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
   };
   step();
 }
+
+/* ---------- เรียนคำแบบ 4 ขั้น: ดูและฟัง, ฟังแล้วเลือกความหมาย, เติมคำในประโยค, ฟังแล้วพิมพ์ ---------- */
+const ST4 = ['ดูและฟัง', 'เลือกความหมาย', 'เติมคำ', 'ฟังแล้วพิมพ์'];
+const st4 = n => `<div class="steps4">${ST4.map((x, j) => `<span class="${j === n ? 'on' : ''}">${j + 1} ${x}</span>`).join('')}</div>`;
+function learnWords(ws, title, back, isNew){
+  ws = ws.slice(0, 10); if (!ws.length) return back();
+  const res = {}; ws.forEach(v => res[v[0]] = []); let k = 0;
+  const pool = BANK.flatMap(u => u.v).concat(ws), poolM = pool.map(v => [v[0], v[1]]);
+  const intro = () => {
+    if (k >= ws.length) return testM();
+    const v = ws[k], pc = pic(v[0]);
+    $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">${esc(title)}</span><span class="ct">${k + 1}/${ws.length}</span></div>${st4(0)}
+      <div class="box lw">${pc ? `<div class="pic">${pc}</div>` : ''}<div class="w0">${esc(v[0])}</div><div class="rd">${esc(v[2])}</div><div class="th" style="font-size:19px;color:var(--ink);margin:6px 0">${esc(v[1])}</div>
+      <div class="ex" style="text-align:left">${esc(v[3])}</div>
+      <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังคำ</button><button type="button" class="pill g" id="p2">ฟังประโยค</button></div>
+      <p class="sub">พูดตามออกเสียง 2 ครั้ง แล้วค่อยกดถัดไป</p><button type="button" class="big" id="nx">${k + 1 >= ws.length ? 'เริ่มทดสอบ' : 'คำถัดไป'}</button></div>`;
+    $('#bk').onclick = back; $('#p1').onclick = () => say(v[0]); $('#p2').onclick = () => say(v[3]); $('#nx').onclick = () => { k++; intro(); };
+    say(v[0]).then(() => setTimeout(() => say(v[0], {slow:1}), 300));
+  };
+  const hook = it => { const w = (it.a || [])[0]; return w; };
+  const run = (kind, items, stage, then) => { if (!items.length) return then();
+    onHit = (it, r) => { const w = hook(it); if (res[w]) res[w].push(r); };
+    runSet(kind, items, () => { onHit = null; then(); });
+    const bar = document.querySelector('#app .bar0'); if (bar) bar.insertAdjacentHTML('afterend', st4(stage)); };
+  const wrapStage = (stage) => { const obs = new MutationObserver(() => { const b = document.querySelector('#app .bar0'); if (b && !document.querySelector('#app .steps4')) b.insertAdjacentHTML('afterend', st4(stage)); }); obs.observe($('#app'), {childList:true}); return obs; };
+  let ob = null;
+  const testM = () => { ob = wrapStage(1); run('l', shuf(ws).map(v => ({t:'mean', a:[v[0], v[1]], pool:(ws.length >= 4 ? ws.map(w => [w[0], w[1]]) : poolM).filter(x => x[0] !== v[0] && x[1] !== v[1])})), 1, testF); };
+  const testF = () => { ob && ob.disconnect(); ob = wrapStage(2); const its = shuf(ws.filter(v => v[3].toLowerCase().includes(v[0].toLowerCase()))).map(v => ({t:'fill', a:v})); run('w', its, 2, testD); };
+  const testD = () => { ob && ob.disconnect(); ob = wrapStage(3); run('l', shuf(ws).map(v => ({t:'dict', a:v})), 3, done); };
+  const done = () => { ob && ob.disconnect(); P.srs = P.srs || {}; P.hard = P.hard || {}; const t = dayNo(); let ok = 0; const miss = [];
+    ws.forEach(v => { const r = res[v[0]], good = r.length && r.every(Boolean);
+      if (good) { ok++; P.known[v[0]] = 1; delete P.hard[v[0]]; P.srs[v[0]] = {b:1, d:t + GAP[1]}; }
+      else { P.hard[v[0]] = 1; if (!P.srs[v[0]] || P.srs[v[0]].d > t) P.srs[v[0]] = {b:0, d:t}; miss.push(v); } });
+    if (isNew) P.nwd = today(); practiced(); finish(); save(); ws.forEach(v => meet(v[3])); save();
+    $('#app').innerHTML = `<div class="res"><div class="sc">${ok}/${ws.length}</div><p>คำที่ตอบถูกครบทุกขั้น นับว่าจำได้แล้ว จะกลับมาให้ทบทวนพรุ่งนี้</p>
+      ${miss.length ? `<p class="sub" style="text-align:left">คำที่ยังพลาด จะอยู่ในรายการคำที่ยังจำไม่ได้ และเข้ารอบทบทวนวันนี้<br>${miss.map(v => `<b>${esc(v[0])}</b> ${esc(v[1])}`).join('<br>')}</p><button type="button" class="big b" id="rp">ฝึกคำที่พลาดอีกรอบ</button>` : '<p style="color:var(--ok);font-weight:700">เยี่ยมมาก ถูกครบทุกคำ</p>'}
+      <button type="button" class="big" id="bk">กลับ</button></div>`;
+    $('#bk').onclick = back; if ($('#rp')) $('#rp').onclick = () => learnWords(miss, 'ฝึกคำที่พลาด', back); };
+  intro();
+}
+function newWords(){ const seen = new Set(), pick = [];
+  for (const v of BANK.flatMap(u => u.v)) { if (P.known[v[0]] || (P.srs || {})[v[0]] || seen.has(v[0])) continue; seen.add(v[0]); pick.push(v); if (pick.length >= 10) break; }
+  if (!pick.length) return bankPage(); learnWords(pick, 'คำใหม่วันนี้', home, true); }
+const ALLW = () => { const m = new Map(); U.filter(u => u.id !== 'bd').forEach(u => u.v.forEach(v => { if (!m.has(v[0].toLowerCase())) m.set(v[0].toLowerCase(), {v, u}); })); return [...m.values()]; };
+const hardList = () => { const h = P.hard || {}; return ALLW().filter(x => h[x.v[0]]).map(x => x.v); };
 
 /* ---------- คลังคำศัพท์ ---------- */
 const BANK = (window.ENG || []).filter(u => /^b\d\d$/.test(u.id));
@@ -636,21 +685,27 @@ function bankPage(){
   const lvs = ['A1', 'A2', 'B1'];
   $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">คลังคำศัพท์</span></div>
     <div class="stats"><div><b>${BANK_N}</b><small>คำทั้งหมดในห้องเรียน</small></div><div><b>${bankKnown()}</b><small>จำได้แล้วในคลังนี้</small></div><div><b>${dueList().length}</b><small>ถึงรอบทบทวน</small></div></div>
+    <input class="srch" id="sq" placeholder="ค้นหาคำ พิมพ์ได้ทั้งอังกฤษและไทย" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="sr"></div>
     <button type="button" class="big" id="nw">เรียนคำใหม่วันนี้ 10 คำ</button>
-    <p class="sub">แอปเลือกคำที่ยังไม่เคยเรียนให้ทีละ 10 คำ เรียงจากง่ายไปยาก เรียนเสร็จแล้วคำจะเข้ารอบทบทวนเว้นระยะให้เอง วันละ 10 คำ ประมาณ 3 เดือนก็ครบพันคำ</p>
+    ${hardList().length ? `<button type="button" class="big b" id="hd">ฝึกคำที่ยังจำไม่ได้ ${hardList().length} คำ</button>` : ''}
+    <p class="sub">คำใหม่เรียน 4 ขั้น ดูรูปและฟังเสียง เลือกความหมาย เติมคำในประโยค แล้วฟังแล้วพิมพ์เอง ถูกครบทุกขั้นถึงนับว่าจำได้ วันละ 10 คำ ประมาณ 3 เดือนก็ครบพันคำ</p>
     ${lvs.map(l => `<div class="lvh"><b>ระดับ ${l}</b><small>${BANK.filter(u => u.lv === l).length} หมวด</small></div><div class="bkg">${BANK.filter(u => u.lv === l).map(u => { const k = u.v.filter(v => P.known[v[0]]).length; return `<button type="button" data-bt="${u.id}"><b>${esc(u.t)}</b><small>${esc(u.e)}</small><small style="display:block">จำได้ ${k}/${u.v.length}</small><div class="bar"><i style="width:${k / u.v.length * 100}%"></i></div></button>`; }).join('')}</div>`).join('')}`;
   $('#bk').onclick = home;
-  $('#nw').onclick = () => { const bd = U.find(u => u.id === 'bd'); const pool = BANK.flatMap(u => u.v).filter(v => !P.known[v[0]] && !(P.srs || {})[v[0]]);
-    const seen = new Set(), pick = []; for (const v of pool) { if (seen.has(v[0])) continue; seen.add(v[0]); pick.push(v); if (pick.length >= 10) break; }
-    if (!pick.length) { $('#nw').textContent = 'เรียนครบทุกคำแล้ว เก่งมาก'; return; }
-    bd.v = pick; vocab(U.indexOf(bd)); };
+  $('#nw').onclick = () => { const seen = new Set(), pick = []; for (const v of BANK.flatMap(u => u.v)) { if (P.known[v[0]] || (P.srs || {})[v[0]] || seen.has(v[0])) continue; seen.add(v[0]); pick.push(v); if (pick.length >= 10) break; }
+    if (!pick.length) { $('#nw').textContent = 'เรียนครบทุกคำแล้ว เก่งมาก'; return; } learnWords(pick, 'คำใหม่วันนี้', bankPage, true); };
+  if ($('#hd')) $('#hd').onclick = () => learnWords(shuf(hardList()), 'คำที่ยังจำไม่ได้', bankPage);
+  let tq = 0; $('#sq').oninput = () => { clearTimeout(tq); tq = setTimeout(() => { const q = $('#sq').value.trim().toLowerCase(); if (!q) return $('#sr').innerHTML = '';
+      const hit = ALLW().filter(x => x.v[0].toLowerCase().includes(q) || x.v[1].includes(q)).sort((a, b) => (a.v[0].toLowerCase().startsWith(q) ? 0 : 1) - (b.v[0].toLowerCase().startsWith(q) ? 0 : 1)).slice(0, 20);
+      $('#sr').innerHTML = hit.length ? `<div class="box" style="text-align:left;padding:6px 14px">${hit.map((x, k) => `<div class="wl">${pic(x.v[0]) ? `<div style="width:40px;flex:none">${pic(x.v[0])}</div>` : ''}<div class="tx"><b>${esc(x.v[0])}${P.known[x.v[0]] ? ' <span style="color:var(--ok);font-size:12px">จำได้แล้ว</span>' : ''}</b><small>${esc(x.v[1])}</small><small style="color:var(--ink)">${esc(x.v[3] || '')}</small><span class="src">${esc(x.u.t)}</span></div><button type="button" class="pill" data-sw="${k}" style="padding:6px 10px">${IC.play}</button></div>`).join('')}</div>` : '<p class="sub">ไม่พบคำนี้</p>';
+      $('#sr').querySelectorAll('[data-sw]').forEach(b => b.onclick = () => say(hit[+b.dataset.sw].v[0])); }, 200); };
   document.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => bankTopic(b.dataset.bt));
 }
 function bankTopic(id){ const u = byId(id); if (!u) return bankPage(); const i = U.indexOf(u);
   $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">${esc(u.t)}</span><small style="color:var(--ink2)">${u.lv}</small></div>
+    <button type="button" class="big" id="lw4">${u.v.some(v => !P.known[v[0]]) ? `เรียน 4 ขั้น คำที่ยังไม่จำ ${Math.min(10, u.v.filter(v => !P.known[v[0]]).length)} คำ` : 'จำได้ครบแล้ว ทวนแบบ 4 ขั้นอีกรอบ'}</button>
     <div class="row" style="margin-bottom:10px"><button type="button" class="pill b" id="fc">ฝึกแบบบัตรคำ</button><button type="button" class="pill" id="qz">ทดสอบฟังแล้วเลือกความหมาย</button></div>
     <div class="box" style="text-align:left;padding:6px 14px">${u.v.map((w, k) => `<div class="wl">${pic(w[0]) ? `<div style="width:44px;flex:none">${pic(w[0])}</div>` : ''}<div class="tx"><b>${esc(w[0])}${P.known[w[0]] ? ' <span style="color:var(--ok);font-size:12px">จำได้แล้ว</span>' : ''}</b><small>${esc(w[1])}</small><small>${esc(w[2])}</small><small style="color:var(--ink)">${esc(w[3])}</small></div><button type="button" class="pill" data-w="${k}" style="padding:6px 10px">${IC.play}</button></div>`).join('')}</div>`;
-  $('#bk').onclick = bankPage; $('#fc').onclick = () => vocab(i);
+  $('#bk').onclick = bankPage; $('#fc').onclick = () => vocab(i); $('#lw4').onclick = () => { const rest = u.v.filter(v => !P.known[v[0]]); learnWords(shuf(rest.length ? rest : u.v), u.t, () => bankTopic(id)); };
   $('#qz').onclick = () => { const its = shuf(u.v).slice(0, 10).map(v => ({t:'mean', a:[v[0], v[1]], pool:u.v.map(x => [x[0], x[1]])})); runSet('l', its, sc => { practiced(); if (sc >= 8) its.forEach(x => { P.known[x.a[0]] = 1; }); save();
       $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${its.length}</div><p>${sc >= 8 ? 'ดีมาก คำในชุดนี้นับว่าจำได้แล้ว' : 'ฝึกบัตรคำอีกรอบแล้วมาลองใหม่นะ ได้ 8 ข้อขึ้นไปถึงนับว่าจำได้'}</p><button type="button" class="big" id="ag">ทดสอบอีกรอบ</button><button type="button" class="big g" id="bk">กลับไปที่หมวด</button></div>`;
       $('#ag').onclick = () => { bankTopic(id); $('#qz').click(); }; $('#bk').onclick = () => bankTopic(id); }); };
@@ -799,10 +854,11 @@ function planSteps(){ const t = today(), due = dueList().length, nl = nextLesson
     {id:'rv', on: rvOn, n: 'ทบทวนคำศัพท์', d: due ? `ถึงรอบทบทวน ${due} คำ` : 'วันนี้ไม่มีคำค้างทบทวน', run: review},
     {id:'sh', on: !!P.done['shd.' + t], n: 'พูดตามเงา 5 ประโยค', d: 'ฝึกหูกับปากให้ไว', run: () => shadow()},
     {id:'ls', on: P.lsd === t, n: 'เรียนต่อ 1 ทักษะ', d: nl ? `บท${esc(nl.u.t)} ทักษะ${nl.s[1]}` : 'เรียนครบทุกบทในสายนี้แล้ว', run: () => { const x = nextLesson(); if (!x) return mix(); ({v:vocab, l:listen, s:speak, r:read, w:write, c:roleplay})[x.s[0]](uIdx(x.u)); }},
+    {id:'nw', on: P.nwd === t, n: 'คำใหม่ 10 คำ', d: 'เรียน 4 ขั้น ดู ฟัง เติม เขียน', run: newWords},
     {id:'ms', on: !!(P.mis || {})[TR.id + '.' + t], n: 'ภารกิจใช้จริง', d: 'พูดประโยควันนี้กับคนจริง', run: () => { const m = document.querySelector('.mis'); m && m.scrollIntoView({behavior:'smooth', block:'center'}); }}
   ]; }
 function planHtml(){ const st = planSteps(), n = st.filter(x => x.on).length, nx = st.find(x => !x.on);
-  return `<div class="plan"><h3>แผนเรียนวันนี้ ${n}/4 ${n === 4 ? '<span style="color:var(--ok)">ครบแล้ว เก่งมาก</span>' : ''}</h3><small>ทำตามลำดับ ใช้เวลาประมาณ 10 ถึง 15 นาที</small>
+  return `<div class="plan"><h3>แผนเรียนวันนี้ ${n}/${st.length} ${n === st.length ? '<span style="color:var(--ok)">ครบแล้ว เก่งมาก</span>' : ''}</h3><small>ทำตามลำดับ ใช้เวลาประมาณ 15 ถึง 20 นาที</small>
     ${st.map((x, k) => `<button type="button" class="prow${x.on ? ' on' : ''}${x === nx ? ' nx' : ''}" data-pl="${x.id}" ${x.id === 'rv' ? 'id="rv"' : ''}><span class="ck">${x.on ? '✓' : k + 1}</span><span class="tx2"><b>${x.n}</b><small>${x.d}</small></span>${x === nx ? '<span class="go">เริ่ม</span>' : ''}</button>`).join('')}
     <button type="button" class="prow" id="mix"><span class="ck">+</span><span class="tx2"><b>ฝึกผสม 5 นาที</b><small>ฟัง พูด เขียน จากบทที่เรียนแล้ว</small></span></button></div>`; }
 function bindPlan(){ const st = planSteps(); document.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => st.find(x => x.id === b.dataset.pl).run()); }

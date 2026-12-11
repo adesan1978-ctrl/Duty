@@ -205,3 +205,64 @@ Object.assign(P, {
  'photo':'<rect class="f" x="6" y="18" width="52" height="34" rx="5"/><path d="M22 18l4-6h12l4 6"/><circle class="b" cx="32" cy="35" r="10"/><circle cx="50" cy="25" r="2"/>'
 });
 })();
+/* รูประดับ B1 ทำงานต่างประเทศ */
+(function(){
+const P = window.ENG_PIC, head = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+const man = (x, s = 1) => head(x, 14) + `<path d="M${x} 20v18M${x} 38l-6 ${16 * s}M${x} 38l6 ${16 * s}M${x - 9} 28h18"/>`;
+const woman = x => head(x, 14) + `<path class="a" d="M${x} 20l-9 22h18z"/><path d="M${x - 4} 42v12M${x + 4} 42v12"/>`;
+const doc = '<path class="f" d="M14 6h26l10 10v42H14z"/><path d="M40 6v10h10"/>';
+const cal = '<rect class="f" x="8" y="12" width="48" height="44" rx="5"/><path class="a" d="M8 24h48"/><path d="M20 8v8M44 8v8"/>';
+const phone = '<rect class="f" x="20" y="6" width="24" height="52" rx="5"/><path d="M28 12h8M30 50h4"/>';
+const mail = '<rect class="f" x="6" y="16" width="52" height="34" rx="4"/><path d="M6 18l26 18 26-18"/>';
+const coin = (x, y) => `<circle class="y" cx="${x}" cy="${y}" r="9"/><path d="M${x} ${y - 4}v8"/>`;
+const house = '<path class="f" d="M10 30L32 12l22 18v26H10z"/><rect x="27" y="40" width="10" height="16"/>';
+Object.assign(P, {
+ 'apply':doc + '<path d="M20 24h20M20 32h20M20 40h12"/><path class="a" d="M36 52l4 4 10-12"/>',
+ 'experience':'<path class="b" d="M8 54h12V42h12V30h12V18h12v36z"/><path class="a" d="M10 40l12-10 10 6 18-20"/><path class="a" d="M44 16h6v6"/>',
+ 'skill':'<path class="y" d="M24 40l-8 16 10-4 6 8 4-18"/><path class="y" d="M40 40l8 16-10-4-6 8-4-18"/><circle class="a" cx="32" cy="26" r="16"/><path d="M26 26l4 4 8-8"/>',
+ 'position':'<rect class="f" x="10" y="38" width="44" height="16" rx="3"/><path d="M18 46h28"/>' + man(32),
+ 'salary':'<rect class="b" x="8" y="20" width="40" height="26" rx="4"/><circle cx="28" cy="33" r="6"/>' + coin(48, 44),
+ 'full-time':'<circle class="f" cx="32" cy="32" r="24"/><path d="M32 16v16l10 6"/><path class="a" d="M32 8a24 24 0 0 1 0 48"/>',
+ 'resume':doc + '<circle class="a" cx="24" cy="22" r="5"/><path d="M33 20h11M33 25h8M20 36h24M20 42h24M20 48h16"/>',
+ 'deadline':cal + '<circle class="a" cx="32" cy="40" r="9"/><path class="a" d="M27 35l10 10M37 35L27 45"/>',
+ 'strength':'<rect class="a" x="6" y="20" width="8" height="24" rx="2"/><rect class="a" x="50" y="20" width="8" height="24" rx="2"/><rect class="f" x="14" y="24" width="6" height="16" rx="2"/><rect class="f" x="44" y="24" width="6" height="16" rx="2"/><path d="M20 32h24"/>',
+ 'weakness':'<rect class="f" x="8" y="22" width="40" height="22" rx="4"/><path d="M48 28h6v10h-6"/><rect class="a" x="12" y="26" width="8" height="14"/>',
+ 'teamwork':man(14) + man(32) + man(50) + '<path class="a" d="M14 28h36"/>',
+ 'responsible':'<path class="b" d="M32 6l20 8v14c0 14-8 24-20 30-12-6-20-16-20-30V14z"/><path class="a" d="M24 32l6 6 12-14"/>',
+ 'manage':man(32) + '<path d="M14 54v-6h36v6"/>' + head(14, 44, 4) + head(50, 44, 4) + '<path class="a" d="M32 40v8"/>',
+ 'goal':'<circle cx="32" cy="34" r="22"/><circle class="f" cx="32" cy="34" r="14"/><circle class="a" cx="32" cy="34" r="5"/><path d="M32 34L52 10M46 10h6v6"/>',
+ 'challenge':'<path class="f" d="M4 56l18-30 10 14 8-12 20 28z"/><path class="a" d="M40 28V10l10 4-10 4"/>',
+ 'available':cal + '<path class="a" d="M22 40l6 6 14-14"/>',
+ 'colleague':man(20) + woman(44),
+ 'break':'<path class="f" d="M14 26h28v14c0 8-6 14-14 14s-14-6-14-14z"/><path d="M42 30h4c4 0 4 10 0 10h-4M22 12c-2 4 2 6 0 10M30 12c-2 4 2 6 0 10"/>',
+ 'schedule':cal + '<path d="M16 32h8M28 32h8M40 32h8M16 42h8M28 42h8"/><rect class="a" x="40" y="39" width="8" height="7"/>',
+ 'uniform':'<path class="b" d="M22 8l-14 10 6 10 6-4v32h24V24l6 4 6-10-14-10c-2 6-14 6-20 0z"/><path class="a" d="M28 30h8"/>',
+ 'training':'<rect class="f" x="8" y="8" width="48" height="30" rx="3"/><path d="M16 18h20M16 26h30"/>' + man(20) + '<path class="a" d="M29 28l10-10"/>',
+ 'rule':'<path class="f" d="M18 8h28v48H18z"/><path d="M24 18h16M24 26h16M24 34h16M24 42h10"/><circle class="a" cx="46" cy="48" r="9"/><path class="a" d="M46 43v6M46 52v1"/>',
+ 'locker':'<rect class="f" x="10" y="6" width="20" height="52" rx="2"/><rect class="f" x="34" y="6" width="20" height="52" rx="2"/><path d="M14 14h12M38 14h12M14 18h12M38 18h12"/><circle class="a" cx="26" cy="36" r="2"/><circle class="a" cx="50" cy="36" r="2"/>',
+ 'badge':'<rect class="f" x="14" y="16" width="36" height="42" rx="4"/><path d="M26 16V8h12v8"/><circle class="a" cx="32" cy="32" r="6"/><path d="M22 46h20M24 51h16"/>',
+ 'slot':cal + '<path d="M16 32h8M40 32h8M16 42h8M28 42h8M40 42h8"/><rect class="a" x="27" y="28" width="10" height="8"/>',
+ 'reschedule':cal + '<path class="a" d="M20 42c2-8 18-10 22-2M42 34v6h-6"/>',
+ 'cancel':cal + '<path class="a" d="M24 32l16 16M40 32L24 48"/>',
+ 'confirm':'<circle class="f" cx="32" cy="32" r="24"/><path class="a" d="M20 33l8 8 16-18"/>',
+ 'message':'<path class="f" d="M8 12h48v32H26l-12 10v-10H8z"/><path d="M16 22h32M16 30h22"/>',
+ 'call back':phone + '<path class="a" d="M50 16a14 14 0 0 1 0 22M54 34l-4 4-4-4"/>',
+ 'hold on':phone + '<path class="a" d="M28 24h8v14h-8z"/><path d="M30 26v10M34 26v10"/>',
+ 'free':cal + '<path d="M18 34h28" class="a"/><path d="M18 44h10"/>',
+ 'subject':mail + '<rect class="a" x="12" y="8" width="40" height="8" rx="2"/>',
+ 'attach':'<path class="a" d="M38 16L20 34a6 6 0 0 0 8 8l18-18a10 10 0 0 0-14-14L14 28a14 14 0 0 0 20 20l14-14"/>',
+ 'reply':mail + '<path class="a" d="M30 56H14M20 50l-6 6 6 6"/>',
+ 'regards':'<path class="f" d="M8 18h48v30H8z"/><path d="M16 28h20"/><path class="a" d="M16 40c6-6 8 4 12-2s6 4 10-2 8 2 10 0"/>',
+ 'meeting':'<ellipse class="f" cx="32" cy="44" rx="24" ry="8"/>' + head(12, 28, 5) + head(32, 22, 5) + head(52, 28, 5) + '<path d="M12 33v6M32 27v9M52 33v6"/>',
+ 'urgent':mail + '<circle class="a" cx="50" cy="16" r="10"/><path d="M50 10v7M50 21v1"/>',
+ 'forward':mail + '<path class="a" d="M36 56h18M48 50l6 6-6 6"/>',
+ 'rent':house + coin(48, 18),
+ 'deposit':'<rect class="b" x="10" y="26" width="44" height="28" rx="4"/><path d="M22 26v-6a10 10 0 0 1 20 0v6"/>' + coin(32, 40),
+ 'contract':doc + '<path d="M20 22h20M20 28h20M20 34h14"/><path class="a" d="M20 48c4-6 6 2 10-2s4 2 8 0"/>',
+ 'bills':'<path class="f" d="M14 6h36v52l-6-4-6 4-6-4-6 4-6-4-6 4z"/><path d="M20 16h24M20 24h24M20 32h14"/><path class="a" d="M38 40h8"/>',
+ 'furnished':'<path class="f" d="M8 36h48v12H8z"/><path d="M12 36v-10a4 4 0 0 1 8 0v10M44 36v-10a4 4 0 0 1 8 0v10M12 48v6M52 48v6"/><path class="a" d="M24 22h16v14H24z"/>',
+ 'neighborhood':'<path class="f" d="M4 36l10-10 10 10v20H4z"/><path class="f" d="M24 30l12-12 12 12v26H24z"/><path class="f" d="M48 40l6-6 6 6v16H48z"/><path class="a" d="M2 58h60"/>',
+ 'landlord':house.replace('x="27" y="40"', 'x="12" y="40"') + head(42, 34, 5) + '<path d="M42 39v12M36 44h12"/><path class="a" d="M50 22l6-6M54 18l2 2"/>',
+ 'bank account':'<path class="f" d="M8 22L32 8l24 14z"/><path d="M12 26v22M22 26v22M42 26v22M52 26v22M8 52h48"/>' + coin(32, 38)
+});
+})();

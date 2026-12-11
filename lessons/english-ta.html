@@ -109,6 +109,7 @@ h1{font-size:21px;margin:4px 0 2px}
 .ann{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px;margin:10px 0}.ann .en{font-size:18px;margin:0 0 4px;text-align:left}.ann .w{display:inline-block;margin:0 3px 0 0}.ann .w.ok{color:var(--ok)}.ann .w.no{color:var(--bad);text-decoration:underline}
 .cert{width:100%;border-radius:10px;box-shadow:0 6px 20px rgba(80,30,60,.12);display:block;margin:10px 0}
 .lvc{border:0;background:none;color:var(--pink);font:inherit;font-weight:700;font-size:13.5px;text-decoration:underline;padding:4px 0}
+.bkg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.bkg button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px;text-align:left;font:inherit}.bkg b{display:block;font-size:14.5px}.bkg small{color:var(--ink2);font-size:12px}.bkg .bar{height:5px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.bkg .bar i{display:block;height:100%;background:var(--ok)}
 .mis{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;margin:12px 0 0}.mis h3{margin:0 0 4px;font-size:15.5px}.mis .en{font-size:18px;margin:6px 0 2px}.mis.on{border-color:var(--ok)}
 .cnt{display:inline-block;font-size:12px;color:var(--ink2);background:var(--line);border-radius:99px;padding:2px 9px;margin-top:6px}.cnt.ok{background:#DDEFE3;color:#25704A}
 .tabs2{display:flex;gap:8px;margin:12px 0 2px}.tabs2 button{flex:1;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}.tabs2 b{display:block;font-size:14.5px}.tabs2 small{color:var(--ink2);font-size:12px}.tabs2 button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2)}
@@ -122,6 +123,11 @@ h1{font-size:21px;margin:4px 0 2px}
 <script src="english-life.js"></script>
 <script src="english-talk.js"></script>
 <script src="english-work.js"></script>
+<script src="english-bank1.js"></script>
+<script src="english-bank2.js"></script>
+<script src="english-bank3.js"></script>
+<script src="english-bank4.js"></script>
+<script>(function(){ (window.ENG_BANK || []).forEach(t => { t.v = t.w.trim().split('\n').map(l => l.split('|').map(x => x.trim())); t.p = []; t.d = []; t.q = []; delete t.w; window.ENG.push(t); }); window.ENG.push({id:'bd', t:'คำใหม่วันนี้', e:'New Words', v:[], p:[], d:[], q:[]}); })();</script>
 <script>
 /* ===== ห้องเรียนอังกฤษ TA: ฟัง พูด อ่าน เขียน ===== */
 const U = window.ENG || [];
@@ -221,6 +227,7 @@ function home(){
     ${TR.id === 'ta' ? `<div class="lvh"><b>ภาษางานจริง</b><small>From WI / OI</small></div>
     <button type="button" class="unit" id="wkb"><span class="n">ศ</span><span class="tx"><b>ศัพท์งานจาก WI/OI</b><small>${WK ? WK.v.length : 0} คำจากเอกสารจริงของสายสีชมพู มีความหมาย เสียงอ่าน และเอกสารที่มา</small><span class="dots"><i class="${P.done['wk.v'] ? 'on' : ''}"></i><i class="${P.done['wk.l'] ? 'on' : ''}"></i></span></span></button>
     <button type="button" class="unit" id="anb"><span class="n">ป</span><span class="tx"><b>ฝึกอ่านประกาศ</b><small>${ANN.length} ประโยค ฟัง พูดตามเงา แล้วให้แอปตรวจว่าออกเสียงชัดไหม</small><span class="dots"><i class="${P.done['ann.' + today()] ? 'on' : ''}"></i></span></span></button>` : ''}
+    <button type="button" class="unit" id="bkb"><span class="n">คำ</span><span class="tx"><b>คลังคำศัพท์ ${BANK_N} คำ</b><small>40 หมวด ระดับ A1 ถึง B1 จำได้แล้ว ${bankKnown()} คำ เรียนคำใหม่วันละ 10 คำ</small></span></button>
     <div class="lvh"><b>คุยกับเจ้าของภาษา</b><small>Conversation Mode</small></div>
     <p class="sub" style="margin:2px 0 6px">ฟังแล้วพูดตอบเหมือนคุยกับคนจริง แอปฟังว่าคุณตอบเข้าเรื่องไหม แล้วคุยต่อตามคำตอบของคุณ</p>
     ${TALK.filter(c => c.tr === TR.id).map(c => `<button type="button" class="unit" data-tk="${c.id}"><span class="n">${c.lv.length <= 2 ? c.lv : 'คุย'}</span><span class="tx"><b>${esc(c.t)}</b><small>คู่สนทนา ${esc(c.who)}${(P.tk || {})[c.id] ? ` ทำแล้ว ดีที่สุด ${P.tk[c.id]}%` : ''}</small></span></button>`).join('')}
@@ -237,13 +244,13 @@ function home(){
         ${pass ? `<button type="button" class="lvc" data-ct="${j}">ดูใบประกาศระดับ ${j + 1}</button>` : ''}<button type="button" class="lvt${pass ? ' on' : ''}" data-lt="${j}">${pass ? `ผ่านระดับ ${j + 1} แล้ว ${pass}% สอบใหม่ได้` : lock ? `สอบข้ามมาระดับ ${j + 1}` : `สอบผ่านระดับ ${j + 1} ฟัง อ่าน เขียน พูด`}</button>`; }).join('')}
     <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรกได้ 10 เหรียญเกมการ์ด สอบผ่านแต่ละระดับได้อีก 50 เหรียญ ข้ามไปทำระดับที่สูงกว่าได้เลยถ้ามั่นใจ แต่ทำตามลำดับจะง่ายที่สุด</div>
     <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง ระดับสูงกับโปรจะซ่อนคำอ่านภาษาไทยไว้ก่อน เพื่อฝึกอ่านจากภาษาอังกฤษจริง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
-  $('#mix').onclick = mix; if ($('#wkb')) $('#wkb').onclick = workPage; if ($('#anb')) $('#anb').onclick = annPage; document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => cert(+b.dataset.ct)); document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => talk(b.dataset.tk)); $('#plc').onclick = place; bindPlan();
+  $('#mix').onclick = mix; $('#bkb').onclick = bankPage; if ($('#wkb')) $('#wkb').onclick = workPage; if ($('#anb')) $('#anb').onclick = annPage; document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => cert(+b.dataset.ct)); document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => talk(b.dataset.tk)); $('#plc').onclick = place; bindPlan();
   $('#rv').onclick = review; $('#abc').onclick = abc; $('#shd').onclick = () => shadow(); bindMis(); $('#snd').onclick = sounds; $('#str').onclick = stress;
   document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { P.tr = b.dataset.tr; save(); home(); });
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.lock) { b.style.outline = '2px solid var(--pink)'; setTimeout(() => b.style.outline = '', 600); return; } unit(+b.dataset.u); });
   document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => lvTest(+b.dataset.lt));
 }
-function unit(i){ if (U[i] && U[i].id === 'wk') return workPage();
+function unit(i){ if (U[i] && U[i].id === 'wk') return workPage(); if (U[i] && /^b(\d\d|d)$/.test(U[i].id)) return U[i].id === 'bd' ? bankPage() : bankTopic(U[i].id);
   stopSay(); const u = U[i], g = u.g;
   $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">บทที่ ${num(u)} ${esc(u.t)}</span></div>
     <p class="sub" style="margin-bottom:10px">ระดับ ${lvOf(u) + 1} ${esc(trackOf(u).lv[lvOf(u)].n)} ทำเรียงจากคำศัพท์ไปสนทนา จะง่ายที่สุด</p>
@@ -597,7 +604,7 @@ function stress(){
 const GAP = [0, 1, 3, 7, 14, 30];
 const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const allV = () => U.flatMap(u => u.v.map(v => ({v, u})));
-function dueList(){ P.srs = P.srs || {}; const t = dayNo(); return allV().filter(x => P.srs[x.v[0]] && P.srs[x.v[0]].d <= t); }
+function dueList(){ P.srs = P.srs || {}; const t = dayNo(), seen = new Set(); return allV().filter(x => x.u.id !== 'bd' && P.srs[x.v[0]] && P.srs[x.v[0]].d <= t && !seen.has(x.v[0]) && seen.add(x.v[0])); }
 function seed(u){ P.srs = P.srs || {}; u.v.forEach(v => { if (!P.srs[v[0]]) P.srs[v[0]] = {b:0, d:dayNo()}; }); save(); }
 function review(){
   const L = shuf(dueList()).slice(0, 12); let k = 0, sc = 0;
@@ -619,6 +626,35 @@ function review(){
     $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
   };
   step();
+}
+
+/* ---------- คลังคำศัพท์ ---------- */
+const BANK = (window.ENG || []).filter(u => /^b\d\d$/.test(u.id));
+const BANK_N = new Set((window.ENG || []).filter(u => u.id !== 'bd').flatMap(u => u.v.map(v => v[0].toLowerCase()))).size;
+const bankKnown = () => new Set(BANK.flatMap(u => u.v.map(v => v[0])).filter(w => P.known[w])).size;
+function bankPage(){
+  const lvs = ['A1', 'A2', 'B1'];
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">คลังคำศัพท์</span></div>
+    <div class="stats"><div><b>${BANK_N}</b><small>คำทั้งหมดในห้องเรียน</small></div><div><b>${bankKnown()}</b><small>จำได้แล้วในคลังนี้</small></div><div><b>${dueList().length}</b><small>ถึงรอบทบทวน</small></div></div>
+    <button type="button" class="big" id="nw">เรียนคำใหม่วันนี้ 10 คำ</button>
+    <p class="sub">แอปเลือกคำที่ยังไม่เคยเรียนให้ทีละ 10 คำ เรียงจากง่ายไปยาก เรียนเสร็จแล้วคำจะเข้ารอบทบทวนเว้นระยะให้เอง วันละ 10 คำ ประมาณ 3 เดือนก็ครบพันคำ</p>
+    ${lvs.map(l => `<div class="lvh"><b>ระดับ ${l}</b><small>${BANK.filter(u => u.lv === l).length} หมวด</small></div><div class="bkg">${BANK.filter(u => u.lv === l).map(u => { const k = u.v.filter(v => P.known[v[0]]).length; return `<button type="button" data-bt="${u.id}"><b>${esc(u.t)}</b><small>${esc(u.e)}</small><small style="display:block">จำได้ ${k}/${u.v.length}</small><div class="bar"><i style="width:${k / u.v.length * 100}%"></i></div></button>`; }).join('')}</div>`).join('')}`;
+  $('#bk').onclick = home;
+  $('#nw').onclick = () => { const bd = U.find(u => u.id === 'bd'); const pool = BANK.flatMap(u => u.v).filter(v => !P.known[v[0]] && !(P.srs || {})[v[0]]);
+    const seen = new Set(), pick = []; for (const v of pool) { if (seen.has(v[0])) continue; seen.add(v[0]); pick.push(v); if (pick.length >= 10) break; }
+    if (!pick.length) { $('#nw').textContent = 'เรียนครบทุกคำแล้ว เก่งมาก'; return; }
+    bd.v = pick; vocab(U.indexOf(bd)); };
+  document.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => bankTopic(b.dataset.bt));
+}
+function bankTopic(id){ const u = byId(id); if (!u) return bankPage(); const i = U.indexOf(u);
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">${esc(u.t)}</span><small style="color:var(--ink2)">${u.lv}</small></div>
+    <div class="row" style="margin-bottom:10px"><button type="button" class="pill b" id="fc">ฝึกแบบบัตรคำ</button><button type="button" class="pill" id="qz">ทดสอบฟังแล้วเลือกความหมาย</button></div>
+    <div class="box" style="text-align:left;padding:6px 14px">${u.v.map((w, k) => `<div class="wl">${pic(w[0]) ? `<div style="width:44px;flex:none">${pic(w[0])}</div>` : ''}<div class="tx"><b>${esc(w[0])}${P.known[w[0]] ? ' <span style="color:var(--ok);font-size:12px">จำได้แล้ว</span>' : ''}</b><small>${esc(w[1])}</small><small>${esc(w[2])}</small><small style="color:var(--ink)">${esc(w[3])}</small></div><button type="button" class="pill" data-w="${k}" style="padding:6px 10px">${IC.play}</button></div>`).join('')}</div>`;
+  $('#bk').onclick = bankPage; $('#fc').onclick = () => vocab(i);
+  $('#qz').onclick = () => { const its = shuf(u.v).slice(0, 10).map(v => ({t:'mean', a:[v[0], v[1]], pool:u.v.map(x => [x[0], x[1]])})); runSet('l', its, sc => { practiced(); if (sc >= 8) its.forEach(x => { P.known[x.a[0]] = 1; }); save();
+      $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${its.length}</div><p>${sc >= 8 ? 'ดีมาก คำในชุดนี้นับว่าจำได้แล้ว' : 'ฝึกบัตรคำอีกรอบแล้วมาลองใหม่นะ ได้ 8 ข้อขึ้นไปถึงนับว่าจำได้'}</p><button type="button" class="big" id="ag">ทดสอบอีกรอบ</button><button type="button" class="big g" id="bk">กลับไปที่หมวด</button></div>`;
+      $('#ag').onclick = () => { bankTopic(id); $('#qz').click(); }; $('#bk').onclick = () => bankTopic(id); }); };
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const w = u.v[+b.dataset.w]; say(w[0]).then(() => say(w[3])); });
 }
 
 /* ---------- ศัพท์งานจาก WI/OI ---------- */

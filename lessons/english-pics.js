@@ -266,3 +266,61 @@ Object.assign(P, {
  'bank account':'<path class="f" d="M8 22L32 8l24 14z"/><path d="M12 26v22M22 26v22M42 26v22M52 26v22M8 52h48"/>' + coin(32, 38)
 });
 })();
+/* รูประดับ B2 และ C1 */
+(function(){
+const P = window.ENG_PIC, head = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+const man = (x, s = 1) => head(x, 14) + `<path d="M${x} 20v18M${x} 38l-6 ${16 * s}M${x} 38l6 ${16 * s}M${x - 9} 28h18"/>`;
+const bub = (x, y, w, h) => `<path class="f" d="M${x} ${y}h${w}v${h}H${x + 14}l-8 8v-8H${x}z"/>`;
+const doc = '<path class="f" d="M14 6h26l10 10v42H14z"/><path d="M40 6v10h10"/>';
+const thumb = up => up ? '<path class="f" d="M10 30h10v24H10zM20 30l10-20c4 0 6 3 5 8l-2 8h14c4 0 6 4 5 8l-4 14c-1 4-4 6-8 6H20"/>' : '<path class="f" d="M10 10h10v24H10zM20 34l10 20c4 0 6-3 5-8l-2-8h14c4 0 6-4 5-8l-4-14c-1-4-4-6-8-6H20"/>';
+const face = '<circle class="f" cx="32" cy="32" r="24"/><circle cx="24" cy="28" r="2"/><circle cx="40" cy="28" r="2"/>';
+Object.assign(P, {
+ 'agenda':doc + '<path d="M20 24h4M28 24h14M20 32h4M28 32h14M20 40h4M28 40h10"/><path class="a" d="M18 22l2 2 3-3"/>',
+ 'opinion':bub(6, 8, 52, 30) + '<path d="M16 18h32M16 26h20"/>',
+ 'agree':thumb(1),
+ 'disagree':thumb(0),
+ 'suggest':'<path class="y" d="M22 40c-6-4-9-10-9-16a19 19 0 0 1 38 0c0 6-3 12-9 16v6H22z"/><path d="M24 52h16M27 58h10"/><path class="a" d="M32 18v12M26 26l6 4 6-4"/>',
+ 'point':'<circle class="f" cx="32" cy="32" r="22"/><circle class="a" cx="32" cy="32" r="6"/><path d="M32 4v8M32 52v8M4 32h8M52 32h8"/>',
+ 'decision':'<path d="M32 58V20"/><path class="f" d="M32 12h20l6 6-6 6H32z"/><path class="b" d="M32 28H12l-6 6 6 6h20z"/>',
+ 'summarize':'<path class="f" d="M8 8h48v14H8z"/><path d="M12 30h40M12 38h40M12 46h28"/><path class="a" d="M32 26v-2M26 15h12"/>',
+ 'issue':'<path class="y" d="M32 6l28 50H4z"/><path d="M32 24v14M32 46v2"/>',
+ 'solution':'<path class="f" d="M8 8h22v8a5 5 0 0 1 0 10v8H8z"/><path class="b" d="M34 8h22v26H44a5 5 0 0 0-10 0z"/><path class="a" d="M8 38h22v18H8zM34 38h22v18H34z"/>',
+ 'option':'<path d="M32 58V34"/><path class="a" d="M32 34L14 14M32 34l18-20M32 34V10"/><path class="a" d="M10 22v-8h8M46 14h8v8M28 14l4-4 4 4"/>',
+ 'compromise':'<path class="f" d="M4 30l14-8 12 4 6-2 10 6 14-6v14l-12 8-12 6-10-6-10-2-12-6z"/><path d="M30 26l-6 8c2 2 6 2 8 0l6-6"/>',
+ 'priority':'<path d="M14 58V8"/><path class="a" d="M14 10h34l-8 10 8 10H14"/><path d="M26 16v8"/>',
+ 'deal':'<path class="b" d="M4 28l12-6 10 4 8-2 10 6 16-6v12l-12 8-12 8-10-6-10-2-12-8z"/><path d="M28 26l-6 8c2 2 6 2 8 0l6-6M26 44l4-4M32 46l4-4"/>',
+ 'offer':'<path class="f" d="M8 42c6 0 10-4 16-4h12c3 0 3 5 0 5h-8M8 52l10-4h16l18-10"/><rect class="a" x="34" y="14" width="18" height="16" rx="2"/><path d="M43 14v16M34 20h18"/>',
+ 'flexible':'<path class="a" d="M10 50c6-8 10 8 16 0s10-34 16-34 6 14 12 14"/><path d="M6 56h52"/>',
+ 'culture':'<circle class="b" cx="32" cy="32" r="24"/><path d="M8 32h48M32 8c-8 8-8 40 0 48M32 8c8 8 8 40 0 48"/>',
+ 'polite':head(32, 12) + '<path d="M32 18l-8 14 8 6 8-6zM28 34l-4 20M36 34l4 20"/><path class="a" d="M26 26l12 0"/>',
+ 'direct':'<path class="a" d="M6 32h48M44 22l10 10-10 10"/>',
+ 'punctual':'<circle class="f" cx="28" cy="30" r="22"/><path d="M28 16v14h10"/><circle class="b" cx="48" cy="48" r="10"/><path class="a" d="M43 48l4 4 6-7"/>',
+ 'overtime':'<circle class="f" cx="28" cy="34" r="20"/><path d="M28 22v12l8 4"/><path class="y" d="M54 8a10 10 0 1 0 6 16 12 12 0 0 1-6-16z"/>',
+ 'presentation':'<rect class="f" x="14" y="6" width="44" height="28" rx="3"/><path class="a" d="M20 28l8-8 6 4 10-10"/>' + head(10, 34, 5) + '<path d="M10 39v12M10 51l-4 8M10 51l4 8M10 44l12-12"/>',
+ 'slide':'<rect class="f" x="6" y="10" width="52" height="34" rx="3"/><path d="M32 44v8M22 58l10-6 10 6"/><path class="a" d="M14 20h20M14 28h30M14 36h16"/>',
+ 'chart':'<path d="M8 8v48h48"/><rect class="b" x="14" y="34" width="8" height="22"/><rect class="b" x="28" y="24" width="8" height="32"/><rect class="a" x="42" y="14" width="8" height="42"/>',
+ 'increase':'<path d="M8 8v48h48"/><path class="a" d="M12 48l12-12 10 6 18-22M44 20h8v8"/>',
+ 'decrease':'<path d="M8 8v48h48"/><path class="a" d="M12 16l12 12 10-6 18 22M44 44h8v-8"/>',
+ 'result':'<path class="y" d="M20 8h24v14a12 12 0 0 1-24 0z"/><path d="M20 12h-8c0 8 4 12 10 12M44 12h8c0 8-4 12-10 12M32 34v12M22 56h20l-2-10H24z"/>',
+ 'overview':'<path class="f" d="M4 32c8-12 18-18 28-18s20 6 28 18c-8 12-18 18-28 18S12 44 4 32z"/><circle class="b" cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="3"/>',
+ 'conclusion':'<path d="M14 58V6"/><path class="f" d="M14 8h36v24H14z"/><path d="M14 8h9v8h-9zM32 8h9v8h-9zM23 16h9v8h-9zM41 16h9v8h-9zM14 24h9v8h-9zM32 24h9v8h-9z"/>',
+ 'complaint':face + '<path d="M22 44c6-6 14-6 20 0M20 22l8 3M44 22l-8 3"/>',
+ 'apologize':head(32, 14) + '<path d="M32 20c-2 8-8 10-8 18M32 20c2 8 8 10 8 18M26 38l-2 18M38 38l2 18"/><path class="a" d="M46 10c-2-4-8-2-6 2l6 6 6-6c2-4-4-6-6-2z"/>',
+ 'frustrated':face + '<path d="M22 44h20M20 22l8 3M44 22l-8 3"/><path class="a" d="M50 8l4 6M56 14l-6 0"/>',
+ 'investigate':'<circle class="b" cx="26" cy="26" r="16"/><path d="M38 38l18 18"/><path class="a" d="M20 26h12M26 20v12"/>',
+ 'escalate':'<path class="f" d="M6 56h12V44h12V32h12V20h12v36z"/><path class="a" d="M12 36L40 8M32 8h8v8"/>',
+ 'feedback':bub(4, 6, 34, 22) + '<path class="b" d="M60 30H26v22h20l8 8v-8h6z"/>',
+ 'improve':'<path class="f" d="M8 56h48"/><path class="a" d="M32 50V10M20 22l12-12 12 12"/>',
+ 'performance':'<path class="f" d="M6 46a26 26 0 0 1 52 0z"/><path d="M32 46l14-18"/><circle cx="32" cy="46" r="3"/><path class="a" d="M12 40h4M48 40h4M32 24v4"/>',
+ 'progress':'<rect class="f" x="6" y="24" width="52" height="16" rx="8"/><rect class="a" x="6" y="24" width="36" height="16" rx="8"/>',
+ 'encourage':man(32) + '<path class="a" d="M14 10l4 4M10 22h6M50 10l-4 4M54 22h-6"/>',
+ 'raise':'<circle class="y" cx="24" cy="44" r="12"/><path d="M24 38v12"/><path class="a" d="M46 54V14M36 24l10-10 10 10"/>',
+ 'promotion':'<path d="M18 58L26 6M46 58L38 6M21 44h22M23 30h18M25 16h14"/><circle class="a" cx="32" cy="8" r="4"/>',
+ 'benefits':'<rect class="f" x="10" y="26" width="44" height="30" rx="2"/><rect class="a" x="6" y="18" width="52" height="10" rx="2"/><path d="M32 18v38"/><path class="a" d="M32 18c-4-10-14-8-10 0M32 18c4-10 14-8 10 0"/>',
+ 'conflict':man(14) + man(50) + '<path class="a" d="M30 10l-4 12h8l-4 12"/>',
+ 'delegate':man(14) + '<path class="f" d="M30 22h14l6 6v18H30z"/><path class="a" d="M22 30h8"/>' + head(54, 52, 4),
+ 'motivate':'<path class="f" d="M32 6c10 8 14 20 10 34H22C18 26 22 14 32 6z"/><circle class="b" cx="32" cy="24" r="5"/><path d="M22 40l-8 10 10-2M42 40l8 10-10-2"/><path class="a" d="M28 48l4 10 4-10"/>',
+ 'consensus':head(14, 20, 6) + head(32, 20, 6) + head(50, 20, 6) + '<path class="a" d="M8 44l4 4 6-8M26 44l4 4 6-8M44 44l4 4 6-8"/>',
+ 'rotate':'<path class="a" d="M48 20a20 20 0 1 0 4 16"/><path class="a" d="M50 8v12H38"/><path d="M32 24v10l6 4"/>'
+});
+})();

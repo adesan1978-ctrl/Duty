@@ -105,6 +105,10 @@ h1{font-size:21px;margin:4px 0 2px}
 .tbar .row{margin-top:6px}.tbar .mic{margin:4px auto 2px}
 .hintbox{border:1.5px dashed var(--blue);border-radius:14px;padding:8px 10px;margin-top:6px;font-size:14px}.hintbox div{margin:4px 0}.hintbox small{color:var(--ink2)}
 .sys{align-self:center;font-size:12.5px;color:var(--ink2);text-align:center;max-width:92%}
+.wl{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}.wl:first-child{border-top:0}.wl .tx{flex:1}.wl b{display:block;font-size:16px}.wl small{color:var(--ink2);font-size:13px;display:block}.wl .src{display:inline-block;font-size:11.5px;background:var(--blue2);color:var(--blued);border-radius:99px;padding:1px 8px;margin-top:4px}
+.ann{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px;margin:10px 0}.ann .en{font-size:18px;margin:0 0 4px;text-align:left}.ann .w{display:inline-block;margin:0 3px 0 0}.ann .w.ok{color:var(--ok)}.ann .w.no{color:var(--bad);text-decoration:underline}
+.cert{width:100%;border-radius:10px;box-shadow:0 6px 20px rgba(80,30,60,.12);display:block;margin:10px 0}
+.lvc{border:0;background:none;color:var(--pink);font:inherit;font-weight:700;font-size:13.5px;text-decoration:underline;padding:4px 0}
 .mis{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;margin:12px 0 0}.mis h3{margin:0 0 4px;font-size:15.5px}.mis .en{font-size:18px;margin:6px 0 2px}.mis.on{border-color:var(--ok)}
 .cnt{display:inline-block;font-size:12px;color:var(--ink2);background:var(--line);border-radius:99px;padding:2px 9px;margin-top:6px}.cnt.ok{background:#DDEFE3;color:#25704A}
 .tabs2{display:flex;gap:8px;margin:12px 0 2px}.tabs2 button{flex:1;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}.tabs2 b{display:block;font-size:14.5px}.tabs2 small{color:var(--ink2);font-size:12px}.tabs2 button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2)}
@@ -117,6 +121,7 @@ h1{font-size:21px;margin:4px 0 2px}
 <script src="english-pics.js"></script>
 <script src="english-life.js"></script>
 <script src="english-talk.js"></script>
+<script src="english-work.js"></script>
 <script>
 /* ===== ห้องเรียนอังกฤษ TA: ฟัง พูด อ่าน เขียน ===== */
 const U = window.ENG || [];
@@ -213,6 +218,9 @@ function home(){
     ${misHtml()}
     <div class="tabs2">${TRACKS.map(t => `<button type="button" data-tr="${t.id}" aria-pressed="${t === TR}"><b>${esc(t.n)}</b><small>${esc(t.d)}</small></button>`).join('')}</div>
     <button type="button" class="place" id="plc">${(P.pl || {})[TR.id] != null ? `วัดระดับแล้ว เริ่มที่ระดับ ${(P.pl[TR.id] || 0) + 1} วัดใหม่ได้` : 'ไม่รู้จะเริ่มระดับไหน วัดระดับ 5 นาที'}</button>
+    ${TR.id === 'ta' ? `<div class="lvh"><b>ภาษางานจริง</b><small>From WI / OI</small></div>
+    <button type="button" class="unit" id="wkb"><span class="n">ศ</span><span class="tx"><b>ศัพท์งานจาก WI/OI</b><small>${WK ? WK.v.length : 0} คำจากเอกสารจริงของสายสีชมพู มีความหมาย เสียงอ่าน และเอกสารที่มา</small><span class="dots"><i class="${P.done['wk.v'] ? 'on' : ''}"></i><i class="${P.done['wk.l'] ? 'on' : ''}"></i></span></span></button>
+    <button type="button" class="unit" id="anb"><span class="n">ป</span><span class="tx"><b>ฝึกอ่านประกาศ</b><small>${ANN.length} ประโยค ฟัง พูดตามเงา แล้วให้แอปตรวจว่าออกเสียงชัดไหม</small><span class="dots"><i class="${P.done['ann.' + today()] ? 'on' : ''}"></i></span></span></button>` : ''}
     <div class="lvh"><b>คุยกับเจ้าของภาษา</b><small>Conversation Mode</small></div>
     <p class="sub" style="margin:2px 0 6px">ฟังแล้วพูดตอบเหมือนคุยกับคนจริง แอปฟังว่าคุณตอบเข้าเรื่องไหม แล้วคุยต่อตามคำตอบของคุณ</p>
     ${TALK.filter(c => c.tr === TR.id).map(c => `<button type="button" class="unit" data-tk="${c.id}"><span class="n">${c.lv.length <= 2 ? c.lv : 'คุย'}</span><span class="tx"><b>${esc(c.t)}</b><small>คู่สนทนา ${esc(c.who)}${(P.tk || {})[c.id] ? ` ทำแล้ว ดีที่สุด ${P.tk[c.id]}%` : ''}</small></span></button>`).join('')}
@@ -226,16 +234,16 @@ function home(){
         <div class="lvbar"><i style="width:${d / us.length * 100}%"></i></div>
         ${lock ? `<div class="tip" style="margin-top:4px">ระดับนี้ยังล็อกอยู่ ต้องสอบผ่านระดับ ${j} ก่อน ถ้ามั่นใจว่าเก่งแล้วสอบข้ามมาระดับนี้ได้เลย</div>` : ''}
         ${us.map(u => `<button type="button" class="unit" ${lock ? 'style="opacity:.45" data-lock="1"' : ''} data-u="${uIdx(u)}"><span class="n">${num(u)}</span><span class="tx"><b>${esc(u.t)}</b><small>${esc(u.e)}</small><span class="dots">${SK.map(s => `<i class="${P.done[u.id + '.' + s[0]] ? 'on' : ''}"></i>`).join('')}</span></span></button>`).join('')}
-        <button type="button" class="lvt${pass ? ' on' : ''}" data-lt="${j}">${pass ? `ผ่านระดับ ${j + 1} แล้ว ${pass}% สอบใหม่ได้` : lock ? `สอบข้ามมาระดับ ${j + 1}` : `สอบผ่านระดับ ${j + 1} ฟัง อ่าน เขียน พูด`}</button>`; }).join('')}
+        ${pass ? `<button type="button" class="lvc" data-ct="${j}">ดูใบประกาศระดับ ${j + 1}</button>` : ''}<button type="button" class="lvt${pass ? ' on' : ''}" data-lt="${j}">${pass ? `ผ่านระดับ ${j + 1} แล้ว ${pass}% สอบใหม่ได้` : lock ? `สอบข้ามมาระดับ ${j + 1}` : `สอบผ่านระดับ ${j + 1} ฟัง อ่าน เขียน พูด`}</button>`; }).join('')}
     <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรกได้ 10 เหรียญเกมการ์ด สอบผ่านแต่ละระดับได้อีก 50 เหรียญ ข้ามไปทำระดับที่สูงกว่าได้เลยถ้ามั่นใจ แต่ทำตามลำดับจะง่ายที่สุด</div>
     <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง ระดับสูงกับโปรจะซ่อนคำอ่านภาษาไทยไว้ก่อน เพื่อฝึกอ่านจากภาษาอังกฤษจริง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
-  $('#mix').onclick = mix; document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => talk(b.dataset.tk)); $('#plc').onclick = place; bindPlan();
+  $('#mix').onclick = mix; if ($('#wkb')) $('#wkb').onclick = workPage; if ($('#anb')) $('#anb').onclick = annPage; document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => cert(+b.dataset.ct)); document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => talk(b.dataset.tk)); $('#plc').onclick = place; bindPlan();
   $('#rv').onclick = review; $('#abc').onclick = abc; $('#shd').onclick = () => shadow(); bindMis(); $('#snd').onclick = sounds; $('#str').onclick = stress;
   document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { P.tr = b.dataset.tr; save(); home(); });
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.lock) { b.style.outline = '2px solid var(--pink)'; setTimeout(() => b.style.outline = '', 600); return; } unit(+b.dataset.u); });
   document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => lvTest(+b.dataset.lt));
 }
-function unit(i){
+function unit(i){ if (U[i] && U[i].id === 'wk') return workPage();
   stopSay(); const u = U[i], g = u.g;
   $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">บทที่ ${num(u)} ${esc(u.t)}</span></div>
     <p class="sub" style="margin-bottom:10px">ระดับ ${lvOf(u) + 1} ${esc(trackOf(u).lv[lvOf(u)].n)} ทำเรียงจากคำศัพท์ไปสนทนา จะง่ายที่สุด</p>
@@ -474,7 +482,7 @@ function lvTest(j){
   let got = 0;
   const end = () => { const pass = got >= Math.ceil(tot * .7), M = lvMap(); const first = pass && !M[j];
     if (pass) M[j] = Math.max(M[j] || 0, Math.round(got / tot * 100)); save(); if (first) coin(50); practiced();
-    $('#app').innerHTML = `<div class="res"><div class="sc">${got}/${tot}</div><p>${pass ? `ผ่านระดับ ${j + 1} ${esc(LV[j].n)} แล้ว${LV[j + 1] ? ` เปิดระดับ ${j + 2} ${esc(LV[j + 1].n)} ให้แล้ว` : ' จบหลักสูตรแล้ว สุดยอดมาก'}` : `ต้องได้อย่างน้อย ${Math.ceil(tot * .7)} ข้อ ทวนบทในระดับนี้อีกรอบ แล้วมาสอบใหม่นะ`}</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 50 เหรียญเกมการ์ด</p>' : ''}<button type="button" class="big" id="bk">กลับหน้าแรก</button></div>`;
+    $('#app').innerHTML = `<div class="res"><div class="sc">${got}/${tot}</div><p>${pass ? `ผ่านระดับ ${j + 1} ${esc(LV[j].n)} แล้ว${LV[j + 1] ? ` เปิดระดับ ${j + 2} ${esc(LV[j + 1].n)} ให้แล้ว` : ' จบหลักสูตรแล้ว สุดยอดมาก'}` : `ต้องได้อย่างน้อย ${Math.ceil(tot * .7)} ข้อ ทวนบทในระดับนี้อีกรอบ แล้วมาสอบใหม่นะ`}</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 50 เหรียญเกมการ์ด</p>' : ''}${pass ? '<button type="button" class="big b" id="ctb">รับใบประกาศ</button>' : ''}<button type="button" class="big" id="bk">กลับหน้าแรก</button></div>`; if ($('#ctb')) $('#ctb').onclick = () => cert(j);
     $('#bk').onclick = home; };
   runSet('l', L, sc => { got += sc; runSet('w', W, sc2 => { got += sc2; runSet('s', S, sc3 => { got += sc3; end(); }); }); });
 }
@@ -611,6 +619,75 @@ function review(){
     $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
   };
   step();
+}
+
+/* ---------- ศัพท์งานจาก WI/OI ---------- */
+const WK = (window.ENG || []).find(u => u.id === 'wk'), ANN = window.ENG_ANN || [];
+function workPage(){ if (!WK) return home(); const i = U.indexOf(WK);
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">ศัพท์งานจาก WI/OI</span></div>
+    <div class="tip" style="margin:0 0 10px">คำเหล่านี้มาจากเอกสาร WI/OI ในชั้นหนังสือของแอป ความหมายยึดตามเอกสาร เวลาปฏิบัติงานจริงให้ทำตามขั้นตอนในเอกสารฉบับล่าสุดเสมอ</div>
+    <div class="row" style="margin-bottom:10px"><button type="button" class="pill b" id="fc">ฝึกแบบบัตรคำ</button><button type="button" class="pill" id="qz">ทดสอบฟังแล้วเลือกความหมาย</button></div>
+    <div class="box" style="text-align:left;padding:6px 14px">${WK.v.map((w, k) => `<div class="wl">${pic(w[0]) ? `<div style="width:44px;flex:none">${pic(w[0])}</div>` : ''}<div class="tx"><b>${esc(w[0])}</b><small>${esc(w[1])}</small><small>${esc(w[2])}</small><small style="color:var(--ink)">${esc(w[3])}</small><span class="src">${esc(WK.src[w[0]] || '')}</span></div><button type="button" class="pill" data-w="${k}" style="padding:6px 10px">${IC.play}</button></div>`).join('')}</div>`;
+  $('#bk').onclick = home; $('#fc').onclick = () => vocab(i);
+  $('#qz').onclick = () => { const its = shuf(WK.v).slice(0, 8).map(v => ({t:'mean', a:[v[0], v[1]], pool:WK.v.map(x => [x[0], x[1]])})); runSet('l', its, sc => { if (sc >= 6) finish('wk.l'); practiced(); save();
+      $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${its.length}</div><p>${sc >= 6 ? 'ดีมาก จำศัพท์งานได้แล้ว' : 'ทวนบัตรคำอีกรอบแล้วมาลองใหม่นะ'}</p><button type="button" class="big" id="ag">ทดสอบอีกรอบ</button><button type="button" class="big g" id="bk">กลับ</button></div>`; $('#ag').onclick = () => { workPage(); $('#qz').click(); }; $('#bk').onclick = workPage; }); };
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const w = WK.v[+b.dataset.w]; say(w[0]).then(() => say(w[3])); });
+}
+
+/* ---------- ฝึกอ่านประกาศ ---------- */
+function annPage(){
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">ฝึกอ่านประกาศ</span></div>
+    <div class="tip" style="margin:0 0 6px">ประโยคในหน้านี้เป็นตัวอย่างสำหรับฝึกออกเสียง ไม่ใช่สคริปต์ประกาศทางการ ฟังก่อน พูดตามเงา แล้วกดไมค์อ่านเองให้แอปตรวจ คำสีแดงคือคำที่แอปยังฟังไม่ออก</div>
+    ${ANN.map((a, k) => `<div class="ann" id="an${k}"><div class="en" id="ae${k}">${esc(a[0])}</div><div class="th">${esc(a[1])}</div><div class="rd">${esc(a[2])}</div>
+      <div class="row" style="justify-content:flex-start;gap:6px"><button type="button" class="pill" data-a="${k}">${IC.play}ฟัง</button><button type="button" class="pill g" data-s="${k}">ช้าๆ</button>${SR ? `<button type="button" class="pill b" data-m="${k}">${IC.mic}อ่านให้ตรวจ</button>` : ''}</div><div class="fb" id="af${k}"></div></div>`).join('')}`;
+  $('#bk').onclick = home;
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => say(ANN[+b.dataset.a][0]));
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => say(ANN[+b.dataset.s][0], {slow:1}));
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => { const k = +b.dataset.m, a = ANN[k]; if (b.disabled) return; b.disabled = true; b.classList.add('rec'); stopSay();
+    try { const alts = await listenOnce(), r = scoreSpeech(a[0], alts), ws = a[0].split(' ');
+      $('#ae' + k).innerHTML = ws.map((w, x) => `<span class="w ${r.m[x] ? 'ok' : 'no'}">${esc(w)}</span>`).join(' ');
+      const pc = Math.round(r.s * 100); $('#af' + k).innerHTML = `แอปได้ยินถูก ${pc}% ${pc >= 85 ? 'ชัดเจนมาก' : pc >= 60 ? 'ดีแล้ว ฝึกคำสีแดงอีกนิด' : 'ฟังแล้วพูดตามช้าๆ อีกรอบนะ'}`;
+      if (pc >= 60) { P.done['ann.' + today()] = 1; practiced(); save(); } }
+    catch(e){ $('#af' + k).textContent = 'ไม่ได้ยินเสียง ลองกดแล้วอ่านใกล้ไมค์อีกครั้ง'; }
+    b.disabled = false; b.classList.remove('rec'); });
+}
+
+/* ---------- ใบประกาศเมื่อสอบผ่านระดับ ---------- */
+const TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const thDate = d => `${d.getDate()} ${TH_M[d.getMonth()]} ${d.getFullYear() + 543}`;
+function cert(j){
+  const pass = lvMap()[j]; if (!pass) return home();
+  P.ctd = P.ctd || {}; const ck = TR.id + '.' + j; if (!P.ctd[ck]) { P.ctd[ck] = Date.now(); save(); }
+  const ask = () => { $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">ใบประกาศ</span></div>
+      <div class="box"><p>ใส่ชื่อที่จะแสดงบนใบประกาศ</p><input class="inp" id="nm" value="${esc(P.cname || '')}" placeholder="เช่น นางสาวนก ใจดี" maxlength="40"><p class="sub">ชื่อนี้เก็บไว้ในเครื่องของคุณเท่านั้น</p><button type="button" class="big" id="ok">สร้างใบประกาศ</button></div>`;
+    $('#bk').onclick = home; $('#ok').onclick = () => { const v = $('#nm').value.trim(); if (!v) return $('#nm').focus(); P.cname = v; save(); draw(); }; };
+  const draw = async () => {
+    try { await document.fonts.load('700 40px Mali'); await document.fonts.load('400 24px Mali'); } catch(e){}
+    const W = 1600, H = 1131, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#FFF9F2'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#E0558F'; x.lineWidth = 14; x.strokeRect(40, 40, W - 80, H - 80);
+    x.strokeStyle = '#4E8FD0'; x.lineWidth = 3; x.strokeRect(70, 70, W - 140, H - 140);
+    x.fillStyle = '#FBE3EC'; [[70, 70], [W - 70, 70], [70, H - 70], [W - 70, H - 70]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 26, 0, 7); x.fill(); });
+    const T = (t, y, sz, col, wt) => { x.fillStyle = col; x.font = `${wt || 400} ${sz}px Mali, Sarabun, sans-serif`; x.textAlign = 'center'; x.fillText(t, W / 2, y); };
+    const fit = (t, y, sz, col, wt, max) => { let s2 = sz; x.font = `${wt} ${s2}px Mali, Sarabun, sans-serif`; while (x.measureText(t).width > max && s2 > 30) { s2 -= 4; x.font = `${wt} ${s2}px Mali, Sarabun, sans-serif`; } T(t, y, s2, col, wt); };
+    T('ห้องเรียนอังกฤษ', 190, 40, '#7A7083');
+    T('ใบประกาศ', 300, 96, '#A8235C', 700);
+    T('Certificate of Achievement', 360, 34, '#245E96');
+    T('มอบให้ไว้เพื่อแสดงว่า', 470, 36, '#3A3340');
+    fit(P.cname, 580, 84, '#E0558F', 700, W - 300);
+    x.strokeStyle = '#F1E4DA'; x.lineWidth = 3; x.beginPath(); x.moveTo(400, 615); x.lineTo(W - 400, 615); x.stroke();
+    fit(`ผ่านการทดสอบระดับ ${j + 1} ${LV[j].n}`, 700, 48, '#3A3340', 700, W - 300);
+    T(`${TR.n}  ฟัง พูด อ่าน เขียน  คะแนน ${pass}%`, 770, 34, '#7A7083');
+    T(`ให้ไว้ ณ วันที่ ${thDate(new Date(P.ctd[ck]))}`, 880, 34, '#3A3340');
+    T('ทีมสายสีชมพู', 990, 44, '#A8235C', 700);
+    const url = c.toDataURL('image/png');
+    $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">ใบประกาศระดับ ${j + 1}</span></div>
+      <img class="cert" src="${url}" alt="ใบประกาศผ่านระดับ ${j + 1}"><p class="sub">กดค้างที่รูปเพื่อบันทึกลงเครื่อง หรือกดปุ่มด้านล่าง</p>
+      <a class="big" id="dl" href="${url}" download="ใบประกาศ-ระดับ${j + 1}.png" style="display:block;text-align:center;text-decoration:none;color:#fff">บันทึกรูป</a>
+      <button type="button" class="big g" id="ed">แก้ชื่อ</button>`;
+    $('#bk').onclick = home; $('#ed').onclick = ask;
+  };
+  P.cname ? draw() : ask();
 }
 
 /* ---------- คุยกับเจ้าของภาษา ---------- */

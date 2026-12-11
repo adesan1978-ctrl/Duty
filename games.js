@@ -7743,6 +7743,78 @@ m3TileTex = function(t, i, st){
   if (!t.vc) { const k = (navigator.deviceMemory && navigator.deviceMemory < 4) ? 1.5 : 2, c = t.cv, hc = document.createElement('canvas'); hc.width = Math.round(c.width * k); hc.height = Math.round(c.height * k);
     t.vc = {width:c.width, height:c.height, getContext:() => { const x = hc.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); return x; }}; t.tex.image = hc; }
   const c = t.cv; t.cv = t.vc; try { m3TileTex0(t, i, st); } finally { t.cv = c; } };
+/* ---------- หมากฮอส: ตัวหมากสัตว์ กระดานรูปภาพ และทำเนียบแชมป์ออนไลน์ ---------- */
+CK_SETS.push(['cat', 'น้องแมว'], ['dog', 'น้องหมา'], ['panda', 'น้องแพนด้า']);
+CK_THEMES.push(['img-teak', 'ไม้สักลายทอง'], ['img-garden', 'สวนดอกไม้']);
+
+/* ฐานตัวหมากสีทีม กับปลอกคอ ให้แยกฝั่งได้ชัด */
+const ckaBase = (T, k) => `<ellipse cx="32" cy="59" rx="20" ry="3.6" fill="#00000026"/><ellipse cx="32" cy="${k ? 52 : 50}" rx="23" ry="8.5" fill="${T.deep}"/><ellipse cx="32" cy="${k ? 49 : 47}" rx="23" ry="8.5" fill="${T.body}" stroke="${T.deep}" stroke-width="1.6"/><ellipse cx="32" cy="${k ? 47.5 : 45.5}" rx="16" ry="4.5" fill="#ffffff55"/>`;
+const ckaCollar = (T, y) => `<path d="M19 ${y} q13 7 26 0" stroke="${T.deep}" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="32" cy="${y + 4.5}" r="3.4" fill="#FFD25E" stroke="#C8901C" stroke-width="1"/>`;
+function ckAnimal(team, king, set){
+  const T = TEAM[team], k = !!king, y = k ? 30 : 28, cy = y + 2;
+  let head = '';
+  if (set === 'cat') head = `<path d="M17 ${y - 4} l2 -16 l11 9z M47 ${y - 4} l-2 -16 l-11 9z" fill="#FFD9A8" stroke="#D99A5B" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 ${y - 8} l1.2 -7 l5 4z M44 ${y - 8} l-1.2 -7 l-5 4z" fill="#FF9FBF"/>
+      <circle cx="32" cy="${cy}" r="16" fill="#FFD9A8" stroke="#D99A5B" stroke-width="1.6"/><path d="M27 ${cy - 15} l1.5 5 M32 ${cy - 16} v5.5 M37 ${cy - 15} l-1.5 5" stroke="#E0A060" stroke-width="2" stroke-linecap="round"/>
+      ${face(32, cy - 1, .82, k ? 'wink' : '')}<path d="M14 ${cy + 2} h7 M14 ${cy + 6} l7 -2 M50 ${cy + 2} h-7 M50 ${cy + 6} l-7 -2" stroke="#B9824F" stroke-width="1.1" stroke-linecap="round"/>`;
+  else if (set === 'dog') head = `<circle cx="32" cy="${cy}" r="16" fill="#F3D2A2" stroke="#C08A52" stroke-width="1.6"/><ellipse cx="38" cy="${cy - 7}" rx="6" ry="5" fill="#E2B57E"/>
+      <path d="M17 ${cy - 10} q-8 2 -6 14 q2 6 7 2 q2 -8 3 -14z M47 ${cy - 10} q8 2 6 14 q-2 6 -7 2 q-2 -8 -3 -14z" fill="#B9824F" stroke="#8E5E33" stroke-width="1.4" stroke-linejoin="round"/>
+      ${face(32, cy - 1, .82, k ? 'wink' : '')}<ellipse cx="32" cy="${cy + 3}" rx="3.2" ry="2.3" fill="#3B2340"/><path d="M32 ${cy + 9} q2 5 4 0" fill="#FF7FA8"/>`;
+  else head = `<circle cx="19" cy="${cy - 12}" r="6" fill="#2E2A36"/><circle cx="45" cy="${cy - 12}" r="6" fill="#2E2A36"/><circle cx="32" cy="${cy}" r="16" fill="#FFFFFF" stroke="#BDB6C8" stroke-width="1.6"/>
+      <ellipse cx="25" cy="${cy - 1}" rx="4.6" ry="6" transform="rotate(25 25 ${cy - 1})" fill="#2E2A36"/><ellipse cx="39" cy="${cy - 1}" rx="4.6" ry="6" transform="rotate(-25 39 ${cy - 1})" fill="#2E2A36"/>
+      ${k ? `<path d="M22.5 ${cy - 1} q2.5 -2.5 5 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>` : `<circle cx="25.5" cy="${cy - 1}" r="1.9" fill="#fff"/>`}<circle cx="38.5" cy="${cy - 1}" r="1.9" fill="#fff"/>
+      <ellipse cx="32" cy="${cy + 5}" rx="2.6" ry="1.8" fill="#2E2A36"/><path d="M29 ${cy + 8} q3 3 6 0" stroke="#2E2A36" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="${cy + 6}" rx="3" ry="1.8" fill="#FF7FA8" opacity=".5"/><ellipse cx="44" cy="${cy + 6}" rx="3" ry="1.8" fill="#FF7FA8" opacity=".5"/>`;
+  return `<svg viewBox="0 0 64 64" class="gp-svg">${ckaBase(T, k)}${head}${ckaCollar(T, cy + 12)}${k ? crown(32, y - 25, 9) : ''}</svg>`;
+}
+const svgCheckerSet0 = svgCheckerSet;
+svgCheckerSet = function(team, king, set){ return set === 'cat' || set === 'dog' || set === 'panda' ? ckAnimal(team, king, set) : svgCheckerSet0(team, king, set); };
+
+/* ---------- ทำเนียบแชมป์ นับเฉพาะชนะเพื่อนออนไลน์ ---------- */
+let ckLastWin = '';
+function ckWins(){ try { return +localStorage.getItem('dutyCkWins') || 0; } catch(e) { return 0; } }
+async function ckRankPush(n){ try { const {X, db, uid} = await fbReady(); await X.setDoc(X.doc(db, 'ckrank', 'all', 'p', uid), {n:myName().slice(0, 40), pts:n, ts:Date.now()}); return uid; } catch(e) { console.warn('ckrank', e); return null; } }
+async function ckRankList(box, mark){
+  try { const {X, db, uid} = await fbReady(), sn = await X.getDocs(X.query(X.collection(db, 'ckrank', 'all', 'p'), X.orderBy('pts', 'desc'), X.limit(20))); const L = [];
+    sn.forEach(d => L.push(Object.assign({id:d.id}, d.data())));
+    const me = L.findIndex(v => v.id === uid);
+    box.innerHTML = (mark && me >= 0 ? `<p class="ck-hfme">ตอนนี้เราอยู่อันดับที่ <b>${me + 1}</b></p>` : '') + (L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>ชนะ ${v.pts}</em></div>`).join('') : '<p class="ms-note">ยังไม่มีใครขึ้นทำเนียบ ชนะเพื่อนออนไลน์ตาแรกได้ขึ้นอันดับ 1 เลย</p>');
+  } catch(e) { console.warn(e); box.innerHTML = '<p class="ms-note">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; }
+}
+function ckHallSheet(){
+  const b = document.createElement('div'); b.className = 'gm-end ms-pop'; const n = ckWins();
+  b.innerHTML = `<div class="gm-endc ms-rkw ck-hall"><span class="ck-hfic"><svg viewBox="0 0 64 42">${crown(32, 20, 22)}</svg></span><b>ทำเนียบแชมป์หมากฮอส</b><p class="ms-rkme">เราชนะเพื่อนออนไลน์แล้ว <b>${n}</b> ตา</p><div class="ms-rkl" id="ckRkl"><p class="ms-note">กำลังโหลด...</p></div>
+    <p class="ms-note">นับเฉพาะตาที่ชนะเพื่อนในห้องออนไลน์ ชนะบอทหรือเล่นสองคนเครื่องเดียวไม่นับ</p><button type="button" class="gm-btn main" data-x>ปิด</button></div>`;
+  gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+  (async () => { if (n) await ckRankPush(n); ckRankList(b.querySelector('#ckRkl'), false); })();
+}
+const endPop0 = endPop;
+endPop = function(){
+  const had = gRoot && gRoot.querySelector('.gm-end'); endPop0();
+  if (had || !S || S.k !== 'ck' || S.mode !== 'online' || S.st.winner !== S.me) return;
+  const key = S.room + ':' + JSON.stringify(S.st.b); if (key === ckLastWin) return; ckLastWin = key;
+  const n = ckWins() + 1; try { localStorage.setItem('dutyCkWins', String(n)); } catch(e){}
+  setTimeout(async () => { const c = gRoot && gRoot.querySelector('.gm-end .gm-endc'); if (!c) return;
+    const d = document.createElement('div'); d.className = 'ck-hfbox'; d.innerHTML = `<h4><svg viewBox="0 0 24 18" width="24" height="18">${crown(12, 8, 8)}</svg>ขึ้นทำเนียบแชมป์แล้ว ชนะครั้งที่ ${n}</h4><div class="ms-rkl"><p class="ms-note">กำลังโหลดอันดับ...</p></div>`;
+    const bt = c.querySelector('[data-again]'); c.insertBefore(d, bt); await ckRankPush(n); ckRankList(d.querySelector('.ms-rkl'), true); }, 900);
+};
+
+/* ปุ่มเปิดทำเนียบในหน้าเมนูหมากฮอส */
+const menu0 = menu;
+menu = function(k){ menu0(k); if (k !== 'ck' || !gRoot) return; const lk = gRoot.querySelector('[data-lk]'); if (!lk || gRoot.querySelector('[data-ckhall]')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = lk.className; b.dataset.ckhall = 1; b.textContent = 'ทำเนียบแชมป์'; lk.after(b); b.onclick = () => { gSfx('tap'); ckHallSheet(); }; };
+
+(function(){ const s = document.createElement('style'); s.textContent = `
+.gb-board.ck.th-img-teak{background:#5B3417 url(img/ck/teak.jpg) center/cover;border-color:#8A5A22;box-shadow:0 8px 0 #4A2A10,0 0 0 3px #E9B949 inset,0 14px 24px #0004}
+.gb-board.ck.th-img-teak .gb-sq{background:rgba(255,236,200,.58)}.gb-board.ck.th-img-teak .gb-sq.dk{background:rgba(60,28,8,.42)}
+.gb-board.ck.th-img-garden{background:#BFE3A8 url(img/ck/garden.jpg) center/cover;border-color:#E58FB4;box-shadow:0 8px 0 #C2668F,0 14px 24px #0003}
+.gb-board.ck.th-img-garden .gb-sq{background:rgba(255,255,255,.62)}.gb-board.ck.th-img-garden .gb-sq.dk{background:rgba(214,88,140,.30)}
+.ck-sw.th-img-teak{background:url(img/ck/teak.jpg) center/cover}.ck-sw.th-img-teak i:nth-child(1),.ck-sw.th-img-teak i:nth-child(4){background:rgba(255,236,200,.58)}.ck-sw.th-img-teak i:nth-child(2),.ck-sw.th-img-teak i:nth-child(3){background:rgba(60,28,8,.42)}
+.ck-sw.th-img-garden{background:url(img/ck/garden.jpg) center/cover}.ck-sw.th-img-garden i:nth-child(1),.ck-sw.th-img-garden i:nth-child(4){background:rgba(255,255,255,.62)}.ck-sw.th-img-garden i:nth-child(2),.ck-sw.th-img-garden i:nth-child(3){background:rgba(214,88,140,.3)}
+.ck-hero.th-img-teak{background:#6B4426 url(img/ck/teak.jpg) center/cover}.ck-hero.th-img-garden{background:#CDEBB8 url(img/ck/garden.jpg) center/cover}
+.ck-ths{grid-template-columns:repeat(4,1fr)!important}.ck-sets{grid-template-columns:repeat(3,1fr)}
+.ck-hfbox{margin:10px 0 4px;padding:10px;border-radius:16px;background:#FFF7E0;box-shadow:inset 0 0 0 2px #F2D27A}.ck-hfbox h4{margin:0 0 8px;font-size:14px;color:#8A5A10;display:flex;align-items:center;justify-content:center;gap:6px}.ck-hfbox h4 svg,.ck-hfbox h4 path{flex:none}
+.ck-hfbox .ms-rkl{max-height:180px;overflow:auto}.ck-hfme{margin:0 0 6px;font-size:13px;color:#7A1F48;text-align:center}.ck-hfme b{font-size:18px;color:#D9558E}
+.ck-hfic{display:block;width:64px;height:40px;margin:0 auto}.ck-hfic svg{width:100%;height:100%}`;
+  document.head.appendChild(s); })();
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

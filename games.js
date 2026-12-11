@@ -7943,6 +7943,222 @@ dcInspect = function(id){ dcInspectSk0.apply(this, arguments); const c = DC_CARD
 .dc-skc .dc-btn.ghost{color:#7A1F48;background:#fff;box-shadow:0 2px 8px #C94C8426}.dc-skg button.lock span{filter:grayscale(1) brightness(.75);opacity:.55}
 .dc-sknote{margin-top:8px;padding:8px 10px;border-radius:14px;background:#FFF3C9;box-shadow:inset 0 0 0 2px #F2D27A;color:#7A4A10;text-align:center}.dc-sknote b{display:block;font-size:14px}.dc-sknote small{font-size:12px}`;
   document.head.appendChild(s); })();
+/* ---------- บิงโก: ตัวเลข / สถานีสายสีชมพู / ศัพท์อังกฤษหน้างาน ---------- */
+const BG_STN = ['ศูนย์ราชการนนทบุรี','แคราย','สนามบินน้ำ','สามัคคี','กรมชลประทาน','แยกปากเกร็ด','เลี่ยงเมืองปากเกร็ด','แจ้งวัฒนะ-ปากเกร็ด 28','ศรีรัช','เมืองทองธานี','แจ้งวัฒนะ 14','ศูนย์ราชการเฉลิมพระเกียรติ','โทรคมนาคมแห่งชาติ','หลักสี่','ราชภัฏพระนคร','วัดพระศรีมหาธาตุ','รามอินทรา 3','ลาดปลาเค้า','รามอินทรา กม.4','มัยลาภ','วัชรพล','รามอินทรา กม.6','คู้บอน','รามอินทรา กม.9','วงแหวนรามอินทรา','นพรัตน์','บางชัน','เศรษฐบุตรบำเพ็ญ','ตลาดมีนบุรี','มีนบุรี'];
+const BG_ENG = [['platform','ชานชาลา'],['station','สถานี'],['ticket','ตั๋ว'],['exit','ทางออก'],['entrance','ทางเข้า'],['elevator','ลิฟต์'],['escalator','บันไดเลื่อน'],['stairs','บันได'],['train','รถไฟฟ้า'],['door','ประตู'],['emergency','ฉุกเฉิน'],['delay','ล่าช้า'],['transfer','เปลี่ยนสาย'],['fare','ค่าโดยสาร'],['card','บัตร'],['gate','ประตูกั้น'],['help','ช่วยเหลือ'],['lost and found','ของหาย'],['toilet','ห้องน้ำ'],['map','แผนที่'],['left','ซ้าย'],['right','ขวา'],['straight','ตรงไป'],['upstairs','ชั้นบน'],['downstairs','ชั้นล่าง'],['wait','รอ'],['careful','ระวัง'],['mind the gap','ระวังช่องว่าง'],['queue','เข้าแถว'],['wheelchair','รถเข็น'],['safety','ความปลอดภัย'],['first aid','ปฐมพยาบาล'],['fire','ไฟไหม้'],['smoke','ควัน'],['doctor','แพทย์'],['police','ตำรวจ'],['staff','พนักงาน'],['passenger','ผู้โดยสาร'],['bag','กระเป๋า'],['phone','โทรศัพท์'],['change','เงินทอน'],['refund','คืนเงิน'],['top up','เติมเงิน'],['last train','ขบวนสุดท้าย']];
+const BG_SETS = [['num', 'ตัวเลข 1-75'], ['stn', 'สถานีสายสีชมพู'], ['eng', 'ศัพท์อังกฤษหน้างาน']];
+const BG_PATS = [['line', 'เส้นตรง'], ['corner', 'สี่มุม'], ['x', 'กากบาท'], ['frame', 'กรอบรอบ'], ['full', 'เต็มการ์ด'], ['rand', 'สุ่มทุกรอบ']];
+const BG_SPD = [['slow', 'ช้า', 6500], ['mid', 'กลาง', 4500], ['fast', 'เร็ว', 3000]];
+const BG_COL = ['#FF8FB8', '#FFB37A', '#FFD25E', '#7FD9A8', '#8EC5FF'];
+const BG_HATS = ['c-bunny', 'c-bear', 'c-cat', 'c-mush', 'c-witch', 'c-top', 'c-feather', 'c-ice'];
+const bgPref = () => { try { return Object.assign({set:'num', pat:'line', spd:'mid', nb:2, hint:1, voice:1}, JSON.parse(localStorage.getItem('dutyBgPref') || '{}')); } catch(e) { return {set:'num', pat:'line', spd:'mid', nb:2, hint:1, voice:1}; } };
+const bgSave = p => { try { localStorage.setItem('dutyBgPref', JSON.stringify(p)); } catch(e){} };
+let bgOpts = null, bgT = null;
+const bgShuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const bgPool = set => set === 'num' ? Array.from({length:75}, (_, i) => i + 1) : set === 'stn' ? BG_STN.map((_, i) => i) : BG_ENG.map((_, i) => i);
+function bgCard(set){
+  if (set === 'num') { const cols = [0, 1, 2, 3, 4].map(c => bgShuf(Array.from({length:15}, (_, i) => c * 15 + i + 1)).slice(0, 5)); const a = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) a.push(cols[c][r]); a[12] = -1; return a; }
+  const p = bgShuf(bgPool(set)).slice(0, 24); p.splice(12, 0, -1); return p;
+}
+const BG_PC = {corner:[0, 4, 20, 24, 12], x:[0, 6, 12, 18, 24, 4, 8, 16, 20], frame:[0, 1, 2, 3, 4, 5, 9, 10, 14, 15, 19, 20, 21, 22, 23, 24], full:Array.from({length:25}, (_, i) => i)};
+const BG_LINES = (() => { const L = []; for (let i = 0; i < 5; i++) { L.push([0, 1, 2, 3, 4].map(c => i * 5 + c)); L.push([0, 1, 2, 3, 4].map(r => r * 5 + i)); } L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
+/* จำนวนช่องที่ยังขาด และชุดช่องที่ชนะ (ถ้าครบ) */
+function bgNeed(card, has, pat){
+  const ok = i => card[i] === -1 || has(card[i]);
+  if (pat === 'line') { let best = 9, win = null; BG_LINES.forEach(L => { const m = L.filter(i => !ok(i)).length; if (m < best) { best = m; win = m ? null : L; } }); return {need:best, cells:win}; }
+  const L = BG_PC[pat], m = L.filter(i => !ok(i)).length; return {need:m, cells:m ? null : L};
+}
+const bgCalled = st => st.bag.slice(0, st.ci);
+function bgNew(n){
+  const o = bgOpts || bgPref(), pat = o.pat === 'rand' ? ['line', 'corner', 'x', 'frame', 'full'][Math.floor(Math.random() * 5)] : o.pat;
+  const caller = !!(o.caller), cards = Array.from({length:n}, (_, i) => caller && i === 0 ? null : bgCard(o.set));
+  return {k:'bg', gid:Math.random().toString(36).slice(2, 8), set:o.set, pat, rnd:o.pat === 'rand' ? 1 : 0, spd:o.spd, caller, cards, bag:bgShuf(bgPool(o.set)), ci:0, winner:null, win:null, seq:1, paused:0};
+}
+const newStateBg0 = newState;
+newState = function(k, n){ return k === 'bg' ? bgNew(n) : newStateBg0(k, n); };
+const playBg0 = play;
+play = function(){ if (S && S.k === 'bg') return bgView(); return playBg0(); };
+
+/* ป้ายของแต่ละไอเทม */
+const bgLetter = v => 'BINGO'[Math.min(4, Math.floor((v - 1) / 15))];
+const bgCellTxt = (set, v) => v === -1 ? '' : set === 'num' ? String(v) : set === 'stn' ? 'PK' + String(v + 1).padStart(2, '0') : BG_ENG[v][1];
+const bgCallTxt = (set, v) => set === 'num' ? {big:bgLetter(v) + ' ' + v, sub:''} : set === 'stn' ? {big:BG_STN[v], sub:'สถานีนี้รหัสอะไร'} : {big:BG_ENG[v][0], sub:'แปลว่าอะไร'};
+function bgSay(set, v){
+  try { if (!bgPref().voice || !window.speechSynthesis) return; speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(set === 'num' ? bgLetter(v) + ' ' + v : set === 'stn' ? 'สถานี' + BG_STN[v] : BG_ENG[v][0]);
+    u.lang = set === 'eng' ? 'en-US' : 'th-TH'; u.rate = set === 'eng' ? .85 : 1; speechSynthesis.speak(u); } catch(e){}
+}
+const bgAv = i => `<span class="bg-av">${ckChibi(i % 2, false, BG_HATS[i % BG_HATS.length])}</span>`;
+const bgBall = (set, v, cls, hide) => { const c = set === 'num' ? BG_COL[Math.min(4, Math.floor((v - 1) / 15))] : BG_COL[v % 5]; const t = set === 'num' ? `<em>${bgLetter(v)}</em><b>${v}</b>` : set === 'stn' ? (hide ? '<em>PK</em><b>?</b>' : `<b class="sm">PK${String(v + 1).padStart(2, '0')}</b>`) : `<b class="xs">${gEsc(BG_ENG[v][0])}</b>`; return `<span class="bg-ball ${cls || ''}" style="--bc:${c}">${t}</span>`; };
+const bgPatMini = pat => { const L = pat === 'line' ? [10, 11, 12, 13, 14] : BG_PC[pat]; return `<span class="bg-pm">${Array.from({length:25}, (_, i) => `<i class="${L.includes(i) ? 'on' : ''}"></i>`).join('')}</span>`; };
+const bgPatName = p => (BG_PATS.find(x => x[0] === p) || ['', ''])[1];
+
+/* ---------- เมนู ---------- */
+function bgMenu(){
+  const g = GAMES.bg, body = gShell(g.t, g.s, hub), P = bgPref();
+  const seg = (key, list, cur) => `<div class="gm-lv bg-seg" role="group">${list.map(([k, n]) => `<button type="button" data-${key}="${k}" class="${String(k) === String(cur) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  body.innerHTML = `<div class="gm-hero bg-hero">${bgDemo()}</div>
+    <section class="gm-mode"><h3>เล่นบิงโกแบบไหน</h3>${seg('set', BG_SETS, P.set)}<p>${{num:'การ์ดเป็นตัวเลข เครื่องเรียกเลขทีละลูก', stn:'เครื่องเรียกชื่อสถานี การ์ดเป็นรหัส PK ช่วยจำรหัสสถานีไปในตัว', eng:'เครื่องอ่านคำอังกฤษ การ์ดเป็นความหมายภาษาไทย ฝึกฟังไปในตัว'}[P.set]}</p></section>
+    <section class="gm-mode"><h3>รูปแบบที่ชนะ</h3>${seg('pat', BG_PATS, P.pat)}<div class="bg-patrow">${['line', 'corner', 'x', 'frame', 'full'].map(p => `<span class="${P.pat === p ? 'on' : ''}">${bgPatMini(p)}<small>${bgPatName(p)}</small></span>`).join('')}</div></section>
+    <section class="gm-mode"><h3>ความเร็วเครื่องเรียก</h3>${seg('spd', BG_SPD.map(x => [x[0], x[1]]), P.spd)}</section>
+    <section class="gm-mode"><h3>เล่นกับบอท</h3>${seg('nb', [[1, '1 บอท'], [2, '2 บอท'], [3, '3 บอท']], P.nb)}<button type="button" class="gm-btn main" data-m="bot">เริ่มเล่น</button></section>
+    <section class="gm-mode"><h3>ออนไลน์กับเพื่อน</h3><p>สร้างห้องแล้วส่งรหัสให้เพื่อน เล่นได้สูงสุด 12 คน คนละเครื่อง</p><button type="button" class="gm-btn main" data-m="host">สร้างห้อง ร่วมเล่นด้วย</button>
+      <button type="button" class="gm-btn" data-m="mc">สร้างห้องแบบพิธีกร ฉายจอใหญ่</button><p class="gm-note">แบบพิธีกร เครื่องเราเป็นจอเรียกอย่างเดียว ไม่มีการ์ด เหมาะเปิดขึ้นจอตอนอบรมหรืองานเลี้ยง น้อง ๆ เล่นบนมือถือตัวเอง</p>
+      <button type="button" class="gm-btn" data-m="join">เข้าห้องเพื่อน</button></section>`;
+  const set = (k, v) => { const p = bgPref(); p[k] = isNaN(+v) ? v : +v; bgSave(p); gSfx('tap'); bgMenu(); };
+  ['set', 'pat', 'spd', 'nb'].forEach(k => body.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => set(k, b.dataset[k])));
+  body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { gSfx('tap'); const m = b.dataset.m, p = bgPref();
+    bgOpts = {set:p.set, pat:p.pat, spd:p.spd, caller:m === 'mc'};
+    if (m === 'bot') { const names = [myName()].concat(['น้องชมพู', 'น้องฟ้า', 'น้องเหลือง'].slice(0, p.nb)); S = {k:'bg', mode:'bot', me:0, names, st:bgNew(names.length), sel:null}; play(); }
+    else if (m === 'host' || m === 'mc') hostRoom('bg'); else joinForm(); });
+}
+function bgDemo(){ const c = [7, 22, 41, 53, 70, 3, 19, -1, 48, 66, 12, 28, 35, 59, 74]; return `<div class="bg-demo"><div class="bg-hd">${'BINGO'.split('').map((l, i) => `<i style="--bc:${BG_COL[i]}">${l}</i>`).join('')}</div><div class="bg-dg">${c.map((v, i) => `<span class="${[1, 7, 13].includes(i) ? 'mk' : ''}">${v === -1 ? '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.2L12 17.6 5.7 21.4l1.7-7.2L2 9.6 9 9z" fill="#FF8FB8"/></svg>' : v}</span>`).join('')}</div></div>`; }
+const menuBg0 = menu;
+menu = function(k){ if (k === 'bg') return bgMenu(); return menuBg0(k); };
+GAMES.bg = {t:'บิงโก', s:'ตัวเลข สถานี หรือศัพท์อังกฤษ เล่นได้หลายคน', n:12, icon:() => `<div class="bg-icon">${[7, 22, 41].map((v, i) => `<span class="bg-ball" style="--bc:${BG_COL[i * 2]};--i:${i}"><em>${bgLetter(v)}</em><b>${v}</b></span>`).join('')}</div>`};
+
+/* ---------- เครื่องเรียก: เจ้าของห้องหรือโหมดบอทเป็นคนเรียก ---------- */
+const bgIsCaller = () => S && S.k === 'bg' && (S.mode === 'bot' || (S.mode === 'online' && S.host));
+function bgTick(){
+  clearTimeout(bgT); if (!S || S.k !== 'bg' || !gRoot || !S.st) return; const st = S.st;
+  if (!bgIsCaller() || st.winner != null || st.paused || st.ci >= st.bag.length) return;
+  const ms = (BG_SPD.find(x => x[0] === st.spd) || BG_SPD[1])[2], gid = st.gid, ci = st.ci;
+  bgT = setTimeout(() => { if (!S || S.k !== 'bg' || !S.st || S.st.gid !== gid || S.st.ci !== ci || S.st.winner != null || S.st.paused) return;
+    const ns = Object.assign({}, S.st, {ci:S.st.ci + 1, seq:S.st.seq + 1}); commit(ns); }, ci === 0 ? 1400 : ms);
+}
+/* บอทตะโกนบิงโกเมื่อครบ (ช้ากว่าคนนิดหน่อย ให้เราได้ลุ้น) */
+let bgBotT = null;
+function bgBots(){
+  clearTimeout(bgBotT); if (!S || S.mode !== 'bot' || !S.st || S.st.winner != null) return; const st = S.st, C = new Set(bgCalled(st));
+  const ready = st.cards.map((c, i) => i && c && bgNeed(c, v => C.has(v), st.pat).need === 0 ? i : -1).filter(i => i > 0); if (!ready.length) return;
+  const w = ready[Math.floor(Math.random() * ready.length)], gid = st.gid, ci = st.ci;
+  bgBotT = setTimeout(() => { if (!S || !S.st || S.st.gid !== gid || S.st.winner != null || S.st.ci !== ci) return; const c = S.st.cards[w];
+    commit(Object.assign({}, S.st, {winner:w, win:bgNeed(c, v => C.has(v), S.st.pat).cells, seq:S.st.seq + 1})); }, 1300 + Math.random() * 1500);
+}
+/* เรากดบิงโก */
+async function bgClaim(){
+  const st = S.st, me = S.me, card = st.cards[me]; if (!card || st.winner != null) return; const C = new Set(bgCalled(st)), M = bgMarks();
+  const r = bgNeed(card, v => C.has(v) && M.has(card.indexOf(v)), st.pat);
+  if (r.need) { gToast('ยังไม่ครบนะ เช็คช่องอีกที'); gSfx('no'); return; }
+  if (S.mode !== 'online') { commit(Object.assign({}, st, {winner:me, win:r.cells, seq:st.seq + 1})); return; }
+  try { const {X, db} = fb; await X.runTransaction(db, async tx => { const s = await tx.get(S.ref); if (!s.exists()) throw new Error('gone'); const d = s.data(), cur = JSON.parse(d.st);
+      if (cur.gid !== st.gid || cur.winner != null) throw new Error('late'); const C2 = new Set(bgCalled(cur)), r2 = bgNeed(cur.cards[me], v => C2.has(v), cur.pat); if (r2.need) throw new Error('late');
+      tx.update(S.ref, {st:JSON.stringify(Object.assign({}, cur, {winner:me, win:r2.cells, seq:cur.seq + 1})), ver:d.ver + 1}); });
+  } catch(e) { if (e.message === 'late') gToast('มีคนตะโกนบิงโกไปก่อนแล้ว'); else netErr(e); }
+}
+function bgMarks(){ const st = S.st; if (!S.bgMk || S.bgMk.gid !== st.gid) S.bgMk = {gid:st.gid, set:new Set([12])}; return S.bgMk.set; }
+
+/* ---------- หน้าเล่น ---------- */
+function bgView(){
+  const st = S.st; if (!st) return; const me = S.me, mc = st.caller && me === 0, card = st.cards[me], C = bgCalled(st), Cs = new Set(C), last = C[C.length - 1];
+  let W = gRoot && gRoot.querySelector('.bg-wrap');
+  if (!W || W.dataset.gid !== st.gid || W.dataset.mc !== String(+mc)) {
+    const body = gShell('บิงโก', (BG_SETS.find(x => x[0] === st.set) || ['', ''])[1] + ' ชนะแบบ' + bgPatName(st.pat), () => { clearTimeout(bgT); clearTimeout(bgBotT); S.mode === 'online' ? leaveRoom() : bgMenu(); });
+    body.innerHTML = `<div class="bg-wrap${mc ? ' mc' : ''}" data-gid="${st.gid}" data-mc="${+mc}">
+      <section class="bg-caller"><div class="bg-dome"><i></i><i></i><i></i><i></i><i></i><i></i><span class="bg-shine"></span></div><div class="bg-now"></div><div class="bg-hist"></div></section>
+      <section class="bg-info"><span class="bg-pat">${bgPatMini(st.pat)}<small>ชนะแบบ<br><b>${bgPatName(st.pat)}</b>${st.rnd ? '<br><em>สุ่มรอบนี้</em>' : ''}</small></span><div class="bg-ppl"></div></section>
+      ${mc ? '<section class="bg-board"></section><div class="bg-mcbar"><button type="button" class="gm-btn" data-pause></button><button type="button" class="gm-btn" data-next>เรียกลูกต่อไป</button></div>'
+        : `<section class="bg-card"><div class="bg-hd">${'BINGO'.split('').map((l, i) => `<i style="--bc:${BG_COL[i]}">${l}</i>`).join('')}</div><div class="bg-grid"></div></section>
+      <div class="bg-bar"><button type="button" class="bg-hint" data-hint></button><button type="button" class="bg-go" data-go>บิงโก!</button><button type="button" class="bg-hint" data-voice></button></div>`}
+    </div>`;
+    W = body.querySelector('.bg-wrap'); W.dataset.ci = -1; if (mc) body.classList.add('bg-mcbody');
+    if (!mc) { const G = W.querySelector('.bg-grid'); G.innerHTML = card.map((v, i) => `<button type="button" class="bg-c${v === -1 ? ' free' : ''}${st.set !== 'num' ? ' t' : ''}" data-i="${i}">${v === -1 ? '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.2L12 17.6 5.7 21.4l1.7-7.2L2 9.6 9 9z" fill="#FF8FB8" stroke="#fff" stroke-width="1"/></svg><small>ฟรี</small>' : `<span>${gEsc(bgCellTxt(st.set, v))}</span>`}<u class="bg-stamp"></u></button>`).join('');
+      G.onclick = e => { const b = e.target.closest('.bg-c'); if (!b || b.classList.contains('free') || S.st.winner != null) return; const i = +b.dataset.i, M = bgMarks(), v = S.st.cards[S.me][i];
+        if (M.has(i)) { M.delete(i); gSfx('tap'); } else if (!new Set(bgCalled(S.st)).has(v)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); gToast(S.st.set === 'num' ? 'เลขนี้ยังไม่ถูกเรียก' : 'ช่องนี้ยังไม่ถูกเรียก'); gVib(20); return; } else { M.add(i); gSfx('pop'); gVib(12); }
+        bgUpd(); };
+      W.querySelector('[data-go]').onclick = () => { gSfx('tap'); bgClaim(); };
+      W.querySelector('[data-hint]').onclick = () => { const p = bgPref(); p.hint = p.hint ? 0 : 1; bgSave(p); bgUpd(); };
+      W.querySelector('[data-voice]').onclick = () => { const p = bgPref(); p.voice = p.voice ? 0 : 1; bgSave(p); if (!p.voice) try { speechSynthesis.cancel(); } catch(e){} bgUpd(); };
+    } else {
+      W.querySelector('[data-pause]').onclick = () => { const s = S.st; commit(Object.assign({}, s, {paused:s.paused ? 0 : 1, seq:s.seq + 1})); };
+      W.querySelector('[data-next]').onclick = () => { const s = S.st; if (s.winner != null || s.ci >= s.bag.length) return; clearTimeout(bgT); commit(Object.assign({}, s, {ci:s.ci + 1, seq:s.seq + 1})); };
+    }
+  }
+  /* ลูกใหม่ */
+  if (+W.dataset.ci !== st.ci) { const first = +W.dataset.ci === -1; W.dataset.ci = st.ci;
+    const now = W.querySelector('.bg-now');
+    if (last != null) { const t = bgCallTxt(st.set, last); now.innerHTML = `${bgBall(st.set, last, first ? '' : 'drop', 1)}<div class="bg-nowt"><b>${gEsc(t.big)}</b>${t.sub ? `<small>${t.sub}</small>` : ''}<em>ลูกที่ ${st.ci} จาก ${st.bag.length}</em></div>`; if (!first) { bgSay(st.set, last); W.querySelector('.bg-dome').classList.remove('spin'); void W.offsetWidth; W.querySelector('.bg-dome').classList.add('spin'); } }
+    else now.innerHTML = `<div class="bg-nowt"><b>เตรียมตัว...</b><small>${mc ? 'เครื่องกำลังจะเริ่มเรียก' : 'แตะช่องที่ถูกเรียกเพื่อปั๊มตรา'}</small></div>`;
+    W.querySelector('.bg-hist').innerHTML = C.slice(-8, -1).reverse().map(v => bgBall(st.set, v, 'mini')).join('');
+    if (mc) { const B = W.querySelector('.bg-board'); B.className = 'bg-board s-' + st.set; const hideLast = st.set !== 'num'; B.innerHTML = bgPool(st.set).map(v => `<span class="${Cs.has(v) && !(hideLast && v === last) ? 'on' : ''}${v === last && !hideLast ? ' last' : ''}">${st.set === 'num' ? v : st.set === 'stn' ? `<b>PK${String(v + 1).padStart(2, '0')}</b><small>${gEsc(BG_STN[v])}</small>` : `<b>${gEsc(BG_ENG[v][0])}</b><small>${gEsc(BG_ENG[v][1])}</small>`}</span>`).join(''); }
+  }
+  bgUpd();
+  if (st.winner != null) { clearTimeout(bgT); clearTimeout(bgBotT); bgWinFx(); setTimeout(() => { if (S && S.k === 'bg' && S.st && S.st.winner != null) endPop(); }, 1800); return; }
+  bgTick(); bgBots();
+}
+function bgUpd(){
+  const W = gRoot && gRoot.querySelector('.bg-wrap'); if (!W || !S || !S.st) return; const st = S.st, Cs = new Set(bgCalled(st)), P = bgPref(), card = st.cards[S.me];
+  /* คนในห้อง ขาดอีกกี่ช่อง */
+  W.querySelector('.bg-ppl').innerHTML = S.names.map((n, i) => { const c = st.cards[i]; if (!c) return `<span class="bg-p mc">${bgAv(i)}<b>${gEsc(n)}</b><small>พิธีกร</small></span>`;
+    const need = bgNeed(c, v => Cs.has(v), st.pat).need; return `<span class="bg-p${i === S.me ? ' me' : ''}${need <= 1 ? ' hot' : ''}${st.winner === i ? ' won' : ''}">${bgAv(i)}<b>${gEsc(i === S.me ? 'เรา' : n)}</b><small>${st.winner === i ? 'บิงโก!' : need === 0 ? 'ครบแล้ว!' : need === 1 ? 'ลุ้นอีก 1' : 'ขาด ' + need}</small></span>`; }).join('');
+  if (!card) { const pb = W.querySelector('[data-pause]'); if (pb) pb.textContent = st.paused ? 'เรียกต่อ' : 'พักการเรียก'; return; }
+  const M = bgMarks(), win = st.winner != null && st.win && st.winner === S.me ? new Set(st.win) : null;
+  W.querySelectorAll('.bg-c').forEach(b => { const i = +b.dataset.i, v = card[i]; b.classList.toggle('mk', M.has(i)); b.classList.toggle('call', !!P.hint && v !== -1 && Cs.has(v) && !M.has(i)); b.classList.toggle('win', !!(win && win.has(i))); });
+  const r = bgNeed(card, v => Cs.has(v) && M.has(card.indexOf(v)), st.pat), go = W.querySelector('[data-go]');
+  go.classList.toggle('ready', r.need === 0 && st.winner == null); go.disabled = st.winner != null;
+  W.querySelector('[data-hint]').innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="${P.hint ? '#FFE36E' : 'none'}" stroke="#7A1F48" stroke-width="1.8" stroke-linejoin="round"/></svg><small>${P.hint ? 'ช่วยบอก' : 'ไม่บอก'}</small>`;
+  W.querySelector('[data-voice]').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#7A1F48"/>${P.voice ? '<path d="M16 9q2 3 0 6M18.5 7q4 5 0 10" stroke="#7A1F48" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="#7A1F48" stroke-width="1.8" stroke-linecap="round"/>'}</svg><small>${P.voice ? 'เสียงเปิด' : 'เสียงปิด'}</small>`;
+}
+function bgWinFx(){ const W = gRoot && gRoot.querySelector('.bg-wrap'); if (!W || W.dataset.won === S.st.gid) return; W.dataset.won = S.st.gid; const w = S.st.winner;
+  if (w === S.me) { try { confettiBurst(); } catch(e){} gSfx('win'); gVib([40, 60, 40]); }
+  const b = document.createElement('div'); b.className = 'bg-shout'; b.innerHTML = `<b>บิงโก!</b><small>${gEsc(w === S.me ? 'เราชนะ!' : (S.names[w] || 'เพื่อน') + ' ชนะ')}</small>`; W.appendChild(b); setTimeout(() => b.remove(), 1900); }
+/* ไอคอนหน้าจบเกม และที่นั่งในห้องรอ */
+const endPopBg0 = endPop;
+endPop = function(){ endPopBg0.apply(this, arguments); if (!S || S.k !== 'bg') return; setTimeout(() => { const c = gRoot && gRoot.querySelector('.gm-end .gm-endc'); if (!c) return; const sv = c.querySelector(':scope > svg'); if (sv && !c.querySelector('.bg-endb')) { const d = document.createElement('div'); d.className = 'bg-endb'; d.innerHTML = bgAv(S.st.winner); sv.replaceWith(d); } }, 760); };
+const waitRoomBg0 = waitRoom;
+waitRoom = function(d){ if (d.type === 'bg' && S && S.host && bgOpts == null) bgOpts = Object.assign(bgPref(), {caller:false}); waitRoomBg0(d); if (d.type !== 'bg' || !gRoot) return;
+  gRoot.querySelectorAll('.gw-seat').forEach((s, i) => { const sp = s.querySelector('span'); if (sp && d.names[i]) sp.innerHTML = bgAv(i); });
+  const o = S && S.host ? bgOpts : null; if (o) { const h = gRoot.querySelector('.gw-h'); if (h) h.insertAdjacentHTML('beforebegin', `<p class="gm-note bg-roomnote">${(BG_SETS.find(x => x[0] === o.set) || ['', ''])[1]} ชนะแบบ${bgPatName(o.pat)}${o.caller ? ' เครื่องนี้เป็นพิธีกร' : ''}</p>`); } };
+
+(function(){ const s = document.createElement('style'); s.textContent = `
+.bg-icon{position:relative;height:100%;display:flex;align-items:center;justify-content:center}.bg-icon .bg-ball{width:44px;height:44px;margin:0 -6px;transform:rotate(calc((var(--i) - 1) * 12deg)) translateY(calc(var(--i) * 0px))}
+.bg-ball{--bc:#FF8FB8;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 9%,transparent 30%),radial-gradient(circle at 50% 50%,#fff 0 46%,var(--bc) 47%);box-shadow:inset -4px -6px 10px #0002,0 3px 6px #0002;flex:none;line-height:1}
+.bg-ball em{font-style:normal;font-size:10px;font-weight:800;color:var(--bc)}.bg-ball b{font-size:20px;font-weight:900;color:#4A2E5C}.bg-ball b.sm{font-size:12px}.bg-ball b.xs{font-size:9px;max-width:80%;text-align:center;word-break:break-word}
+.bg-ball.mini{width:34px;height:34px}.bg-ball.mini b{font-size:12px}.bg-ball.mini em{font-size:7px}.bg-ball.mini b.sm{font-size:8px}.bg-ball.mini b.xs{font-size:6px}
+.bg-ball.drop{animation:bgDrop .7s cubic-bezier(.3,1.6,.5,1)}@keyframes bgDrop{0%{transform:translateY(-60px) scale(.4) rotate(-90deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.bg-hero{padding:6px 0}.bg-demo{width:200px;margin:0 auto;background:#fff;border-radius:18px;padding:8px;box-shadow:0 6px 0 #F4C6D8,0 10px 20px #C94C8422}
+.bg-hd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:5px}.bg-hd i{font-style:normal;font-weight:900;color:#fff;background:var(--bc);border-radius:10px;text-align:center;font-size:15px;padding:3px 0;box-shadow:inset 0 -3px 0 #0001;text-shadow:0 1px 0 #0002}
+.bg-dg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.bg-dg span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#FFF6F0;border-radius:9px;font-weight:800;color:#4A2E5C;font-size:14px;position:relative}.bg-dg span svg{width:70%}
+.bg-dg span.mk::after{content:'';position:absolute;inset:12%;border-radius:50%;background:#FF8FB8aa;border:2px solid #fff}
+.bg-seg{flex-wrap:wrap}.bg-seg button{flex:1 1 30%}.bg-patrow{display:flex;justify-content:space-between;gap:4px;margin-top:8px}.bg-patrow span{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.5}.bg-patrow span.on{opacity:1}.bg-patrow small{font-size:10px;color:#7A1F48;font-weight:700}
+.bg-pm{display:grid!important;grid-template-columns:repeat(5,7px)!important;grid-auto-rows:7px;width:auto!important;height:auto!important;gap:2px;padding:4px;background:#fff;border-radius:7px;box-shadow:0 1px 4px #C94C8426}.bg-pm i{display:block;width:7px!important;height:7px!important;margin:0!important;border-radius:2px;background:#F2E4EA}.bg-pm i.on{background:#FF6FA0}
+.bg-wrap{position:relative;display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+.bg-caller{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:4px 12px;align-items:center;background:linear-gradient(160deg,#FFF1F6,#EAF4FF);border-radius:22px;padding:10px 12px;box-shadow:0 4px 14px #C94C841a}
+.bg-dome{grid-row:span 2;position:relative;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffffee,#ffffff55 45%,#DCEBFF88);border:3px solid #fff;box-shadow:0 4px 0 #E3C6D6,inset 0 0 12px #8EC5FF55;overflow:hidden}
+.bg-dome i{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 15%,transparent 40%),var(--c);bottom:6px}
+.bg-dome i:nth-child(1){--c:#FF8FB8;left:10px}.bg-dome i:nth-child(2){--c:#FFD25E;left:27px;bottom:4px}.bg-dome i:nth-child(3){--c:#7FD9A8;left:44px}.bg-dome i:nth-child(4){--c:#8EC5FF;left:18px;bottom:20px}.bg-dome i:nth-child(5){--c:#FFB37A;left:36px;bottom:19px}.bg-dome i:nth-child(6){--c:#C9A8FF;left:52px;bottom:16px}
+.bg-dome.spin i{animation:bgBounce .7s ease-in-out}.bg-dome.spin i:nth-child(2n){animation-delay:.08s}.bg-dome.spin i:nth-child(3n){animation-delay:.16s}
+@keyframes bgBounce{30%{transform:translate(6px,-30px)}55%{transform:translate(-8px,-12px)}75%{transform:translate(4px,-20px)}}
+.bg-shine{position:absolute;left:12px;top:8px;width:22px;height:12px;border-radius:50%;background:#fff;opacity:.8;transform:rotate(-30deg)}
+.bg-now{display:flex;align-items:center;gap:10px;min-height:62px;min-width:0}.bg-nowt{display:flex;flex-direction:column;min-width:0;flex:1}.bg-nowt b{font-size:20px;color:#7A1F48;line-height:1.2;word-break:break-word}.bg-nowt small{font-size:12px;color:#B0457A;font-weight:700}.bg-nowt em{font-style:normal;font-size:11px;color:#8A6A78}
+.bg-hist{display:flex;gap:4px;min-height:34px;overflow:hidden}
+.bg-info{display:flex;gap:10px;align-items:center}.bg-pat{display:flex;gap:6px;align-items:center;background:#fff;border-radius:16px;padding:6px 8px;box-shadow:0 2px 8px #C94C841a;flex:none}.bg-pat small{font-size:10px;color:#8A6A78;line-height:1.3}.bg-pat b{color:#7A1F48;font-size:12px}.bg-pat em{font-style:normal;color:#E0699B;font-weight:700}
+.bg-ppl{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px}.bg-p{display:flex;flex-direction:column;align-items:center;min-width:54px;background:#fff;border-radius:14px;padding:4px 4px 5px;box-shadow:0 2px 6px #C94C841a;border:2px solid transparent}
+.bg-p.me{border-color:#FFB3CF}.bg-p.hot{background:#FFF3C9;animation:bgHot 1s infinite}.bg-p.won{background:#FFE36E;border-color:#F2B820}.bg-p b{font-size:10px;color:#4A2E5C;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bg-p small{font-size:9px;color:#B0457A;font-weight:700}
+@keyframes bgHot{50%{transform:translateY(-2px)}}.bg-av{display:block;width:34px;height:34px}.bg-av svg{width:100%;height:100%}
+.bg-card{background:#fff;border-radius:24px;padding:10px;box-shadow:0 7px 0 #F4C6D8,0 12px 26px #C94C8422;border:3px solid #FFE1EC}
+.bg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;gap:6px}
+.bg-c{position:relative;aspect-ratio:1;min-width:0;contain:layout paint;border:0;border-radius:14px;background:#FFF6F0;font:inherit;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;color:#4A2E5C;box-shadow:inset 0 -3px 0 #F2DCD2;padding:2px;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.bg-c span{font-size:clamp(17px,5.6vw,26px);font-weight:900;line-height:1.1;position:relative;z-index:1}.bg-c.t span{font-size:clamp(10px,3.1vw,14px);font-weight:800;word-break:break-word}
+.bg-c.free{background:#FFE9F1}.bg-c.free svg{width:56%}.bg-c.free small{font-size:10px;font-weight:800;color:#E0699B}
+.bg-c.call{box-shadow:inset 0 -3px 0 #F2DCD2,0 0 0 2px #FFD25E;animation:bgCall 1.4s infinite}@keyframes bgCall{50%{background:#FFF6CC}}
+.bg-stamp{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFC2D8cc,#FF6FA0bb);border:2px dashed #fff;opacity:0;transform:scale(1.8) rotate(-30deg);transition:.25s cubic-bezier(.3,1.6,.5,1);text-decoration:none}
+.bg-stamp::after{content:'';position:absolute;inset:28%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.9}
+.bg-c.mk .bg-stamp{opacity:1;transform:none}.bg-c.mk span{opacity:.55}
+.bg-c.no{animation:bgNo .35s}@keyframes bgNo{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.bg-c.win{background:#FFE36E}.bg-c.win .bg-stamp{background:radial-gradient(circle at 40% 35%,#FFE9A0,#FFB020);animation:bgWin .8s infinite alternate}@keyframes bgWin{to{transform:scale(1.08)}}
+.bg-bar{display:flex;align-items:center;gap:10px}.bg-hint{border:0;background:#fff;border-radius:16px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 2px 8px #C94C841f;font:inherit;cursor:pointer;width:64px}.bg-hint svg{width:22px;height:22px}.bg-hint small{font-size:9px;font-weight:700;color:#7A1F48}
+.bg-go{flex:1;border:0;border-radius:22px;padding:14px;font:900 24px var(--head,inherit);color:#fff;background:linear-gradient(180deg,#D8CCE0,#BCAEC8);box-shadow:0 5px 0 #9C8EA8;cursor:pointer;letter-spacing:1px}
+.bg-go.ready{background:linear-gradient(180deg,#FF9CC2,#F0609A);box-shadow:0 5px 0 #C23F76,0 0 0 0 #FF8FB8aa;animation:bgReady 1s infinite}@keyframes bgReady{50%{box-shadow:0 5px 0 #C23F76,0 0 0 10px #FF8FB800;transform:translateY(-1px)}}
+.bg-shout{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;text-align:center;pointer-events:none;animation:bgShout 1.9s forwards}.bg-shout b{display:block;font:900 54px var(--head,inherit);color:#fff;-webkit-text-stroke:7px #E0699B;paint-order:stroke fill;text-shadow:0 6px 0 #B23F7855}.bg-shout small{font-weight:800;color:#7A1F48;background:#fff;border-radius:12px;padding:2px 10px}
+@keyframes bgShout{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}20%{transform:translate(-50%,-50%) scale(1.15) rotate(-4deg);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-60%) scale(1);opacity:0}}
+.bg-endb{width:90px;height:90px;margin:0 auto}.bg-endb .bg-av{width:100%;height:100%}
+.bg-wrap.mc{max-width:1100px}.bg-wrap.mc .bg-caller{padding:18px 28px;gap:8px 30px}.bg-wrap.mc .bg-dome{transform:scale(1.45);margin:18px}.bg-wrap.mc .bg-hist .bg-ball.mini{width:46px;height:46px}.bg-wrap.mc .bg-now .bg-ball{width:110px;height:110px}.bg-wrap.mc .bg-now .bg-ball b{font-size:40px}.bg-wrap.mc .bg-now .bg-ball b.sm{font-size:22px}.bg-wrap.mc .bg-now .bg-ball b.xs{font-size:15px}.bg-wrap.mc .bg-now .bg-ball em{font-size:18px}.bg-wrap.mc .bg-nowt b{font-size:clamp(26px,4vw,44px)}
+.bg-board{display:grid;gap:4px;background:#fff;border-radius:20px;padding:10px;box-shadow:0 4px 14px #C94C841a}.bg-board.s-num{grid-template-columns:repeat(15,1fr)}.bg-board.s-stn{grid-template-columns:repeat(6,1fr)}.bg-board.s-eng{grid-template-columns:repeat(6,1fr)}
+.bg-board span{background:#F6EEF2;border-radius:10px;text-align:center;padding:5px 2px;font-weight:800;color:#B8A6B2;font-size:clamp(11px,1.6vw,18px);display:flex;flex-direction:column;justify-content:center;transition:.3s}.bg-board span small{font-size:clamp(8px,1vw,12px);font-weight:600}
+.bg-board span.on{background:#FFE1EC;color:#7A1F48}.bg-board span.last{background:#FF8FB8;color:#fff;transform:scale(1.08)}
+.bg-mcbody{max-width:none!important;width:100%!important}@media (min-width:900px){.bg-wrap.mc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:'c b' 'i b' 'm b';align-items:start;max-width:1500px}.bg-wrap.mc .bg-caller{grid-area:c}.bg-wrap.mc .bg-info{grid-area:i;flex-wrap:wrap}.bg-wrap.mc .bg-board{grid-area:b}.bg-wrap.mc .bg-mcbar{grid-area:m}}.bg-mcbar{display:flex;gap:8px}.bg-mcbar .gm-btn{flex:1}`;
+  document.head.appendChild(s); })();
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

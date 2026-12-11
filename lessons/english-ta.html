@@ -94,6 +94,17 @@ h1{font-size:21px;margin:4px 0 2px}
 .plan{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:12px 14px 6px;margin:4px 0 10px}.plan h3{margin:0 0 2px;font-size:16px}.plan>small{color:var(--ink2)}
 .prow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font:inherit;color:inherit}.prow:first-of-type{border-top:0}.prow .ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ink2)}.prow.on .ck{background:var(--ok);border-color:var(--ok);color:#fff}.prow .tx2{flex:1}.prow b{display:block;font-size:14.5px}.prow small{color:var(--ink2);font-size:12.5px}.prow.nx{background:var(--pink2);border-radius:12px;padding:11px 8px;margin:2px -8px;width:calc(100% + 16px)}.prow .go{color:var(--pink);font-weight:700;font-size:13px}
 .place{display:block;width:100%;margin:8px 0 0;border:1.5px dashed var(--pink);background:none;border-radius:14px;padding:10px;color:var(--pink);font:inherit;font-weight:700}
+.tk{display:flex;flex-direction:column;gap:8px;min-height:48vh;padding-bottom:6px}
+.tb{max-width:88%;border-radius:16px;padding:10px 12px;font-size:16px;line-height:1.45}
+.tb.bot{align-self:flex-start;background:var(--card);border:1.5px solid var(--line)}.tb.me{align-self:flex-end;background:var(--pink2)}
+.tb.me.miss{background:#F7E6E6}.tb small{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:2px}
+.tb .en2{font-weight:600}.tb .th2{color:var(--ink2);font-size:13.5px;margin-top:3px}
+.tk.hidetx .tb.bot .en2,.tk.hidetx .tb.bot .th2{filter:blur(6px);user-select:none}.tk.hidetx .tb.bot.peek .en2,.tk.hidetx .tb.bot.peek .th2{filter:none}
+.tb .rp{border:0;background:var(--pink2);color:var(--pink);border-radius:99px;padding:3px 10px;font:inherit;font-size:12.5px;margin-top:6px;margin-right:4px}
+.tbar{position:sticky;bottom:0;background:var(--bg);padding:8px 0 4px;border-top:1px solid var(--line)}
+.tbar .row{margin-top:6px}.tbar .mic{margin:4px auto 2px}
+.hintbox{border:1.5px dashed var(--blue);border-radius:14px;padding:8px 10px;margin-top:6px;font-size:14px}.hintbox div{margin:4px 0}.hintbox small{color:var(--ink2)}
+.sys{align-self:center;font-size:12.5px;color:var(--ink2);text-align:center;max-width:92%}
 .mis{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;margin:12px 0 0}.mis h3{margin:0 0 4px;font-size:15.5px}.mis .en{font-size:18px;margin:6px 0 2px}.mis.on{border-color:var(--ok)}
 .cnt{display:inline-block;font-size:12px;color:var(--ink2);background:var(--line);border-radius:99px;padding:2px 9px;margin-top:6px}.cnt.ok{background:#DDEFE3;color:#25704A}
 .tabs2{display:flex;gap:8px;margin:12px 0 2px}.tabs2 button{flex:1;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}.tabs2 b{display:block;font-size:14.5px}.tabs2 small{color:var(--ink2);font-size:12px}.tabs2 button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2)}
@@ -105,6 +116,7 @@ h1{font-size:21px;margin:4px 0 2px}
 <script src="english-units.js"></script>
 <script src="english-pics.js"></script>
 <script src="english-life.js"></script>
+<script src="english-talk.js"></script>
 <script>
 /* ===== ห้องเรียนอังกฤษ TA: ฟัง พูด อ่าน เขียน ===== */
 const U = window.ENG || [];
@@ -201,6 +213,9 @@ function home(){
     ${misHtml()}
     <div class="tabs2">${TRACKS.map(t => `<button type="button" data-tr="${t.id}" aria-pressed="${t === TR}"><b>${esc(t.n)}</b><small>${esc(t.d)}</small></button>`).join('')}</div>
     <button type="button" class="place" id="plc">${(P.pl || {})[TR.id] != null ? `วัดระดับแล้ว เริ่มที่ระดับ ${(P.pl[TR.id] || 0) + 1} วัดใหม่ได้` : 'ไม่รู้จะเริ่มระดับไหน วัดระดับ 5 นาที'}</button>
+    <div class="lvh"><b>คุยกับเจ้าของภาษา</b><small>Conversation Mode</small></div>
+    <p class="sub" style="margin:2px 0 6px">ฟังแล้วพูดตอบเหมือนคุยกับคนจริง แอปฟังว่าคุณตอบเข้าเรื่องไหม แล้วคุยต่อตามคำตอบของคุณ</p>
+    ${TALK.filter(c => c.tr === TR.id).map(c => `<button type="button" class="unit" data-tk="${c.id}"><span class="n">${c.lv.length <= 2 ? c.lv : 'คุย'}</span><span class="tx"><b>${esc(c.t)}</b><small>คู่สนทนา ${esc(c.who)}${(P.tk || {})[c.id] ? ` ทำแล้ว ดีที่สุด ${P.tk[c.id]}%` : ''}</small></span></button>`).join('')}
     <div class="lvh"><b>ปูพื้น</b><small>Letters, Sounds & Stress</small></div>
     <button type="button" class="unit" id="shd"><span class="n">ง</span><span class="tx"><b>พูดตามเงา (Shadowing)</b><small>ฟังแล้วพูดตามทันที ฝึกหูกับปากให้ไวขึ้น วิธีที่ล่ามใช้ฝึก</small><span class="dots"><i class="${P.done['shd.' + today()] ? 'on' : ''}"></i></span></span></button>
     <button type="button" class="unit" id="abc"><span class="n">A</span><span class="tx"><b>ตัวอักษรและการสะกด</b><small>A ถึง Z ฟังเสียง สะกดคำ สะกดชื่อ</small><span class="dots">${['l','w','n'].map(k => `<i class="${P.done['abc.' + k] ? 'on' : ''}"></i>`).join('')}</span></span></button>
@@ -214,7 +229,7 @@ function home(){
         <button type="button" class="lvt${pass ? ' on' : ''}" data-lt="${j}">${pass ? `ผ่านระดับ ${j + 1} แล้ว ${pass}% สอบใหม่ได้` : lock ? `สอบข้ามมาระดับ ${j + 1}` : `สอบผ่านระดับ ${j + 1} ฟัง อ่าน เขียน พูด`}</button>`; }).join('')}
     <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรกได้ 10 เหรียญเกมการ์ด สอบผ่านแต่ละระดับได้อีก 50 เหรียญ ข้ามไปทำระดับที่สูงกว่าได้เลยถ้ามั่นใจ แต่ทำตามลำดับจะง่ายที่สุด</div>
     <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง ระดับสูงกับโปรจะซ่อนคำอ่านภาษาไทยไว้ก่อน เพื่อฝึกอ่านจากภาษาอังกฤษจริง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
-  $('#mix').onclick = mix; $('#plc').onclick = place; bindPlan();
+  $('#mix').onclick = mix; document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => talk(b.dataset.tk)); $('#plc').onclick = place; bindPlan();
   $('#rv').onclick = review; $('#abc').onclick = abc; $('#shd').onclick = () => shadow(); bindMis(); $('#snd').onclick = sounds; $('#str').onclick = stress;
   document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { P.tr = b.dataset.tr; save(); home(); });
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.lock) { b.style.outline = '2px solid var(--pink)'; setTimeout(() => b.style.outline = '', 600); return; } unit(+b.dataset.u); });
@@ -596,6 +611,70 @@ function review(){
     $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
   };
   step();
+}
+
+/* ---------- คุยกับเจ้าของภาษา ---------- */
+const TALK = window.ENG_TALK || [];
+const CLAR = ['again','repeat','pardon','slowly','slow down','didn\'t catch','don\'t understand','do not understand','what did you say','sorry what','one more time'];
+function tkMatch(n, txt){ const t = ' ' + norm(txt) + ' ', has = k => t.includes(' ' + norm(k) + ' ');
+  for (const g of n.go || []) if (g[0].some(has)) return {to:g[1], r:g[2] || ''};
+  if (n.any && norm(txt).split(' ').filter(Boolean).length >= (n.minW || 1)) return {to:n.any, r:n.anyR || '', any:1};
+  return null; }
+function talk(id){
+  const S = TALK.find(c => c.id === id); if (!S) return home();
+  let cur = 'a', miss = 0, turns = 0, first = 0, clar = 0, busy = false; const said = [];
+  P.tkHide = P.tkHide == null ? 1 : P.tkHide;
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">${esc(S.t)}</span></div>
+    <div class="tip" style="margin:0 0 10px">${esc(S.tip)} ฟังไม่ทันพูดว่า <b>Sorry, could you say that again?</b> ได้เสมอ</div>
+    <div class="tk${P.tkHide ? ' hidetx' : ''}" id="tk"></div>
+    <div class="tbar" id="tbar">
+      ${SR ? `<button type="button" class="mic" id="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub" id="hint" style="text-align:center">กดไมค์แล้วพูดตอบ</div>` : `<div class="sub" id="hint" style="text-align:center">เครื่องนี้ให้แอปฟังเสียงไม่ได้ พูดออกเสียงตอบก่อน แล้วพิมพ์สิ่งที่พูดลงช่องนี้</div>`}
+      <div class="row" style="gap:6px"><input class="inp" id="in" style="margin:0;font-size:16px;text-align:left;flex:1" placeholder="หรือพิมพ์คำตอบ" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="pill b" id="snd">ส่ง</button></div>
+      <div class="row"><button type="button" class="pill g" id="hl">ช่วยหน่อย</button><button type="button" class="pill g" id="tx">${P.tkHide ? 'แสดงตัวหนังสือ' : 'ซ่อนตัวหนังสือ'}</button><button type="button" class="pill g" id="sk">ข้าม</button></div>
+      <div id="hb"></div></div>`;
+  const box = $('#tk');
+  const scroll = () => setTimeout(() => { const b = box.lastElementChild; b && b.scrollIntoView({behavior:'smooth', block:'center'}); }, 30);
+  const add = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; box.appendChild(d); scroll(); return d; };
+  const botSay = async (en, th, slow) => { said.push([en, th]);
+    const d = add('tb bot', `<small>${esc(S.who)}</small><div class="en2">${esc(en)}</div>${th ? `<div class="th2">${esc(th)}</div>` : ''}<button type="button" class="rp">ฟังอีกครั้ง</button><button type="button" class="rp" data-s="1">ช้าๆ</button>${P.tkHide ? '<button type="button" class="rp" data-pk="1">แอบดู</button>' : ''}`);
+    d.querySelectorAll('.rp').forEach(b => b.onclick = () => b.dataset.pk ? d.classList.toggle('peek') : say(en, {slow: !!b.dataset.s, alt: S.alt}));
+    await say(en, {slow, alt: S.alt}); };
+  const hintShow = () => { const n = S.n[cur]; $('#hb').innerHTML = `<div class="hintbox"><small>ลองตอบแบบนี้ แตะเพื่อฟัง แล้วพูดด้วยคำของตัวเองก็ได้</small>${(n.hint || []).map((h, k) => `<div><button type="button" class="rp" data-h="${k}">ฟัง</button> <b>${esc(h[0])}</b><br><small>${esc(h[1])}</small></div>`).join('')}</div>`;
+    $('#hb').querySelectorAll('[data-h]').forEach(b => b.onclick = () => say(n.hint[+b.dataset.h][0])); };
+  const step = async () => { const n = S.n[cur]; $('#hb').innerHTML = ''; miss = 0;
+    await botSay(n.say, n.th);
+    if (n.end) return fin();
+    turns++; };
+  const fin = () => { const pct = turns ? Math.round(first / turns * 100) : 0; P.tk = P.tk || {}; const firstTime = !P.tk[S.id]; P.tk[S.id] = Math.max(P.tk[S.id] || 0, pct); practiced(); save(); if (firstTime) coin(10);
+    said.forEach(x => meet(x[0])); save();
+    $('#tbar').innerHTML = `<div class="res" style="padding:6px 0"><div class="sc">${pct}%</div><p>ตอบเข้าเรื่องตั้งแต่ครั้งแรก ${first} จาก ${turns} ครั้ง${clar ? ` และขอให้พูดซ้ำ ${clar} ครั้ง ซึ่งเป็นทักษะที่ดีมาก คนเก่งภาษาก็ขอแบบนี้` : ''}</p>${firstTime ? '<p style="color:var(--ok);font-weight:700">ได้ 10 เหรียญเกมการ์ด</p>' : ''}
+      <p class="sub">${pct >= 80 ? 'คุยได้ลื่นแล้ว ลองซ่อนตัวหนังสือแล้วคุยใหม่ หรือลองตอบแบบอื่นดู' : 'คุยซ้ำได้เรื่อยๆ ลองกดช่วยหน่อยดูตัวอย่างก่อนก็ได้ ครั้งหน้าจะง่ายขึ้น'}</p>
+      <button type="button" class="big" id="ag">คุยอีกรอบ</button><button type="button" class="big g" id="bk2">กลับหน้าแรก</button></div>`;
+    $('#ag').onclick = () => talk(S.id); $('#bk2').onclick = home; tbox(); };
+  const tbox = () => { box.classList.remove('hidetx'); };
+  const handle = async alts => { if (busy) return; const n = S.n[cur]; if (n.end) return; alts = alts.filter(Boolean); if (!alts.length) return; busy = true;
+    try {
+      const shown = alts[0]; let m = null, hit = shown;
+      for (const a of alts) { m = tkMatch(n, a); if (m) { hit = a; break; } }
+      const isClar = (!m || m.any) && alts.some(a => CLAR.some(k => (' ' + norm(a) + ' ').includes(' ' + norm(k) + ' ')));
+      const me = add('tb me', esc(hit));
+      if (isClar) { clar++; add('sys', 'ขอให้พูดซ้ำได้ดีมาก'); await botSay('Sure. ' + n.say, n.th, true); return; }
+      if (m) { if (miss === 0) first++; if (m.r) await botSay(m.r, ''); cur = m.to; await step(); return; }
+      me.classList.add('miss'); miss++;
+      if (miss === 1) { add('sys', 'อีกฝ่ายยังไม่เข้าใจ ลองพูดใหม่ให้ตรงคำถาม'); await botSay(['Sorry?', 'Hmm, sorry, I don\'t understand.'][Math.floor(Math.random() * 2)], 'ขอโทษ ไม่เข้าใจ'); }
+      else { add('sys', 'ดูตัวอย่างคำตอบด้านล่าง แล้วลองพูดอีกครั้ง'); hintShow(); }
+    } finally { busy = false; } };
+  $('#bk').onclick = () => { stopSay(); home(); };
+  $('#tx').onclick = () => { P.tkHide = P.tkHide ? 0 : 1; save(); box.classList.toggle('hidetx', !!P.tkHide); $('#tx').textContent = P.tkHide ? 'แสดงตัวหนังสือ' : 'ซ่อนตัวหนังสือ'; };
+  $('#hl').onclick = hintShow;
+  $('#sk').onclick = async () => { const n = S.n[cur]; if (n.end || busy) return; busy = true; const to = (n.go && n.go.length && n.go[n.go.length - 1][1]) || n.any; add('sys', 'ข้ามไปก่อน ตัวอย่างคำตอบคือ ' + esc(n.hint[0][0])); cur = to; await step(); busy = false; };
+  const send = () => { const v = $('#in').value.trim(); if (!v) return; $('#in').value = ''; stopSay(); handle([v]); };
+  $('#snd').onclick = send; $('#in').onkeydown = e => { if (e.key === 'Enter') send(); };
+  if ($('#mic')) $('#mic').onclick = async () => { const m = $('#mic'); if (busy || m.classList.contains('rec')) return; stopSay(); m.classList.add('rec'); $('#hint').textContent = 'กำลังฟัง พูดได้เลย';
+    try { const alts = await listenOnce(); m.classList.remove('rec'); $('#hint').textContent = 'กดไมค์แล้วพูดตอบ'; await handle(alts); }
+    catch(e){ m.classList.remove('rec'); if (e === 'no-speech' || e === 'nospeech' || e === 'aborted' || e === 'timeout') { $('#hint').textContent = 'ไม่ได้ยินเสียง กดไมค์แล้วพูดใกล้ๆ อีกครั้ง'; return; }
+      SR = null; m.remove(); $('#hint').textContent = 'เครื่องนี้ให้แอปฟังเสียงไม่ได้ พูดออกเสียงตอบก่อน แล้วพิมพ์สิ่งที่พูดลงช่องนี้'; } };
+  setTimeout(step, 300);
 }
 
 /* ---------- แผนเรียนวันนี้ 4 ขั้น ---------- */

@@ -90,6 +90,9 @@ h1{font-size:21px;margin:4px 0 2px}
 .gram p{font-size:14px;line-height:1.6;margin:8px 0}
 .gram div{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;padding:6px 0;border-top:1px solid #F0E2B8}
 .gram div button{border:0;background:none;padding:0;color:var(--blued)}
+.big svg{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+.mis{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;margin:12px 0 0}.mis h3{margin:0 0 4px;font-size:15.5px}.mis .en{font-size:18px;margin:6px 0 2px}.mis.on{border-color:var(--ok)}
+.cnt{display:inline-block;font-size:12px;color:var(--ink2);background:var(--line);border-radius:99px;padding:2px 9px;margin-top:6px}.cnt.ok{background:#DDEFE3;color:#25704A}
 .tabs2{display:flex;gap:8px;margin:12px 0 2px}.tabs2 button{flex:1;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}.tabs2 b{display:block;font-size:14.5px}.tabs2 small{color:var(--ink2);font-size:12px}.tabs2 button[aria-pressed=true]{border-color:var(--pink);background:var(--pink2)}
 .rp{background:var(--blue2);border-radius:14px;padding:12px;margin-top:10px;font-size:15px;line-height:1.5;text-align:left}
 </style>
@@ -136,6 +139,21 @@ const save = () => { try { localStorage.setItem('dutyEng', JSON.stringify(P)); }
 const today = () => { const n = new Date(); return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate(); };
 function practiced(){ const t = today(); if (!P.days.includes(t)) { P.days.push(t); P.days = P.days.slice(-60); save(); } }
 function streak(){ let n = 0; const d = new Date(); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (P.days.includes(k)) { n++; d.setDate(d.getDate() - 1); } else if (n === 0 && k === today()) { d.setDate(d.getDate() - 1); } else break; } return n; }
+/* ---------- นับว่าแต่ละคำเจอในประโยคต่างกันกี่ประโยค (ครบ 8 ถือว่าแน่น) ---------- */
+const NEED = 8;
+let WRX = null;
+const wrx = () => WRX || (WRX = [...new Set((window.ENG || []).flatMap(u => u.v.map(v => v[0])))].map(w => [w, new RegExp('(^| )' + norm(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)')]));
+function meet(t){ const n = norm(t); if (n.split(' ').length < 3) return 0; P.seen = P.seen || {}; const key = n.slice(0, 48); let ch = 0;
+  wrx().forEach(([w, rx]) => { if (rx.test(n)) { const a = P.seen[w] = P.seen[w] || []; if (a.length < NEED && !a.includes(key)) { a.push(key); ch = 1; } } }); return ch; }
+const seenN = w => ((P.seen || {})[w] || []).length;
+const solid = () => Object.keys(P.seen || {}).filter(w => seenN(w) >= NEED).length;
+const cntHtml = w => `<span class="cnt${seenN(w) >= NEED ? ' ok' : ''}">${seenN(w) >= NEED ? 'แน่นแล้ว เจอครบ ' + NEED + ' ประโยค' : 'เจอในประโยคแล้ว ' + seenN(w) + '/' + NEED}</span>`;
+let ALLS = null;
+const allS = () => ALLS || (ALLS = (window.ENG || []).flatMap(u => [...u.p.map(p => [p[0], p[1]]), ...u.d.map(d => [d[1], d[2]]), ...u.v.map(v => [v[3], ''])]).filter(x => x[0] && x[0].includes(' ')));
+const otherS = (w, not) => { const rx = (wrx().find(x => x[0] === w) || [])[1]; if (!rx) return null; const c = allS().filter(x => rx.test(norm(x[0])) && x[0] !== not); return c.length ? c[Math.floor(Math.random() * c.length)] : null; };
+function scanApp(){ const app = document.getElementById('app'); if (!app) return; let ch = 0;
+  app.querySelectorAll('.en, .ex, .bub, .seen-s').forEach(el => { if (el.classList.contains('hid') || el.closest('.hid') || el.closest('.mis')) return; const t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' '); if (/[a-z]/i.test(t)) ch |= meet(t); });
+  if (ch) save(); }
 function coin(n){ try { const v = JSON.parse(localStorage.getItem('dutyDcCoin')); localStorage.setItem('dutyDcCoin', JSON.stringify(Math.max(0, (typeof v === 'number' ? v : 300) + n))); } catch(e){} }
 function finish(key){ practiced(); if (key && !P.done[key]) { P.done[key] = 1; save(); coin(10); return true; } save(); return false; }
 
@@ -175,11 +193,13 @@ function home(){
   P.tr && (TR = TRACKS.find(t => t.id === P.tr) || TR); LV = TR.lv;
   const recL = LV.findIndex((l, j) => !lvMap()[j] && unlocked(j));
   $('#app').innerHTML = `<h1>ห้องเรียนอังกฤษ</h1><p class="sub">เริ่มจากศูนย์จนใช้ได้จริง ฝึกครบทั้งฟัง พูด อ่าน เขียน แยกเป็น 2 สาย เลือกด้านล่าง</p>
-    <div class="stats"><div><b>${streak()}</b><small>วันติดกัน</small></div><div><b>${words}</b><small>คำที่จำได้</small></div><div><b>${doneU}/${TR.lv.flatMap(l => l.u).length}</b><small>บทที่จบในสายนี้</small></div></div>
+    <div class="stats"><div><b>${streak()}</b><small>วันติดกัน</small></div><div><b>${words}</b><small>คำที่จำได้<br>แน่นแล้ว ${solid()} คำ</small></div><div><b>${doneU}/${TR.lv.flatMap(l => l.u).length}</b><small>บทที่จบในสายนี้</small></div></div>
     <button type="button" class="big" id="mix">ฝึก 5 นาทีวันนี้</button>
     <button type="button" class="big b" id="rv">ทบทวนคำศัพท์วันนี้ ${dueList().length} คำ</button>
+    ${misHtml()}
     <div class="tabs2">${TRACKS.map(t => `<button type="button" data-tr="${t.id}" aria-pressed="${t === TR}"><b>${esc(t.n)}</b><small>${esc(t.d)}</small></button>`).join('')}</div>
     <div class="lvh"><b>ปูพื้น</b><small>Letters, Sounds & Stress</small></div>
+    <button type="button" class="unit" id="shd"><span class="n">ง</span><span class="tx"><b>พูดตามเงา (Shadowing)</b><small>ฟังแล้วพูดตามทันที ฝึกหูกับปากให้ไวขึ้น วิธีที่ล่ามใช้ฝึก</small><span class="dots"><i class="${P.done['shd.' + today()] ? 'on' : ''}"></i></span></span></button>
     <button type="button" class="unit" id="abc"><span class="n">A</span><span class="tx"><b>ตัวอักษรและการสะกด</b><small>A ถึง Z ฟังเสียง สะกดคำ สะกดชื่อ</small><span class="dots">${['l','w','n'].map(k => `<i class="${P.done['abc.' + k] ? 'on' : ''}"></i>`).join('')}</span></span></button>
     <button type="button" class="unit" id="snd"><span class="n">ส</span><span class="tx"><b>แก้สำเนียงเสียงที่คนไทยพลาดบ่อย</b><small>th, v กับ w, r กับ l, เสียงท้ายคำ</small><span class="dots">${['l','s'].map(k => `<i class="${P.done['snd.' + k] ? 'on' : ''}"></i>`).join('')}</span></span></button>
     <button type="button" class="unit" id="str"><span class="n">น</span><span class="tx"><b>ลงเสียงหนักให้ถูกพยางค์</b><small>hoTEL, comPUter ไม่ใช่ลงท้ายทุกคำ</small><span class="dots"><i class="${P.done['str.l'] ? 'on' : ''}"></i></span></span></button>
@@ -192,7 +212,7 @@ function home(){
     <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรกได้ 10 เหรียญเกมการ์ด สอบผ่านแต่ละระดับได้อีก 50 เหรียญ ข้ามไปทำระดับที่สูงกว่าได้เลยถ้ามั่นใจ แต่ทำตามลำดับจะง่ายที่สุด</div>
     <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง ระดับสูงกับโปรจะซ่อนคำอ่านภาษาไทยไว้ก่อน เพื่อฝึกอ่านจากภาษาอังกฤษจริง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
   $('#mix').onclick = mix;
-  $('#rv').onclick = review; $('#abc').onclick = abc; $('#snd').onclick = sounds; $('#str').onclick = stress;
+  $('#rv').onclick = review; $('#abc').onclick = abc; $('#shd').onclick = () => shadow(); bindMis(); $('#snd').onclick = sounds; $('#str').onclick = stress;
   document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { P.tr = b.dataset.tr; save(); home(); });
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.lock) { b.style.outline = '2px solid var(--pink)'; setTimeout(() => b.style.outline = '', 600); return; } unit(+b.dataset.u); });
   document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => lvTest(+b.dataset.lt));
@@ -223,12 +243,12 @@ function vocab(i){
     const w = L[k];
     $('#app').innerHTML = frame(i, 'คำศัพท์', k + 1, L.length) + `<div class="box">${pic(w[0])}<div class="en">${esc(w[0])}</div>
       <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟัง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
-      <div id="ans" class="hid"><div class="rd">${esc(w[2])}</div><div class="th">${esc(w[1])}</div><div class="ex">${esc(w[3])} <button type="button" class="pill b" id="p3" style="padding:4px 8px;margin-left:4px">${IC.play}</button></div></div>
+      <div id="ans" class="hid"><div class="rd">${esc(w[2])}</div><div class="th">${esc(w[1])}</div><div class="ex">${esc(w[3])} <button type="button" class="pill b" id="p3" style="padding:4px 8px;margin-left:4px">${IC.play}</button></div><div id="cn"></div></div>
       <button type="button" class="big b" id="sh" style="margin-top:14px">ดูความหมาย</button>
       <div class="row hid" id="rate"><button type="button" class="pill g" id="no">ยังไม่แม่น</button><button type="button" class="pill" id="yes">จำได้แล้ว</button></div></div>`;
     $('#bk').onclick = () => unit(i);
     $('#p1').onclick = () => say(w[0]); $('#p2').onclick = () => say(w[0], {slow:1});
-    $('#sh').onclick = () => { $('#ans').classList.remove('hid'); $('#rate').classList.remove('hid'); $('#sh').classList.add('hid'); $('#p3').onclick = () => say(w[3]); };
+    $('#sh').onclick = () => { $('#ans').classList.remove('hid'); $('#rate').classList.remove('hid'); $('#sh').classList.add('hid'); $('#p3').onclick = () => say(w[3]); scanApp(); $('#cn').innerHTML = cntHtml(w[0]); };
     $('#yes').onclick = () => { P.known[w[0]] = 1; save(); k++; step(); };
     $('#no').onclick = () => { delete P.known[w[0]]; save(); k++; step(); };
     setTimeout(() => say(w[0]), 250);
@@ -561,15 +581,58 @@ function review(){
     const {v} = L[k];
     $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">ทบทวนคำศัพท์</span><small style="color:var(--ink2)">${k + 1}/${L.length}</small></div><div class="prog"><i style="width:${k / L.length * 100}%"></i></div>
       <div class="box">${pic(v[0])}<div class="th" style="font-size:19px;color:var(--ink)">${esc(v[1])}</div><p class="sub">พิมพ์คำภาษาอังกฤษ ขึ้นต้นด้วย ${esc(v[0][0])} มี ${v[0].replace(/ /g, '').length} ตัวอักษร</p>
-      <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button type="button" class="pill b" id="ck">ตรวจ</button><button type="button" class="pill g" id="hn">ฟังใบ้</button></div><div class="fb" id="fb"></div></div>`;
+      <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button type="button" class="pill b" id="ck">ตรวจ</button>${SR ? `<button type="button" class="pill" id="spk">${IC.mic}พูดตอบ</button>` : ''}<button type="button" class="pill g" id="hn">ฟังใบ้</button></div><div class="fb" id="fb"></div></div>`;
     $('#bk').onclick = home; $('#hn').onclick = () => say(v[0]);
+    if ($('#spk')) $('#spk').onclick = async () => { const b = $('#spk'); if (b.disabled) return; b.disabled = true; b.classList.add('rec'); stopSay();
+      try { const alts = await listenOnce(); const hit = alts.find(a => (' ' + norm(a) + ' ').includes(' ' + norm(v[0]) + ' ')); $('#in').value = hit ? v[0] : norm(alts[0] || ''); $('#ck').click(); }
+      catch(e){ $('#fb').textContent = 'ไม่ได้ยินเสียง พิมพ์คำตอบแทนได้'; b.disabled = false; } b.classList.remove('rec'); };
     $('#ck').onclick = () => { if ($('#ck').disabled) return; $('#ck').disabled = true; const r = norm($('#in').value) === norm(v[0]), s0 = P.srs[v[0]] || {b:0};
       const b = r ? Math.min(GAP.length - 1, (s0.b || 0) + 1) : 1; P.srs[v[0]] = {b, d:dayNo() + (r ? GAP[b] : 1)}; if (r) { sc++; P.known[v[0]] = 1; } save();
-      $('#in').classList.add(r ? 'ok' : 'no'); $('#fb').innerHTML = `${r ? `<b style="color:var(--ok)">ถูกต้อง</b> จะกลับมาทบทวนอีก ${GAP[b]} วัน` : '<b style="color:var(--bad)">ยังไม่ใช่</b> พรุ่งนี้มาทบทวนอีกครั้ง'}<br><b>${esc(v[0])}</b> ${esc(v[3])}`; say(v[0]);
+      $('#in').classList.add(r ? 'ok' : 'no'); $('#fb').innerHTML = `${r ? `<b style="color:var(--ok)">ถูกต้อง</b> จะกลับมาทบทวนอีก ${GAP[b]} วัน` : '<b style="color:var(--bad)">ยังไม่ใช่</b> พรุ่งนี้มาทบทวนอีกครั้ง'}<br><b>${esc(v[0])}</b> <span class="seen-s">${esc(v[3])}</span>${(o => o ? `<div class="ex seen-s" style="margin-top:8px">${esc(o[0])}${o[1] ? `<span class="tt" style="display:block;font-size:13px;color:var(--ink2)">${esc(o[1])}</span>` : ''}</div><small style="color:var(--ink2)">ประโยคใหม่ที่มีคำนี้ อ่านให้เห็นคำในบริบทอื่น</small>` : '')(otherS(v[0], v[3]))}<div>${cntHtml(v[0])}</div>`; say(v[0]); scanApp(); const cn = $('#fb .cnt'); if (cn) cn.outerHTML = cntHtml(v[0]);
       const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = 'ต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); };
     $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
   };
   step();
+}
+
+/* ---------- ภารกิจหน้างานวันนี้: ใช้ประโยคจริง 1 ครั้ง ---------- */
+function misItem(){ const us = pool(), ps = us.flatMap(u => u.p); if (!ps.length) return null; return ps[(dayNo() * 7 + (TR.id === 'ta' ? 0 : 3)) % ps.length]; }
+function misHtml(){ const p = misItem(); if (!p) return ''; P.mis = P.mis || {}; const k = TR.id + '.' + today(), on = !!P.mis[k], tot = Object.keys(P.mis).length;
+  return `<div class="mis${on ? ' on' : ''}"><h3>ภารกิจวันนี้ ${on ? '<span style="color:var(--ok)">ทำแล้ว</span>' : ''}</h3><small style="color:var(--ink2)">${TR.id === 'ta' ? 'ใช้ประโยคนี้กับผู้โดยสารจริงอย่างน้อย 1 ครั้งระหว่างกะ' : 'พูดประโยคนี้ออกเสียงจริงกับใครสักคน หรือพูดกับตัวเองระหว่างวัน 3 ครั้ง'}</small>
+    <div class="en">${esc(p[0])}</div><div class="th">${esc(p[1])}</div>
+    <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="mp">${IC.play}ฟัง</button>${on ? '' : '<button type="button" class="pill b" id="md">ใช้จริงแล้ว รับ 10 เหรียญ</button>'}</div>
+    <small style="color:var(--ink2)">ทำภารกิจมาแล้วทั้งหมด ${tot} ครั้ง ใช้ของจริงเพราะจำเป็น จะจำได้เร็วที่สุด</small></div>`; }
+function bindMis(){ const p = misItem(); if (!p || !$('#mp')) return; $('#mp').onclick = () => say(p[0]);
+  if ($('#md')) $('#md').onclick = () => { P.mis = P.mis || {}; P.mis[TR.id + '.' + today()] = 1; const ks = Object.keys(P.mis); if (ks.length > 400) delete P.mis[ks[0]]; meet(p[0]); practiced(); save(); coin(10); home(); }; }
+
+/* ---------- พูดตามเงา (Shadowing): ฟังแล้วพูดซ้อนไปพร้อมเสียงทันที ---------- */
+const SHR = [['รอบ 1 ช้า ดูตัวหนังสือ', 1, 1], ['รอบ 2 ปกติ ดูตัวหนังสือ', 0, 1], ['รอบ 3 ปกติ ไม่ดูตัวหนังสือ', 0, 0]];
+function shadow(){
+  const us = pool(), L = shuf(us.flatMap(u => [...u.p.map(p => [p[0], p[1]]), ...u.d.filter(d => d[0] === 'T').map(d => [d[1], d[2]])])).slice(0, 5); let k = 0, r = 0, sc = 0;
+  const intro = () => { $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">พูดตามเงา</span></div>
+    <div class="box" style="text-align:left"><p>วิธีฝึก ไม่ต้องรอให้เสียงจบ ให้พูดซ้อนตามไปเลยห่างกันแค่ครึ่งวินาที เหมือนเงาที่ตามตัว</p>
+    <p>แต่ละประโยคมี 3 รอบ เริ่มจากช้าและดูตัวหนังสือ จนสุดท้ายพูดตามได้โดยไม่ดู ใส่หูฟังจะง่ายที่สุด</p>
+    <p class="sub">งานวิจัยแนะนำให้มือใหม่ใช้ฝึกฟังก่อน พอคล่องค่อยเน้นพูดให้ชัด ฝึกวันละ 5 ประโยคพอ</p>
+    <button type="button" class="big" id="go">เริ่มฝึก ${L.length} ประโยค</button></div>`; $('#bk').onclick = home; $('#go').onclick = step; };
+  const step = () => {
+    if (k >= L.length) { const first = finish('shd.' + today()); $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${L.length}</div><p>ประโยคที่พูดตามได้ทันในรอบไม่ดูตัวหนังสือ ฝึกแบบนี้ทุกวัน หูจะจับเสียงได้ไวขึ้น และพูดได้ลื่นขึ้น</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 10 เหรียญเกมการ์ด</p>' : ''}<button type="button" class="big" id="ag">ฝึกชุดใหม่</button><button type="button" class="big g" id="bk">กลับหน้าแรก</button></div>`; $('#ag').onclick = shadow; $('#bk').onclick = home; return; }
+    const s = L[k], [rn, slow, show] = SHR[r];
+    $('#app').innerHTML = frame(null, 'พูดตามเงา', k + 1, L.length) + `<div class="box"><p class="sub">${rn}</p>
+      <div class="en s${show ? '' : ' hid'}" id="tx">${esc(s[0])}</div>${show ? '' : '<div class="en s" style="color:var(--ink2)">ฟังอย่างเดียว แล้วพูดตาม</div>'}<div class="th">${esc(s[1])}</div>
+      <button type="button" class="big b" id="pl" style="margin-top:14px">${IC.play}เล่นเสียง แล้วพูดตามทันที</button>
+      <div class="row" id="nx" style="${r === 2 ? 'display:none' : ''}"><button type="button" class="pill g" id="rp">เล่นซ้ำ</button><button type="button" class="pill" id="go">ไปรอบถัดไป</button></div>
+      <div class="row" id="fin" style="display:none"><button type="button" class="pill g" data-r="0">ยังตามไม่ทัน</button><button type="button" class="pill" data-r="1">พูดตามทัน</button></div>
+      <button type="button" class="pill g" id="pk" style="margin-top:10px${show ? ';display:none' : ''}">แอบดูตัวหนังสือ</button></div>`;
+    $('#bk').onclick = home;
+    const play = async () => { await say(s[0], slow ? {slow:1} : {}); if (r === 2) $('#fin').style.display = ''; };
+    $('#pl').onclick = play; $('#rp').onclick = play;
+    $('#pk').onclick = () => { $('#tx').classList.remove('hid'); scanApp(); };
+    $('#go').onclick = () => { r++; step(); };
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { if (b.dataset.r === '1') sc++; meet(s[0]); save(); r = 0; k++; step(); });
+    setTimeout(play, 350);
+  };
+  if (!L.length) return home();
+  intro();
 }
 
 /* ---------- ฝึก 5 นาที: ผสมจากบทที่เริ่มแล้ว ---------- */
@@ -590,6 +653,7 @@ function mix(){
   };
   go();
 }
+new MutationObserver(() => { clearTimeout(window.__scT); window.__scT = setTimeout(scanApp, 60); }).observe($('#app'), {childList:true, subtree:true});
 home();
 </script>
 </body>

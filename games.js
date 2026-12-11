@@ -5657,7 +5657,7 @@ async function v3Spirit(el, a, b, o, S0, god){ el = v3El(el); const S = S0 || DC
     }
     // ระเบิด
     phase = 'end'; dcFlashScreen(S.a, 200); gVib([100, 40, 140]); V3.shake = 1.4; V3.punch = 1;
-    v3Hit(el, b); v3Burst(b, el, god ? 2.4 : 2); v3Shock(b, el, true);
+    v3Hit(el, b); v3Burst(b, el, god ? 2.4 : 2); v3Shock(b, el, true); v3Field(el, b, god);
     if (god || (V3.cA && V3.cA.lv >= 6)) await v3Sig(el, b, god, sk);
     if (god) await v3Pillars(b, el, sk);
   } finally { phase = 'end'; V3.exp = 0; v3Dim(0); if (sk2) sk2.style.opacity = ''; setTimeout(() => lab.remove(), 260); }
@@ -6829,7 +6829,7 @@ function dcWarm(st){ try {
     if (document.querySelector('.dc-bt')) { setTimeout(step, 400); return; }
     try { if (dc3Ready()) {
       if (!q.length) { DCW.busy = 0; const S3 = D3.S; if (!S3.rd.__bloom) d3BloomAttach(S3, {th:.82, k:.55}); dcQ3Apply(); const keep = new Set(S3.sc.children); const L = extra(S3);
-        try { const pl = d3Plat('#FF8FB8'); S3.sc.add(pl); const au = d3Aura({r:'LR', el:Object.keys(DC_EL)[0]}); if (au) S3.sc.add(au); d3Dust(S3.sc, 0xFFFFFF, 8); } catch(e){}
+        try { v3FWarm(S3.sc); } catch(e){} try { const pl = d3Plat('#FF8FB8'); S3.sc.add(pl); const au = d3Aura({r:'LR', el:Object.keys(DC_EL)[0]}); if (au) S3.sc.add(au); d3Dust(S3.sc, 0xFFFFFF, 8); } catch(e){}
         S3.rd.setSize(64, 64, false); S3.rd.render(S3.sc, S3.cam); drop(S3, L);
         S3.sc.children.filter(o => !keep.has(o)).forEach(o => { S3.sc.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }); return; }
       const id = q.shift();
@@ -6875,6 +6875,131 @@ function dcAppHold(on){
 .dc-hc .dc-svg{border-radius:9%/6.2%;box-shadow:0 6px 10px #000a}
 .dc-hc.ok .dc-svg{filter:none!important;box-shadow:0 6px 10px #000a,0 0 10px 2px #FFD23Fcc}
 `; document.head.appendChild(st); }
+/* ===== ดวลการ์ด: วงเวทบนพื้นประจำธาตุ ตอนปล่อยท่าใหญ่ (ไฟ น้ำแข็ง ลมดาบ หนามเลือด ใบไม้ทอง) ===== */
+const V3FT = {};
+function v3FTex(k){ if (V3FT[k]) return V3FT[k]; const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), h = N / 2; x.translate(h, h);
+  const W = a => `rgba(255,255,255,${a})`, ring = (r, w, a) => { x.lineWidth = w; x.strokeStyle = W(a); x.beginPath(); x.arc(0, 0, r, 0, 6.2832); x.stroke(); };
+  if (k === 'rune') {
+    // วงเวท: ขอบสว่าง ขีดสเกลรอบวง ตัวอักษรเวทวนรอบ และลายพลังงานไหลข้างใน
+    const g = x.createRadialGradient(0, 0, h * .2, 0, 0, h); g.addColorStop(0, W(.05)); g.addColorStop(.75, W(.14)); g.addColorStop(.93, W(.5)); g.addColorStop(1, W(0)); x.fillStyle = g; x.beginPath(); x.arc(0, 0, h, 0, 6.2832); x.fill();
+    x.shadowColor = '#fff'; x.shadowBlur = 10; ring(h * .95, 7, 1); ring(h * .86, 3, .85); ring(h * .62, 2, .5);
+    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, l = i % 6 ? 10 : 22; x.lineWidth = i % 6 ? 2 : 3; x.strokeStyle = W(.9); x.beginPath(); x.moveTo(Math.cos(a) * h * .86, Math.sin(a) * h * .86); x.lineTo(Math.cos(a) * (h * .86 + l), Math.sin(a) * (h * .86 + l)); x.stroke(); }
+    x.font = 'bold 26px serif'; x.fillStyle = W(.95); x.textAlign = 'center'; x.textBaseline = 'middle'; const gl = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; x.save(); x.rotate(a); x.translate(0, -h * .74); x.fillText(gl[i % gl.length], 0, 0); x.restore(); }
+    x.shadowBlur = 6; x.lineWidth = 3; for (let i = 0; i < 9; i++) { x.strokeStyle = W(.35 + (i % 3) * .15); x.beginPath(); let a = i / 9 * 6.2832; for (let j = 0; j <= 24; j++) { const r = h * (.12 + j / 24 * .45), b = a + j * .09 + Math.sin(j * .7 + i) * .12; j ? x.lineTo(Math.cos(b) * r, Math.sin(b) * r) : x.moveTo(Math.cos(b) * r, Math.sin(b) * r); } x.stroke(); }
+  } else if (k === 'ice') {
+    // พื้นน้ำแข็ง: แผ่นใส มีรอยแตกเป็นช่องหลายเหลี่ยมและเกล็ดระยิบ
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, h); g.addColorStop(0, W(.35)); g.addColorStop(.8, W(.45)); g.addColorStop(.95, W(.85)); g.addColorStop(1, W(0)); x.fillStyle = g; x.beginPath(); x.arc(0, 0, h, 0, 6.2832); x.fill();
+    x.shadowColor = '#fff'; x.shadowBlur = 6; ring(h * .93, 6, .95); ring(h * .78, 2, .6); ring(h * .5, 2, .45);
+    let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; const pts = []; for (let i = 0; i < 46; i++) { const a = rnd() * 6.2832, r = Math.sqrt(rnd()) * h * .88; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    x.lineWidth = 2; x.strokeStyle = W(.6); pts.forEach((p, i) => { const nb = pts.map((q, j) => [j, (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2]).sort((a, b) => a[1] - b[1]).slice(1, 4); nb.forEach(([j]) => { if (j > i) { x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(pts[j][0], pts[j][1]); x.stroke(); } }); });
+    x.shadowBlur = 0; for (let i = 0; i < 160; i++) { const a = rnd() * 6.2832, r = Math.sqrt(rnd()) * h * .9; x.fillStyle = W(.5 + rnd() * .5); x.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3 + rnd() * 5, 2); }
+  } else if (k === 'thorn') {
+    // ลายเส้นเลือดแตกแขนงบนพื้น สำหรับหนามแดง
+    x.shadowColor = '#fff'; x.shadowBlur = 8; ring(h * .9, 5, .7); ring(h * .55, 3, .45); let s = 3; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const br = (px, py, a, len, w) => { x.lineWidth = w; x.strokeStyle = W(.85); x.beginPath(); x.moveTo(px, py); for (let i = 0; i < 7; i++) { a += (rnd() - .5) * .7; px += Math.cos(a) * len / 7; py += Math.sin(a) * len / 7; x.lineTo(px, py); if (w > 1.5 && rnd() < .3) { x.stroke(); br(px, py, a + (rnd() - .5) * 1.6, len * .5, w * .6); x.beginPath(); x.moveTo(px, py); x.lineWidth = w; } } x.stroke(); };
+    for (let i = 0; i < 14; i++) br(0, 0, i / 14 * 6.2832, h * .9, 4);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, h * .4); g.addColorStop(0, W(.7)); g.addColorStop(1, W(0)); x.fillStyle = g; x.fillRect(-h, -h, N, N);
+  } else if (k === 'leaf') {
+    // ใบไม้ใส ขอบเรือง มีเส้นใบ
+    x.shadowColor = '#fff'; x.shadowBlur = 14; x.fillStyle = W(.28); x.strokeStyle = W(1); x.lineWidth = 9;
+    x.beginPath(); x.moveTo(0, h * .92); x.bezierCurveTo(h * .95, h * .3, h * .7, -h * .75, 0, -h * .92); x.bezierCurveTo(-h * .7, -h * .75, -h * .95, h * .3, 0, h * .92); x.fill(); x.stroke();
+    x.lineWidth = 5; x.beginPath(); x.moveTo(0, h * .85); x.lineTo(0, -h * .8); x.stroke(); x.lineWidth = 3;
+    for (let i = 1; i < 6; i++) { const y = h * .7 - i * h * .26; [-1, 1].forEach(sd => { x.beginPath(); x.moveTo(0, y); x.quadraticCurveTo(sd * h * .3, y - h * .08, sd * h * .5, y - h * .26); x.stroke(); }); }
+  } else if (k === 'dome') {
+    // ไล่สีแนวตั้งสำหรับโดมพลังงาน สว่างที่ขอบล่าง จางขึ้นด้านบน
+    x.setTransform(1, 0, 0, 1, 0, 0); const g = x.createLinearGradient(0, 0, 0, N); g.addColorStop(0, W(.9)); g.addColorStop(.08, W(.45)); g.addColorStop(.35, W(.12)); g.addColorStop(1, W(0)); x.fillStyle = g; x.fillRect(0, 0, N, N);
+    x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) { x.strokeStyle = W(.12); x.lineWidth = 6; x.beginPath(); x.moveTo(0, i * 40 + 30); for (let j = 0; j <= 16; j++) x.lineTo(j * 32, i * 40 + 30 + Math.sin(j * .9 + i) * 10); x.stroke(); }
+  } else if (k === 'fan') {
+    // เปลวไฟพุ่งเป็นกรวย ขอบสว่าง มีเส้นเปลวขึ้นด้านบน
+    x.setTransform(1, 0, 0, 1, 0, 0); const g = x.createLinearGradient(0, N, 0, 0); g.addColorStop(0, W(1)); g.addColorStop(.3, W(.6)); g.addColorStop(1, W(0)); x.fillStyle = g; x.fillRect(0, 0, N, N);
+    x.globalCompositeOperation = 'destination-out'; let s = 5; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(0,0,0,${.2 + rnd() * .5})`; const px = rnd() * N; x.fillRect(px, 0, 4 + rnd() * 14, N * (.3 + rnd() * .6)); }
+  } else if (k === 'crescent') {
+    // แถบเฉือนโค้ง: สว่างตรงกลาง จางที่ปลายทั้งสอง
+    x.setTransform(1, 0, 0, 1, 0, 0); const g = x.createLinearGradient(0, 0, N, 0); g.addColorStop(0, W(0)); g.addColorStop(.2, W(.4)); g.addColorStop(.75, W(1)); g.addColorStop(1, W(0)); x.fillStyle = g; x.fillRect(0, 0, N, N);
+    x.globalCompositeOperation = 'destination-in'; const v = x.createLinearGradient(0, 0, 0, N); v.addColorStop(0, W(0)); v.addColorStop(.5, W(1)); v.addColorStop(1, W(0)); x.fillStyle = v; x.fillRect(0, 0, N, N);
+  }
+  const t = new THREE.CanvasTexture(cv); return (V3FT[k] = t); }
+
+// แผ่นราบบนพื้น หมุนได้ ขยายตอนเริ่ม จางตอนจบ
+function v3FDisk(G, tex, col, size, dur, o){ o = o || {}; const T = THREE, m = new T.MeshBasicMaterial({map:v3FTex(tex), color:col, blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, side:T.DoubleSide});
+  const me = v3Add(new T.Mesh(new T.PlaneGeometry(1, 1), m)); me.rotation.x = -Math.PI / 2; me.position.copy(G).setY(o.y || .045); me.renderOrder = 4;
+  v3Tw(dur, k => { const a = k < .12 ? k / .12 : k > .78 ? (1 - k) / .22 : 1; m.opacity = a * (o.op || 1); me.scale.setScalar(size * (k < .14 ? .35 + ease3(k / .14) * .65 : 1)); me.rotation.z = (o.spin || 0) * k; }, () => { D3.S.sc.remove(me); me.geometry.dispose(); m.dispose(); });
+  return me; }
+// โดมพลังงานครอบเป้าหมาย
+function v3FDome(G, col, R, H, dur, op){ const T = THREE, m = new T.MeshBasicMaterial({map:v3FTex('dome'), color:col, blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, side:T.DoubleSide});
+  const me = v3Add(new T.Mesh(new T.SphereGeometry(1, 40, 14, 0, 6.2832, 0, Math.PI / 2), m)); me.position.copy(G).setY(0); me.renderOrder = 5;
+  const uv = me.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); uv.needsUpdate = true;
+  v3Tw(dur, k => { const a = k < .15 ? k / .15 : k > .75 ? (1 - k) / .25 : 1; m.opacity = a * (op || .55); const e = k < .2 ? ease3(k / .2) : 1; me.scale.set(R * (.5 + e * .5), H * e, R * (.5 + e * .5)); me.rotation.y = k * 1.5; }, () => { D3.S.sc.remove(me); me.geometry.dispose(); m.dispose(); }); }
+
+// วัตถุ 3 มิติที่โผล่จากพื้นแล้วจมกลับ (หนาม ผลึก)
+let V3SPK = null, V3CRY = null;
+function v3FSpikes(G, list, mat, geo, dur, delay){ const T = THREE, ms = [];
+  list.forEach(s => { const me = v3Add(new T.Mesh(geo, mat)); me.position.set(G.x + s.x, 0, G.z + s.z); me.rotation.set(s.tx, s.ry, s.tz); me.scale.set(s.w, .001, s.w); me.castShadow = true; ms.push({me, s}); });
+  setTimeout(() => { if (!V3.live) { ms.forEach(o => D3.S.sc.remove(o.me)); return; }
+    v3Tw(dur, k => { ms.forEach(o => { const d = o.s.d || 0, kk = Math.max(0, Math.min(1, (k - d) / .14)), out = k > .78 ? 1 - (k - .78) / .22 : 1, e = kk < 1 ? 1 - Math.pow(1 - kk, 3) * (1 - kk * .4) : 1; o.me.scale.set(o.s.w, Math.max(.001, o.s.l * e * (kk < 1 ? 1 + Math.sin(kk * 3.1) * .15 : 1) * out), o.s.w); }); },
+      () => { ms.forEach(o => D3.S.sc.remove(o.me)); }); }, delay || 0); }
+
+// วงหนามหรือผลึกรอบจุดศูนย์กลาง
+function v3FRing(n, R, l, w, tilt, d0, jit){ const L = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + v3Rand(-.12, .12), r = R * v3Rand(1 - (jit || .1), 1 + (jit || .1)), tl = tilt * v3Rand(.6, 1.2);
+    L.push({x:Math.cos(a) * r, z:Math.sin(a) * r, tx:Math.sin(a) * tl, tz:-Math.cos(a) * tl, ry:v3Rand(0, 6.28), l:l * v3Rand(.6, 1.3), w:w * v3Rand(.7, 1.2), d:(d0 || 0) + v3Rand(0, .08)}); } return L; }
+
+const V3FIELD = {
+  // ไฟ: วงเวทสีทองส้ม โดมพลังงาน เปลวไฟพุ่งเป็นกรวยขึ้นฟ้า
+  fire:(G, u, P, god) => { const R = (god ? 3.2 : 2.6) * u, dur = god ? 2 : 1.7;
+    v3FDisk(G, 'rune', P.a, R * 2, dur, {spin:1.2}); v3FDisk(G, 'rune', P.b, R * 1.3, dur, {spin:-2, op:.7, y:.05}); v3FDome(G, P.a, R * .92, R * .6, dur, .5);
+    const T = THREE, m = new T.MeshBasicMaterial({map:v3FTex('fan'), color:P.b, blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, side:T.DoubleSide});
+    const fan = v3Add(new T.Mesh(new T.CylinderGeometry(1.6, .25, 1, 28, 1, true), m)); fan.position.copy(G).setY(0); fan.renderOrder = 6;
+    v3Tw(dur * .8, k => { const a = k < .1 ? k / .1 : Math.pow(1 - (k - .1) / .9, 1.4); m.opacity = a * .9; const e = k < .25 ? ease3(k / .25) : 1; fan.scale.set(R * .45 * e, R * 1.6 * e, R * .45 * e); fan.position.y = R * .8 * e; fan.rotation.y = k * 3; }, () => { D3.S.sc.remove(fan); fan.geometry.dispose(); m.dispose(); });
+    v3Emit(dur * .7, 140, () => { const a = v3Rand(0, 6.28), r = Math.sqrt(Math.random()) * R * .8; v3Spawn(V3.add, {x:G.x + Math.cos(a) * r, y:.05, z:G.z + Math.sin(a) * r, vy:v3Rand(1.5, 4) * u, c0:P.core, c1:P.c, life:v3Rand(.4, .8), s0:.22 * u, s1:.02, flicker:1}); });
+    v3Light(G.clone().setY(1.2), P.lt, 4, dur, 10); },
+  // น้ำ: พื้นกลายเป็นน้ำแข็ง ผลึกแหลมงอกขึ้นรอบวง แล้วแตกเป็นเกล็ด
+  water:(G, u, P, god) => { const R = (god ? 3.3 : 2.7) * u, dur = god ? 2.1 : 1.8, T = THREE;
+    v3FDisk(G, 'ice', P.a, R * 2.1, dur, {op:.85}); v3FDisk(G, 'rune', P.core, R * 1.5, dur, {spin:.8, op:.45, y:.05});
+    if (!V3CRY) V3CRY = new T.ConeGeometry(.5, 1, 5, 1).translate(0, .5, 0);
+    const mat = new T.MeshStandardMaterial({color:0x8FD4FF, emissive:0x2A86E0, emissiveIntensity:1.1, roughness:.12, metalness:.1, flatShading:true, transparent:true, opacity:.9});
+    v3FSpikes(G, v3FRing(god ? 26 : 20, R * .93, 1.5 * u, .32 * u, .45, 0, .06).concat(v3FRing(god ? 12 : 8, R * .7, .9 * u, .24 * u, .35, .06, .1)), mat, V3CRY, dur * .85, 120);
+    setTimeout(() => { if (!V3.live) return; dcSnd('hit'); V3.shake = Math.max(V3.shake, .8); for (let i = 0; i < 80; i++) { const a = v3Rand(0, 6.28), r = R * v3Rand(.6, 1); v3Spawn(V3.add, {x:G.x + Math.cos(a) * r, y:v3Rand(.2, 1.4) * u, z:G.z + Math.sin(a) * r, vx:Math.cos(a) * v3Rand(1, 3) * u, vy:v3Rand(1, 4) * u, vz:Math.sin(a) * v3Rand(1, 3) * u, c0:0xFFFFFF, c1:P.a, life:v3Rand(.5, .9), s0:.12 * u, s1:.03, g:9}); } }, 260);
+    v3Emit(dur * .8, 50, () => { const a = v3Rand(0, 6.28), r = Math.sqrt(Math.random()) * R; v3Spawn(V3.add, {x:G.x + Math.cos(a) * r, y:v3Rand(.1, 2) * u, z:G.z + Math.sin(a) * r, vy:-.3, c0:0xFFFFFF, c1:P.a, life:v3Rand(.6, 1.1), s0:.09 * u, s1:.02}); });
+    v3Light(G.clone().setY(1), P.lt, 3.5, dur, 10); },
+  // ลม: แถบดาบลมโค้งใหญ่หลายวงหมุนรอบเป้าหมาย ฝุ่นใต้พื้นหมุนตาม
+  wind:(G, u, P, god) => { const R = (god ? 3 : 2.5) * u, dur = god ? 1.7 : 1.4, T = THREE;
+    v3FDisk(G, 'rune', P.a, R * 1.8, dur, {spin:-4, op:.55});
+    const n = god ? 7 : 5; for (let i = 0; i < n; i++) { const m = new T.MeshBasicMaterial({map:v3FTex('crescent'), color:i % 2 ? 0xFFFFFF : P.core, blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, side:T.DoubleSide});
+      const rr = R * v3Rand(.8, 1.15), arc = v3Rand(2.4, 3.6), me = v3Add(new T.Mesh(new T.RingGeometry(rr * .66, rr, 48, 1, 0, arc), m)); me.position.copy(G).setY(v3Rand(.4, 1.4) * u); me.renderOrder = 6; v3FDisk(G, 'rune', 0xFFFFFF, R * 1.2, dur, {spin:6, op:.35, y:.05 + i * .002});
+      const tx = -Math.PI / 2 + v3Rand(-.5, .5), tz = v3Rand(-.4, .4), sp = (i % 2 ? -1 : 1) * v3Rand(7, 11), d = i * .06;
+      const uv = me.geometry.attributes.uv, pos = me.geometry.attributes.position; for (let j = 0; j < uv.count; j++) { const ang = Math.atan2(pos.getY(j), pos.getX(j)); uv.setXY(j, ((ang + 6.2832) % 6.2832) / arc, Math.hypot(pos.getX(j), pos.getY(j)) > rr * .83 ? 1 : 0); } uv.needsUpdate = true;
+      me.rotation.set(tx, 0, tz);
+      v3Tw(dur, k => { const kk = Math.max(0, k - d); m.opacity = (kk < .08 ? kk / .08 : kk > .7 ? Math.max(0, 1 - (kk - .7) / .3) : 1) * .95; me.rotateOnAxis(new T.Vector3(0, 0, 1), sp * .016); }, () => { D3.S.sc.remove(me); me.geometry.dispose(); m.dispose(); }); }
+    v3Emit(dur * .8, 160, () => { const a = v3Rand(0, 6.28), r = R * v3Rand(.3, 1); v3Spawn(Math.random() < .35 ? V3.mix : V3.add, {x:G.x + Math.cos(a) * r, y:v3Rand(0, .5) * u, z:G.z + Math.sin(a) * r, vy:v3Rand(.2, 1) * u, c0:P.core, c1:P.b, life:v3Rand(.4, .7), s0:.16 * u, s1:.04, sw:{x:G.x, z:G.z, w:v3Rand(8, 12)}, drag:.5}); });
+    v3Light(G.clone().setY(1), P.lt, 3, dur, 9); },
+  // มืด: หนามแดงแหลมพุ่งขึ้นจากพื้นเป็นวงซ้อน 3 ชั้น ไล่จากในออกนอก
+  dark:(G, u, P, god) => { const R = (god ? 3.2 : 2.6) * u, dur = god ? 2 : 1.7, T = THREE, red = 0xE0182A;
+    v3FDisk(G, 'thorn', 0xFF3A4A, R * 2.1, dur, {op:.9}); v3FDisk(G, 'rune', 0xFF5060, R * 1.6, dur, {spin:1, op:.45, y:.05});
+    if (!V3SPK) V3SPK = new T.ConeGeometry(.5, 1, 6, 1).translate(0, .5, 0);
+    const mat = new T.MeshStandardMaterial({color:red, emissive:0x7A0008, emissiveIntensity:.9, roughness:.35, metalness:.2, flatShading:true});
+    const L = v3FRing(god ? 14 : 10, R * .4, 1.5 * u, .22 * u, .3, 0, .2).concat(v3FRing(god ? 20 : 16, R * .7, 1.9 * u, .26 * u, .45, .1, .12), v3FRing(god ? 28 : 22, R * .97, 1.5 * u, .24 * u, .6, .2, .08));
+    v3FSpikes(G, L, mat, V3SPK, dur * .85, 100);
+    [100, 260, 420].forEach((t, i) => setTimeout(() => { if (!V3.live) return; dcSnd('hit'); V3.shake = Math.max(V3.shake, .5 + i * .2); v3Ring(G, 0xFF3A4A, R * (.9 + i * .6), .4, {op:.8}); for (let j = 0; j < 24; j++) { const a = v3Rand(0, 6.28), r = R * (.4 + i * .3); v3Spawn(V3.mix, {x:G.x + Math.cos(a) * r, y:.2, z:G.z + Math.sin(a) * r, vx:Math.cos(a) * 2 * u, vy:v3Rand(2, 4) * u, vz:Math.sin(a) * 2 * u, c0:0xC0101C, c1:0x500008, life:.6, s0:.1 * u, s1:.03, g:10}); } }, t));
+    v3Light(G.clone().setY(1), 0xFF3040, 3.5, dur, 10); },
+  // แสง: วงใบไม้ทองล้อมรอบ ตั้งเอียงเหมือนกลีบดอก โดมทองครอบ และเสาไฟทองตรงกลาง
+  light:(G, u, P, god) => { const R = (god ? 3.1 : 2.6) * u, dur = god ? 2 : 1.75, T = THREE;
+    v3FDisk(G, 'rune', P.a, R * 2, dur, {spin:-1, op:.9}); v3FDome(G, P.a, R * .95, R * .75, dur, .5);
+    const n = god ? 14 : 11, grp = v3Add(new T.Group()); grp.position.copy(G).setY(0); const ms = [];
+    for (let i = 0; i < n; i++) { const m = new T.MeshBasicMaterial({map:v3FTex('leaf'), color:P.b, blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, side:T.DoubleSide}), me = new T.Mesh(new T.PlaneGeometry(1, 1.25).translate(0, .62, 0), m), a = i / n * 6.2832;
+      const piv = new T.Group(); piv.rotation.y = -a; grp.add(piv); piv.add(me); me.position.set(R * .9, 0, 0); me.rotation.set(0, Math.PI / 2, 0); me.rotateX(-.55); ms.push(me); }
+    v3Tw(dur, k => { const a = k < .14 ? k / .14 : k > .75 ? (1 - k) / .25 : 1; ms.forEach((me, i) => { const kk = Math.min(1, Math.max(0, (k - i * .012) / .16)), e = ease3(kk); me.material.opacity = a * .95; me.scale.setScalar(Math.max(.01, R * .5 * e)); }); grp.rotation.y = k * .8; },
+      () => { D3.S.sc.remove(grp); ms.forEach(me => { me.geometry.dispose(); me.material.dispose(); }); });
+    v3Beam(G.clone().setY(9), G.clone().setY(0), P.b, .55 * u, dur * .7, {speed:2});
+    v3Emit(dur * .8, 90, () => { const a = v3Rand(0, 6.28), r = Math.sqrt(Math.random()) * R; v3Spawn(V3.add, {x:G.x + Math.cos(a) * r, y:.05, z:G.z + Math.sin(a) * r, vy:v3Rand(1, 3) * u, c0:0xFFFFFF, c1:P.b, life:v3Rand(.6, 1), s0:.14 * u, s1:.02}); });
+    v3Light(G.clone().setY(1.4), P.lt, 4, dur, 11); }
+};
+function v3Field(el, pt, god){ try { el = v3El(el); const f = V3FIELD[el]; if (!f || !V3.live || !D3.S) return; const G = v3Gnd(pt && pt.isVector3 ? pt : v3W(pt)); const r = V3.rT && !V3.rT.dead ? V3.rT : null, u = (r && r.sc ? r.sc : v3Scale()) * 1.25; f(G, u, v3Pal(el), god); } catch(e){} }
+// ตอนอุ่นเครื่องก่อนสู้ ใส่วัสดุแบบเดียวกับวงเวทไว้ชั่วคราว จะได้ไม่กระตุกตอนปล่อยท่าครั้งแรก
+function v3FWarm(sc){ const T = THREE; if (!V3SPK) V3SPK = new T.ConeGeometry(.5, 1, 6, 1).translate(0, .5, 0); if (!V3CRY) V3CRY = new T.ConeGeometry(.5, 1, 5, 1).translate(0, .5, 0);
+  const a = new T.Mesh(V3SPK, new T.MeshStandardMaterial({color:0xB80A18, emissive:0x7A0008, emissiveIntensity:.9, roughness:.35, metalness:.2, flatShading:true})), b = new T.Mesh(V3CRY, new T.MeshStandardMaterial({color:0x8FD4FF, emissive:0x2A86E0, emissiveIntensity:1.1, roughness:.12, metalness:.1, flatShading:true, transparent:true, opacity:.9}));
+  a.castShadow = b.castShadow = true; const c = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:v3FTex('rune'), blending:T.AdditiveBlending, transparent:true, depthWrite:false, side:T.DoubleSide}));
+  [a, b, c].forEach(m => { m.position.set(0, -50, 0); sc.add(m); }); ['ice', 'thorn', 'leaf', 'dome', 'fan', 'crescent'].forEach(v3FTex); }
 /* ===== เศรษฐี: การ์ดดวง 30 ใบ 4 หมวด ป้ายข่าว อันดับ และเล่นไม่จำกัดรอบ ===== */
 const MS_FCAT = {atk:{n:'โจมตี', c:'#E5484D', d:'#8A1020'}, def:{n:'ป้องกัน', c:'#3E7CC9', d:'#163E7A'}, chaos:{n:'ป่วน', c:'#8A5CD8', d:'#3E1E80'}, eco:{n:'เศรษฐกิจ', c:'#2E9663', d:'#0E5A38'}};
 const MS_FORT = [

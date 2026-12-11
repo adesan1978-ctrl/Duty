@@ -75,11 +75,28 @@ h1{font-size:21px;margin:4px 0 2px}
 .tip{background:var(--yel);border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.55;margin-top:12px;text-align:left}
 .foot{color:var(--ink2);font-size:12.5px;line-height:1.6;margin:16px 2px 0}
 .hid{display:none!important}
+.pic{display:flex;justify-content:center;margin:2px 0 8px}
+.pic svg{width:120px;height:120px;fill:none;stroke:#3A3340;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pic .a{stroke:#E0558F}.pic .b{stroke:#4E8FD0;fill:#E3F0FB}.pic .y{stroke:#C88A12;fill:#FFF1C9}.pic .f{fill:#FBE3EC}
+.pic .a[class]{fill:none}.pic rect.a,.pic circle.a{fill:#FBE3EC}
+.lvh{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 2px}
+.lvh b{font-size:17px}.lvh small{color:var(--ink2);font-size:12.5px}
+.lvbar{height:6px;border-radius:9px;background:#F1E4DA;overflow:hidden;margin:6px 0 4px}.lvbar i{display:block;height:100%;background:var(--ok)}
+.lvt{width:100%;border:1.5px dashed var(--pink);background:var(--pink2);color:var(--pinkd);border-radius:14px;padding:10px;font-size:14.5px;font-weight:600;margin:4px 0}
+.lvt.on{border-style:solid;border-color:var(--ok);background:var(--ok2);color:var(--ok)}
+.rec{display:inline-block;font-size:11.5px;background:var(--pink);color:#fff;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.gram{background:var(--yel);border-radius:16px;padding:12px 14px;margin:0 0 12px;text-align:left}
+.gram summary{font-weight:700;font-size:15px;cursor:pointer}
+.gram p{font-size:14px;line-height:1.6;margin:8px 0}
+.gram div{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;padding:6px 0;border-top:1px solid #F0E2B8}
+.gram div button{border:0;background:none;padding:0;color:var(--blued)}
+.rp{background:var(--blue2);border-radius:14px;padding:12px;margin-top:10px;font-size:15px;line-height:1.5;text-align:left}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="english-units.js"></script>
+<script src="english-pics.js"></script>
 <script>
 /* ===== ห้องเรียนอังกฤษ TA: ฟัง พูด อ่าน เขียน ===== */
 const U = window.ENG || [];
@@ -93,9 +110,20 @@ const IC = {
  l:'<svg viewBox="0 0 32 32" fill="none" stroke="#4E8FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20v-4a8 8 0 0 1 16 0v4"/><rect x="5" y="19" width="6" height="8" rx="2"/><rect x="21" y="19" width="6" height="8" rx="2"/></svg>',
  s:'<svg viewBox="0 0 32 32" fill="none" stroke="#E0558F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="4" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4"/></svg>',
  r:'<svg viewBox="0 0 32 32" fill="none" stroke="#2E9D62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9a3 3 0 0 1 3 3v16a3 3 0 0 0-3-3H4zM28 7h-9a3 3 0 0 0-3 3v16a3 3 0 0 1 3-3h9z"/></svg>',
+ c:'<svg viewBox="0 0 32 32" fill="none" stroke="#4E8FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v11H10l-5 4v-4H4z"/><path d="M28 13h-6v9h-5l5 4v-4h6z"/></svg>',
  w:'<svg viewBox="0 0 32 32" fill="none" stroke="#C88A12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5l6 6L12 26H6v-6z"/><path d="M18 8l6 6"/></svg>'
 };
-const SK = [['v','คำศัพท์','ดู ฟัง จำคำ'],['l','ฟัง','ฟังแล้วตอบ พิมพ์ตาม'],['s','พูด','พูดใส่มือถือ'],['r','อ่าน','บทสนทนาจริง'],['w','เขียน','เรียงคำ เติมคำ']];
+const SK = [['v','คำศัพท์','ดูรูป ฟัง จำคำ'],['l','ฟัง','ฟังแล้วตอบ พิมพ์ตาม'],['s','พูด','พูดใส่มือถือ'],['r','อ่าน','บทสนทนาจริง'],['w','เขียน','เรียงคำ เติมคำ'],['c','สนทนา','เล่นบทเป็น TA']];
+const LV = window.ENG_LV || [{n:'ทั้งหมด', e:'All', u:U.map(u => u.id)}];
+const byId = id => U.find(u => u.id === id);
+const uIdx = u => U.indexOf(u);
+const lvOf = u => Math.max(0, LV.findIndex(l => l.u.includes(u.id)));
+const rdHidden = u => lvOf(u) >= 3;  // ระดับสูงกับโปร ซ่อนคำอ่านไทยไว้ก่อน กดดูได้
+const PIC = window.ENG_PIC || {};
+const pic = w => PIC[w] ? `<div class="pic" aria-hidden="true"><svg viewBox="0 0 64 64">${PIC[w]}</svg></div>` : '';
+const who = c => c === 'T' ? 'TA' : c === 'S' ? 'หัวหน้า' : 'ผู้โดยสาร';
+const rdHtml = (u, t) => rdHidden(u) ? `<div class="rd hid">${esc(t)}</div><button type="button" class="pill g" data-rd style="margin-top:8px">ดูคำอ่าน</button>` : `<div class="rd">${esc(t)}</div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-rd]'); if (b) { const r = b.previousElementSibling; if (r) r.classList.remove('hid'); b.remove(); } });
 
 /* ---------- บันทึกความคืบหน้า ---------- */
 const P = (() => { try { return Object.assign({done:{}, known:{}, days:[]}, JSON.parse(localStorage.getItem('dutyEng') || '{}')); } catch(e){ return {done:{}, known:{}, days:[]}; } })();
@@ -134,25 +162,41 @@ function recStop(){ return new Promise(res => { if (!REC) return res(null); cons
 const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
 /* ---------- หน้าแรก ---------- */
+const ORDER = LV.flatMap(l => l.u).map(byId).filter(Boolean);
+const num = u => ORDER.indexOf(u) + 1;
+const uDone = u => SK.every(s => P.done[u.id + '.' + s[0]]);
 function home(){
   stopSay();
-  const doneU = U.filter(u => SK.every(s => P.done[u.id + '.' + s[0]])).length, words = Object.keys(P.known).length;
-  $('#app').innerHTML = `<h1>ห้องเรียนอังกฤษ TA</h1><p class="sub">ฝึกฟัง พูด อ่าน เขียน จากงานจริงบนสายสีชมพู ทีละบท วันละนิด</p>
+  const doneU = U.filter(uDone).length, words = Object.keys(P.known).length;
+  const recL = LV.findIndex((l, j) => !(P.lv || {})[j] && unlocked(j));
+  $('#app').innerHTML = `<h1>ห้องเรียนอังกฤษ TA</h1><p class="sub">เริ่มจากศูนย์จนพูดได้แบบมืออาชีพ 5 ระดับ ${U.length} บท ฝึกครบทั้งฟัง พูด อ่าน เขียน</p>
     <div class="stats"><div><b>${streak()}</b><small>วันติดกัน</small></div><div><b>${words}</b><small>คำที่จำได้</small></div><div><b>${doneU}/${U.length}</b><small>บทที่จบ</small></div></div>
     <button type="button" class="big" id="mix">ฝึก 5 นาทีวันนี้</button>
-    ${U.map((u, i) => `<button type="button" class="unit" data-u="${i}"><span class="n">${i}</span><span class="tx"><b>${esc(u.t)}</b><small>${esc(u.e)}</small><span class="dots">${SK.map(s => `<i class="${P.done[u.id + '.' + s[0]] ? 'on' : ''}"></i>`).join('')}</span></span></button>`).join('')}
-    <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรก ได้ 10 เหรียญเกมการ์ด ฝึกทุกวันให้ติดกันนะ ภาษาจะดีขึ้นจากการทำซ้ำ ไม่ใช่จากการอ่านรวดเดียว</div>
-    <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
+    <button type="button" class="big b" id="rv">ทบทวนคำศัพท์วันนี้ ${dueList().length} คำ</button>
+    <div class="lvh"><b>ปูพื้น</b><small>Letters & Spelling</small></div>
+    <button type="button" class="unit" id="abc"><span class="n">0</span><span class="tx"><b>ตัวอักษรและการสะกด</b><small>A ถึง Z ฟังเสียง สะกดคำ สะกดชื่อ</small><span class="dots">${['l','w','n'].map(k => `<i class="${P.done['abc.' + k] ? 'on' : ''}"></i>`).join('')}</span></span></button>
+    ${LV.map((l, j) => { const us = l.u.map(byId).filter(Boolean), d = us.filter(uDone).length, pass = (P.lv || {})[j], lock = !unlocked(j);
+      return `<div class="lvh"><b>ระดับ ${j + 1} ${esc(l.n)}${j === recL ? '<span class="rec">แนะนำ</span>' : ''}</b><small>${esc(l.e)}</small></div>
+        <div class="lvbar"><i style="width:${d / us.length * 100}%"></i></div>
+        ${lock ? `<div class="tip" style="margin-top:4px">ระดับนี้ยังล็อกอยู่ ต้องสอบผ่านระดับ ${j} ก่อน ถ้ามั่นใจว่าเก่งแล้วสอบข้ามมาระดับนี้ได้เลย</div>` : ''}
+        ${us.map(u => `<button type="button" class="unit" ${lock ? 'style="opacity:.45" data-lock="1"' : ''} data-u="${uIdx(u)}"><span class="n">${num(u)}</span><span class="tx"><b>${esc(u.t)}</b><small>${esc(u.e)}</small><span class="dots">${SK.map(s => `<i class="${P.done[u.id + '.' + s[0]] ? 'on' : ''}"></i>`).join('')}</span></span></button>`).join('')}
+        <button type="button" class="lvt${pass ? ' on' : ''}" data-lt="${j}">${pass ? `ผ่านระดับ ${j + 1} แล้ว ${pass}% สอบใหม่ได้` : lock ? `สอบข้ามมาระดับ ${j + 1}` : `สอบผ่านระดับ ${j + 1} ฟัง อ่าน เขียน พูด`}</button>`; }).join('')}
+    <div class="tip">ทำแต่ละทักษะในบทได้ครั้งแรกได้ 10 เหรียญเกมการ์ด สอบผ่านแต่ละระดับได้อีก 50 เหรียญ ข้ามไปทำระดับที่สูงกว่าได้เลยถ้ามั่นใจ แต่ทำตามลำดับจะง่ายที่สุด</div>
+    <p class="foot">ใช้เสียงอ่านในเครื่อง ถ้าไม่มีเสียง ลองเปิดเสียงมือถือ หรือดาวน์โหลดเสียงภาษาอังกฤษในตั้งค่าเครื่อง ระดับสูงกับโปรจะซ่อนคำอ่านภาษาไทยไว้ก่อน เพื่อฝึกอ่านจากภาษาอังกฤษจริง<br>จัดทำโดย ทีมสายสีชมพู</p>`;
   $('#mix').onclick = mix;
-  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => unit(+b.dataset.u));
+  $('#rv').onclick = review; $('#abc').onclick = abc;
+  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.lock) { b.style.outline = '2px solid var(--pink)'; setTimeout(() => b.style.outline = '', 600); return; } unit(+b.dataset.u); });
+  document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => lvTest(+b.dataset.lt));
 }
 function unit(i){
-  stopSay(); const u = U[i];
-  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">บทที่ ${i} ${esc(u.t)}</span></div>
-    <p class="sub" style="margin-bottom:12px">ทำเรียงจากคำศัพท์ไปเขียน จะง่ายที่สุด</p>
-    <div class="skills">${SK.map(([k, n, d], j) => `<button type="button" class="sk${P.done[u.id + '.' + k] ? ' on' : ''}${j === 4 ? ' wide' : ''}" data-k="${k}">${IC[k]}<b>${n}</b><small>${P.done[u.id + '.' + k] ? 'ทำแล้ว ทำซ้ำได้' : d}</small></button>`).join('')}</div>`;
+  stopSay(); const u = U[i], g = u.g;
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">บทที่ ${num(u)} ${esc(u.t)}</span></div>
+    <p class="sub" style="margin-bottom:10px">ระดับ ${lvOf(u) + 1} ${esc(LV[lvOf(u)].n)} ทำเรียงจากคำศัพท์ไปสนทนา จะง่ายที่สุด</p>
+    ${g ? `<details class="gram"><summary>เกร็ดไวยากรณ์ ${esc(g.t)}</summary><p>${esc(g.th)}</p>${g.ex.map(x => `<div><span><b>${esc(x[0])}</b><br><small>${esc(x[1])}</small></span><button type="button" data-say="${esc(x[0])}">${IC.play}</button></div>`).join('')}</details>` : ''}
+    <div class="skills">${SK.map(([k, n, d]) => `<button type="button" class="sk${P.done[u.id + '.' + k] ? ' on' : ''}" data-k="${k}">${IC[k]}<b>${n}</b><small>${P.done[u.id + '.' + k] ? 'ทำแล้ว ทำซ้ำได้' : d}</small></button>`).join('')}</div>`;
   $('#bk').onclick = home;
-  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => ({v:vocab, l:listen, s:speak, r:read, w:write})[b.dataset.k](i));
+  document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(b.dataset.say));
+  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => ({v:vocab, l:listen, s:speak, r:read, w:write, c:roleplay})[b.dataset.k](i));
 }
 function frame(i, title, step, total){ return `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">${esc(title)}</span><small style="color:var(--ink2)">${step}/${total}</small></div><div class="prog"><i style="width:${(step - 1) / total * 100}%"></i></div>`; }
 function result(i, key, sc, tot, again){
@@ -166,9 +210,9 @@ function result(i, key, sc, tot, again){
 function vocab(i){
   const u = U[i], L = u.v; let k = 0;
   const step = () => {
-    if (k >= L.length) { finish(u.id + '.v') && 0; return result(i, null, L.filter(w => P.known[w[0]]).length, L.length, () => vocab(i)); }
+    if (k >= L.length) { finish(u.id + '.v') && 0; seed(u); return result(i, null, L.filter(w => P.known[w[0]]).length, L.length, () => vocab(i)); }
     const w = L[k];
-    $('#app').innerHTML = frame(i, 'คำศัพท์', k + 1, L.length) + `<div class="box"><div class="en">${esc(w[0])}</div>
+    $('#app').innerHTML = frame(i, 'คำศัพท์', k + 1, L.length) + `<div class="box">${pic(w[0])}<div class="en">${esc(w[0])}</div>
       <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟัง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
       <div id="ans" class="hid"><div class="rd">${esc(w[2])}</div><div class="th">${esc(w[1])}</div><div class="ex">${esc(w[3])} <button type="button" class="pill b" id="p3" style="padding:4px 8px;margin-left:4px">${IC.play}</button></div></div>
       <button type="button" class="big b" id="sh" style="margin-top:14px">ดูความหมาย</button>
@@ -186,13 +230,20 @@ function vocab(i){
 /* ---------- ฟัง ---------- */
 function listenItems(u){
   const A = shuf(u.p).slice(0, 4).map(p => ({t:'mean', a:p, pool:u.p})), B = shuf(u.v).slice(0, 3).map(v => ({t:'dict', a:v})), C = shuf(u.v).slice(0, 2).map(v => ({t:'mean', a:[v[0], v[1]], pool:u.v}));
-  return shuf([...A, ...C]).concat(B);
+  const D = shuf(u.v.filter(v => PIC[v[0]])).slice(0, 2).map(v => ({t:'pic', a:v, pool:u.v}));
+  return shuf([...A, ...C, ...D]).concat(B);
 }
 function listen(i, items, back){
   const u = i == null ? null : U[i], L = items || listenItems(u); let k = 0, sc = 0;
   const step = () => {
     if (k >= L.length) return result(i, u ? u.id + '.l' : null, sc, L.length, () => listen(i, items ? mixItems() : null));
     const it = L[k]; let body;
+    if (it.t === 'pic') { const opts = shuf([it.a, ...shuf(it.pool.filter(x => x !== it.a)).slice(0, 2)]);
+      $('#app').innerHTML = frame(i, 'ฟัง', k + 1, L.length) + `<div class="box"><p class="sub">ดูรูปแล้วเลือกคำที่ตรงกัน</p>${pic(it.a[0])}<div class="opts">${opts.map((o, j) => `<button type="button" data-o="${j}">${esc(o[0])}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`;
+      document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if ($('.opts .ok')) return; const o = opts[+b.dataset.o], r = o === it.a; if (r) sc++;
+        document.querySelectorAll('[data-o]').forEach((x, j) => { if (opts[j] === it.a) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+        $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'}<br><b>${esc(it.a[0])}</b> แปลว่า ${esc(it.a[1])}`; say(it.a[0]); nextBtn(); });
+      $('#bk').onclick = () => back ? back() : unit(i); return; }
     if (it.t === 'mean') { const opts = shuf([it.a, ...shuf(it.pool.filter(x => x !== it.a)).slice(0, 2)]);
       body = `<div class="box"><p class="sub">ฟังแล้วเลือกความหมาย</p><div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
         <div class="opts">${opts.map((o, j) => `<button type="button" data-o="${j}">${esc(o[1])}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`;
@@ -222,7 +273,7 @@ function speak(i, items, back){
   const step = () => {
     if (k >= L.length) return result(i, u ? u.id + '.s' : null, sc, L.length, () => speak(i, items ? mixSpeak() : null, back));
     const p = L[k];
-    $('#app').innerHTML = frame(i, 'พูด', k + 1, L.length) + `<div class="box"><div class="en s">${esc(p[0])}</div><div class="rd">${esc(p[2])}</div><div class="th">${esc(p[1])}</div>
+    $('#app').innerHTML = frame(i, 'พูด', k + 1, L.length) + `<div class="box"><div class="en s">${esc(p[0])}</div>${u ? rdHtml(u, p[2]) : `<div class="rd">${esc(p[2])}</div>`}<div class="th">${esc(p[1])}</div>
       <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังตัวอย่าง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
       <button type="button" class="mic" id="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub" id="hint">${SR ? 'กดไมค์ แล้วพูดประโยคนี้' : canRec ? 'กดไมค์ อัดเสียงตัวเอง แล้วเทียบกับตัวอย่าง' : 'ฟังตัวอย่าง แล้วพูดตามดังๆ'}</div>
       <div id="out"></div></div>`;
@@ -265,14 +316,14 @@ function read(i){
   const u = U[i];
   const draw = () => {
     $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">อ่านบทสนทนา</span></div>
-      <p class="sub">อ่านเองก่อน แตะข้อความเพื่อฟัง ไม่เข้าใจค่อยเปิดคำแปล</p>
+      <p class="sub">${u.pa ? 'บทนี้มีประโยคประกาศ ประกาศจริงบนรถให้ยึดตามที่บริษัทกำหนด ' : ''}อ่านเองก่อน แตะข้อความเพื่อฟัง ไม่เข้าใจค่อยเปิดคำแปล</p>
       <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="all">${IC.play}ฟังทั้งบท</button><button type="button" class="pill g" id="tt">แสดงคำแปล</button></div>
-      <div class="chat" id="chat" style="margin-top:12px">${u.d.map((l, j) => `<button type="button" class="bub ${l[0]}" data-l="${j}"><small>${l[0] === 'T' ? 'TA' : 'ผู้โดยสาร'}</small>${esc(l[1])}<span class="tt">${esc(l[2])}</span></button>`).join('')}</div>
+      <div class="chat" id="chat" style="margin-top:12px">${u.d.map((l, j) => `<button type="button" class="bub ${l[0]}" data-l="${j}"><small>${who(l[0])}</small>${esc(l[1])}<span class="tt">${esc(l[2])}</span></button>`).join('')}</div>
       <button type="button" class="big" id="qz" style="margin-top:16px">ตอบคำถาม ${u.q.length} ข้อ</button>`;
     $('#bk').onclick = () => { stopSay(); unit(i); };
     $('#tt').onclick = () => { const c = $('#chat').classList.toggle('showth'); $('#tt').textContent = c ? 'ซ่อนคำแปล' : 'แสดงคำแปล'; };
-    document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const l = u.d[+b.dataset.l]; mark(b); say(l[1], {alt:l[0] === 'P'}).then(() => mark(null)); });
-    let tok = 0; $('#all').onclick = async () => { const my = ++tok; for (let j = 0; j < u.d.length; j++) { if (my !== tok || !$('#chat')) return; const b = document.querySelector(`[data-l="${j}"]`); mark(b); await say(u.d[j][1], {alt:u.d[j][0] === 'P'}); await new Promise(r => setTimeout(r, 250)); } mark(null); };
+    document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const l = u.d[+b.dataset.l]; mark(b); say(l[1], {alt:l[0] !== 'T'}).then(() => mark(null)); });
+    let tok = 0; $('#all').onclick = async () => { const my = ++tok; for (let j = 0; j < u.d.length; j++) { if (my !== tok || !$('#chat')) return; const b = document.querySelector(`[data-l="${j}"]`); mark(b); await say(u.d[j][1], {alt:u.d[j][0] !== 'T'}); await new Promise(r => setTimeout(r, 250)); } mark(null); };
     $('#qz').onclick = () => { tok++; stopSay(); quiz(); };
   };
   const mark = b => { document.querySelectorAll('.bub.play').forEach(x => x.classList.remove('play')); if (b) b.classList.add('play'); };
@@ -323,6 +374,136 @@ function write(i, items, back){
       $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
     }
     $('#bk').onclick = () => back ? back() : unit(i);
+  };
+  step();
+}
+
+/* ---------- สนทนา: เล่นบทเป็น TA ----------
+   ประโยคของผู้โดยสารเล่นเสียงให้ฟัง ประโยคของ TA ให้พูดหรือพิมพ์เป็นภาษาอังกฤษเองจากคำแปลไทย */
+function roleplay(i){
+  const u = U[i], D = u.d; let k = 0, sc = 0, tot = D.filter(l => l[0] === 'T').length, log = [];
+  const step = async () => {
+    if (k >= D.length) return result(i, u.id + '.c', sc, tot, () => roleplay(i));
+    const l = D[k];
+    const hist = log.map(h => `<div class="bub ${h[0]}" style="max-width:86%;${h[0] === 'T' ? 'align-self:flex-end' : ''}"><small>${who(h[0])}</small>${esc(h[1])}</div>`).join('');
+    if (l[0] !== 'T') {
+      $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">สนทนา คุณคือ TA</span></div><div class="chat">${hist}<div class="bub ${l[0]} play"><small>${who(l[0])}</small>${esc(l[1])}<span class="tt" style="display:block">${esc(l[2])}</span></div></div>
+        <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button><button type="button" class="pill b" id="nx">ตอบต่อ</button></div>`;
+      $('#bk').onclick = () => { stopSay(); unit(i); }; $('#p1').onclick = () => say(l[1], {alt:1});
+      $('#nx').onclick = () => { log.push(l); k++; step(); };
+      say(l[1], {alt:1}); return;
+    }
+    $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">สนทนา คุณคือ TA</span></div><div class="chat">${hist}</div>
+      <div class="rp"><small style="color:var(--blued)">ตาคุณพูดเป็นภาษาอังกฤษว่า</small><br><b>${esc(l[2])}</b></div>
+      <div class="box" style="margin-top:10px"><button type="button" class="mic" id="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub" id="hint">${SR ? 'กดไมค์แล้วพูด หรือพิมพ์คำตอบด้านล่าง' : 'พิมพ์คำตอบด้านล่าง หรือดูเฉลยแล้วพูดตาม'}</div>
+        <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์เป็นภาษาอังกฤษ"><div class="row"><button type="button" class="pill b" id="ck">ตรวจ</button><button type="button" class="pill g" id="hn">ดูเฉลย</button></div><div id="out"></div></div>`;
+    $('#bk').onclick = () => { stopSay(); unit(i); };
+    let done = false;
+    const show = (r, heard) => { const pct = Math.round(r.s * 100), tw = l[1].split(' ');
+      $('#out').innerHTML = `<div class="words">${tw.map((w, j) => `<span class="${r.m[j] ? 'y' : 'n'}">${esc(w)}</span>`).join(' ')}</div>${heard ? `<div class="heard">${esc(heard)}</div>` : ''}<div class="fb"><b style="color:${pct >= 60 ? 'var(--ok)' : 'var(--bad)'}">${pct}%</b> ${pct >= 85 ? 'เยี่ยมเลย' : pct >= 60 ? 'ผ่าน คำสีแดงลองฝึกอีกนิด' : 'ยังขาดหลายคำ ลองอีกครั้ง หรือดูเฉลย'}</div>`;
+      if (pct >= 60) finishLine(true); };
+    const finishLine = ok => { if (done) return; done = true; if (ok) sc++; say(l[1]); const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = 'ต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { log.push(l); k++; step(); }; $('.box').appendChild(n); };
+    $('#ck').onclick = () => { const v = $('#in').value.trim(); if (!v) return; show(scoreSpeech(l[1], [v]), ''); };
+    $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
+    $('#hn').onclick = () => { show({s:0, m:l[1].split(' ').map(() => 1)}, ''); $('#out .fb').innerHTML = 'นี่คือเฉลย ฟังแล้วพูดตาม ข้อนี้ไม่นับคะแนน'; finishLine(false); };
+    $('#mic').onclick = async () => { if (!SR) { $('#hint').textContent = 'เครื่องนี้ให้แอปฟังเสียงพูดไม่ได้ ลองพิมพ์คำตอบแทนนะ'; return; } const m = $('#mic'); stopSay(); m.classList.add('rec'); $('#hint').textContent = 'กำลังฟัง พูดได้เลย';
+      try { const alts = await listenOnce(); const r = scoreSpeech(l[1], alts); show(r, 'แอปได้ยินว่า "' + r.heard + '"'); $('#hint').textContent = 'กดไมค์พูดซ้ำได้'; }
+      catch(e){ if (e === 'no-speech' || e === 'nospeech' || e === 'aborted') $('#hint').textContent = 'ไม่ได้ยินเสียง กดแล้วพูดใกล้ๆ อีกครั้ง'; else { SR = null; $('#hint').textContent = 'เครื่องนี้ให้แอปฟังเสียงพูดไม่ได้ ลองพิมพ์คำตอบแทนนะ'; } }
+      m.classList.remove('rec'); };
+  };
+  step();
+}
+
+/* ---------- สอบผ่านระดับ: ฟัง อ่าน เขียน พูด จากทุกบทในระดับ ต้องได้ 70% ---------- */
+const unlocked = j => j === 0 || Object.keys(P.lv || {}).some(k => +k >= j - 1);
+function lvTest(j){
+  const us = LV[j].u.map(byId).filter(Boolean);
+  const A = shuf(us.flatMap(u => u.p.map(p => ({t:'mean', a:p, pool:u.p})))).slice(0, 3);
+  const B = shuf(us.flatMap(u => u.v.filter(v => PIC[v[0]]).map(v => ({t:'pic', a:v, pool:u.v})))).slice(0, 2);
+  const C = shuf(us.flatMap(u => u.v.map(v => ({t:'dict', a:v})))).slice(0, 2);
+  const W = shuf(us.flatMap(u => writeItems(u))).slice(0, 3);
+  const S = shuf(us.flatMap(u => u.p)).slice(0, 2);
+  const L = shuf([...A, ...B]).concat(C), tot = L.length + W.length + S.length;
+  let got = 0;
+  const end = () => { const pass = got >= Math.ceil(tot * .7); P.lv = P.lv || {}; const first = pass && !P.lv[j];
+    if (pass) P.lv[j] = Math.max(P.lv[j] || 0, Math.round(got / tot * 100)); save(); if (first) coin(50); practiced();
+    $('#app').innerHTML = `<div class="res"><div class="sc">${got}/${tot}</div><p>${pass ? `ผ่านระดับ ${j + 1} ${esc(LV[j].n)} แล้ว${LV[j + 1] ? ` เปิดระดับ ${j + 2} ${esc(LV[j + 1].n)} ให้แล้ว` : ' จบหลักสูตรแล้ว สุดยอดมาก'}` : `ต้องได้อย่างน้อย ${Math.ceil(tot * .7)} ข้อ ทวนบทในระดับนี้อีกรอบ แล้วมาสอบใหม่นะ`}</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 50 เหรียญเกมการ์ด</p>' : ''}<button type="button" class="big" id="bk">กลับหน้าแรก</button></div>`;
+    $('#bk').onclick = home; };
+  runSet('l', L, sc => { got += sc; runSet('w', W, sc2 => { got += sc2; runSet('s', S, sc3 => { got += sc3; end(); }); }); });
+}
+// ใช้หน้าฝึกเดิม แต่ส่งคะแนนกลับมาแทนการแสดงผลเอง
+function runSet(kind, items, cb){
+  const orig = result; result = (i, key, sc) => { result = orig; cb(sc); };
+  ({l:listen, w:write, s:speak})[kind](null, items, () => { result = orig; home(); });
+}
+
+/* ---------- ตัวอักษรและการสะกด ---------- */
+const ABC = [['A','เอ'],['B','บี'],['C','ซี'],['D','ดี'],['E','อี'],['F','เอฟ'],['G','จี'],['H','เอช'],['I','ไอ'],['J','เจ'],['K','เค'],['L','แอล'],['M','เอ็ม'],['N','เอ็น'],['O','โอ'],['P','พี'],['Q','คิว'],['R','อาร์'],['S','เอส'],['T','ที'],['U','ยู'],['V','วี'],['W','ดับเบิลยู'],['X','เอ็กซ์'],['Y','วาย'],['Z','แซด']];
+const SPELL = ['exit','door','gate','card','seat','train','ticket','phone','left','right','stop','help','wait','line','map','bag','stairs','station','platform','elevator'];
+function abc(){
+  stopSay();
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">ปูพื้น ตัวอักษรและการสะกด</span></div>
+    <p class="sub">แตะตัวอักษรเพื่อฟังเสียง ภาษาอังกฤษเวลาสะกดจะอ่านชื่อตัวอักษรทีละตัว เช่น EXIT อ่านว่า อี เอ็กซ์ ไอ ที</p>
+    <div class="chips" style="margin:12px 0">${ABC.map(a => `<button type="button" class="chip" data-a="${a[0]}" style="min-width:58px"><span style="font-size:20px">${a[0]}${a[0].toLowerCase()}</span><br><small style="font-weight:400;color:var(--ink2)">${a[1]}</small></button>`).join('')}</div>
+    <div class="skills"><button type="button" class="sk${P.done['abc.l'] ? ' on' : ''}" id="g1">${IC.l}<b>ฟังแล้วพิมพ์ตัวอักษร</b><small>10 ตัว</small></button><button type="button" class="sk${P.done['abc.w'] ? ' on' : ''}" id="g2">${IC.w}<b>ฟังแล้วสะกดคำ</b><small>คำที่ใช้บนรถไฟฟ้า</small></button><button type="button" class="sk wide${P.done['abc.n'] ? ' on' : ''}" id="g3">${IC.s}<b>สะกดชื่อตัวเอง</b><small>ฝึกพูดแบบที่ต้องสะกดให้ผู้โดยสารฟัง</small></button></div>`;
+  $('#bk').onclick = home;
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => say(b.dataset.a.toLowerCase() === 'a' ? 'A.' : b.dataset.a + '.'));
+  $('#g1').onclick = () => spellGame('letter'); $('#g2').onclick = () => spellGame('word'); $('#g3').onclick = myName;
+}
+function spellGame(kind){
+  const L = kind === 'letter' ? shuf(ABC).slice(0, 10).map(a => a[0]) : shuf(SPELL).slice(0, 8); let k = 0, sc = 0;
+  const step = () => {
+    if (k >= L.length) { const ok = sc / L.length >= .7, first = ok && finish(kind === 'letter' ? 'abc.l' : 'abc.w');
+      $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${L.length}</div><p>${ok ? 'เก่งมาก' : 'ลองอีกรอบนะ ฟังช้าๆ ได้'}</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 10 เหรียญเกมการ์ด</p>' : ''}<button type="button" class="big" id="ag">ทำอีกรอบ</button><button type="button" class="big g" id="bk">กลับ</button></div>`;
+      $('#ag').onclick = () => spellGame(kind); $('#bk').onclick = abc; return; }
+    const w = L[k], spelled = w.toUpperCase().split('').join(', ') + '.';
+    const play = slow => kind === 'letter' ? say(w + '.', {slow}) : say(w + '. ' + spelled, {slow});
+    $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">${kind === 'letter' ? 'ฟังแล้วพิมพ์ตัวอักษร' : 'ฟังแล้วสะกดคำ'}</span><small style="color:var(--ink2)">${k + 1}/${L.length}</small></div><div class="prog"><i style="width:${k / L.length * 100}%"></i></div>
+      <div class="box">${kind === 'word' ? pic(w) : ''}<div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟัง</button><button type="button" class="pill b" id="p2">${IC.play}ช้าๆ</button></div>
+      <p class="sub">${kind === 'letter' ? 'ได้ยินตัวอักษรอะไร พิมพ์ตัวเดียว' : 'ฟังคำและเสียงสะกด แล้วพิมพ์คำนั้น'}</p>
+      <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${kind === 'letter' ? 1 : 20}"><button type="button" class="big b" id="ck" style="margin-top:10px">ตรวจ</button><div class="fb" id="fb"></div></div>`;
+    $('#bk').onclick = abc; $('#p1').onclick = () => play(false); $('#p2').onclick = () => play(true);
+    $('#ck').onclick = () => { if ($('#ck').disabled) return; $('#ck').disabled = true; const r = $('#in').value.trim().toLowerCase() === w.toLowerCase(); if (r) sc++; $('#in').classList.add(r ? 'ok' : 'no');
+      $('#fb').innerHTML = `${r ? '<b style="color:var(--ok)">ถูกต้อง</b>' : '<b style="color:var(--bad)">ยังไม่ใช่</b>'} คำตอบคือ <b>${esc(w.toUpperCase())}</b>`;
+      const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = 'ต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); };
+    $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
+    setTimeout(() => play(false), 300);
+  };
+  step();
+}
+function myName(){
+  $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">กลับ</button><span class="ttl">สะกดชื่อตัวเอง</span></div>
+    <div class="box"><p class="sub">พิมพ์ชื่อเล่นหรือชื่อจริงเป็นภาษาอังกฤษ แอปจะสะกดให้ฟัง แล้วพูดตามทีละตัวอักษร</p>
+      <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="เช่น Mod"><button type="button" class="big b" id="go" style="margin-top:10px">ฟังการสะกด</button>
+      <div id="out"></div><div class="tip">ประโยคที่ใช้บ่อย<br><b>My name is Mod. M, O, D.</b><br><b>Could you spell your name, please?</b> ช่วยสะกดชื่อหน่อย</div></div>`;
+  $('#bk').onclick = abc;
+  $('#go').onclick = () => { const n = $('#in').value.replace(/[^a-zA-Z ]/g, '').trim(); if (!n) return; const sp = n.toUpperCase().replace(/ /g, '').split('');
+    $('#out').innerHTML = `<div class="words">${sp.map(c => `<span class="y">${c}</span>`).join(' ')}</div><div class="rd">${sp.map(c => (ABC.find(a => a[0] === c) || [c, c])[1]).join(' ')}</div>
+      <div class="row"><button type="button" class="pill" id="p1">${IC.play}ฟังอีกครั้ง</button></div>`;
+    const t = `My name is ${n}. ${sp.join(', ')}.`; say(t, {slow:1}); $('#p1').onclick = () => say(t, {slow:1}); finish('abc.n'); };
+}
+
+/* ---------- ทบทวนคำศัพท์แบบเว้นระยะ: 1 3 7 14 30 วัน ---------- */
+const GAP = [0, 1, 3, 7, 14, 30];
+const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const allV = () => U.flatMap(u => u.v.map(v => ({v, u})));
+function dueList(){ P.srs = P.srs || {}; const t = dayNo(); return allV().filter(x => P.srs[x.v[0]] && P.srs[x.v[0]].d <= t); }
+function seed(u){ P.srs = P.srs || {}; u.v.forEach(v => { if (!P.srs[v[0]]) P.srs[v[0]] = {b:0, d:dayNo()}; }); save(); }
+function review(){
+  const L = shuf(dueList()).slice(0, 12); let k = 0, sc = 0;
+  if (!L.length) { $('#app').innerHTML = `<div class="res"><p>วันนี้ไม่มีคำที่ต้องทบทวน เรียนบทใหม่ คำศัพท์จะเข้ามาในกองทบทวนเอง</p><button type="button" class="big" id="bk">กลับหน้าแรก</button></div>`; $('#bk').onclick = home; return; }
+  const step = () => {
+    if (k >= L.length) { practiced(); $('#app').innerHTML = `<div class="res"><div class="sc">${sc}/${L.length}</div><p>ทบทวนเสร็จแล้ว คำที่ตอบถูกจะเว้นไปทบทวนทีหลัง คำที่ผิดจะกลับมาให้ทบทวนพรุ่งนี้</p><button type="button" class="big" id="bk">กลับหน้าแรก</button></div>`; $('#bk').onclick = home; return; }
+    const {v} = L[k];
+    $('#app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">ทบทวนคำศัพท์</span><small style="color:var(--ink2)">${k + 1}/${L.length}</small></div><div class="prog"><i style="width:${k / L.length * 100}%"></i></div>
+      <div class="box">${pic(v[0])}<div class="th" style="font-size:19px;color:var(--ink)">${esc(v[1])}</div><p class="sub">พิมพ์คำภาษาอังกฤษ ขึ้นต้นด้วย ${esc(v[0][0])} มี ${v[0].replace(/ /g, '').length} ตัวอักษร</p>
+      <input class="inp" id="in" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button type="button" class="pill b" id="ck">ตรวจ</button><button type="button" class="pill g" id="hn">ฟังใบ้</button></div><div class="fb" id="fb"></div></div>`;
+    $('#bk').onclick = home; $('#hn').onclick = () => say(v[0]);
+    $('#ck').onclick = () => { if ($('#ck').disabled) return; $('#ck').disabled = true; const r = norm($('#in').value) === norm(v[0]), s0 = P.srs[v[0]] || {b:0};
+      const b = r ? Math.min(GAP.length - 1, (s0.b || 0) + 1) : 1; P.srs[v[0]] = {b, d:dayNo() + (r ? GAP[b] : 1)}; if (r) { sc++; P.known[v[0]] = 1; } save();
+      $('#in').classList.add(r ? 'ok' : 'no'); $('#fb').innerHTML = `${r ? `<b style="color:var(--ok)">ถูกต้อง</b> จะกลับมาทบทวนอีก ${GAP[b]} วัน` : '<b style="color:var(--bad)">ยังไม่ใช่</b> พรุ่งนี้มาทบทวนอีกครั้ง'}<br><b>${esc(v[0])}</b> ${esc(v[3])}`; say(v[0]);
+      const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = 'ต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; $('.box').appendChild(n); };
+    $('#in').onkeydown = e => { if (e.key === 'Enter') $('#ck').click(); };
   };
   step();
 }

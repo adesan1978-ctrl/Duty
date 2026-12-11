@@ -7815,6 +7815,38 @@ menu = function(k){ menu0(k); if (k !== 'ck' || !gRoot) return; const lk = gRoot
 .ck-hfbox .ms-rkl{max-height:180px;overflow:auto}.ck-hfme{margin:0 0 6px;font-size:13px;color:#7A1F48;text-align:center}.ck-hfme b{font-size:18px;color:#D9558E}
 .ck-hfic{display:block;width:64px;height:40px;margin:0 auto}.ck-hfic svg{width:100%;height:100%}`;
   document.head.appendChild(s); })();
+
+/* ---------- น้องจิ๋วแต่งชุด: ตัวหมากเป็นตัวละครใส่หมวกและฮู้ดแบบต่าง ๆ ---------- */
+const CK_CHIBI = [['c-witch', 'แม่มดน้อย'], ['c-mush', 'หมวกเห็ด'], ['c-bunny', 'ฮู้ดกระต่าย'], ['c-bear', 'ฮู้ดหมี'], ['c-top', 'นักมายากล'], ['c-cat', 'ฮู้ดแมว'], ['c-feather', 'หมวกขนนก'], ['c-ice', 'มงกุฎน้ำแข็ง']];
+CK_SETS.push(...CK_CHIBI);
+function ckChibi(team, king, hat){
+  const T = TEAM[team], k = !!king, skin = '#FFE4CF', hair = '#A0582E', hairD = '#7A3E1E';
+  const hood = {'c-bunny':['#FFE1EC', '#F4A9C6'], 'c-bear':['#B9824F', '#8E5E33'], 'c-cat':['#E6D8FF', '#B8A2E8']}[hat];
+  let s = `<ellipse cx="32" cy="60" rx="19" ry="3.4" fill="#00000026"/><ellipse cx="32" cy="${k ? 55 : 54}" rx="21" ry="7" fill="${T.deep}"/><ellipse cx="32" cy="${k ? 52.5 : 51.5}" rx="21" ry="7" fill="${T.body}" stroke="${T.deep}" stroke-width="1.4"/>`;
+  /* ตัวและชุดสีทีม */
+  s += `<path d="M24 52 q-1 -9 3 -12 h10 q4 3 3 12z" fill="${T.body}" stroke="${T.deep}" stroke-width="1.3" stroke-linejoin="round"/><path d="M27 40 l5 4 l5 -4" fill="#fff" stroke="${T.deep}" stroke-width="1"/><circle cx="23.5" cy="46" r="2.6" fill="${skin}" stroke="#E0B898" stroke-width=".8"/><circle cx="40.5" cy="46" r="2.6" fill="${skin}" stroke="#E0B898" stroke-width=".8"/>`;
+  if (hood) s += `<circle cx="32" cy="27" r="17" fill="${hood[0]}" stroke="${hood[1]}" stroke-width="1.5"/>`;
+  else s += `<path d="M17 30 q-2 10 3 14 l3 -8z M47 30 q2 10 -3 14 l-3 -8z" fill="${hair}"/>`;
+  s += `<circle cx="32" cy="29" r="13.5" fill="${skin}" stroke="#E0B898" stroke-width="1"/>`;
+  s += hood ? `<path d="M19.5 27 q3 -6 7 -4 q3 -4 6 -1 q3 -3 6 1 q4 -2 6 4 q-3 -9 -12.5 -9 q-9.5 0 -12.5 9z" fill="${hair}"/>`
+    : `<path d="M18 30 q-1 -15 14 -15 q15 0 14 15 q-3 -7 -7 -7 q-2 4 -7 3 q-5 1 -7 -3 q-5 1 -7 7z" fill="${hair}" stroke="${hairD}" stroke-width=".8"/>`;
+  /* หน้า ตาโตแบบจิ๋ว */
+  s += `<ellipse cx="27" cy="31" rx="2.5" ry="3.3" fill="#5A2A14"/><ellipse cx="37" cy="31" rx="2.5" ry="3.3" fill="#5A2A14"/><ellipse cx="27" cy="32.4" rx="1.6" ry="1.4" fill="#F29A3A"/><ellipse cx="37" cy="32.4" rx="1.6" ry="1.4" fill="#F29A3A"/><circle cx="26.2" cy="29.6" r="1" fill="#fff"/><circle cx="36.2" cy="29.6" r="1" fill="#fff"/>
+    <ellipse cx="23.5" cy="35.5" rx="2.4" ry="1.4" fill="#FF8FAE" opacity=".5"/><ellipse cx="40.5" cy="35.5" rx="2.4" ry="1.4" fill="#FF8FAE" opacity=".5"/><path d="M30.5 36.5 q1.5 1.4 3 0" stroke="#8A3A2A" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  if (hat === 'c-witch') s += `<path d="M22 19 L34 1.5 q3 -1 4 2 q-2 1 -1 4 L42 19z" fill="#4B2E6E" stroke="#2E1A48" stroke-width="1.2" stroke-linejoin="round"/><rect x="22.5" y="14.5" width="19" height="3.6" fill="${T.deep}"/><ellipse cx="32" cy="19.5" rx="18" ry="3.6" fill="#5A3A82" stroke="#2E1A48" stroke-width="1.2"/><path d="M35 9 l1 2 l2 .3 l-1.5 1.4 l.4 2 l-1.9 -1 l-1.9 1 l.4 -2 l-1.5 -1.4 l2 -.3z" fill="#FFD25E"/>`;
+  else if (hat === 'c-mush') s += `<path d="M13 23 q1 -18 19 -18 q18 0 19 18 q-19 4 -38 0z" fill="#E5484D" stroke="#A82A30" stroke-width="1.3"/><circle cx="22" cy="15" r="3" fill="#fff"/><circle cx="33" cy="10" r="3.4" fill="#fff"/><circle cx="42" cy="16" r="2.6" fill="#fff"/><circle cx="28" cy="19" r="1.8" fill="#fff"/><circle cx="38" cy="20" r="1.6" fill="#fff"/>`;
+  else if (hat === 'c-bunny') s += `<path d="M22 13 q-6 -12 -2 -13 q5 0 7 11z M42 13 q6 -12 2 -13 q-5 0 -7 11z" fill="#FFE1EC" stroke="#F4A9C6" stroke-width="1.4" stroke-linejoin="round"/><path d="M22.5 10 q-3 -7 -1 -8 q2 0 3 7z M41.5 10 q3 -7 1 -8 q-2 0 -3 7z" fill="#FF9FBF"/><circle cx="43" cy="17" r="2.6" fill="${T.deep}"/>`;
+  else if (hat === 'c-bear') s += `<circle cx="18.5" cy="13.5" r="5" fill="#B9824F" stroke="#8E5E33" stroke-width="1.3"/><circle cx="45.5" cy="13.5" r="5" fill="#B9824F" stroke="#8E5E33" stroke-width="1.3"/><circle cx="18.5" cy="13.5" r="2.4" fill="#F1C894"/><circle cx="45.5" cy="13.5" r="2.4" fill="#F1C894"/>`;
+  else if (hat === 'c-top') s += `<rect x="23" y="2" width="18" height="15" rx="2" fill="#2E2A36" stroke="#15121C" stroke-width="1.2"/><rect x="23" y="11" width="18" height="3.6" fill="${T.deep}"/><path d="M41 12.5 l5 -3 v6z" fill="${T.body}" stroke="${T.deep}" stroke-width=".8"/><ellipse cx="32" cy="18" rx="15" ry="3.4" fill="#3A3542" stroke="#15121C" stroke-width="1.2"/>`;
+  else if (hat === 'c-cat') s += `<path d="M17 18 l1 -13 l9 7z M47 18 l-1 -13 l-9 7z" fill="#E6D8FF" stroke="#B8A2E8" stroke-width="1.4" stroke-linejoin="round"/><path d="M19.5 14.5 l.5 -6 l4 3.4z M44.5 14.5 l-.5 -6 l-4 3.4z" fill="#FFB3CF"/><path d="M38 12 q3 -2 5 1 q-3 2 -5 -1z" fill="${T.deep}"/>`;
+  else if (hat === 'c-feather') s += `<path d="M20 17 q1 -12 12 -12 q11 0 12 12z" fill="#2F7F7A" stroke="#1D5552" stroke-width="1.2"/><ellipse cx="32" cy="18" rx="21" ry="4" fill="#3A9A93" stroke="#1D5552" stroke-width="1.2"/><path d="M38 9 q12 -10 17 -4 q-7 0 -10 6 q-3 3 -7 -2z" fill="#FFFFFF" stroke="#C9C2D6" stroke-width="1"/><circle cx="37" cy="12" r="2.6" fill="#FFD25E" stroke="#C8901C" stroke-width=".8"/><rect x="21" y="13" width="22" height="2.6" fill="${T.deep}"/>`;
+  else if (hat === 'c-ice') s += [[18, 19, -40], [23, 15, -20], [28, 13, -6], [32, 12, 0], [36, 13, 6], [41, 15, 20], [46, 19, 40]].map(([x, y, r], i) => `<path d="M${x - 2.2} ${y + 3} L${x} ${y - (i % 2 ? 7 : 11)} L${x + 2.2} ${y + 3}z" transform="rotate(${r} ${x} ${y + 3})" fill="#BFE6FF" stroke="#6FB6E6" stroke-width="1"/>`).join('') + `<path d="M18 20 q14 -6 28 0" stroke="#E8F6FF" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if (k) s += `<ellipse cx="32" cy="52.5" rx="21" ry="7" fill="none" stroke="#FFD25E" stroke-width="2.4"/><g transform="translate(15 22) rotate(-22) scale(.9)"><path d="M-7 4 l1.8 -8 l3.2 4.3 l2 -6.3 l2 6.3 l3.2 -4.3 l1.8 8z" fill="#FFD25E" stroke="#C8901C" stroke-width="1.1" stroke-linejoin="round"/><circle cx="0" cy="-6.5" r="1.3" fill="#FF7FA8"/></g><path d="M51 26 l1 2.2 l2.2 1 l-2.2 1 l-1 2.2 l-1 -2.2 l-2.2 -1 l2.2 -1z" fill="#FFE36E"/>`;
+  return `<svg viewBox="0 0 64 64" class="gp-svg">${s}</svg>`;
+}
+const svgCheckerSet1 = svgCheckerSet;
+svgCheckerSet = function(team, king, set){ return set && set.startsWith('c-') ? ckChibi(team, king, set) : svgCheckerSet1(team, king, set); };
+(function(){ const s = document.createElement('style'); s.textContent = `.ck-look .gm-endc{max-height:88vh;overflow:auto}.ck-sets{grid-template-columns:repeat(3,1fr)!important}`; document.head.appendChild(s); })();
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

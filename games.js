@@ -7771,9 +7771,9 @@ svgCheckerSet = function(team, king, set){ return set === 'cat' || set === 'dog'
 /* ---------- ทำเนียบแชมป์ นับเฉพาะชนะเพื่อนออนไลน์ ---------- */
 let ckLastWin = '';
 function ckWins(){ try { return +localStorage.getItem('dutyCkWins') || 0; } catch(e) { return 0; } }
-async function ckRankPush(n){ try { const {X, db, uid} = await fbReady(); await X.setDoc(X.doc(db, 'ckrank', 'all', 'p', uid), {n:myName().slice(0, 40), pts:n, ts:Date.now()}); return uid; } catch(e) { console.warn('ckrank', e); return null; } }
+async function ckRankPush(n){ try { const {X, db, uid} = await fbReady(); await X.setDoc(X.doc(db, 'msrank', 'ckall', 'p', uid), {n:myName().slice(0, 40), pts:n, ts:Date.now()}); return uid; } catch(e) { console.warn('ckrank', e); return null; } }
 async function ckRankList(box, mark){
-  try { const {X, db, uid} = await fbReady(), sn = await X.getDocs(X.query(X.collection(db, 'ckrank', 'all', 'p'), X.orderBy('pts', 'desc'), X.limit(20))); const L = [];
+  try { const {X, db, uid} = await fbReady(), sn = await X.getDocs(X.query(X.collection(db, 'msrank', 'ckall', 'p'), X.orderBy('pts', 'desc'), X.limit(20))); const L = [];
     sn.forEach(d => L.push(Object.assign({id:d.id}, d.data())));
     const me = L.findIndex(v => v.id === uid);
     box.innerHTML = (mark && me >= 0 ? `<p class="ck-hfme">ตอนนี้เราอยู่อันดับที่ <b>${me + 1}</b></p>` : '') + (L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>ชนะ ${v.pts}</em></div>`).join('') : '<p class="ms-note">ยังไม่มีใครขึ้นทำเนียบ ชนะเพื่อนออนไลน์ตาแรกได้ขึ้นอันดับ 1 เลย</p>');

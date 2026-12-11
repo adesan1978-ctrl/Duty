@@ -472,7 +472,7 @@ const BM = {
 /* ประโยคชม แซว */
 const SAYS = {
   'ชม':['เก่งมาก!','เทพจริง','ขอคารวะ','สวยงาม','ฉลาดเกิน','เล่นดีมากเพื่อน'],
-  'แซว':['จั่วเบาๆ นะ','ใจสั่นยัง','หน้าซีดเลย 555','ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ','อย่าไว้ใจใคร','ไปพักก่อนไหม','โชคช่วยแท้ๆ','ไม่เริ่ด','อ่อมเด่น','ไม่ฉลาด','อุมากกก','เลี้ยหู้ลากมูก'],
+  'แซว':['จั่วเบาๆ นะ','ใจสั่นยัง','หน้าซีดเลย 555','ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ','อย่าไว้ใจใคร','ไปพักก่อนไหม','โชคช่วยแท้ๆ','ไม่เริ่ด','อ่อมเด่น','ไม่ฉลาด','อุมากกก','เลี้ยหู้ลากมูก','ต่อให้เฉยๆ เดี๋ยวเธอจะร้องไห้😏','โจมตีได้แค่เองเหรอ 🥱','วันนี้มือเย็น เอาจริงเมื่อไหร่เดี๋ยวรู้เรื่อง','เห็นแพ้บ่อย เลยยอมให้ชนะสักตา','ยังไม่ได้เอาจริง แค่วอร์มนิ้วเฉยๆ'],
   'ทั่วไป':['สวัสดีจ้า','ตาใครเนี่ย','รอแป๊บนะ','อีกตาเดียว','ขอบคุณที่เล่นด้วย','บายจ้า'],
 };
 const BOT_SAY = {out:['บาย...','ไม่น้าาา','จำไว้นะ'], fixed:['รอดหวุดหวิด','ใจหายหมด','ฮึ่ย เกือบไป'], atk:['ขอบคุณที่ส่งมา','แค้นนี้ต้องชำระ'], steal:['เฮ้ย คืนมา!','ไม่นะ ไพ่ฉัน'], win:['เก่งมาก!','ขอคารวะ'], lose:['จั่วเบาๆ นะ','หน้าซีดเลย 555']};
@@ -485,10 +485,15 @@ function chibi(x, y, s, body, deep, o){
   const eye = (cx) => E === 'closed' ? `<path d="M${cx - 3.5} 0 q3.5 3 7 0" stroke="#3B2340" stroke-width="2" fill="none" stroke-linecap="round"/>`
     : E === 'dizzy' ? `<g class="cm-spin2" style="transform-origin:${cx}px 0px"><path d="M${cx} 0 m-3 0 a3 3 0 1 1 3 3 a1.6 1.6 0 1 1 -1.6 -1.6" stroke="#3B2340" stroke-width="1.6" fill="none"/></g>`
     : E === 'happy' ? `<path d="M${cx - 3.5} 1.5 q3.5 -4 7 0" stroke="#3B2340" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    : E === 'smug' ? `<ellipse cx="${cx}" cy="1.4" rx="3.2" ry="2.2" fill="#3B2340"/><path d="M${cx - 4.4} -.6 h8.8" stroke="#3B2340" stroke-width="2.4" stroke-linecap="round"/>`
+    : E === 'roll' ? `<ellipse cx="${cx}" cy="0" rx="3.6" ry="4.2" fill="#fff" stroke="#3B2340" stroke-width="1.4"/><circle cx="${cx}" cy="-2.2" r="1.8" fill="#3B2340"/>`
     : E === 'big' ? `<g class="cm-blink"><ellipse cx="${cx}" cy="0" rx="4.2" ry="5" fill="#3B2340"/><circle cx="${cx + 1.4}" cy="-1.8" r="1.6" fill="#fff"/><circle cx="${cx - 1.2}" cy="1.8" r=".8" fill="#fff"/></g>`
     : `<g class="cm-blink"><ellipse cx="${cx}" cy="0" rx="3" ry="3.6" fill="#3B2340"/><circle cx="${cx + 1}" cy="-1.3" r="1.1" fill="#fff"/></g>`;
   const wink = E === 'wink';
-  const mouth = M === 'open' ? `<ellipse cx="0" cy="9" rx="4" ry="3.4" fill="#7A2340"/><ellipse cx="0" cy="10.4" rx="2.4" ry="1.4" fill="#FF8FA8"/>`
+  const mouth = M === 'smirk' ? `<path d="M-4 9.4 q5 1.2 9 -3.6" stroke="#3B2340" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : M === 'tongue' ? `<path d="M-5 7.4 q5 4 10 0" stroke="#3B2340" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-2.6 9.2 q2.6 7 5.2 0z" fill="#FF6F91" stroke="#C94C6E" stroke-width=".8"/>`
+    : M === 'yawn' ? `<ellipse cx="0" cy="9" rx="4" ry="5" fill="#7A2340"/><ellipse cx="0" cy="11.6" rx="2.4" ry="1.6" fill="#FF8FA8"/>`
+    : M === 'open' ? `<ellipse cx="0" cy="9" rx="4" ry="3.4" fill="#7A2340"/><ellipse cx="0" cy="10.4" rx="2.4" ry="1.4" fill="#FF8FA8"/>`
     : M === 'o' ? `<ellipse cx="0" cy="9" rx="2.4" ry="2.8" fill="#7A2340"/>`
     : M === 'wave' ? `<path d="M-5 9 q2.5 -2.5 5 0 q2.5 2.5 5 0" stroke="#3B2340" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
     : M === 'grin' ? `<path d="M-6 7 q6 7 12 0z" fill="#7A2340"/><path d="M-4 7.6 h8" stroke="#fff" stroke-width="1.4"/>`
@@ -701,6 +706,11 @@ const PC_STK = {
   sorry:{n:'ขอโทษน้า', e:'closed', m:'smile', acc:'<g transform="translate(0 40)"><path d="M-6 -8l6-10 6 10z" fill="#FFE3D0" stroke="#C98A5A" stroke-width="1.6"/></g>'},
   cool:{n:'เท่ป่ะ', e:'open', m:'smile', acc:'<rect x="-22" y="-6" width="18" height="9" rx="3" fill="#3B2340"/><rect x="4" y="-6" width="18" height="9" rx="3" fill="#3B2340"/><path d="M-4 -2h8" stroke="#3B2340" stroke-width="2"/>'},
   wow:{n:'ว้าว!', e:'big', m:'open', acc:'<g fill="#FFD25E">' + [[-30, -26], [30, -24], [-34, 10]].map(([x, y]) => `<path d="M${x} ${y - 6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/>`).join('') + '</g>'},
+  smirk:{n:'หึๆ', e:'smug', m:'smirk', acc:'<path d="M26 -26l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#FFD25E"/>'},
+  yawn:{n:'หาววว~', e:'closed', m:'yawn', acc:'<text x="18" y="-22" font-size="13" font-weight="900" fill="#8EC5FF" font-family="sans-serif">z</text><text x="27" y="-31" font-size="10" font-weight="900" fill="#8EC5FF" font-family="sans-serif">z</text>'},
+  tongue:{n:'แบร่~', e:'wink', m:'tongue', acc:''},
+  roll:{n:'เหรอออ', e:'roll', m:'wave', acc:'<path d="M25 -18q-4 6 0 9q4-3 0-9z" fill="#8EC5FF"/>'},
+  warm:{n:'วอร์มนิ้ว', e:'smug', m:'grin', acc:'<g fill="#FF8A3C"><path d="M-26 -28q-4-8 2-12q0 6 4 8q2-6-2-10q10 4 6 14z"/><path d="M24 -28q-4-8 2-12q0 6 4 8q2-6-2-10q10 4 6 14z"/></g>'},
 };
 const pcStkSvg = (k, col) => { const S0 = PC_STK[k] || PC_STK.laugh, c = col || CARD_COL[0];
   return `<svg viewBox="-45 -45 90 96" class="pcx-stk">${chibi(0, 0, 1, c.bg, c.dk, {eyes:S0.e, mouth:S0.m, cls:'cm-bob'})}<g>${S0.acc}</g></svg>`; };
@@ -8272,7 +8282,7 @@ function pickTarget(cb){
 function sayMenu(){
   if (!gRoot || gRoot.querySelector('.say-sheet')) return;
   const b = document.createElement('div'); b.className = 'gm-end say-sheet';
-  b.innerHTML = `<div class="gm-endc say-c"><b>ส่งคำพูด</b>${Object.entries(SAYS).map(([g, L]) => `<h4>${g}</h4><div class="say-chips">${L.map(t => `<button type="button" data-st="${gEsc(t)}">${gEsc(t)}</button>`).join('')}</div>`).join('')}<button type="button" class="gm-btn" data-x>ปิด</button></div>`;
+  b.innerHTML = `<div class="gm-endc say-c"><b>ส่งคำพูด</b>${typeof PC_STK === 'object' ? `<h4>สติกเกอร์กวนๆ</h4><div class="say-stk">${Object.keys(PC_STK).map((k, i) => `<button type="button" data-st="stk:${k}">${pcStkSvg(k, CARD_COL[i % 4])}<small>${gEsc(PC_STK[k].n)}</small></button>`).join('')}</div>` : ''}${Object.entries(SAYS).map(([g, L]) => `<h4>${g}</h4><div class="say-chips">${L.map(t => `<button type="button" data-st="${gEsc(t)}">${gEsc(t)}</button>`).join('')}</div>`).join('')}<button type="button" class="gm-btn" data-x>ปิด</button></div>`;
   gRoot.appendChild(b);
   b.onclick = e => { if (e.target === b) b.remove(); };
   b.querySelector('[data-x]').onclick = () => b.remove();
@@ -8283,7 +8293,7 @@ function doSay(t){
   if (Date.now() - sayAt < 1500) { gToast('รอแป๊บนึงค่อยส่งใหม่นะ'); return; } sayAt = Date.now();
   showSay(S.me, t);
   if (S.mode === 'online' && fb) { S.saySeq = Date.now(); fb.X.updateDoc(S.ref, {say:{seq:S.saySeq, i:S.me, t}}).catch(() => {}); }
-  else if (S.mode === 'bot' && /^stk:/.test(t)) { const n = S.names.length, w = 1 + Math.floor(Math.random() * (n - 1)), K = Object.keys(PC_STK), back = {laugh:['laugh', 'cool'], cry:['laugh', 'sorry'], angry:['sorry', 'laugh'], sorry:['cool', 'laugh'], cool:['wow', 'angry'], wow:['cool', 'laugh']}[t.slice(4)] || K; setTimeout(() => showSay(w, 'stk:' + back[Math.floor(Math.random() * back.length)]), 1100); }
+  else if (S.mode === 'bot' && /^stk:/.test(t)) { const n = S.names.length, w = 1 + Math.floor(Math.random() * (n - 1)), K = Object.keys(PC_STK), back = {laugh:['laugh', 'cool'], cry:['laugh', 'sorry'], angry:['sorry', 'laugh'], sorry:['cool', 'laugh'], cool:['wow', 'angry'], wow:['cool', 'laugh'], smirk:['roll', 'warm'], yawn:['angry', 'smirk'], tongue:['angry', 'tongue'], roll:['smirk', 'yawn'], warm:['yawn', 'roll']}[t.slice(4)] || K; setTimeout(() => showSay(w, 'stk:' + back[Math.floor(Math.random() * back.length)]), 1100); }
   else if (S.mode === 'bot' && Math.random() < .6) { const n = S.names.length, w = 1 + Math.floor(Math.random() * (n - 1)), pool = /เก่ง|เทพ|คารวะ|สวย|ฉลาด|ดีมาก/.test(t) ? ['ขอบคุณจ้า','เขินเลย','ก็แค่โชค'] : /สวัสดี|บาย|ขอบคุณที่เล่น/.test(t) ? ['สวัสดีจ้า','เล่นกันต่อ!'] : ['เดี๋ยวเจอดี','ใจเย็นๆ','ฮึ่ยยย','ไม่กลัวหรอก']; setTimeout(() => showSay(w, pool[Math.floor(Math.random() * pool.length)]), 1200); }
 }
 function showSay(seat, t){
@@ -8583,7 +8593,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .bm-opts{display:grid;gap:6px;margin-top:10px}.bm-opts .gm-btn{margin:0}
 .gm-endc .gc-svg{max-width:90px}
 .say-c{max-height:80vh;overflow-y:auto;text-align:left}.say-c b{text-align:center}.say-c h4{margin:12px 0 6px;font:700 13px var(--head,inherit);color:#7B6475}
-.say-chips{display:flex;flex-wrap:wrap;gap:6px}.say-chips button{padding:9px 13px;border-radius:99px;border:1.5px solid #F3C7D9;background:#FFF4F8;color:#7A1F48;font:600 14px var(--head,inherit);cursor:pointer}
+.say-stk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.say-stk button{border:1.5px solid #F3C7D9;background:#FFF4F8;border-radius:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;cursor:pointer}.say-stk svg{width:46px;height:48px}.say-stk small{font-size:10px;font-weight:700;color:#7A1F48}.say-c{max-height:86vh;overflow:auto}.say-chips{display:flex;flex-wrap:wrap;gap:6px}.say-chips button{padding:9px 13px;border-radius:99px;border:1.5px solid #F3C7D9;background:#FFF4F8;color:#7A1F48;font:600 14px var(--head,inherit);cursor:pointer}
 .say-bub{position:fixed;z-index:9800;transform:translate(-50%,-100%);max-width:200px;background:#fff;color:#3B2340;font:700 14.5px var(--head,inherit);padding:8px 14px;border-radius:18px;border:2px solid #E0699B;box-shadow:0 6px 16px #0003;pointer-events:none;animation:sayIn 2.8s ease both;white-space:nowrap}
 .say-bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#E0699B;border-bottom:0}
 @keyframes sayIn{0%{opacity:0;transform:translate(-50%,-80%) scale(.6)}12%{opacity:1;transform:translate(-50%,-105%) scale(1.05)}20%{transform:translate(-50%,-100%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-115%)}}

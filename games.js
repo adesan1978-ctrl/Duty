@@ -7847,6 +7847,102 @@ function ckChibi(team, king, hat){
 const svgCheckerSet1 = svgCheckerSet;
 svgCheckerSet = function(team, king, set){ return set && set.startsWith('c-') ? ckChibi(team, king, set) : svgCheckerSet1(team, king, set); };
 (function(){ const s = document.createElement('style'); s.textContent = `.ck-look .gm-endc{max-height:88vh;overflow:auto}.ck-sets{grid-template-columns:repeat(3,1fr)!important}`; document.head.appendChild(s); })();
+/* ---------- เกมการ์ด: ชุดแต่งฮีโร่ (ฮู้ด หมวก) ปลดล็อกจากการชนะ ---------- */
+const DC_SKINS = [
+  {k:'', n:'ชุดเดิม', w:0},
+  {k:'bunny', n:'ฮู้ดกระต่าย', w:0}, {k:'cat', n:'ฮู้ดแมว', w:2}, {k:'bear', n:'ฮู้ดหมี', w:4}, {k:'mush', n:'หมวกเห็ด', w:6},
+  {k:'witch', n:'หมวกแม่มด', w:9}, {k:'top', n:'หมวกนักมายากล', w:12}, {k:'feather', n:'หมวกขนนก', w:16}, {k:'ice', n:'มงกุฎน้ำแข็ง', w:20}
+];
+const dcSkW = () => { try { return +localStorage.getItem('dutyDcSkinW') || 0; } catch(e) { return 0; } };
+let dcSkRaw = null, dcSkObj = {};
+const dcSkMap = () => { try { const r = localStorage.getItem('dutyDcSkin') || '{}'; if (r !== dcSkRaw) { dcSkRaw = r; dcSkObj = JSON.parse(r) || {}; } return Object.assign({}, dcSkObj); } catch(e) { return {}; } };
+const dcSkOf = id => { const k = dcSkMap()[dcSkKey(id)] || ''; const s = DC_SKINS.find(x => x.k === k); return s && dcSkW() >= s.w ? k : ''; };
+let dcSkIdx = null, dcSkForce = null;
+function dcSkHeroId(H){ if (!dcSkIdx) { dcSkIdx = new Map(); Object.keys(DC_CARDS).forEach(id => { const c = DC_CARDS[id]; if (c && c.art && c.art.hero && !dcSkIdx.has(c.art.hero)) dcSkIdx.set(c.art.hero, id); }); } return dcSkIdx.get(H); }
+const dcSkKey = id => { const c = DC_CARDS[id]; return (c && c.art && c.art.hero && dcSkHeroId(c.art.hero)) || id; };
+
+/* ลาย 2D วางบนหัวฮีโร่ (หัวอยู่ราว 42,22) */
+const DCSK2 = {
+  bunny:{b:'<circle cx="32" cy="27" r="17" fill="#FFE1EC" stroke="#F4A9C6" stroke-width="1.5"/>', f:'<path d="M22 13q-6-12-2-13q5 0 7 11zM42 13q6-12 2-13q-5 0-7 11z" fill="#FFE1EC" stroke="#F4A9C6" stroke-width="1.4" stroke-linejoin="round"/><path d="M22.5 10q-3-7-1-8q2 0 3 7zM41.5 10q3-7 1-8q-2 0-3 7z" fill="#FF9FBF"/>'},
+  cat:{b:'<circle cx="32" cy="27" r="17" fill="#E6D8FF" stroke="#B8A2E8" stroke-width="1.5"/>', f:'<path d="M17 18l1-13l9 7zM47 18l-1-13l-9 7z" fill="#E6D8FF" stroke="#B8A2E8" stroke-width="1.4" stroke-linejoin="round"/><path d="M19.5 14.5l.5-6l4 3.4zM44.5 14.5l-.5-6l-4 3.4z" fill="#FFB3CF"/>'},
+  bear:{b:'<circle cx="32" cy="27" r="17" fill="#B9824F" stroke="#8E5E33" stroke-width="1.5"/>', f:'<circle cx="18.5" cy="13.5" r="5" fill="#B9824F" stroke="#8E5E33" stroke-width="1.3"/><circle cx="45.5" cy="13.5" r="5" fill="#B9824F" stroke="#8E5E33" stroke-width="1.3"/><circle cx="18.5" cy="13.5" r="2.4" fill="#F1C894"/><circle cx="45.5" cy="13.5" r="2.4" fill="#F1C894"/>'},
+  mush:{b:'', f:'<path d="M13 21q1-18 19-18q18 0 19 18q-19 4-38 0z" fill="#E5484D" stroke="#A82A30" stroke-width="1.3"/><circle cx="22" cy="13" r="3" fill="#fff"/><circle cx="33" cy="8" r="3.4" fill="#fff"/><circle cx="42" cy="14" r="2.6" fill="#fff"/><circle cx="28" cy="17" r="1.8" fill="#fff"/>'},
+  witch:{b:'', f:'<path d="M21 18L34 0q3-1 4 2q-2 1-1 4L43 18z" fill="#4B2E6E" stroke="#2E1A48" stroke-width="1.2" stroke-linejoin="round"/><rect x="21.5" y="13.5" width="21" height="3.6" fill="#E0699B"/><ellipse cx="32" cy="18.5" rx="19" ry="3.6" fill="#5A3A82" stroke="#2E1A48" stroke-width="1.2"/><path d="M35 7l1 2l2 .3l-1.5 1.4l.4 2l-1.9-1l-1.9 1l.4-2l-1.5-1.4l2-.3z" fill="#FFD25E"/>'},
+  top:{b:'', f:'<rect x="22" y="0" width="20" height="16" rx="2" fill="#2E2A36" stroke="#15121C" stroke-width="1.2"/><rect x="22" y="10" width="20" height="3.6" fill="#E0699B"/><path d="M42 11.5l5-3v6z" fill="#F9A8C9" stroke="#E0699B" stroke-width=".8"/><ellipse cx="32" cy="17" rx="16" ry="3.4" fill="#3A3542" stroke="#15121C" stroke-width="1.2"/>'},
+  feather:{b:'', f:'<path d="M19 16q1-12 13-12q12 0 13 12z" fill="#2F7F7A" stroke="#1D5552" stroke-width="1.2"/><ellipse cx="32" cy="17" rx="22" ry="4" fill="#3A9A93" stroke="#1D5552" stroke-width="1.2"/><path d="M38 8q12-10 17-4q-7 0-10 6q-3 3-7-2z" fill="#FFFFFF" stroke="#C9C2D6" stroke-width="1"/><circle cx="37" cy="11" r="2.6" fill="#FFD25E" stroke="#C8901C" stroke-width=".8"/><rect x="20" y="12" width="24" height="2.6" fill="#E0699B"/>'},
+  ice:{b:'', f:[[17, 17, -40], [22, 13, -20], [27, 11, -6], [32, 10, 0], [37, 11, 6], [42, 13, 20], [47, 17, 40]].map(([x, y, r], i) => `<path d="M${x - 2.4} ${y + 3}L${x} ${y - (i % 2 ? 7 : 12)}L${x + 2.4} ${y + 3}z" transform="rotate(${r} ${x} ${y + 3})" fill="#BFE6FF" stroke="#6FB6E6" stroke-width="1"/>`).join('') + '<path d="M17 18q15-6 30 0" stroke="#E8F6FF" stroke-width="2.6" fill="none" stroke-linecap="round"/>'}
+};
+const dcHeroArt0 = dcHeroArt;
+dcHeroArt = function(H, mood){
+  const sk = dcSkForce != null ? dcSkForce : (() => { const id = dcSkHeroId(H); return id ? dcSkOf(id) : ''; })();
+  const L = sk && DCSK2[sk]; if (!L) return dcHeroArt0(H, mood);
+  const art = dcHeroArt0(Object.assign({}, H, {hat:''}), mood), T = 'translate(10 -7)';
+  return (L.b ? `<g transform="${T}">${L.b}</g>` : '') + art + `<g transform="${T}" class="dc-skf">${L.f}</g>`;
+};
+
+/* แบบ 3D: ถอดหมวกเดิมออก แล้วต่อชิ้นฮู้ดหรือหมวกบนหัวหลังปรับขนาดตัวแล้ว */
+const DCSK_M = {};
+const dcSkMat = (hex, o) => DCSK_M[hex + JSON.stringify(o || {})] || (DCSK_M[hex + JSON.stringify(o || {})] = d3Mat(hex, o));
+const d3Hero0 = d3Hero;
+d3Hero = function(c){ const id = c.art && c.art.hero ? dcSkHeroId(c.art.hero) : '', sk = id ? dcSkOf(id) : '';
+  if (!sk) return d3Hero0(c); const H = c.art.hero;
+  return d3Hero0(Object.assign({}, c, {art:Object.assign({}, c.art, {hero:Object.assign({}, H, {hat:sk === 'witch' ? 'witch' : ''})})})); };
+function dcSk3(head, sk){
+  const T = THREE, add = m => { m.castShadow = true; head.add(m); return m; };
+  const hood = col => { const h = add(new T.Mesh(new T.SphereGeometry(.62, 24, 12, 0, Math.PI * 2, 0, Math.PI * .62), dcSkMat(col, {r:.8}))); h.position.set(0, .03, -.05); h.rotation.x = -.5; };
+  if (sk === 'bunny') { hood(0xFFE1EC); [-1, 1].forEach(s => { const e = add(d3Cap(.1, .5, dcSkMat(0xFFE1EC, {r:.8}), s * .22, .9, -.08)); e.rotation.z = -s * .18; const i = add(d3Cap(.05, .38, dcSkMat(0xFF9FBF, {r:.8}), s * .22, .9, -.0)); i.rotation.z = -s * .18; i.scale.z = .5; }); }
+  else if (sk === 'cat') { hood(0xE6D8FF); [-1, 1].forEach(s => { const e = add(d3K(.17, .34, dcSkMat(0xE6D8FF, {r:.8}), s * .33, .62, -.05, 4)); e.rotation.z = -s * .45; }); }
+  else if (sk === 'bear') { hood(0xB9824F); [-1, 1].forEach(s => { add(d3S(.16, dcSkMat(0xB9824F, {r:.8}), s * .42, .48, -.05, 1, 1, .7, 16)); add(d3S(.08, dcSkMat(0xF1C894, {r:.8}), s * .42, .48, .05, 1, 1, .5, 12)); }); }
+  else if (sk === 'mush') { const cap = add(new T.Mesh(new T.SphereGeometry(.8, 24, 12, 0, Math.PI * 2, 0, Math.PI * .5), dcSkMat(0xE5484D, {r:.5}))); cap.position.y = .18; cap.scale.y = .72;
+    [[0, .72, 0], [.42, .55, .3], [-.45, .52, .25], [.3, .5, -.45], [-.25, .6, -.35]].forEach(([x, y, z]) => add(d3S(.11, dcSkMat(0xFFFFFF, {r:.6}), x, y, z, 1, .45, 1, 12))); }
+  else if (sk === 'top') { add(d3C(.56, .56, .04, dcSkMat(0x2E2A36, {r:.5}), 0, .42, 0, 24)); add(d3C(.33, .33, .55, dcSkMat(0x2E2A36, {r:.5}), 0, .7, 0, 20)); add(d3C(.34, .34, .1, dcSkMat(0xE0699B, {r:.6}), 0, .5, 0, 20)); }
+  else if (sk === 'feather') { add(d3C(.78, .78, .04, dcSkMat(0x3A9A93, {r:.6}), 0, .36, 0, 24)); add(new T.Mesh(new T.SphereGeometry(.47, 20, 10, 0, Math.PI * 2, 0, Math.PI * .5), dcSkMat(0x2F7F7A, {r:.6}))).position.y = .36;
+    const f = add(d3S(.14, dcSkMat(0xFFFFFF, {r:.7}), .3, .82, -.1, 1, 3.4, .45, 12)); f.rotation.z = -.7; }
+  else if (sk === 'ice') { const m = dcSkMat(0xBFE6FF, {r:.15, em:0x6FB6E6, ei:.35}); for (let i = 0; i < 7; i++) { const a = -.9 + i * .3, k = add(d3K(.07, i % 2 ? .26 : .4, m, Math.sin(a) * .38, .48, Math.cos(a) * .3 - .02, 4)); k.rotation.set(Math.cos(a) * .2, 0, -Math.sin(a) * .5); } }
+}
+const d3BuildSk0 = d3Build;
+d3Build = function(id){ const r = d3BuildSk0.apply(this, arguments); try { const c = DC_CARDS[id], sk = c && c.art && c.art.hero ? dcSkOf(id) : ''; if (r && sk && r.R && r.R.head && sk !== 'witch') dcSk3(r.R.head, sk); } catch(e) { console.warn('dcSk3', e); } return r; };
+
+/* นับชนะ แล้วแจ้งเมื่อได้ชุดใหม่ */
+const dcEndPopSk0 = dcEndPop;
+dcEndPop = function(){ const st = S && S.st, go = S && S.k === 'dc' && st && st.phase === 'over' && S.dcSkSeq !== st.seq;
+  dcEndPopSk0.apply(this, arguments);
+  if (!go || !gRoot || !gRoot.querySelector('.dc-end')) return; S.dcSkSeq = st.seq; if (st.winner !== S.me) return;
+  const w0 = dcSkW(), w = w0 + 1; try { localStorage.setItem('dutyDcSkinW', String(w)); } catch(e){}
+  const nu = DC_SKINS.filter(s => s.w > w0 && s.w <= w); const nx = DC_SKINS.find(s => s.w > w);
+  const c = gRoot.querySelector('.dc-end .dc-endc, .dc-end > div'); if (!c) return; const d = document.createElement('div'); d.className = 'dc-sknote';
+  d.innerHTML = nu.length ? `<b>ได้ชุดแต่งใหม่ ${nu.map(s => s.n).join(' ')}</b><small>กดดูการ์ดฮีโร่ แล้วเลือก "ชุดแต่ง"</small>` : nx ? `<small>ชนะอีก ${nx.w - w} ตา ได้${nx.n}</small>` : '<small>ปลดล็อกชุดแต่งครบทุกแบบแล้ว</small>';
+  const b1 = c.querySelector('button'); b1 ? c.insertBefore(d, b1) : c.appendChild(d); };
+
+/* หน้าเลือกชุด จากหน้าดูการ์ด */
+function dcSkinSheet(id, onDone){
+  const c = DC_CARDS[id], w = dcSkW(), cur = dcSkOf(id), b = document.createElement('div'); b.className = 'dc-skin';
+  const fig = k => { dcSkForce = k; try { return `<svg viewBox="0 -9 84 75">${dcHeroArt(c.art.hero, 'idle')}</svg>`; } finally { dcSkForce = null; } };
+  b.innerHTML = `<div class="dc-skc"><b>ชุดแต่ง ${gEsc(c.n)}</b><small>ชนะแล้ว ${w} ตา ชนะเพิ่มเพื่อปลดล็อกชุดใหม่</small><div class="dc-skg">${DC_SKINS.map(s => { const lock = w < s.w;
+      return `<button type="button" data-sk="${s.k}" class="${s.k === cur ? 'on' : ''}${lock ? ' lock' : ''}" ${lock ? 'disabled' : ''}><span>${fig(s.k)}</span><em>${s.n}</em>${lock ? `<i>ชนะอีก ${s.w - w} ตา</i>` : ''}</button>`; }).join('')}</div>
+    <button type="button" class="dc-btn ghost" data-x>ปิด</button></div>`;
+  document.body.appendChild(b);
+  b.onclick = e => { const t = e.target.closest('[data-sk]'); if (t && !t.disabled) { const M = dcSkMap(), kk = dcSkKey(id); if (t.dataset.sk) M[kk] = t.dataset.sk; else delete M[kk]; try { localStorage.setItem('dutyDcSkin', JSON.stringify(M)); } catch(e){} try { dcSnd('spell'); } catch(e){} b.remove(); onDone && onDone(); return; }
+    if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+}
+const dcInspectSk0 = dcInspect;
+dcInspect = function(id){ dcInspectSk0.apply(this, arguments); const c = DC_CARDS[id]; if (!c || !c.art || !c.art.hero || !(dcCol()[id] > 0)) return;
+  const box = [...document.querySelectorAll('.dc-insp')].pop(), sh = box && box.querySelector('.dc-shb'), x = sh && sh.querySelector('[data-x]'); if (!sh || sh.querySelector('[data-skin]')) return;
+  const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'dc-btn skin'; bt.dataset.skin = 1; const cur = DC_SKINS.find(s => s.k === dcSkOf(id));
+  bt.textContent = 'ชุดแต่ง' + (cur && cur.k ? ' (' + cur.n + ')' : ''); sh.insertBefore(bt, x);
+  bt.onclick = e => { e.stopPropagation(); dcSkinSheet(id, () => { box.remove(); dcInspect(id); }); };
+};
+(function(){ const s = document.createElement('style'); s.textContent = `
+.dc-skin{position:fixed;inset:0;z-index:10050;background:#2A183080;display:flex;align-items:center;justify-content:center;padding:14px}
+.dc-skc{width:min(420px,100%);max-height:90vh;overflow:auto;background:#FFF8F0;border-radius:22px;padding:16px;text-align:center;box-shadow:0 12px 40px #0004}
+.dc-skc>b{display:block;font-size:18px;color:#7A1F48}.dc-skc>small{display:block;color:#8A6A78;margin:4px 0 10px;font-size:12px}
+.dc-skg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.dc-skg button{position:relative;border:2px solid transparent;background:#fff;border-radius:16px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;box-shadow:0 2px 8px #C94C841f;font:inherit}
+.dc-skg button.on{border-color:#E0699B;background:#FFF1F6}.dc-skg span{width:100%;aspect-ratio:1/0.9;display:block}.dc-skg span svg{width:100%;height:100%}
+.dc-skg em{font-style:normal;font-size:11px;font-weight:700;color:#7A1F48}.dc-skg i{font-style:normal;font-size:10px;color:#fff;background:#8E88A0;border-radius:10px;padding:1px 7px}
+.dc-skc .dc-btn.ghost{color:#7A1F48;background:#fff;box-shadow:0 2px 8px #C94C8426}.dc-skg button.lock span{filter:grayscale(1) brightness(.75);opacity:.55}
+.dc-sknote{margin-top:8px;padding:8px 10px;border-radius:14px;background:#FFF3C9;box-shadow:inset 0 0 0 2px #F2D27A;color:#7A4A10;text-align:center}.dc-sknote b{display:block;font-size:14px}.dc-sknote small{font-size:12px}`;
+  document.head.appendChild(s); })();
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

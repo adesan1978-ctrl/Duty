@@ -7737,6 +7737,12 @@ const msApplyThemeS0 = msApplyTheme; msApplyTheme = function(){ msApplyThemeS0()
 .th-siam .ms-land{fill:#E9C98E;stroke:#fff}
 .th-siam.ms-wrap{background:linear-gradient(180deg,#F7D9A8,#F6C98E 40%,#EED3A8)}
 `; document.head.appendChild(s); })();
+/* ช่องกระดานคมขึ้น: วาดลงผืนผ้าใบความละเอียด 2 เท่า (เครื่องแรมน้อยใช้ 1.5) */
+const m3TileTex0 = m3TileTex;
+m3TileTex = function(t, i, st){
+  if (!t.vc) { const k = (navigator.deviceMemory && navigator.deviceMemory < 4) ? 1.5 : 2, c = t.cv, hc = document.createElement('canvas'); hc.width = Math.round(c.width * k); hc.height = Math.round(c.height * k);
+    t.vc = {width:c.width, height:c.height, getContext:() => { const x = hc.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); return x; }}; t.tex.image = hc; }
+  const c = t.cv; t.cv = t.vc; try { m3TileTex0(t, i, st); } finally { t.cv = c; } };
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

@@ -8159,6 +8159,20 @@ waitRoom = function(d){ if (d.type === 'bg' && S && S.host && bgOpts == null) bg
 .bg-board span.on{background:#FFE1EC;color:#7A1F48}.bg-board span.last{background:#FF8FB8;color:#fff;transform:scale(1.08)}
 .bg-mcbody{max-width:none!important;width:100%!important}@media (min-width:900px){.bg-wrap.mc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:'c b' 'i b' 'm b';align-items:start;max-width:1500px}.bg-wrap.mc .bg-caller{grid-area:c}.bg-wrap.mc .bg-info{grid-area:i;flex-wrap:wrap}.bg-wrap.mc .bg-board{grid-area:b}.bg-wrap.mc .bg-mcbar{grid-area:m}}.bg-mcbar{display:flex;gap:8px}.bg-mcbar .gm-btn{flex:1}`;
   document.head.appendChild(s); })();
+/* ---------- ฉากต่อสู้ลื่นขึ้น: ตอนเปิดฉาก เตรียมเชดเดอร์ของเอฟเฟกต์ไว้ก่อนด้วยแสงจริงของฉาก ไม่ให้กระตุกกลางท่า ---------- */
+{ const bsP0 = d3BattleStart; d3BattleStart = function(){ const r = bsP0.apply(this, arguments);
+    try { if (r && D3.S && window.THREE) { const SS = D3.S, keep = new Set(SS.sc.children);
+        try { [v3Parts(16, true), v3Parts(16, false)].forEach(o => SS.sc.add(o.pts)); } catch(e){}
+        try { v3FWarm(SS.sc); } catch(e){}
+        try { const T = THREE, g = new T.RingGeometry(.4, .5, 12), tx = v3FTex('rune'), D = T.DoubleSide;
+          [new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.6, side:D, depthWrite:false}), new T.MeshBasicMaterial({map:tx, transparent:true, side:D, depthWrite:false}),
+           new T.MeshStandardMaterial({color:0xffffff, side:D, transparent:true, opacity:.8}), new T.MeshStandardMaterial({map:tx, transparent:true}), new T.MeshStandardMaterial({map:tx, side:D, transparent:true}),
+           new T.MeshStandardMaterial({color:0xffffff, flatShading:true, side:D}), new T.MeshStandardMaterial({color:0xffffff, emissive:0xffffff, emissiveIntensity:.5, transparent:true, opacity:.9, side:D})]
+            .forEach(m => { const o = new T.Mesh(g, m); o.castShadow = true; SS.sc.add(o); }); } catch(e){}
+        const L = SS.sc.children.filter(o => !keep.has(o)); L.forEach(o => { o.position.y = -40; o.traverse(m => { m.frustumCulled = false; }); });
+        try { SS.rd.compile(SS.sc, SS.cam); } catch(e){}
+        let n = 0; const rm = () => { if (++n < 3) { requestAnimationFrame(rm); return; } L.forEach(o => SS.sc.remove(o)); }; requestAnimationFrame(rm); } } catch(e){}
+    return r; }; }
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

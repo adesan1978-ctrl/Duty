@@ -7804,11 +7804,11 @@ menu = function(k){ menu0(k); if (k !== 'ck' || !gRoot) return; const lk = gRoot
 
 (function(){ const s = document.createElement('style'); s.textContent = `
 .gb-board.ck.th-img-teak{background:#5B3417 url(img/ck/teak.jpg) center/cover;border-color:#8A5A22;box-shadow:0 8px 0 #4A2A10,0 0 0 3px #E9B949 inset,0 14px 24px #0004}
-.gb-board.ck.th-img-teak .gb-sq{background:rgba(255,236,200,.58)}.gb-board.ck.th-img-teak .gb-sq.dk{background:rgba(60,28,8,.42)}
+.gb-board.ck.th-img-teak .gb-sq{background:rgba(255,230,180,.30)}.gb-board.ck.th-img-teak .gb-sq.dk{background:rgba(40,16,2,.50)}
 .gb-board.ck.th-img-garden{background:#BFE3A8 url(img/ck/garden.jpg) center/cover;border-color:#E58FB4;box-shadow:0 8px 0 #C2668F,0 14px 24px #0003}
-.gb-board.ck.th-img-garden .gb-sq{background:rgba(255,255,255,.62)}.gb-board.ck.th-img-garden .gb-sq.dk{background:rgba(214,88,140,.30)}
-.ck-sw.th-img-teak{background:url(img/ck/teak.jpg) center/cover}.ck-sw.th-img-teak i:nth-child(1),.ck-sw.th-img-teak i:nth-child(4){background:rgba(255,236,200,.58)}.ck-sw.th-img-teak i:nth-child(2),.ck-sw.th-img-teak i:nth-child(3){background:rgba(60,28,8,.42)}
-.ck-sw.th-img-garden{background:url(img/ck/garden.jpg) center/cover}.ck-sw.th-img-garden i:nth-child(1),.ck-sw.th-img-garden i:nth-child(4){background:rgba(255,255,255,.62)}.ck-sw.th-img-garden i:nth-child(2),.ck-sw.th-img-garden i:nth-child(3){background:rgba(214,88,140,.3)}
+.gb-board.ck.th-img-garden .gb-sq{background:rgba(255,255,255,.62)}.gb-board.ck.th-img-garden .gb-sq.dk{background:rgba(30,110,40,.10)}
+.ck-sw.th-img-teak{background:url(img/ck/teak.jpg) center/cover}.ck-sw.th-img-teak i:nth-child(1),.ck-sw.th-img-teak i:nth-child(4){background:rgba(255,230,180,.30)}.ck-sw.th-img-teak i:nth-child(2),.ck-sw.th-img-teak i:nth-child(3){background:rgba(40,16,2,.5)}
+.ck-sw.th-img-garden{background:url(img/ck/garden.jpg) center/cover}.ck-sw.th-img-garden i:nth-child(1),.ck-sw.th-img-garden i:nth-child(4){background:rgba(255,255,255,.62)}.ck-sw.th-img-garden i:nth-child(2),.ck-sw.th-img-garden i:nth-child(3){background:rgba(30,110,40,.1)}
 .ck-hero.th-img-teak{background:#6B4426 url(img/ck/teak.jpg) center/cover}.ck-hero.th-img-garden{background:#CDEBB8 url(img/ck/garden.jpg) center/cover}
 .ck-ths{grid-template-columns:repeat(4,1fr)!important}.ck-sets{grid-template-columns:repeat(3,1fr)}
 .ck-hfbox{margin:10px 0 4px;padding:10px;border-radius:16px;background:#FFF7E0;box-shadow:inset 0 0 0 2px #F2D27A}.ck-hfbox h4{margin:0 0 8px;font-size:14px;color:#8A5A10;display:flex;align-items:center;justify-content:center;gap:6px}.ck-hfbox h4 svg,.ck-hfbox h4 path{flex:none}

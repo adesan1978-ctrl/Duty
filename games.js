@@ -7658,6 +7658,85 @@ function m3Mid(S){ const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c
 function m3Deco(S){ const T = THREE; S.deco = 1; S.spin = S.spin || [];
   S.sky = new T.Mesh(new T.SphereGeometry(190, 24, 16), new T.MeshBasicMaterial({side:T.BackSide, fog:false, depthWrite:false})); S.sky.renderOrder = -1; S.sc.add(S.sky); S.skyTod = '';
   if (!S.stars) m3Stars(S); }
+/* ===== เศรษฐี ธีมสยาม: พื้นภาพวาดตลาดน้ำ ป่ามะพร้าว ตราดอกบัวกลางกระดาน กล้องมองเฉียง แดดเย็นโทนทอง ===== */
+MS_THEMES.push({k:'siam', n:'สยาม ตลาดน้ำ', a:'#E9B36B', b:'#3F8F4A'});
+const MSI = {img:{}};
+function msiImg(k, src, cb){ if (MSI.img[k]) return MSI.img[k].complete && MSI.img[k].naturalWidth ? MSI.img[k] : null; const im = new Image(); im.decoding = 'async'; im.onload = () => cb && cb(im); im.src = src; MSI.img[k] = im; return null; }
+const msiOn = () => { try { return msTheme() === 'siam'; } catch(e){ return false; } };
+const msiLow = () => innerWidth < 700 || (navigator.deviceMemory && navigator.deviceMemory < 4);
+
+/* ---------- พื้นภาพวาดรอบกระดาน ---------- */
+function msiGround(S){ const T = THREE, G = S.G, sc = S.sc, BWs = G.BW + 1.6, BHs = G.BH + 1.6, size = Math.max(BWs, BHs) / .46;
+  // พื้นรอบนอก: ป่ามะพร้าวกับนาข้าว ปูซ้ำต่อกัน
+  const ot = new T.TextureLoader().load('img/ms/siam-outer.jpg', t => { t.needsUpdate = true; }); ot.encoding = T.sRGBEncoding; ot.wrapS = ot.wrapT = T.RepeatWrapping; const span = 260; ot.repeat.set(span / (size * .55), span / (size * .55)); ot.anisotropy = Math.min(8, S.rd.capabilities.getMaxAnisotropy());
+  const outer = new T.Mesh(new T.PlaneGeometry(span, span).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map:ot, color:0xF2E6CF})); outer.position.y = -.42; outer.renderOrder = -2; sc.add(outer);
+  // พื้นหลัก: ลานทรายกลาง ตลาดน้ำ บ้านทรงไทย ขอบภาพค่อยๆ จางเข้ากับพื้นรอบนอก
+  const cv = document.createElement('canvas'), N = msiLow() ? 1024 : 2048; cv.width = cv.height = N; const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = Math.min(8, S.rd.capabilities.getMaxAnisotropy());
+  const mat = new T.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false, opacity:0}); const gm = new T.Mesh(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat); gm.position.set(0, -.4, 0); gm.renderOrder = -1; sc.add(gm);
+  const draw = im => { const x = cv.getContext('2d'); x.clearRect(0, 0, N, N); x.drawImage(im, 0, 0, N, N); x.globalCompositeOperation = 'destination-in'; const f = N * .07;
+    [[0, 0, f, 0, 0, 0, f, N], [N, 0, N - f, 0, N - f, 0, f, N], [0, 0, 0, f, 0, 0, N, f], [0, N, 0, N - f, 0, N - f, N, f]].forEach(([x0, y0, x1, y1, rx, ry, rw, rh]) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(rx, ry, rw, rh); });
+    x.globalCompositeOperation = 'source-over'; tex.needsUpdate = true; mat.opacity = 1; };
+  const im = msiImg(msiLow() ? 'gs' : 'g', msiLow() ? 'img/ms/siam-ground-s.jpg' : 'img/ms/siam-ground.jpg', draw); if (im) draw(im);
+  // เงาของกระดานตกบนพื้นภาพวาด
+  const sh = new T.Mesh(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new T.ShadowMaterial({opacity:.32})); sh.position.y = -.39; sh.receiveShadow = true; sc.add(sh);
+  // เงาทาบใต้ขอบกระดาน ให้ดูว่ากระดานวางอยู่บนพื้นจริง
+  const ao = new T.Mesh(new T.PlaneGeometry(BWs + 1.4, BHs + 1.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map:m3Tex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, w * .3, w / 2, h / 2, w * .5); g.addColorStop(0, 'rgba(40,20,5,.55)'); g.addColorStop(1, 'rgba(40,20,5,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), transparent:true, depthWrite:false}));
+  ao.position.y = -.385; sc.add(ao);
+  S.siamG = [outer, gm, sh, ao]; }
+
+/* ---------- เปลี่ยนฉากเดิม (ทะเล เกาะ เรือ เครื่องบิน) เป็นฉากสยาม ---------- */
+function msiDress(S){ const T = THREE, G = S.G, far = Math.max(G.BW, G.BH) / 2 + 1.2;
+  S.sc.children.slice().forEach(o => {
+    if (o.isMesh && o.material === S.seaM) o.visible = false;
+    else if (o === S.foam || o === S.plane) o.visible = false;
+    else if (o.isGroup && S.tiles.every(t => t.bg !== o) && !S.clouds.includes(o) && Math.hypot(o.position.x, o.position.z) > far) o.visible = false;
+    else if (o.isMesh && o.geometry && o.geometry.type === 'ExtrudeGeometry') { const big = o.geometry.parameters && o.geometry.parameters.options && o.geometry.parameters.options.depth > .5; o.material = o.material.clone(); o.material.color = m3C(big ? '#6B4426' : '#F6E7C8'); o.material.roughness = big ? .7 : .55; }
+  });
+  S.boats.forEach(b => { b.b.visible = false; }); S.lowSea = 1;
+  if (S.sideIM) { S.sideIM.material = S.sideIM.material.clone(); S.sideIM.material.color = m3C('#FFF6E4'); }
+  msiGround(S);
+  // แสงแดดเย็นโทนทอง เงายาวขึ้นเล็กน้อย
+  S.sun.position.set(-11, 13, 9); S.siam = 1; }
+
+/* ---------- ตรากลางกระดาน: ดอกบัวลายกนก กับชื่อเกม ---------- */
+const m3MidS0 = m3Mid; m3Mid = function(S){ if (!S || !S.siam) return m3MidS0(S); const c = S.midCv, x = c.getContext('2d'), W = c.width, H = c.height;
+  const g = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * .72); g.addColorStop(0, '#FBE7C2'); g.addColorStop(.6, '#EBC68C'); g.addColorStop(1, '#C9934F'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // ลายตารางจางๆ แบบพื้นปูนปั้น
+  x.strokeStyle = 'rgba(120,70,20,.08)'; x.lineWidth = 3; const st = W / 16; for (let a = st; a < Math.max(W, H) * 2; a += st) { x.beginPath(); x.moveTo(a, 0); x.lineTo(0, a); x.stroke(); x.beginPath(); x.moveTo(W - a, 0); x.lineTo(W, a); x.stroke(); }
+  // ขอบลายทอง
+  x.strokeStyle = '#B8862E'; x.lineWidth = W * .012; x.strokeRect(W * .02, H * .02, W * .96, H * .96); x.strokeStyle = '#F3D27A'; x.lineWidth = W * .005; x.strokeRect(W * .035, H * .035, W * .93, H * .93);
+  const em = msiImg('e', 'img/ms/siam-emblem.webp', () => { if (M3.S === S) m3Mid(S); });
+  const R = Math.min(W, H) * .46, cy = H * .5; if (em) { x.save(); x.shadowColor = 'rgba(60,30,5,.45)'; x.shadowBlur = W * .03; x.shadowOffsetY = W * .012; x.drawImage(em, W / 2 - R, cy - R, R * 2, R * 2); x.restore(); }
+  // ชื่อเกม ตัวทองขอบน้ำตาลเข้ม แบบป้ายเกมมือถือ
+  x.save(); x.translate(W / 2, cy + R * .78); x.textAlign = 'center'; x.textBaseline = 'middle'; const f = W * .15; x.lineJoin = 'round';
+  x.fillStyle = 'rgba(60,25,10,.82)'; m3RR(x, -W * .3, -f * .62, W * .6, f * 1.28, f * .3); x.fill(); x.strokeStyle = '#F3D27A'; x.lineWidth = W * .006; x.stroke();
+  x.font = `900 ${f}px Mali,'IBM Plex Sans Thai',sans-serif`; x.lineWidth = f * .16; x.strokeStyle = '#3A1A08'; x.strokeText('เศรษฐี', 0, -f * .06);
+  const lg = x.createLinearGradient(0, -f * .6, 0, f * .5); lg.addColorStop(0, '#FFF4B8'); lg.addColorStop(.5, '#FFD24A'); lg.addColorStop(1, '#D98A1C'); x.fillStyle = lg; x.fillText('เศรษฐี', 0, -f * .06);
+  x.font = `800 ${f * .32}px Mali,'IBM Plex Sans Thai',sans-serif`; x.fillStyle = '#FFC2DC'; x.fillText('สยาม ตลาดน้ำ', 0, f * .5); x.restore();
+  if (S.midTex) S.midTex.needsUpdate = true;
+  // ท้องฟ้าและหมอกโทนแดดเย็น
+  const bg = m3C('#F6C98E'); S.sc.background = bg; S.sc.fog = new THREE.Fog(bg, 34, 95); S.sun.color = new THREE.Color(0xFFD7A0); S.hemi.color = new THREE.Color(0xFFE9C8); S.hemi.groundColor = new THREE.Color(0x8A6A3A); S.hemi.intensity = .9; };
+const m3SkyTexS0 = m3SkyTex; m3SkyTex = function(tod){ if (!(M3.S && M3.S.siam)) return m3SkyTexS0(tod);
+  return m3Tex(16, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#6FA8DC'); g.addColorStop(.3, '#F7D9A8'); g.addColorStop(.5, '#F6C98E'); g.addColorStop(1, '#F6C98E'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); };
+
+/* ---------- กล้องมองเฉียงลงมามากขึ้น เห็นความลึกของฉาก ---------- */
+const msiPitch = S => S.siam ? (S.G.tall ? 1.02 : .8) : (S.G.tall ? 1.17 : .98);
+m3Fitcam = function(S){ const sy = S.yaw, sp = S.pitch, f0 = S.fitted; S.yaw = 0; S.pitch = msiPitch(S); m3Fit0(S); if (S.siam) { S.fitD *= S.G.tall ? 1.08 : 1.16; if (!f0) S.cdist = S.fitD; } S.yaw = sy; S.pitch = sp; if (S.podHome) { S.home = S.podHome.clone(); S.fitD *= .48; } };
+const m3ResetS0 = m3Reset; m3Reset = function(S){ m3ResetS0(S); S.pitch = msiPitch(S); };
+
+/* ---------- สร้างฉาก ---------- */
+const m3BuildS0 = m3Build; m3Build = function(Stg){ const S = m3BuildS0(Stg); if (S && msiOn()) { try { msiDress(S); S.pitch = msiPitch(S); S.fitted = 0; m3Fitcam(S); } catch(e){ console.error(e); } } return S; };
+// เปลี่ยนธีมระหว่างเล่น: สร้างฉาก 3 มิติใหม่ให้ตรงธีม
+const msApplyThemeS0 = msApplyTheme; msApplyTheme = function(){ msApplyThemeS0(); try { if (M3.S && !!M3.S.siam !== msiOn()) { m3Kill(); ms3Sync(); } } catch(e){} };
+
+/* ---------- กระดาน 2 มิติ ธีมสยาม ---------- */
+(function(){ const s = document.createElement('style'); s.textContent = `
+.th-siam .ms-board{background:linear-gradient(145deg,#8A5A32,#6B4426 55%,#5A381E);box-shadow:inset 0 0 0 3px #F3D27A,0 4px 0 #3E2614}
+.ms-stage.d3 .th-siam .ms-board,.th-siam .ms-stage.d3 .ms-board{box-shadow:inset 0 0 0 3px #F3D27A,0 10px 0 #3E2614,0 26px 30px #2A140630}
+.th-siam .ms-mid{background:url(img/ms/siam-emblem.webp) center/min(92%,92vw) no-repeat,radial-gradient(circle,#FBE7C2,#EBC68C 60%,#C9934F)}
+.th-siam .ms-land{fill:#E9C98E;stroke:#fff}
+.th-siam.ms-wrap{background:linear-gradient(180deg,#F7D9A8,#F6C98E 40%,#EED3A8)}
+`; document.head.appendChild(s); })();
 /* ---------- หน้าจอขบวนป่วน ---------- */
 function bmView(){
   const s = S.st, me = S.me;

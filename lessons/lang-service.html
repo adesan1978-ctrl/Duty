@@ -81,6 +81,12 @@ h1{font-size:21px;margin:2px 0 2px;font-weight:700}
 .res{text-align:center;padding:24px 8px}
 .res .sc{font-size:46px;font-weight:700;color:var(--pink)}
 .hid{display:none!important}
+.vsheet{position:fixed;inset:0;z-index:999;background:#2A183088;display:flex;align-items:flex-end;justify-content:center}.vin{background:#FFF8F0;width:min(520px,100%);max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px 20px;display:flex;flex-direction:column;gap:8px}
+.vin>b{font-size:18px;color:#7A1F48}.vin>small{color:#8A6A78;font-size:13px}.vrow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:8px;border:2px solid transparent}.vrow.on{border-color:#F08CB4}
+.vrow span{flex:1;font-size:13px;font-weight:600;color:#4A2E5C;word-break:break-word}.vrow em{display:block;font-style:normal;font-size:11px;color:#8A6A78;font-weight:500}
+.vrow button{border:0;border-radius:99px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.vplay{background:#E3F1FF;color:#2B4C9B}.vuse{background:#FFE1EC;color:#B03A6E}.vrow.on .vuse{background:#F08CB4;color:#fff}
+.vnote{font-size:12px;color:#8A6A78;line-height:1.6;margin:4px 2px}.vclose{border:0;border-radius:99px;padding:12px;background:#fff;color:#7A1F48;font:inherit;font-weight:700;box-shadow:0 2px 8px #C94C8426;cursor:pointer}
+.vbtn{border:0;background:#fff;color:#7A1F48;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;box-shadow:0 2px 8px #C94C8426;cursor:pointer}
 </style>
 </head>
 <body>
@@ -89,6 +95,7 @@ h1{font-size:21px;margin:2px 0 2px;font-weight:700}
   <h1>ภาษาหน้างาน TA</h1>
   <p class="sub">ประโยคที่ใช้คุยกับผู้โดยสารต่างชาติ กดฟังเสียงได้ทุกประโยค</p>
   <div class="langs" id="langs"></div>
+  <p style="margin:6px 0 0"><button type="button" class="vbtn" id="vSel">เลือกเสียงอ่านให้ชัด</button></p>
   <div class="cats" id="cats"></div>
 </header>
 <div class="tip" id="tip"></div>
@@ -331,15 +338,37 @@ const all = l => L[l].cats.flatMap(c => c[1]);
 
 /* เสียงอ่าน ใช้เสียงในเครื่อง ไม่ต้องต่อเน็ต */
 let VO = [];
+/* ---------- เลือกเสียงอ่านที่ชัดที่สุดในเครื่อง ---------- */
+function vScore(v, code){ const n = (v.name || '') + ' ' + (v.voiceURI || ''), lg = (v.lang || '').replace('_', '-'); let s = 0;
+  if (lg.toLowerCase() === code.toLowerCase()) s += 12; else if (!lg.toLowerCase().startsWith(code.slice(0, 2).toLowerCase())) return -999;
+  if (/albert|bad ?news|bahh|bells|boing|bubbles|cellos|good ?news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|pipe ?organ|princess|fred\b|junior|ralph|kathy|vicki|victoria|agnes|bruce/i.test(n)) return -999;
+  if (/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i.test(n)) s -= 40;
+  if (/siri/i.test(n)) s += 40;
+  if (/natural|neural|enhanced|premium|online/i.test(n)) s += 50; if (/google/i.test(n)) s += 28; if (/network/i.test(n)) s += 18;
+  if (/samantha|aria|jenny|ava\b|zoe|allison|susan|evan|nathan|tom\b|nicky|aaron|karen|daniel|tingting|meijia|kyoko|o-ren/i.test(n)) s += 16;
+  if (/espeak|legacy/i.test(n)) s -= 30; if (/compact|-local|local$/i.test(n)) s -= 8; if (v.localService === false) s += 6; if (v.default) s += 3; return s; }
+function vList(code){ return (VO || []).map(v => [vScore(v, code), v]).filter(x => x[0] > -999).sort((a, b) => b[0] - a[0]).map(x => x[1]); }
+function vPick(code, alt){ const L0 = vList(code); if (!L0.length) return null; let saved = null; try { saved = localStorage.getItem('dutyVoice_' + code.slice(0, 2)); } catch(e){}
+  const s = saved && L0.find(v => v.voiceURI === saved || v.name === saved); const main = s || L0[0]; if (!alt) return main; return L0.find(v => v !== main) || main; }
+function vSheet(code, sample, onPick){ const L0 = vList(code).slice(0, 10), cur = vPick(code); const d = document.createElement('div'); d.className = 'vsheet';
+  d.innerHTML = `<div class="vin"><b>เลือกเสียงอ่าน</b><small>ลองกดฟังทีละเสียง แล้วเลือกเสียงที่ชัดที่สุดในเครื่องนี้ เสียงที่ขึ้นก่อนคือเสียงที่แอปคิดว่าชัดสุด</small>
+    ${L0.length ? L0.map((v, i) => `<div class="vrow${v === cur ? ' on' : ''}"><button type="button" class="vplay" data-i="${i}">ฟัง</button><span>${(v.name || 'เสียง ' + (i + 1)).replace(/[<>&]/g, '')}<em>${v.lang}${i === 0 ? ' แนะนำ' : ''}</em></span><button type="button" class="vuse" data-i="${i}">${v === cur ? 'ใช้อยู่' : 'ใช้เสียงนี้'}</button></div>`).join('') : '<p>เครื่องนี้ไม่มีเสียงอ่านภาษานี้ ลองติดตั้งเสียงในการตั้งค่าของเครื่อง</p>'}
+    <p class="vnote">ถ้ายังไม่ชัด ลองเพิ่มเสียงในเครื่อง Android ไปที่ การตั้งค่า แล้วค้นคำว่า "แปลงข้อความเป็นเสียง" เลือก Google แล้วดาวน์โหลดเสียงคุณภาพสูง iPhone ไปที่ การตั้งค่า การช่วยการเข้าถึง เนื้อหาที่พูด เสียง แล้วโหลดเสียงแบบ "คุณภาพสูง"</p>
+    <button type="button" class="vclose">ปิด</button></div>`;
+  document.body.appendChild(d);
+  d.onclick = e => { const p = e.target.closest('.vplay'), u = e.target.closest('.vuse');
+    if (p) { const v = L0[+p.dataset.i]; try { speechSynthesis.cancel(); const t = new SpeechSynthesisUtterance(sample); t.voice = v; t.lang = v.lang; t.rate = .9; speechSynthesis.speak(t); } catch(_){} return; }
+    if (u) { const v = L0[+u.dataset.i]; try { localStorage.setItem('dutyVoice_' + code.slice(0, 2), v.voiceURI || v.name); } catch(_){} d.remove(); onPick && onPick(); return; }
+    if (e.target === d || e.target.closest('.vclose')) d.remove(); }; }
 const loadVo = () => { try { VO = speechSynthesis.getVoices() || []; } catch(e){} };
 if ('speechSynthesis' in window) { loadVo(); speechSynthesis.onvoiceschanged = loadVo; }
 function say(text, l, slow, el){
   if (!('speechSynthesis' in window)) { alert('เครื่องนี้ยังไม่รองรับเสียงอ่าน'); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text), code = L[l].voice;
-  u.lang = code; u.rate = slow ? .62 : .9;
-  const v = VO.find(x => x.lang && x.lang.replace('_', '-').toLowerCase() === code.toLowerCase()) || VO.find(x => x.lang && x.lang.toLowerCase().startsWith(code.slice(0, 2)));
-  if (v) u.voice = v;
+  u.lang = code; u.rate = slow ? .72 : .9;
+  const v = vPick(code);
+  if (v) { u.voice = v; u.lang = v.lang; }
   if (el) { el.classList.add('playing'); u.onend = u.onerror = () => el.classList.remove('playing'); }
   speechSynthesis.speak(u);
 }
@@ -415,6 +444,7 @@ function quiz(mode){
 $('#pq').onclick = () => quiz('pick');
 $('#pl').onclick = () => quiz('listen');
 draw();
+document.getElementById('vSel').onclick = () => { const S0 = {en:'Hello! Welcome to the Pink Line.', zh:'您好，欢迎乘坐粉红线。', ja:'こんにちは。ピンクラインへようこそ。'}; vSheet(L[lang].voice, S0[lang] || 'Hello'); };
 </script>
 </body>
 </html>

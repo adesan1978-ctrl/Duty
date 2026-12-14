@@ -1140,7 +1140,7 @@ function fxHome(body){
   body.querySelector('[data-go="day"]').onclick = () => { fxSfx('tap'); fxTab = 'tarot'; openFortune('tarot'); const bd = fxRoot.querySelector('#fxBody'); if (dayDone) reading(bd, 'day', seededPick('day'), true); else shuffleStage(bd, 'day'); };
 }
 /* ---- โครงหน้าใหม่: แท็บ ดวงจันทร์ ดาวตก เสียง ---- */
-function openFortune(tab){
+function openFortune4(tab){
   if (tab) fxTab = tab;
   if (!fxRoot) {
     fxRoot = document.createElement('div'); fxRoot.className = 'fx-root'; fxRoot.setAttribute('role', 'dialog'); fxRoot.setAttribute('aria-modal', 'true'); fxRoot.setAttribute('aria-label', 'ดูดวง');
@@ -1162,6 +1162,251 @@ function openFortune(tab){
   if (fxTab === 'home') fxHome(body); else if (fxTab === 'tarot') tarotHome(body); else if (fxTab === 'siamsi') siamsiView(body); else if (fxTab === 'book') bookView(body);
   else if (needB.includes(fxTab) && !fxBirth()) birthForm(body, fxTab); else if (fxTab === 'today') todayView(body); else if (fxTab === 'couple') coupleView(body); else if (fxTab === 'days') goodDays(body); else if (fxTab === 'num') numberView(body); else baseView(body);
 }
+/* ---------- ซาจู (사주) ผังดวงสี่เสาแบบเกาหลี คำนวณในเครื่องทั้งหมด ---------- */
+const SJ_ST = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const SJ_STK = ['갑','을','병','정','무','기','경','신','임','계'];
+const SJ_BR = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const SJ_BRK = ['자','축','인','묘','진','사','오','미','신','유','술','해'];
+const SJ_ANI = ['ชวด หนู','ฉลู วัว','ขาล เสือ','เถาะ กระต่าย','มะโรง มังกร','มะเส็ง งู','มะเมีย ม้า','มะแม แพะ','วอก ลิง','ระกา ไก่','จอ หมา','กุน หมู'];
+const SJ_BR_EL = [4,2,0,0,2,1,1,2,3,3,2,4];            // ธาตุของกิ่ง 0ไม้ 1ไฟ 2ดิน 3ทอง 4น้ำ
+const SJ_HID = [[9],[5,9,7],[0,2,4],[1],[4,1,9],[2,4,6],[3,5],[5,3,1],[6,8,4],[7],[4,7,3],[8,0]]; // 지장간 ตัวแรกคือหลัก
+const SJ_EL = ['ไม้','ไฟ','ดิน','ทอง','น้ำ'], SJ_ELK = ['목','화','토','금','수'], SJ_ELH = ['木','火','土','金','水'];
+const SJ_TG = [['비견','比肩','เพื่อนพ้อง ความเป็นตัวเอง'],['겁재','劫財','กล้าแข่งขัน ใจสู้'],['식신','食神','ฝีมือ ความสุขในการสร้างสรรค์'],['상관','傷官','พรสวรรค์ กล้าแสดงออก'],['편재','偏財','โอกาส การเงินหมุนเวียน'],['정재','正財','ขยัน มั่นคง บริหารจัดการ'],['편관','偏官','ความกดดัน ความเด็ดขาด'],['정관','正官','เกียรติ ความรับผิดชอบ'],['편인','偏印','สัญชาตญาณ ความคิดแหวกแนว'],['정인','正印','ความรู้ ปัญญา เมตตา']];
+const SJ_GRP = [['비겁','比劫','ตัวตน พวกพ้อง'],['식상','食傷','การแสดงออก พรสวรรค์'],['재성','財星','ทรัพย์ ความเป็นจริง'],['관성','官星','เกียรติ ความรับผิดชอบ'],['인성','印星','ความรู้ จิตใจภายใน']];
+const sjEl = s => Math.floor(s / 2), sjYang = s => s % 2 === 0;
+function sjTG(dm, s){ const r = (sjEl(s) - sjEl(dm) + 5) % 5; return r * 2 + (sjYang(s) === sjYang(dm) ? 0 : 1); }
+const sjMod = (a, n) => ((a % n) + n) % n;
+
+/* ตำแหน่งดวงอาทิตย์ (องศา) จากเวลา UTC เป็นมิลลิวินาที ตามสูตร Meeus แบบย่อ คลาดไม่เกินราว 0.01 องศา */
+function sjSunLon(ms){
+  const jd = ms / 86400000 + 2440587.5, T = (jd - 2451545) / 36525, r = Math.PI / 180;
+  const L0 = 280.46646 + 36000.76983 * T + .0003032 * T * T, M = 357.52911 + 35999.05029 * T - .0001537 * T * T;
+  const C = (1.914602 - .004817 * T - .000014 * T * T) * Math.sin(M * r) + (.019993 - .000101 * T) * Math.sin(2 * M * r) + .000289 * Math.sin(3 * M * r);
+  const om = 125.04 - 1934.136 * T;
+  return sjMod(L0 + C - .00569 - .00478 * Math.sin(om * r), 360);
+}
+/* หาเวลาที่ดวงอาทิตย์อยู่ที่องศา target ใกล้ ms (ค้นหาแบบไล่ทีละน้อย) */
+function sjTermAt(target, ms){
+  let t = ms; for (let i = 0; i < 40; i++) { const d = sjMod(target - sjSunLon(t) + 180, 360) - 180; t += d / 360 * 365.2422 * 86400000; if (Math.abs(d) < 1e-6) break; }
+  return t;
+}
+/* ขอบเขตเดือนแบบสุริยคติ (절기) ก่อนและหลังเวลาเกิด */
+function sjJie(ms){
+  const lon = sjSunLon(ms), k = Math.floor(sjMod(lon - 315, 360) / 30), a = sjMod(315 + k * 30, 360);
+  const prev = sjTermAt(a, ms - sjMod(lon - a, 360) / 360 * 365.2422 * 86400000), next = sjTermAt(sjMod(a + 30, 360), prev + 30.4 * 86400000);
+  return {k, prev, next};
+}
+function sjJDN(y, m, d){ const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3; return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045; }
+
+/* b = {y ค.ศ., m, d, h, mi, unk(ไม่รู้เวลา), g:'m'|'f', tz ชั่วโมง, adj นาทีปรับเวลาสุริยะ} */
+function sjCalc(b){
+  const tz = b.tz == null ? 7 : b.tz, h = b.unk ? 12 : b.h, mi = b.unk ? 0 : b.mi;
+  const ms = Date.UTC(b.y, b.m - 1, b.d, h, mi) - tz * 3600000;               // เวลาเกิดเป็น UTC
+  const lt = new Date(Date.UTC(b.y, b.m - 1, b.d, h, mi) + (b.adj || 0) * 60000); // เวลาท้องถิ่นที่ใช้ตั้งเสายาม
+  const J = sjJie(ms);
+  // เสาปี เปลี่ยนที่ลี่ชุน (입춘) ไม่ใช่วันที่ 1 ม.ค.
+  let yr = b.y; const lichun = sjTermAt(315, Date.UTC(b.y, 1, 4) - tz * 3600000); if (ms < lichun) yr--;
+  const ys = sjMod(yr - 4, 10), yb = sjMod(yr - 4, 12);
+  const mIdx = J.k, ms0 = sjMod((ys % 5) * 2 + 2, 10), mS = sjMod(ms0 + mIdx, 10), mB = sjMod(mIdx + 2, 12);
+  // เสาวัน ตั้งแต่ 23.00 น. นับเป็นวันใหม่ (자시)
+  let dy = lt.getUTCFullYear(), dm = lt.getUTCMonth() + 1, dd = lt.getUTCDate(), lh = lt.getUTCHours();
+  let jdn = sjJDN(dy, dm, dd); if (!b.unk && lh >= 23) jdn++;
+  const di = sjMod(jdn + 49, 60), dS = di % 10, dB = di % 12;
+  let hp = null;
+  if (!b.unk) { const hb = Math.floor((lh + 1) / 2) % 12, hs = sjMod((dS % 5) * 2 + hb, 10); hp = [hs, hb]; }
+  const P = [[ys, yb], [mS, mB], [dS, dB], hp];
+  // นับธาตุทั้ง 8 ตัว
+  const el = [0,0,0,0,0];
+  P.forEach(p => { if (!p) return; el[sjEl(p[0])]++; el[SJ_BR_EL[p[1]]]++; });
+  // สิบเทพ (ไม่นับตัวเราเอง) ก้านใช้ตัวมันเอง กิ่งใช้จางกันหลัก
+  const tg = Array(10).fill(0), grp = [0,0,0,0,0], cells = [];
+  P.forEach((p, i) => { if (!p) { cells.push(null); return; }
+    const top = i === 2 ? -1 : sjTG(dS, p[0]), bot = sjTG(dS, SJ_HID[p[1]][0]);
+    if (top >= 0) { tg[top]++; grp[top >> 1]++; } tg[bot]++; grp[bot >> 1]++; cells.push([top, bot]); });
+  // ความแข็งของตัวเรา (신강 신약) ให้น้ำหนักกิ่งเดือนมากสุด
+  const sup = x => { const g = sjTG(dS, x) >> 1; return g === 0 || g === 4; };
+  let sc = 0, tot = 0; const W = [[1, 1], [1, 3], [0, 1.5], [1, 1]];
+  P.forEach((p, i) => { if (!p) return; if (i !== 2) { tot += W[i][0]; if (sup(p[0])) sc += W[i][0]; } tot += W[i][1]; if (sup(SJ_HID[p[1]][0])) sc += W[i][1]; });
+  const str = sc / tot;
+  // วัยจร 10 ปี (대운)
+  const fwd = (sjYang(ys) ? 1 : 0) === (b.g === 'f' ? 0 : 1);
+  const days = (fwd ? J.next - ms : ms - J.prev) / 86400000, start = Math.max(1, Math.round(days / 3));
+  const lk = Array.from({length: 9}, (_, i) => { const n = (i + 1) * (fwd ? 1 : -1); return {age: start + i * 10, y: b.y + start + i * 10, s: sjMod(mS + n, 10), b: sjMod(mB + n, 12)}; });
+  return {P, el, tg, grp, cells, dm: dS, str, lk, fwd, start, yr};
+}
+/* ความสัมพันธ์ระหว่างกิ่ง */
+const SJ_HAP = [[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]];
+const SJ_SAM = [[8,0,4,4],[2,6,10,1],[5,9,1,3],[11,3,7,0]]; // สามประสาน + ธาตุที่ได้
+function sjRel(P){
+  const bs = P.map((p, i) => p ? [p[1], i] : null).filter(Boolean), out = [], nm = ['ปี','เดือน','วัน','ยาม'];
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+    const a = bs[i][0], c = bs[j][0], w = `${nm[bs[i][1]]}กับ${nm[bs[j][1]]}`;
+    if (sjMod(a - c, 12) === 6) out.push({t:'충', th:'ปะทะ', w, a, c, d:'สองเสานี้ดึงกันคนละทาง ชีวิตเลยมีจังหวะเปลี่ยนแปลงบ่อย ถ้าใช้เป็นแรงผลักจะกลายเป็นความกล้าเริ่มใหม่'});
+    else if (SJ_HAP.some(([x, y]) => (x === a && y === c) || (x === c && y === a))) out.push({t:'합', th:'ผสาน', w, a, c, d:'สองเสานี้เข้ากันดี ช่วงชีวิตที่ตรงกับเสานี้มักมีคนช่วยและเข้ากับคนรอบตัวได้ง่าย'});
+    else if (a !== c) { const s = SJ_SAM.find(x => x.slice(0, 3).includes(a) && x.slice(0, 3).includes(c)); if (s) out.push({t:'삼합', th:'ประสานครึ่ง', w, a, c, d:`สองกิ่งนี้เป็นครึ่งหนึ่งของกลุ่มธาตุ${SJ_EL[s[3]]} ทำให้พลัง${SJ_EL[s[3]]}ในดวงชัดขึ้น`}); }
+  }
+  return out;
+}
+/* ---------- เนื้อหาแปลผลซาจู ---------- */
+const SJ_DM = [
+  {n:'갑목', t:'ต้นไม้ใหญ่', k:'우직한 큰 나무', d:'ตัวเราเป็นต้นสนสูงที่ยืนตรงไม่ยอมเอน ตั้งใจอะไรแล้วเดินหน้าตรงไปจนสุด เป็นที่พึ่งให้คนรอบตัวได้ เหมือนต้นไม้ที่ให้ร่มเงา', s:'มีหลักการ เป็นผู้นำโดยธรรมชาติ ซื่อตรง ใจกว้าง', w:'ดื้อ ไม่ค่อยยอมงอ บางทีลืมฟังคนอื่น', job:'เหมาะกับงานที่ต้องวางระบบและดูแลทีม ยิ่งได้เป็นคนเริ่มเรื่องใหม่ยิ่งเปล่งประกาย'},
+  {n:'을목', t:'ดอกไม้ เถาวัลย์', k:'유연한 덩굴', d:'ตัวเราเป็นเถาวัลย์และดอกไม้ ดูอ่อนโยนแต่เหนียวแน่น ปรับตัวเก่ง หาทางเลื้อยไปจนถึงแสงได้เสมอ อยู่กับคนได้ทุกแบบ', s:'ปรับตัวเร็ว เข้าใจคน ประสานงานเก่ง อดทน', w:'คิดมาก เกรงใจจนเก็บความรู้สึก', job:'เหมาะกับงานบริการและงานประสานหลายฝ่าย คนจะรู้สึกสบายใจเวลาคุยด้วย'},
+  {n:'병화', t:'ดวงอาทิตย์', k:'밝은 태양', d:'ตัวเราเป็นดวงอาทิตย์ สว่าง อบอุ่น เปิดเผย อยู่ตรงไหนบรรยากาศตรงนั้นก็สดใสขึ้น ให้พลังกับคนรอบตัวโดยไม่หวังอะไรคืน', s:'มองโลกบวก กล้าแสดงออก ใจดี มีพลังเยอะ', w:'ใจร้อน เริ่มเร็วแต่บางทีเบื่อง่าย', job:'เหมาะกับงานที่ต้องเจอคนและสร้างกำลังใจ เป็นพี่เลี้ยงหรือหัวหน้าที่น้องรัก'},
+  {n:'정화', t:'แสงเทียน', k:'따뜻한 촛불', d:'ตัวเราเป็นเปลวเทียนที่ส่องทางในที่มืด อบอุ่น ละเอียดอ่อน ใส่ใจรายละเอียดของคนอื่น แสงไม่จ้าแต่ส่องได้ลึกและนาน', s:'ใส่ใจ สังเกตเก่ง มีศิลปะ ทุ่มเทให้คนที่รัก', w:'อ่อนไหว เก็บเรื่องมาคิด เหนื่อยใจง่าย', job:'เหมาะกับงานสอน งานดูแลคน และงานที่ต้องใช้ความละเอียด'},
+  {n:'무토', t:'ภูเขา', k:'든든한 큰 산', d:'ตัวเราเป็นภูเขาใหญ่ หนักแน่น มั่นคง ใครเข้ามาใกล้ก็รู้สึกปลอดภัย ไม่หวั่นไหวง่าย เป็นเสาหลักของบ้านและของทีม', s:'น่าเชื่อถือ ใจนิ่ง รักษาคำพูด ยุติธรรม', w:'เปลี่ยนใจยาก บางทีเชื่องช้าเกินไป', job:'เหมาะกับงานที่ต้องคุมมาตรฐานและความปลอดภัย คนในทีมไว้ใจให้ตัดสิน'},
+  {n:'기토', t:'ผืนดินในสวน', k:'기름진 논밭', d:'ตัวเราเป็นดินดีที่ปลูกอะไรก็งอกงาม รู้จักเลี้ยงดูคน เก็บรายละเอียด จัดการเรื่องในบ้านและในงานให้เรียบร้อย', s:'ขยัน ใจเย็น วางแผนเก่ง ดูแลคนเป็น', w:'ขี้กังวล แบกเรื่องคนอื่นไว้มาก', job:'เหมาะกับงานธุรการ งานวางแผนกำลังคน และงานพัฒนาคน'},
+  {n:'경금', t:'ดาบเหล็กกล้า', k:'강한 무쇠', d:'ตัวเราเป็นทองหยางหรือดาบเหล็กกล้า ตรงไปตรงมา ตัดสินใจเด็ดขาด มีมาตรฐานสูง และกล้ารับผิดชอบในสิ่งที่ลงมือทำ', s:'กล้าหาญ ยุติธรรม ลงมือจริง ไม่ทิ้งเพื่อน', w:'พูดตรงจนบางทีแรง ใจร้อนเมื่อเจอความไม่ถูกต้อง', job:'เหมาะกับงานที่ต้องตัดสินใจเร็วในเหตุฉุกเฉิน งานตรวจสอบ และงานคุมระเบียบ'},
+  {n:'신금', t:'อัญมณี', k:'빛나는 보석', d:'ตัวเราเป็นอัญมณีที่เจียระไนแล้ว ประณีต รักความสวยงาม มีรสนิยม ละเอียดและรักษามาตรฐานของตัวเองเสมอ', s:'ละเอียด ประณีต มีไหวพริบ ดูดีเสมอ', w:'จริงจังกับความสมบูรณ์แบบ น้อยใจง่าย', job:'เหมาะกับงานที่ต้องการความแม่นยำและภาพลักษณ์ดี เช่น งานตรวจเอกสาร งานต้อนรับ'},
+  {n:'임수', t:'มหาสมุทร', k:'넓은 바다', d:'ตัวเราเป็นทะเลกว้าง ใจกว้าง ความคิดลึก ไหลไปได้ทุกที่ รับเรื่องได้เยอะ ชอบเรียนรู้และชอบอิสระ', s:'ฉลาด มองการณ์ไกล ปรับตัวเก่ง ใจกว้าง', w:'เบื่อกฎที่ไม่มีเหตุผล บางทีไม่อยู่นิ่ง', job:'เหมาะกับงานที่ต้องมองภาพรวมและแก้ปัญหาเฉพาะหน้า งานวางแผนเดินรถ'},
+  {n:'계수', t:'ฝนพรำ น้ำค้าง', k:'촉촉한 이슬비', d:'ตัวเราเป็นฝนพรำและน้ำค้าง เงียบแต่ซึมลึก ช่างสังเกต เข้าใจความรู้สึกคนอื่นโดยไม่ต้องบอก มีจินตนาการสูง', s:'เข้าใจคน สัญชาตญาณดี สุภาพ ช่างคิด', w:'เก็บตัว คิดวนไปมา ไม่ค่อยพูดความต้องการ', job:'เหมาะกับงานวิเคราะห์ งานรับเรื่องร้องเรียน และงานที่ต้องใช้ความใจเย็น'}
+];
+const SJ_ARC = [
+  ['독립한 개척자','นักบุกเบิกผู้ยืนด้วยตัวเอง','เชื่อมั่นในตัวเอง ทำอะไรอยากทำด้วยมือตัวเอง เพื่อนเยอะ และเป็นคนที่เพื่อนพึ่งได้'],
+  ['승부의 전사','นักสู้ไม่ยอมแพ้','ชอบความท้าทาย ยิ่งยากยิ่งอยากเอาชนะ กล้าเสี่ยงและพาทีมฝ่าไปได้'],
+  ['행복한 장인','ช่างฝีมือผู้มีความสุข','สนุกกับการทำงานให้ออกมาดี ใจดี มีอารมณ์ขัน อยู่ด้วยแล้วสบายใจ'],
+  ['매력의 불씨','จุดประกายแห่งเสน่ห์','คนจุดประกาย สื่อสารเก่ง ดึงดูดความสนใจ และสร้างแรงบันดาลใจให้คนรอบข้าง'],
+  ['기회의 사냥꾼','นักล่าโอกาส','มองเห็นโอกาสก่อนคนอื่น ใจกว้างเรื่องเงิน รู้จักคนเยอะ ไปที่ไหนก็มีเพื่อน'],
+  ['성실한 관리자','ผู้จัดการผู้ขยัน','วางแผนเป็น รักษาคำพูด จัดการเงินและเวลาเก่ง เป็นคนที่ใครก็อยากให้ดูแลงาน'],
+  ['결단의 지휘관','ผู้บัญชาการผู้เด็ดขาด','อยู่ใต้ความกดดันได้ดี ตัดสินใจเร็วในเหตุฉุกเฉิน คนเกรงใจแต่ก็ไว้ใจ'],
+  ['명예의 수호자','ผู้พิทักษ์เกียรติ','รักษากฎ ยุติธรรม มีความรับผิดชอบสูง เป็นแบบอย่างให้คนในทีม'],
+  ['직관의 탐구자','นักค้นหาด้วยสัญชาตญาณ','คิดไม่เหมือนใคร สนใจเรื่องลึกลับ จับทางเรื่องที่คนอื่นมองข้ามได้'],
+  ['지혜의 스승','ครูผู้มีปัญญา','ชอบเรียนรู้และชอบสอน ใจเมตตา ใครมีปัญหามักนึกถึงเป็นคนแรก']
+];
+const SJ_YR = [
+  'ปีแห่งเพื่อนพ้อง มีคนเข้ามาร่วมทาง งานกลุ่มไปได้ดี แต่ระวังเรื่องเงินที่ต้องแบ่งหรือให้ยืม',
+  'ปีแห่งการแข่งขัน ใจสู้เต็มที่ เหมาะท้าทายตัวเอง ระวังใจร้อนและการใช้เงินเกินตัว',
+  'ปีที่ฝีมือเบ่งบาน ทำอะไรออกมาดีและสนุก เหมาะเริ่มงานอดิเรกหรือฝึกทักษะใหม่',
+  'ปีที่ความคิดพุ่ง กล้าพูดกล้าเสนอ ได้ใช้พรสวรรค์ แต่ระวังคำพูดกับผู้ใหญ่',
+  'ปีที่โอกาสเข้ามาเยอะ เงินหมุนเร็ว เหมาะลองสิ่งใหม่ อย่าลืมเก็บส่วนหนึ่งไว้',
+  'ปีที่เก็บเกี่ยว ความขยันได้ผลเป็นเงินและความมั่นคง เหมาะวางแผนการเงินระยะยาว',
+  'ปีที่มีแรงกดดัน งานหนักขึ้นแต่ทำให้เก่งขึ้นมาก ดูแลสุขภาพและพักผ่อนให้พอ',
+  'ปีแห่งเกียรติและตำแหน่ง มีคนเห็นความรับผิดชอบ เหมาะยื่นเรื่องหรือขอโอกาสใหม่',
+  'ปีที่อยากเรียนรู้เรื่องลึกๆ สัญชาตญาณแม่น ระวังคิดมากจนนอนไม่หลับ',
+  'ปีที่มีผู้ใหญ่ช่วยเหลือ เหมาะเรียนต่อ สอบ หรืออบรม ใจสงบและได้ทบทวนตัวเอง'
+];
+const SJ_GRP_TXT = {
+  hi: ['ตัวตนชัด มั่นใจ ไม่ชอบให้ใครมาบังคับ','ชอบแสดงออก สร้างสรรค์ พูดเก่ง','มองเรื่องเงินและผลลัพธ์เป็น จริงจังกับชีวิต','มีความรับผิดชอบสูง ใส่ใจกฎและภาพลักษณ์','ชอบเรียนรู้ คิดลึก มีโลกส่วนตัว'],
+  lo: ['ลองฟังเสียงตัวเองให้มากขึ้น ไม่ต้องตามใจคนอื่นตลอด','ลองพูดสิ่งที่คิดออกมาบ้าง คนรอบตัวอยากฟัง','ลองวางแผนเงินเป็นตัวเลขชัดๆ จะสบายใจขึ้น','ลองตั้งกติกาให้ตัวเองบ้าง ชีวิตจะเป็นระบบขึ้น','ลองแบ่งเวลาเงียบๆ อ่านหนังสือหรือทบทวนตัวเอง']
+};
+const SJ_ELX = [
+  {c:'#3FAE6A', bg:'#163626', col:'เขียว', dir:'ตะวันออก', num:'3, 8', tip:'ต้นไม้ ของสีเขียว เดินในสวนตอนเช้า'},
+  {c:'#E0524F', bg:'#3A1718', col:'แดง ชมพู', dir:'ใต้', num:'2, 7', tip:'แสงแดดยามเช้า เสื้อสีโทนอุ่น งานที่ได้เจอคน'},
+  {c:'#D7A54E', bg:'#3A2B12', col:'เหลือง น้ำตาล', dir:'กลาง', num:'5, 10', tip:'กิจวัตรที่สม่ำเสมอ อาหารพื้นบ้าน ของเซรามิก'},
+  {c:'#D6DBE3', bg:'#2A2E36', col:'ขาว เงิน', dir:'ตะวันตก', num:'4, 9', tip:'ของโลหะ เครื่องประดับเงิน จัดโต๊ะให้เป็นระเบียบ'},
+  {c:'#5AA2E8', bg:'#122A45', col:'น้ำเงิน ดำ', dir:'เหนือ', num:'1, 6', tip:'ดื่มน้ำให้พอ ว่ายน้ำ ฟังเพลงเงียบๆ ก่อนนอน'}
+];
+function sjSaved(){ const s = fxGet('dutySaju', null); return s && s.y && s.m && s.d ? s : null; }
+function sjTile(s, top, sub, tgI){
+  const e = top ? sjEl(s) : SJ_BR_EL[s], X = SJ_ELX[e];
+  return `<div class="sj-t" style="--c:${X.c};--bg:${X.bg}"><b>${top ? SJ_ST[s] : SJ_BR[s]}</b><small>${top ? SJ_STK[s] : SJ_BRK[s]}</small><em>${SJ_EL[e]}${sub ? ' · ' + sub : ''}</em>${tgI == null ? '' : `<i>${tgI < 0 ? '본원 ตัวเรา' : SJ_TG[tgI][0] + ' ' + SJ_TG[tgI][2].split(' ')[0]}</i>`}</div>`;
+}
+function sjForm(body){
+  const s = sjSaved() || {}, b = fxBirth() || {}, yNow = new Date().getFullYear() + 543;
+  const d0 = s.d || b.d || 1, m0 = s.m || b.m || 1, y0 = s.y || b.y || 2540;
+  body.innerHTML = `<section class="fx-form sj-form"><div class="sj-seal">四柱</div>
+    <h2>ซาจู 사주 ผังดวงสี่เสา</h2><p>ดวงแบบเกาหลีใช้ปี เดือน วัน และเวลาเกิด มาตั้งเป็นเสา 4 ต้น แล้วดูธาตุทั้ง 5 ในตัวเรา</p>
+    <div class="fx-fr"><label><span>วันที่</span><select id="sjD">${Array.from({length:31}, (_, i) => `<option${i + 1 === d0 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+      <label><span>เดือน</span><select id="sjM">${FX_TH_M.map((m, i) => `<option value="${i + 1}"${i + 1 === m0 ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label><span>ปี พ.ศ.</span><select id="sjY">${Array.from({length:70}, (_, i) => yNow - 14 - i).map(y => `<option${y === y0 ? ' selected' : ''}>${y}</option>`).join('')}</select></label></div>
+    <div class="fx-fr sj-fr2"><label><span>เวลาเกิด ชั่วโมง</span><select id="sjH">${Array.from({length:24}, (_, i) => `<option value="${i}"${i === (s.h == null ? 8 : s.h) ? ' selected' : ''}>${String(i).padStart(2, '0')}</option>`).join('')}</select></label>
+      <label><span>นาที</span><select id="sjMi">${Array.from({length:12}, (_, i) => i * 5).map(m => `<option value="${m}"${m === (s.mi || 0) ? ' selected' : ''}>${String(m).padStart(2, '0')}</option>`).join('')}</select></label>
+      <label><span>เพศ</span><select id="sjG"><option value="f"${s.g !== 'm' ? ' selected' : ''}>หญิง</option><option value="m"${s.g === 'm' ? ' selected' : ''}>ชาย</option></select></label></div>
+    <label class="fx-chk"><input type="checkbox" id="sjU"${s.unk ? ' checked' : ''}><span>จำเวลาเกิดไม่ได้ ดูแค่ 3 เสา (ปี เดือน วัน)</span></label>
+    <label class="fx-chk"><input type="checkbox" id="sjA"${s.adj ? ' checked' : ''}><span>ปรับเป็นเวลาสุริยะจริงของกรุงเทพฯ (ลบ 18 นาที) แบบที่ตำราเกาหลีนิยมทำ</span></label>
+    <p class="fx-pv" id="sjPv"></p>
+    <button type="button" class="fx-btn main" id="sjGo">ตั้งผังดวงของฉัน</button>
+    <p class="fx-note">เพศใช้คำนวณทิศของวัยจร 10 ปีเท่านั้น ข้อมูลทั้งหมดเก็บในมือถือเครื่องนี้ ไม่ส่งไปที่ไหน</p></section>`;
+  const q = x => body.querySelector(x);
+  const pv = () => { const d = +q('#sjD').value, m = +q('#sjM').value, y = +q('#sjY').value, ok = new Date(y - 543, m - 1, d).getMonth() === m - 1;
+    q('#sjH').disabled = q('#sjMi').disabled = q('#sjU').checked;
+    q('#sjPv').textContent = ok ? `เกิด ${d} ${FX_TH_M[m - 1]} ${y}${q('#sjU').checked ? '' : ` เวลา ${q('#sjH').value.padStart(2, '0')}.${q('#sjMi').value.padStart(2, '0')} น.`}` : 'วันที่นี้ไม่มีในเดือนนั้น'; return ok; };
+  ['#sjD','#sjM','#sjY','#sjH','#sjMi','#sjU'].forEach(x => q(x).onchange = pv); pv();
+  q('#sjGo').onclick = () => { if (!pv()) return;
+    fxSet('dutySaju', {d: +q('#sjD').value, m: +q('#sjM').value, y: +q('#sjY').value, h: +q('#sjH').value, mi: +q('#sjMi').value, g: q('#sjG').value, unk: q('#sjU').checked, adj: q('#sjA').checked ? -18 : 0});
+    fxSfx('win'); sjView(body); };
+}
+function sjView(body){
+  const s = sjSaved(); if (!s) return sjForm(body);
+  const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), dm = R.dm, D = SJ_DM[dm];
+  const lab = [['년주','ปี','ราก บรรพบุรุษ'], ['월주','เดือน','พ่อแม่ สังคม'], ['일주','วัน','ตัวเรา คู่ครอง'], ['시주','ยาม','ลูก บั้นปลาย']];
+  const pil = R.P.map((p, i) => p ? `<div class="sj-col${i === 2 ? ' me' : ''}"><div class="sj-h"><b>${lab[i][0]}</b><small>${lab[i][1]} · ${lab[i][2]}</small></div>
+      ${sjTile(p[0], 1, sjYang(p[0]) ? '양' : '음', R.cells[i][0])}${sjTile(p[1], 0, SJ_ANI[p[1]].split(' ')[1], R.cells[i][1])}
+      <div class="sj-hid">${SJ_HID[p[1]].map(h => `<span style="color:${SJ_ELX[sjEl(h)].c}">${SJ_ST[h]}</span>`).join('')}</div></div>`
+    : `<div class="sj-col off"><div class="sj-h"><b>${lab[i][0]}</b><small>ไม่ทราบเวลา</small></div><div class="sj-t ph">?</div><div class="sj-t ph">?</div></div>`).join('');
+  const mx = Math.max(...R.grp, 1), topG = R.grp.indexOf(Math.max(...R.grp)), loG = R.grp.indexOf(Math.min(...R.grp));
+  const tgList = R.tg.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]);
+  const arc = SJ_ARC[tgList[0][1]];
+  const elMax = Math.max(...R.el), eTop = R.el.indexOf(elMax), miss = R.el.map((n, i) => n ? -1 : i).filter(i => i >= 0);
+  const strong = R.str >= .5, de = sjEl(dm);
+  const use = strong ? [(de + 1) % 5, (de + 2) % 5, (de + 3) % 5] : [(de + 4) % 5, de];   // ธาตุที่ช่วยให้สมดุล
+  const helper = use.slice().sort((a, b) => R.el[a] - R.el[b])[0], HX = SJ_ELX[helper];
+  const rel = sjRel(R.P);
+  const now = new Date(), yNow = now.getFullYear(), sy = new Date(sjTermAt(315, Date.UTC(yNow, 1, 4) - 7 * 3600000)) > now ? yNow - 1 : yNow;
+  const yrs = [sy, sy + 1].map(y => { const st = sjMod(y - 4, 10), br = sjMod(y - 4, 12); return {y, st, br, tg: sjTG(dm, st)}; });
+  const age = yNow - (s.y - 543), cur = R.lk.filter(l => l.age <= age).pop();
+  const ring = R.el.map((n, i) => ({n, i})), tot = R.el.reduce((a, b) => a + b, 0);
+  let acc = 0; const arcs = ring.map(({n, i}) => { const a0 = acc / tot * 360, a1 = (acc += n) / tot * 360; return n ? `${SJ_ELX[i].c} ${a0}deg ${a1}deg` : ''; }).filter(Boolean).join(',');
+  body.innerHTML = `<section class="sj">
+    <div class="sj-hero"><small>사주 원국 · ผังดวงสี่เสา</small><h2>${SJ_ST[R.P[2][0]]}${SJ_BR[R.P[2][1]]} 일주</h2>
+      <p>${s.d} ${FX_TH_M[s.m - 1]} ${s.y}${s.unk ? ' ไม่ทราบเวลา' : ` · ${String(s.h).padStart(2, '0')}.${String(s.mi).padStart(2, '0')} น.`} · ปีนักษัตร${SJ_ANI[R.P[0][1]].split(' ')[0]} (นับตามซาจู)</p>
+      <button type="button" class="sj-edit" data-edit>แก้ข้อมูลเกิด</button></div>
+    <div class="sj-card"><div class="sj-ct"><b>사주 원국</b><span>ผังดวงสี่เสา</span><em>일간 ${SJ_ST[dm]}${SJ_STK[dm]}</em></div>
+      <div class="sj-pil">${pil}</div><p class="sj-cap">แถวบนคือก้านฟ้า (천간) แถวล่างคือกิ่งดิน (지지) ตัวเล็กใต้กิ่งคือธาตุที่ซ่อนอยู่ (지장간) ป้ายสีเทาบอกสิบเทพ (십성) เทียบกับตัวเรา</p></div>
+    <div class="sj-card dm"><div class="sj-ct"><b>일간 · ตัวเรา</b><span>DAY MASTER</span></div>
+      <div class="sj-dm"><div class="sj-big" style="--c:${SJ_ELX[de].c};--bg:${SJ_ELX[de].bg}">${SJ_ST[dm]}</div>
+        <div><h3>${D.n} <small>${SJ_ELH[de]} ${sjYang(dm) ? '양 หยาง' : '음 หยิน'}</small></h3><p class="sj-k">${D.k} · ${D.t}</p></div></div>
+      <p>${D.d}</p><div class="sj-two"><div><small>จุดแข็ง</small><p>${D.s}</p></div><div><small>ระวัง</small><p>${D.w}</p></div></div><p class="sj-job"><b>สไตล์การทำงาน</b> ${D.job}</p></div>
+    <div class="sj-card arc"><div class="sj-ct"><b>PERSONALITY ARCHETYPE</b><span>บุคลิกเด่น</span></div>
+      <div class="sj-arc"><i>${SJ_TG[tgList[0][1]][1]}</i><div><h3>${arc[0]}</h3><p>${arc[1]}</p></div></div><p>${arc[2]}</p></div>
+    <div class="sj-card"><div class="sj-ct"><b>십성 · สิบเทพ</b><span>พลังที่เด่นในดวง</span></div>
+      <div class="sj-bars">${R.grp.map((n, i) => `<div class="sj-bar${i === topG ? ' top' : ''}"><span><b>${SJ_GRP[i][0]}</b> ${SJ_GRP[i][2]}</span><i><s style="width:${n / mx * 100}%"></s></i><em>${n}</em></div>`).join('')}</div>
+      <div class="sj-chips">${tgList.map(([n, i]) => `<div class="sj-chip"><b>${SJ_TG[i][0]}</b><small>${SJ_TG[i][1]}</small><em>×${n}</em><p>${SJ_TG[i][2]}</p></div>`).join('')}</div>
+      <p class="sj-say"><b>${SJ_GRP[topG][0]} เด่นที่สุด</b> ${SJ_GRP_TXT.hi[topG]}${R.grp[loG] === 0 ? ` <b>${SJ_GRP[loG][0]} ไม่มีเลย</b> ${SJ_GRP_TXT.lo[loG]}` : ''}</p></div>
+    <div class="sj-card"><div class="sj-ct"><b>오행 · ธาตุทั้ง 5</b><span>木 火 土 金 水</span></div>
+      <div class="sj-el"><div class="sj-donut" style="background:conic-gradient(${arcs})"><b>${SJ_ELH[eTop]}</b><small>เด่น</small></div>
+        <div class="sj-ell">${R.el.map((n, i) => `<div><i style="background:${SJ_ELX[i].c}"></i><b>${SJ_ELH[i]} ${SJ_EL[i]}</b><span>${n ? '●'.repeat(n) : 'ไม่มี'}</span></div>`).join('')}</div></div>
+      <p class="sj-say">ตัวเราเป็นธาตุ${SJ_EL[de]} พลังในดวง<b>${strong ? ' ค่อนข้างแข็ง (신강)' : ' ค่อนข้างอ่อน (신약)'}</b> ${strong ? 'มีแรงในตัวเองเยอะ ยิ่งได้ระบายออกเป็นผลงานยิ่งดี' : 'เป็นคนที่เก่งขึ้นมากเมื่อมีทีมและคนสนับสนุน'}${miss.length ? ` ในดวงไม่มีธาตุ${miss.map(i => SJ_EL[i]).join(' ')}` : ''}</p>
+      <div class="sj-luck" style="--c:${HX.c}"><small>ธาตุที่ช่วยเติมสมดุล (용신 แบบย่อ)</small><b>${SJ_ELH[helper]} ธาตุ${SJ_EL[helper]}</b>
+        <div><span>สีมงคล<b>${HX.col}</b></span><span>ทิศ<b>${HX.dir}</b></span><span>เลข<b>${HX.num}</b></span></div><p>${HX.tip}</p></div></div>
+    ${rel.length ? `<div class="sj-card"><div class="sj-ct"><b>합 · 충</b><span>ความสัมพันธ์ของกิ่ง</span></div>${rel.map(r => `<div class="sj-rel"><em class="${r.t === '충' ? 'c' : ''}">${r.t} ${r.th}</em><div><b>${r.w} ${SJ_BR[r.a]}${SJ_BR[r.c]}</b><p>${r.d}</p></div></div>`).join('')}</div>` : ''}
+    <div class="sj-card"><div class="sj-ct"><b>세운 · ดวงรายปี</b><span>ปีนี้และปีหน้า</span></div>
+      ${yrs.map(y => `<div class="sj-yr"><div class="sj-yp">${sjTile(y.st, 1)}${sjTile(y.br, 0)}</div><div><small>ปี ${y.y + 543} · ${SJ_ST[y.st]}${SJ_BR[y.br]}년 ปี${SJ_ANI[y.br].split(' ')[0]}</small><b>${SJ_TG[y.tg][0]} ${SJ_TG[y.tg][2].split(' ')[0]}</b><p>${SJ_YR[y.tg]}</p></div></div>`).join('')}
+      <p class="sj-cap">ปีแบบซาจูเริ่มที่ลี่ชุน (입춘) ราว 4 ก.พ. ไม่ใช่ 1 ม.ค.</p></div>
+    <div class="sj-card"><div class="sj-ct"><b>대운 · วัยจร 10 ปี</b><span>${R.fwd ? 'เดินหน้า' : 'ถอยหลัง'} เริ่มอายุ ${R.start} ปี</span></div>
+      <div class="sj-lk">${R.lk.map(l => `<div class="${cur && l.age === cur.age ? 'on' : ''}"><small>${l.age}</small>${sjTile(l.s, 1)}${sjTile(l.b, 0)}<em>${l.y + 543}</em></div>`).join('')}</div>
+      ${cur ? `<p class="sj-say"><b>ตอนนี้อยู่ในวัยจร ${SJ_ST[cur.s]}${SJ_BR[cur.b]} (อายุ ${cur.age} ถึง ${cur.age + 9})</b> พลังหลักคือ ${SJ_TG[sjTG(dm, cur.s)][0]} ${SJ_YR[sjTG(dm, cur.s)]}</p>` : ''}</div>
+    <p class="fx-note">ดูเพื่อความสนุกและรู้จักตัวเองมากขึ้น ถ้าเกิดใกล้วันเปลี่ยนเดือนตามสุริยคติ (ราววันที่ 4 ถึง 8 ของเดือน) ผลอาจคลาดได้ไม่กี่นาที</p></section>`;
+  body.querySelector('[data-edit]').onclick = () => { fxSfx('tap'); sjForm(body); };
+}
+/* ---- เพิ่มแท็บซาจู ---- */
+function sjHook(){
+  if (!fxRoot) return;
+  const nav = fxRoot.querySelector('.fx-tabs');
+  if (nav && !nav.querySelector('[data-fxt="saju"]')) {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.setAttribute('role', 'tab'); bt.dataset.fxt = 'saju'; bt.textContent = 'ซาจู 사주';
+    bt.className = fxTab === 'saju' ? 'on' : ''; bt.setAttribute('aria-selected', fxTab === 'saju');
+    const ref = nav.querySelector('[data-fxt="tarot"]'); nav.insertBefore(bt, ref ? ref.nextSibling : null);
+    bt.onclick = () => { fxSfx('tap'); openFortune('saju'); };
+    if (fxTab === 'saju') { nav.querySelectorAll('button').forEach(x => { if (x !== bt) { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); } }); nav.scrollLeft = bt.offsetLeft - nav.clientWidth / 2 + bt.clientWidth / 2; }
+  }
+  const body = fxRoot.querySelector('#fxBody');
+  if (fxTab === 'home' && body && !body.querySelector('.sj-promo')) {
+    const t = body.querySelector('.fx-tiles');
+    if (t) { const p = document.createElement('button'); p.type = 'button'; p.className = 'sj-promo';
+      p.innerHTML = `<span class="sj-pz">四柱</span><span><small>ใหม่ · 한국 사주</small><b>ซาจู ดวงสี่เสาแบบเกาหลี</b><em>ธาตุประจำตัว สิบเทพ วัยจร 10 ปี</em></span>`;
+      p.onclick = () => { fxSfx('tap'); openFortune('saju'); }; t.parentNode.insertBefore(p, t); }
+  }
+}
+function openFortune(tab){
+  if ((tab || fxTab) === 'saju') {
+    fxTab = 'home'; openFortune4('home'); fxTab = 'saju';
+    const body = fxRoot.querySelector('#fxBody'); body.innerHTML = ''; fxRoot.scrollTop = 0;
+    fxRoot.querySelectorAll('.fx-tabs button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
+    sjHook(); sjView(body); return;
+  }
+  openFortune4(tab); sjHook();
+}
+
 })();
 /* ---------- หน้าตา ---------- */
 (function(){
@@ -1485,4 +1730,77 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-w7 .v{font-size:11px;font-weight:800;color:#F7E3AE}.fx-w7 b{font-size:12px}.fx-w7 small{font-size:10px;color:#CFC4EA}.fx-w7 em{font-style:normal;font-size:9px;color:#9BF0BB;white-space:nowrap}
 `;
   const s = document.createElement('style'); s.id = 'fxCss4'; s.textContent = css; document.head.appendChild(s);
+})();
+/* ---------- หน้าตาซาจู โทนเกาหลี ---------- */
+(function(){
+  const css = `
+.sj{display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+.sj-hero{position:relative;text-align:center;padding:18px 14px 16px;border-radius:24px;background:linear-gradient(160deg,#1B1F3B,#2A1E44 60%,#3A2240);border:1px solid #E9C77B40;overflow:hidden}
+.sj-hero:before{content:"四柱";position:absolute;right:8px;bottom:-14px;font:900 70px serif;color:#ffffff07;letter-spacing:-4px}
+.sj-hero small{font-size:11.5px;letter-spacing:.12em;color:#E9C77B}.sj-hero h2{margin:6px 0 4px;font:800 26px var(--head,inherit);color:#FFF6E0}.sj-hero p{margin:0;font-size:13px;color:#CFC4EA}
+.sj-edit{margin-top:10px;border:1px solid #E9C77B66;background:#ffffff0d;color:#F7E3AE;border-radius:20px;padding:7px 16px;font:700 12.5px inherit;cursor:pointer}
+.sj-card{border-radius:22px;padding:14px 14px 15px;background:linear-gradient(180deg,#191C34ee,#151728ee);border:1px solid #ffffff17;box-shadow:0 10px 26px #0005}
+.sj-card>p{font-size:13.5px;line-height:1.65;color:#E4DCF7;margin:10px 2px 0}
+.sj-ct{display:flex;align-items:baseline;gap:8px;margin-bottom:11px;padding-bottom:9px;border-bottom:1px solid #ffffff12}
+.sj-ct b{font:800 13.5px var(--head,inherit);color:#F7E3AE;letter-spacing:.04em}.sj-ct span{font-size:12px;color:#A99FC8}.sj-ct em{margin-left:auto;font-style:normal;font-size:12px;color:#E9C77B}
+.sj-pil{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.sj-col{display:flex;flex-direction:column;gap:6px;min-width:0}.sj-col.off{opacity:.45}
+.sj-h{text-align:center}.sj-h b{display:block;font-size:12.5px;color:#F4EEFF}.sj-h small{display:block;font-size:9.5px;color:#A99FC8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sj-col.me .sj-h b{color:#E9C77B}
+.sj-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:84px;border-radius:14px;background:linear-gradient(160deg,var(--bg),#11131f);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);padding:6px 2px}
+.sj-t b{font:500 30px/1.1 "Noto Serif KR","Noto Serif TC","Songti SC",serif;color:var(--c);text-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.sj-t small{font-size:11px;color:#E4DCF7}.sj-t em{font-style:normal;font-size:9.5px;color:#BDB3D9;text-align:center}
+.sj-t i{font-style:normal;margin-top:3px;font-size:9px;line-height:1.2;color:#1B1630;background:#E9E3F6;border-radius:8px;padding:2px 5px;text-align:center}
+.sj-col.me .sj-t:first-of-type{box-shadow:0 0 0 2px #E9C77B,0 6px 18px #E9C77B33}
+.sj-t.ph{--c:#555;--bg:#222;font:700 24px inherit;color:#777}
+.sj-hid{display:flex;justify-content:center;gap:4px;font:500 13px serif}
+.sj-cap{font-size:11.5px !important;color:#A99FC8 !important;line-height:1.55 !important}
+.sj-dm{display:flex;align-items:center;gap:12px}
+.sj-big{flex:none;width:66px;height:66px;border-radius:18px;display:grid;place-items:center;font:500 40px serif;color:var(--c);background:linear-gradient(160deg,var(--bg),#11131f);border:1.5px solid var(--c)}
+.sj-dm h3{margin:0;font:800 19px var(--head,inherit);color:#FFF6E0}.sj-dm h3 small{font-size:12px;color:#E9C77B;font-weight:700;margin-left:4px}.sj-k{margin:3px 0 0;font-size:12.5px;color:#CFC4EA}
+.sj-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.sj-two>div{background:#ffffff0a;border-radius:14px;padding:9px 10px}
+.sj-two small{font-size:11px;color:#E9C77B}.sj-two p{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:#E4DCF7}
+.sj-job{background:#E9C77B12;border:1px dashed #E9C77B44;border-radius:14px;padding:9px 11px}.sj-job b{color:#F7E3AE;font-size:12.5px}
+.sj-arc{display:flex;align-items:center;gap:12px}.sj-arc i{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:600 15px serif;font-style:normal;color:#2A1A06;background:linear-gradient(135deg,#F7E3AE,#C99A4A);box-shadow:0 0 0 4px #E9C77B22}
+.sj-arc h3{margin:0;font:800 17px var(--head,inherit);color:#FFF6E0}.sj-arc p{margin:2px 0 0;font-size:13px;color:#E9C77B}
+.sj-bars{display:flex;flex-direction:column;gap:8px}
+.sj-bar{display:grid;grid-template-columns:118px 1fr 18px;align-items:center;gap:8px}
+.sj-bar span{font-size:11.5px;color:#A99FC8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sj-bar span b{color:#E4DCF7;font-size:12.5px;margin-right:3px}
+.sj-bar i{height:8px;border-radius:8px;background:#ffffff12;overflow:hidden}.sj-bar s{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#8C7BFF,#B6A8FF);text-decoration:none}
+.sj-bar.top s{background:linear-gradient(90deg,#E9C77B,#F7E3AE)}.sj-bar.top span b{color:#F7E3AE}.sj-bar em{font-style:normal;font-size:12px;color:#CFC4EA;text-align:right}
+.sj-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}
+.sj-chip{position:relative;background:#ffffff0a;border:1px solid #ffffff12;border-radius:14px;padding:8px 10px}
+.sj-chip b{font-size:13.5px;color:#F4EEFF}.sj-chip small{margin-left:4px;font-size:11px;color:#A99FC8}.sj-chip em{position:absolute;right:9px;top:8px;font-style:normal;font-size:12px;color:#E9C77B;font-weight:800}
+.sj-chip p{margin:2px 0 0;font-size:11.5px;color:#CFC4EA;line-height:1.4}
+.sj-say{background:#ffffff08;border-radius:14px;padding:10px 11px}.sj-say b{color:#F7E3AE}
+.sj-el{display:flex;align-items:center;gap:16px}
+.sj-donut{position:relative;flex:none;width:108px;height:108px;border-radius:50%;display:grid;place-items:center;align-content:center}
+.sj-donut:before{content:"";position:absolute;inset:16px;border-radius:50%;background:#171a2e}
+.sj-donut b,.sj-donut small{position:relative}.sj-donut b{font:500 28px/1 serif;color:#FFF6E0}.sj-donut small{font-size:10.5px;color:#A99FC8}
+.sj-ell{flex:1;display:flex;flex-direction:column;gap:6px}.sj-ell div{display:grid;grid-template-columns:12px 64px 1fr;align-items:center;gap:7px;font-size:12.5px}
+.sj-ell i{width:11px;height:11px;border-radius:4px}.sj-ell b{color:#E4DCF7;font-weight:700}.sj-ell span{color:#CFC4EA;letter-spacing:2px;font-size:11px}
+.sj-luck{margin-top:12px;border-radius:16px;padding:11px 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,#151728),#151728);border:1px solid color-mix(in srgb,var(--c) 50%,transparent)}
+.sj-luck small{font-size:11px;color:#CFC4EA}.sj-luck>b{display:block;font:800 17px var(--head,inherit);color:var(--c);margin:2px 0 8px}
+.sj-luck div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sj-luck span{background:#0004;border-radius:10px;padding:6px 8px;font-size:11px;color:#A99FC8}.sj-luck span b{display:block;font-size:12.5px;color:#F4EEFF;margin-top:1px}
+.sj-luck p{margin:8px 0 0;font-size:12.5px;color:#E4DCF7}
+.sj-rel{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #ffffff0d}.sj-rel:first-of-type{border-top:0}
+.sj-rel em{flex:none;font-style:normal;font-size:11.5px;font-weight:800;color:#1B1630;background:#9BF0BB;border-radius:10px;padding:3px 8px}.sj-rel em.c{background:#FF9AA2}
+.sj-rel b{font-size:13px;color:#F4EEFF}.sj-rel p{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:#CFC4EA}
+.sj-yr{display:flex;gap:11px;align-items:center;padding:9px 0;border-top:1px solid #ffffff0d}.sj-yr:first-of-type{border-top:0}
+.sj-yp{flex:none;display:flex;flex-direction:column;gap:4px;width:52px}.sj-yp .sj-t{min-height:50px;padding:3px}.sj-yp .sj-t b{font-size:21px}.sj-yp .sj-t small,.sj-yp .sj-t em{display:none}
+.sj-yr small{font-size:11.5px;color:#A99FC8}.sj-yr b{display:block;font-size:14.5px;color:#F7E3AE;margin:2px 0}.sj-yr p{margin:0;font-size:12.5px;line-height:1.55;color:#E4DCF7}
+.sj-lk{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;direction:rtl}.sj-lk::-webkit-scrollbar{display:none}
+.sj-lk>div{direction:ltr;flex:0 0 52px;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center;border-radius:14px;padding:5px 3px;border:1px solid transparent}
+.sj-lk>div.on{border-color:#E9C77B;background:#E9C77B14}
+.sj-lk small{font-size:11px;color:#E9C77B;font-weight:800}.sj-lk em{font-style:normal;font-size:9.5px;color:#A99FC8}
+.sj-lk .sj-t{min-height:46px;padding:2px}.sj-lk .sj-t b{font-size:19px}.sj-lk .sj-t small,.sj-lk .sj-t em{display:none}
+.sj-form .sj-seal{width:72px;height:72px;margin:6px auto 10px;border-radius:16px;display:grid;place-items:center;font:700 22px serif;color:#FFF6E0;background:linear-gradient(135deg,#C2334D,#7A1630);box-shadow:0 0 0 4px #C2334D33,0 10px 24px #0006;writing-mode:vertical-rl;letter-spacing:2px}
+.sj-fr2{grid-template-columns:1fr 1fr 1fr}
+.sj-fr2 select:disabled{opacity:.4}
+.sj-promo{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;border-radius:20px;padding:12px 14px;border:1px solid #E9C77B55;background:linear-gradient(120deg,#2A1E44,#3A2240 55%,#4A1F33);color:#F4EEFF;text-align:left;cursor:pointer;box-shadow:0 8px 22px #0005}
+.sj-pz{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font:700 15px serif;writing-mode:vertical-rl;color:#FFF6E0;background:linear-gradient(135deg,#C2334D,#7A1630)}
+.sj-promo small{display:block;font-size:11px;color:#E9C77B}.sj-promo b{display:block;font:800 15.5px var(--head,inherit)}.sj-promo em{display:block;font-style:normal;font-size:11.5px;color:#CFC4EA}
+@media (max-width:360px){.sj-t b{font-size:25px}.sj-bar{grid-template-columns:96px 1fr 16px}}
+`;
+  const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

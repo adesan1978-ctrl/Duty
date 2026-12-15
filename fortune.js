@@ -1652,7 +1652,10 @@ function sjDaily(body, R){
   hero.after(wrap);
   const dB = wrap.querySelector('.sjd-body'), cB = wrap.querySelector('.sjc-in');
   const draw = () => {
-    dB.innerHTML = sjDayCard(R, sel, today);
+    dB.innerHTML = sjDayCard(R, sel, today) + fxShareBtn('sjdSh', 'แชร์ดวงวันนี้เป็นรูป');
+    dB.querySelector('#sjdSh').onclick = () => { fxSfx('tap'); const X = sjDay(R, sel), T = SJ_DAY[X.tg], D = new Date((sel - 2440588) * 86400000);
+      fxShareCard({kicker:`ดวงซาจู ${D.getUTCDate()} ${FX_TH_M[D.getUTCMonth()]} ${D.getUTCFullYear() + 543}`, title:T[0], big:X.sc, pct:X.sc, bigLabel:`${SJ_ST[X.s]}${SJ_BR[X.b]}일 · ดวง${X.lv[2]}`, accent:X.lv[3], seal:'日辰',
+        chips:[`สี ${X.LX.col}`, `เลข ${X.num}`, `ทิศ ${X.LX.dir}`], lines:[['งาน', T[1]], ['เงิน', T[2]], ['คน', T[3]], ['คำเกาหลีวันนี้', `${X.kw[0]} (${X.kw[1]}) ${X.kw[2]}`]], file:'ดวงซาจูวันนี้'}); };
     wrap.querySelectorAll('[data-dk]').forEach(x => x.classList.toggle('on', today + +x.dataset.dk === sel));
     cB.innerHTML = sjCalHTML(R, cy, cm, sel, today);
     cB.querySelectorAll('[data-cj]').forEach(x => x.onclick = () => { fxSfx('tap'); sel = +x.dataset.cj; draw(); wrap.querySelector('.sjd').scrollIntoView({behavior: 'smooth', block: 'start'}); });
@@ -1785,7 +1788,9 @@ function dreamView(body){
       ${pick.map(i => { const d = DR[i]; return `<div class="dr-one"><h3>ฝันเห็น${d[0]}</h3><div><em>ตำราไทย</em><p>${d[3]}</p></div><div class="ko"><em>꿈해몽 เกาหลี</em><p>${d[4]}</p></div></div>`; }).join('')}
       <p class="sj-say">${sum} <br><small>${T[1]}</small></p>
       <div class="dr-num"><small>เลขจากความฝัน</small><div>${N.two.map(x => `<b>${x}</b>`).join('')}</div><div class="three">${N.three.map(x => `<b>${x}</b>`).join('')}</div><p>คิดจากสิ่งที่ฝันรวมกับวันที่ฝัน ดูเพื่อความสนุก</p></div>
-      <button type="button" class="fx-btn" id="drSave">บันทึกฝันนี้ลงสมุด</button></div>`;
+      <button type="button" class="fx-btn" id="drSave">บันทึกฝันนี้ลงสมุด</button>${fxShareBtn('drSh', 'แชร์คำทำนายเป็นรูป')}</div>`;
+    $('#drSh').onclick = () => { fxSfx('tap'); fxShareCard({kicker:'ทำนายฝัน ตำราไทยคู่เกาหลี', title:'ฝันเห็น' + pick.map(i => DR[i][0]).join(' '), big:mood[0], bigLabel:'ความแม่นตามช่วงเวลา ' + acc + '%', pct:acc, accent:mood[1], seal:'꿈', bg0:'#1B2A55', bg1:'#0E1230',
+      chips:N.two.concat(N.three), lines:pick.slice(0, 2).map(i => ['ฝันเห็น' + DR[i][0], DR[i][3]]).concat([['สรุป', sum]]), file:'ทำนายฝัน'}); };
     $('#drSave').onclick = () => { const D = new Date(), L = log();
       L.unshift({d: `${D.getDate()} ${SJ_MS[D.getMonth()]} ${String(D.getFullYear() + 543).slice(2)}`, s: pick.map(i => DR[i][0]), n: N.two.join(' ')}); fxSet('dutyDreamLog', L.slice(0, 20));
       fxSfx('tap'); $('#drSave').textContent = 'บันทึกแล้ว'; $('#drSave').disabled = true; showLog(); };
@@ -1860,7 +1865,7 @@ function y70View(body){
   const nums = HX.num.split(',').map(x => x.trim());
   body.innerHTML = `<section class="y70">
     <div class="y70-hero"><small>2027 · 丁未年 · 정미년</small><h2>ดวงปี 2570 ของฉัน</h2><p>ปีมะแมธาตุไฟ เรียกกันว่าปีแพะแดง ก้านปี 丁 ไฟเทียน กิ่งปี 未 ดินร้อน</p>
-      <div class="y70-sc" style="--lc:${lv[3]}"><b>${sc}</b><span>${lv[1]} · ดวงปี${lv[2]}</span></div><h3>${T[0]}</h3><em>${SJ_TG[tg][0]} ${SJ_TG[tg][1]} · ${SJ_TG[tg][2]}</em></div>
+      <div class="y70-sc" style="--lc:${lv[3]}"><b>${sc}</b><span>${lv[1]} · ดวงปี${lv[2]}</span></div><h3>${T[0]}</h3><em>${SJ_TG[tg][0]} ${SJ_TG[tg][1]} · ${SJ_TG[tg][2]}</em>${fxShareBtn('y70Sh', 'แชร์ดวงปี 2570 เป็นรูป')}</div>
     <div class="sj-card"><div class="sj-ct"><b>4 ด้านหลัก</b><span>คะแนนปี 2570</span></div>
       <div class="y70-sub">${sub.map((x, i) => `<div><span>${x.k}</span><i><s style="width:${x.v}%;background:${SJ_LV.find(l => x.v >= l[0])[3]}"></s></i><b>${x.v}</b></div><p>${T[i + 1]}</p>`).join('')}</div></div>
     <div class="sj-card"><div class="sj-ct"><b>ปีนี้กับปีนักษัตรของเรา</b><span>ปี${SJ_ANI[R.P[0][1]].split(' ')[0]} เจอปีมะแม</span></div>
@@ -1876,6 +1881,8 @@ function y70View(body){
       <p class="sjd-tip"><b>เคล็ดเสริมดวง</b> ${HX.tip}</p></div>
     ${y70ZoHTML(R.P[0][1])}
     <p class="fx-note">ดวงปีคิดจากผังซาจูของเราเทียบกับปี 丁未 ดูเพื่อความสนุกและเป็นแนวทางวางแผนเท่านั้น</p></section>`;
+  body.querySelector('#y70Sh').onclick = () => { fxSfx('tap'); fxShareCard({kicker:'ดวงปี 2570 · 丁未 ปีมะแมไฟ', title:T[0], big:sc, pct:sc, bigLabel:`ดวงปี${lv[2]} · ${SJ_TG[tg][0]}`, accent:lv[3], seal:'丁未', bg0:'#4A1A24', bg1:'#170D22',
+    chips:sub.map(x => `${x.k} ${x.v}`), lines:[['เดือนเด่นของปี', best.map(i => FX_TH_M[i]).join(' ')], ['ปีนักษัตรของเรา', zo[0]], ['สีและเลขประจำปี', `${HX.col} · ${nums.join(' ')}`]], file:'ดวงปี2570'}); };
 }
 function y70ZoHTML(me){
   return `<div class="sj-card"><div class="sj-ct"><b>12 นักษัตรในปีมะแม</b><span>ดูของเพื่อนในกะได้</span></div>
@@ -2154,7 +2161,7 @@ function sjDeepView(body){
   body.innerHTML = `<section class="sjp sjx">
     <div class="sjp-hero sjx-hero"><small>심층 감정 · ซาจูเจาะลึกรายปี รายเดือน และหาฤกษ์</small><h2>แผนที่ดวง 10 ปีของ ${SJ_ST[R.P[2][0]]}${SJ_BR[R.P[2][1]]}</h2>
       <p>เอาเสาปีและเสาเดือนที่จะเข้ามา ไปเทียบกับดวงเกิดทีละเสา ทั้งธาตุให้คุณ (${SJ_ELH[X.yong]} ${SJ_EL[X.yong]}) การปะทะ การผสาน และดาวพิเศษ แบบที่หมอดูต้องนั่งไล่ทีละปี</p>
-      <div class="sjx-kw">${kw.map(([t, y]) => `<span><small>${t}</small><b>${y}</b></span>`).join('')}</div></div>
+      <div class="sjx-kw">${kw.map(([t, y]) => `<span><small>${t}</small><b>${y}</b></span>`).join('')}</div>${fxShareBtn('sjxSh', 'แชร์แผนที่ดวง 10 ปีเป็นรูป')}</div>
     <nav class="sjp-nav">${[['x1','สรุป 10 ปี'],['x2','เรดาร์รายปี'],['x3','12 เดือนรายด้าน'],['x4','หาฤกษ์ดี']].map(c => `<button type="button" data-go="${c[0]}">${c[1]}</button>`).join('')}</nav>
 
     <div class="sj-card sjp-c" id="x1"><div class="sjp-h"><i>一</i><b>ภาพรวม 10 ปี</b></div>
@@ -2188,10 +2195,64 @@ function sjDeepView(body){
     body.querySelector('#sjxPick').innerHTML = `<p class="sjx-why">${P.why}</p>${L.map((d, i) => { const D = sjJ2D(d.j); return `<div class="sjx-day" style="--lc:${col(d.sc)}"><span><b>${D.getUTCDate()}</b><small>${SJ_MS[D.getUTCMonth()]} ${SJ_WD[D.getUTCDay()]}</small></span><div><b>${SJ_ST[d.s]}${SJ_BR[d.b]}일 · ฤกษ์ ${d.sc}</b><p>${d.why.join(' · ') || 'วันที่ดวงรายวันดีและไม่ปะทะดวงเกิด'}</p></div></div>`; }).join('') || '<p>90 วันข้างหน้าไม่มีวันที่เด่นพอ ลองเลือกเรื่องอื่นดู</p>'}`;
   };
   body.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { fxSfx('tap'); pk = b.dataset.pk; draw(); });
+  body.querySelector('#sjxSh').onclick = () => { fxSfx('tap'); fxShareCard({kicker:'แผนที่ดวง 10 ปี · 심층 감정', title:`${SJ_ST[R.P[2][0]]}${SJ_BR[R.P[2][1]]} 일주`, big:top.y + 543, bigLabel:'ปีที่ดวงเปิดที่สุด', accent:'#A9C2FF', seal:'深層', bg0:'#16244A', bg1:'#120D26',
+    chips:kw.map(([t, y]) => `${t} ${y}`), lines:[['ธาตุให้คุณ', `${SJ_ELH[X.yong]} ธาตุ${SJ_EL[X.yong]} สี${SJ_ELX[X.yong].col}`], ['ปีที่ควรประคองตัว', String(careful.y + 543)]], file:'แผนที่ดวง10ปี'}); };
   body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { fxSfx('tap'); const t = body.querySelector('#' + b.dataset.go); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
   body.querySelector('[data-back]').onclick = () => { fxSfx('tap'); sjProView(body); fxRoot.scrollTop = 0; };
   draw();
 }
+
+
+/* ---------- การ์ดแชร์ผลดูดวงเป็นรูป (วาดบน canvas แล้วส่งต่อ LINE หรือบันทึก) ---------- */
+function fxWrap(x, t, w){
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('th', {granularity:'word'}).segment(t)].map(s => s.segment) : t.split(/(\s+)/);
+  const out = []; let line = '';
+  seg.forEach(s => { const tryL = line + s; if (x.measureText(tryL).width > w && line.trim()) { out.push(line.trim()); line = s.trimStart(); } else line = tryL; });
+  if (line.trim()) out.push(line.trim()); return out;
+}
+async function fxShareCard(o){
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  try { await document.fonts.load('700 40px Mali'); await document.fonts.load('600 40px "IBM Plex Sans Thai"'); await document.fonts.ready; } catch(e){}
+  const F = (w, z) => `${w} ${z}px Mali, 'IBM Plex Sans Thai', sans-serif`, B = (w, z) => `${w} ${z}px 'IBM Plex Sans Thai', sans-serif`;
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, o.bg0 || '#3A2466'); g.addColorStop(1, o.bg1 || '#120D26'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let k = 0; k < 70; k++) { x.globalAlpha = .15 + (k % 5) * .1; x.fillStyle = '#fff'; x.beginPath(); x.arc((k * 397) % W, (k * 211) % (H * .7), 1.2 + (k % 3), 0, 7); x.fill(); }
+  x.globalAlpha = 1; x.textAlign = 'center';
+  if (o.seal) { x.fillStyle = o.accent || '#E9C77B'; x.font = '900 220px serif'; x.globalAlpha = .07; x.fillText(o.seal, W - 190, H - 120); x.globalAlpha = 1; }
+  x.fillStyle = '#E9C77B'; x.font = B(600, 36); x.fillText(o.kicker || '', W / 2, 110);
+  x.fillStyle = '#FFF6E0'; x.font = F(700, 68); fxWrap(x, o.title || '', W - 160).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, 200 + i * 80));
+  let y = o.title && fxWrap(x, o.title, W - 160).length > 1 ? 300 : 230;
+  if (o.big != null) {
+    const c = o.accent || '#F2C14E';
+    x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 22; x.beginPath(); x.arc(W / 2, y + 150, 130, 0, 7); x.stroke();
+    if (typeof o.pct === 'number') { x.strokeStyle = c; x.lineCap = 'round'; x.beginPath(); x.arc(W / 2, y + 150, 130, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.pct / 100); x.stroke(); }
+    x.fillStyle = '#FFF6E0'; x.font = F(700, String(o.big).length > 4 ? 76 : 120); x.fillText(String(o.big), W / 2, y + (String(o.big).length > 4 ? 175 : 190));
+    x.fillStyle = c; x.font = B(700, 38); x.fillText(o.bigLabel || '', W / 2, y + 340); y += 390;
+  }
+  if (o.chips && o.chips.length) {
+    x.font = B(700, 34); const pad = 26, gap = 16, ws = o.chips.map(t => x.measureText(t).width + pad * 2); let row = [], rows = [], rw = 0;
+    ws.forEach((w, i) => { if (rw + w > W - 140 && row.length) { rows.push(row); row = []; rw = 0; } row.push(i); rw += w + gap; }); if (row.length) rows.push(row);
+    rows.slice(0, 2).forEach(r => { const tw = r.reduce((a, i) => a + ws[i] + gap, -gap); let cx = (W - tw) / 2;
+      r.forEach(i => { x.fillStyle = 'rgba(233,199,123,.18)'; x.beginPath(); x.roundRect ? x.roundRect(cx, y, ws[i], 64, 32) : x.rect(cx, y, ws[i], 64); x.fill(); x.fillStyle = '#FFE9B8'; x.fillText(o.chips[i], cx + ws[i] / 2, y + 44); cx += ws[i] + gap; }); y += 82; });
+    y += 10;
+  }
+  const box = (yy, h) => { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.roundRect ? x.roundRect(70, yy, W - 140, h, 36) : x.rect(70, yy, W - 140, h); x.fill(); };
+  const lines = (o.lines || []).filter(Boolean); if (lines.length) {
+    x.textAlign = 'left'; const avail = H - y - 160; let fs = 36, wrapped, h;
+    for (; fs >= 26; fs -= 2) { x.font = B(500, fs); wrapped = lines.map(([k, v]) => [k, fxWrap(x, v, W - 220).slice(0, 2)]); h = wrapped.reduce((a, [k, v]) => a + (k ? fs * 1.25 : 0) + v.length * fs * 1.33 + 16, 50); if (h <= avail) break; }
+    box(y, Math.min(h, avail));
+    let yy = y + 50; wrapped.forEach(([k, v]) => { if (yy > y + avail - 10) return; if (k) { x.fillStyle = '#E9C77B'; x.font = B(700, fs * .9); x.fillText(k, 110, yy); yy += fs * 1.25; } x.fillStyle = '#F4EEFF'; x.font = B(500, fs); v.forEach(l => { x.fillText(l, 110, yy); yy += fs * 1.33; }); yy += 16; });
+    x.textAlign = 'center';
+  }
+  x.fillStyle = '#E9C77B'; x.font = F(700, 38); x.fillText('หอดูดวงสายสีชมพู  แอป Duty ของฉัน', W / 2, H - 70);
+  x.fillStyle = 'rgba(255,255,255,.45)'; x.font = B(500, 26); x.fillText('ดูเพื่อความสนุกและเป็นกำลังใจ', W / 2, H - 30);
+  cv.toBlob(async blob => {
+    if (!blob) return; const name = (o.file || 'ดวง') + '.png', file = new File([blob], name, {type:'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); return; } } catch(e){ if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    try { toast('บันทึกรูปแล้ว ส่งให้เพื่อนหรือลงสตอรี่ได้เลย'); } catch(e){}
+  }, 'image/png');
+}
+const fxShareBtn = (id, t) => `<button type="button" class="fx-share" id="${id}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t}</button>`;
 
 })();
 /* ---------- หน้าตา ---------- */
@@ -2761,6 +2822,9 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .sjx-day{display:flex;gap:11px;align-items:center;border-radius:14px;padding:9px 11px;margin-top:6px;background:#ffffff07;border-left:4px solid var(--lc)}
 .sjx-day>span{flex:none;width:58px;text-align:center}.sjx-day>span b{display:block;font:800 24px var(--head,inherit);color:#FFF6E0;line-height:1.1}.sjx-day>span small{font-size:11.5px;color:#CFC4EA}
 .sjx-day div b{font-size:14px;color:#F7E3AE}.sjx-day div p{margin:2px 0 0!important;font-size:12.5px!important;color:#D9CFF2}
+`;
+  css += `
+.fx-share{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;border:1px solid #E9C77B88;border-radius:14px;padding:11px;background:linear-gradient(135deg,#E9C77B26,#ffffff08);color:#F7E3AE;font:700 14.5px var(--head,inherit);cursor:pointer}
 `;
   const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

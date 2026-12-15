@@ -1826,6 +1826,28 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .wrs p b{color:#B0296F}
 .wrbig{font:800 120px/1 var(--head);color:#E0307F;letter-spacing:-2px;text-shadow:0 6px 0 rgba(224,48,127,.15)}
 .wrbig.sm{font-size:72px}
+.dq-kn{border-radius:16px;padding:12px 14px;margin-bottom:12px;background:linear-gradient(150deg,#E9F5FF,#FFF3F8);border:1px solid rgba(0,0,0,.05)}
+.dq-kn small{display:block;font-size:12px;color:#25648F;font-weight:700}.dq-kn b{display:block;margin:3px 0 4px;font-size:15.5px;color:#3B2F3A}
+.dq-kn ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#4A3F48}
+:root[data-theme="dark"] .dq-kn{background:linear-gradient(150deg,#1D2A3A,#2A1F2E)}:root[data-theme="dark"] .dq-kn b,:root[data-theme="dark"] .dq-kn ul{color:#EDE6F0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dq-kn{background:linear-gradient(150deg,#1D2A3A,#2A1F2E)}:root:not([data-theme="light"]) .dq-kn b,:root:not([data-theme="light"]) .dq-kn ul{color:#EDE6F0}}
+
+.wrotp{margin-top:10px;border:0;border-radius:14px;padding:9px 16px;background:#3B2F3A;color:#fff;font:700 14px var(--head,inherit);cursor:pointer}
+.wrsm{font-size:12px!important;opacity:.7;margin-top:8px!important}
+.sumbtn.pulse{animation:sumP 1.8s ease-in-out infinite}@keyframes sumP{0%,100%{box-shadow:0 0 0 0 rgba(224,48,127,.35)}50%{box-shadow:0 0 0 8px rgba(224,48,127,0)}}
+.otp-hero{border-radius:24px;padding:18px 16px;background:linear-gradient(150deg,#FFE3EF,#FFF3D6);color:#3B2F3A;text-align:center}
+.otp-hero small{font-size:12.5px;color:#B0296F;font-weight:700}.otp-hero h2{margin:4px 0;font:800 24px var(--head,inherit)}
+.otp-ring{position:relative;width:150px;height:150px;margin:8px auto}.otp-ring svg{transform:rotate(-90deg)}.otp-ring circle{fill:none;stroke-width:14}
+.otp-ring div{position:absolute;inset:0;display:grid;place-items:center;align-content:center}.otp-ring b{font:800 32px var(--head,inherit)}.otp-ring span{font-size:12px;color:#7A5A6E}
+.otp-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.otp-st div{border-radius:16px;padding:10px 6px;background:var(--card,#fff);text-align:center;border:1px solid var(--line,#eee)}
+.otp-st b{display:block;font:800 20px var(--head,inherit);color:var(--accent)}.otp-st small{font-size:12px;color:var(--muted,#888)}
+.otp-f>*{min-width:0;max-width:100%;box-sizing:border-box}.otp-f input{width:100%;box-sizing:border-box}
+.otp-f{display:grid;gap:10px;border-radius:18px;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#eee)}
+.otp-f label{display:grid;gap:4px;font-size:13px;color:var(--muted,#777)}.otp-f input{border:1px solid var(--line,#ddd);border-radius:12px;padding:11px 12px;font:600 16px inherit;background:var(--bg,#fff);color:var(--ink,#222)}
+.otp-add{display:flex;gap:8px}.otp-add input{flex:1;min-width:0}.otp-add .primary{flex:none;white-space:nowrap;padding:0 16px;font-size:15px}
+.otp-mo{display:grid;gap:6px}.otp-mo div{display:flex;justify-content:space-between;border-radius:12px;padding:9px 12px;background:var(--card,#fff);border:1px solid var(--line,#eee);font-size:14px}
+.otp-tip{border-radius:14px;padding:11px 13px;background:var(--accent-soft);color:var(--ink,#333);font-size:13.5px;line-height:1.6}
+
 .wrp{font-size:34px!important;color:#5440A8!important}
 .wrst{font-size:64px!important;color:#1D4E89!important;letter-spacing:1px}
 .wrsn{font:700 20px var(--head)!important;color:#25648F!important}
@@ -2759,7 +2781,8 @@ function viewToday(p){
       <div><b>${s.best}</b><small>ทำงานติดกันสูงสุด</small></div>
     </div>
     <p class="muted small" style="margin:10px 0 0">รวมเวลาตามกะประมาณ ${Math.round(s.hours)} ชั่วโมง (ไม่รวมวันอบรม CCR และ Spare ที่ไม่มีเวลาเลิกในตารางกะ)</p>
-    <button type="button" class="sumbtn" data-open-sum>${I('gift')}ดูสรุปเดือนนี้แบบการ์ดน่ารัก</button>
+    <button type="button" class="sumbtn${(() => { const t = todayInMonth(); return t && (t >= MONTH.days - 3 || t <= 3) ? ' pulse' : ''; })()}" data-open-sum>${I('gift')}ดูสรุปเดือนนี้แบบการ์ดน่ารัก</button>
+    <button type="button" class="sumbtn" data-otplan style="margin-top:8px;background:#FFF1D6;color:#9A5B00">${I('gift')}เงินเก็บจาก OT ${(() => { const v = otpGet(); return v.amt ? Math.min(100, Math.round(v.saved / v.amt * 100)) + '%' : 'ตั้งเป้าเลย'; })()}</button>
   </section>
   <section class="acts fade">
     <button class="act" id="shareImg" type="button"><span class="ic">${I('share')}</span>บันทึกตารางเป็นรูป</button>
@@ -2799,7 +2822,8 @@ function viewCal(p){
   </div>
   <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
   <p class="muted small fade" style="margin:0">แตะวันที่เพื่อดูเวลาเข้างาน จุดรับรถ เพื่อนร่วมกะ ติดสติกเกอร์ และเขียนโน้ต</p>
-  <button type="button" class="sumbtn fade" data-open-sum style="margin-top:0">${I('gift')}สรุป${MONTH.thFull}ของฉัน</button>
+  <button type="button" class="sumbtn fade${(() => { const t = todayInMonth(); return t && (t >= MONTH.days - 3 || t <= 3) ? ' pulse' : ''; })()}" data-open-sum style="margin-top:0">${I('gift')}สรุป${MONTH.thFull}ของฉัน</button>
+  <button type="button" class="sumbtn fade" data-otplan style="margin-top:0;background:#FFF1D6;color:#9A5B00">${I('gift')}เงินเก็บจาก OT ${(() => { const v = otpGet(); return v.amt ? Math.min(100, Math.round(v.saved / v.amt * 100)) + '%' : 'ตั้งเป้าเลย'; })()}</button>
   <section class="acts fade">
     <button class="act" id="shareImg" type="button"><span class="ic">${I('share')}</span>บันทึกตารางเป็นรูป</button>
     <button class="act" id="ics" type="button"><span class="ic">${I('calplus')}</span>เพิ่มลงปฏิทินมือถือ พร้อมเตือน</button>
@@ -2860,15 +2884,23 @@ function dqCard(){
   const streak = done ? (S.st || 0) : (S.d === dqDay(-1) ? (S.st || 0) : 0);
   const opts = ord.map(i => { const cls = !done ? '' : i === q.a ? 'ok' : i === S.p ? 'no' : ''; return `<button type="button" data-dq="${i}" class="${cls}" ${done ? 'disabled' : ''}>${esc(q.o[i])}</button>`; }).join('');
   const res = done ? `<div class="dq-ex">${S.ok ? '<b style="color:var(--h2)">ถูกต้อง ได้ 20 เหรียญเกมการ์ด</b>' : '<b>ยังไม่ถูก พรุ่งนี้มาลองใหม่นะ</b>'}<br>${esc(q.ex)}<br><span>อ้างอิง ${esc(q.ref)}</span></div>` : '';
+  const kn = dqKnow(day), tot = S.tot || 0;
   return `<section class="dq fade" id="dqCard" aria-label="ควิซวันนี้">
-    <div class="dq-h"><h2>ควิซวันนี้</h2><small>${streak ? `ตอบถูกติดกัน ${streak} วัน` : 'ตอบถูกได้ 20 เหรียญ'}</small></div>
+    ${kn ? `<div class="dq-kn"><small>รู้ไว้ 30 วินาที · ${esc(kn.src)}</small><b>${esc(kn.t)}</b><ul>${kn.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    <div class="dq-h"><h2>ควิซวันนี้</h2><small>${streak ? `ตอบถูกติดกัน ${streak} วัน` : 'ตอบถูกได้ 20 เหรียญ'}${tot ? ` · สะสม ${tot} ข้อ` : ''}</small></div>
     <div class="dq-q">${esc(q.q)}</div><div class="dq-o">${opts}</div>${res}
     ${QUIZ.cases && QUIZ.cases.length ? `<div class="dq-f"><button type="button" data-dcase>เคสจำลองประจำสัปดาห์</button></div>` : ''}</section>`;
+}
+/* การ์ดความรู้สั้นวันละใบ หมุนจากเนื้อหา Brief ในไฟล์ notices (ไม่แต่งเนื้อหาเอง) */
+function dqKnow(day){
+  try { const pool = ((NOTICES && NOTICES.bAll) || []).filter(x => x.pts && x.pts.length && x.t); if (!pool.length) return null;
+    const x = pool[((day * 7) % pool.length + pool.length) % pool.length];
+    return {src:'Brief ' + x.no, t:x.t, pts:x.pts.slice(0, 3).map(t => String(t).length > 140 ? String(t).slice(0, 138) + '...' : String(t))}; } catch(e) { return null; }
 }
 function dqAnswer(i){
   const day = dqNum(), q = QUIZ.q[((day * 17) % QUIZ.q.length + QUIZ.q.length) % QUIZ.q.length], S = dqGet('dutyDQ'); if (S.d === dqDay()) return;
   const ok = i === q.a, st0 = S.d === dqDay(-1) ? (S.st || 0) : 0, stn = ok ? st0 + 1 : 0;
-  dqSet('dutyDQ', {d:dqDay(), p:i, ok, st:stn});
+  dqSet('dutyDQ', {d:dqDay(), p:i, ok, st:stn, tot:(S.tot || 0) + (ok ? 1 : 0)});
   if (ok) { dqCoin(20); let m = 'ถูกต้อง ได้ 20 เหรียญเกมการ์ด'; if (stn && stn % 7 === 0) { dqCoin(50); m = `ถูกติดกัน ${stn} วัน ได้เพิ่ม 50 เหรียญ`; } toast(m); }
   const el = document.getElementById('dqCard'); if (el) el.outerHTML = dqCard();
 }
@@ -3981,6 +4013,7 @@ function bindExtras(p){
   app.querySelectorAll('[data-open-vape]').forEach(b => b.onclick = openVape);
   app.querySelectorAll('[data-ngo]').forEach(b => b.onclick = () => { const [y, m, dd] = b.dataset.ngo.split('-').map(Number); const M = MONTHS.find(x => x.y === y && x.m === m - 1); if (!M) return; if (M !== MONTH) { useMonth(M); st.dir = ''; } st.focus = dd; st.teamDay = dd; render(); const p = byId[st.id] || MONTH.byId[st.id]; if (p) openSheet(p, dd); });
   app.querySelectorAll('[data-open-sum]').forEach(b => b.onclick = () => openWrapped(p));
+  app.querySelectorAll('[data-otplan]').forEach(b => b.onclick = () => openOtPlan(p));
   app.querySelectorAll('[data-open-thx]').forEach(b => b.onclick = () => openThanks(p, st.focus));
 }
 
@@ -6205,6 +6238,7 @@ function wrapStats(p){
   s.home = top(s.loc); const tm = top(s.mate); s.buddy = tm ? [DATA.people.find(q => q[0] === tm[0]), tm[1]] : null;
   const k3 = [['M', s.M], ['A', s.A], ['N', s.N]].sort((a, b) => b[1] - a[1])[0];
   s.persona = !s.work ? null : k3[1] === 0 ? ['trn', 'สายเรียนรู้', 'เดือนนี้ไปอบรมและฝึกงานเยอะ เก่งขึ้นอีกแน่นอน'] : k3[0] === 'M' ? ['M', 'คนตื่นเช้าตัวจริง', 'ปลุกเมืองให้ตื่นพร้อมขบวนแรก'] : k3[0] === 'A' ? ['A', 'สายบ่ายใจเย็น', 'ดูแลผู้โดยสารช่วงคนเยอะได้สบาย'] : ['N', 'ผู้พิทักษ์กะดึก', 'อยู่เฝ้าระบบตอนที่คนทั้งเมืองหลับ'];
+  s.ot = Object.keys(p.otInfo || {}).filter(d => +d <= last).length; s.al = Object.keys(p.alInfo || {}).filter(d => +d <= last).length; s.mv = Object.keys(p.mvInfo || {}).filter(d => +d <= last).length;
   const w = ward(); s.snack = w.snack || 0; s.outfit = w.have.length;
   try { s.brief = NOTICES && NOTICES.briefs ? NOTICES.briefs.length : 0; s.pend = NOTICES && NOTICES.pend ? myPend().length : 0; } catch(e) { s.brief = 0; s.pend = 0; }
   return s;
@@ -6217,6 +6251,7 @@ function openWrapped(p){
   const slides = [
     {bg:'linear-gradient(160deg,#FFD3E4,#FFF1D6)', h:`<div class="wrm">${mascot('happy', 150, 'party')}</div><small>สรุป${esc(mo)} 25${esc(MONTH.be)}</small><h2 class="wrnm">${esc(nm)}</h2><p class="wrq">มาดูกันว่าเดือนนี้เราทำอะไรไปบ้าง</p><p>แตะขวาเพื่อไปต่อ แตะซ้ายเพื่อย้อนกลับ</p>`},
     {bg:'linear-gradient(160deg,#FFE9B8,#FFD0C2)', h:`<small>${head}</small><div class="wrbig" data-cnt="${s.work}">0</div><h2>กะ</h2><p>รวมประมาณ <b>${Math.round(s.hours)}</b> ชั่วโมง ตามเวลากะ ไม่รวม OT</p>`},
+    s.ot || s.al ? {bg:'linear-gradient(160deg,#D9F0FF,#FFE6F1)', h:`<small>${s.ot ? 'เราช่วยทีมเพิ่มด้วย' : 'เราได้พักด้วย'}</small><div class="wrduo"><div><div class="wrbig sm" data-cnt="${s.ot}">0</div><p>กะ OT ที่รับ</p></div><div><div class="wrbig sm" data-cnt="${s.al}">0</div><p>วัน ลาพักร้อน</p></div></div><p>${s.ot >= 4 ? 'รับ OT เยอะมาก ขอบคุณที่ช่วยเติมกำลังคนให้ทีมนะ อย่าลืมพักให้พอด้วย' : s.ot ? 'ขอบคุณที่ช่วยรับ OT ให้ทีม' : 'พักผ่อนเติมพลังบ้างก็ดีแล้ว'}${s.ot ? '<br><button type="button" class="wrotp" data-otplan>วางแผนเงินเก็บจาก OT</button>' : ''}</p><p class="wrsm">นับจากไฟล์ OTX และลาพักร้อนที่อนุมัติแล้ว ข้อมูล OT ถึงวันที่ ${OTX && OTX.upto && OTX.month ? OTX.upto + ' ' + TH_S[+OTX.month.split('-')[1] - 1] : '-'}</p>`} : null,
     s.persona ? {bg:'linear-gradient(160deg,#E6DEFF,#FFD9EA)', h:`<small>ตัวตนของเราเดือนนี้</small><h2 class="wrp">${esc(s.persona[1])}</h2><p>${esc(s.persona[2])}</p><div class="wrbars">${bar('M', 'เช้า', s.M, '#F5BE45')}${bar('A', 'บ่าย', s.A, '#FF9F7A')}${bar('N', 'ดึก', s.N, '#7C68D6')}${s.trn ? bar('trn', 'อบรม', s.trn, '#5B9BE0') : ''}</div>`} : null,
     s.home ? {bg:'linear-gradient(160deg,#CFEAFF,#E2F7EC)', h:`<small>บ้านหลังที่สองของเรา</small><h2 class="wrst">${esc(s.home[0])}</h2><p class="wrsn">${esc(STN_NAME[s.home[0]] || '')}</p><div class="wrbig sm" data-cnt="${s.home[1]}">0</div><p>กะที่เข้างานที่นี่</p>${wrMiniLine(s.home[0])}`} : null,
     s.buddy && s.buddy[0] ? {bg:'linear-gradient(160deg,#FFDDE9,#FFF0F5)', h:`<small>เพื่อนคู่กะของเดือนนี้</small><div class="wrav">${esc(initial(s.buddy[0][1]))}</div><h2>${esc(s.buddy[0][1])}</h2><p>อยู่กะเดียวกัน <b>${s.buddy[1]}</b> วัน ส่งการ์ดขอบคุณให้กันได้ที่หน้าทีมงานนะ</p>`} : null,
@@ -6236,6 +6271,7 @@ function openWrapped(p){
     pg.forEach((e, j) => { e.style.animation = 'none'; e.offsetWidth; e.style.width = j < k ? '100%' : '0'; if (j === k) e.style.animation = sl.end ? 'none' : 'wrfill 6s linear forwards'; if (j === k && sl.end) e.style.width = '100%'; });
     box.querySelectorAll('[data-cnt]').forEach(el => { const to = +el.dataset.cnt, t0 = performance.now(); const step = q => { const f = Math.min(1, (q - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - f, 3))); if (f < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
     box.querySelectorAll('.wrbars em').forEach(e => requestAnimationFrame(() => e.classList.add('go')));
+    const otb = box.querySelector('[data-otplan]'); if (otb) otb.onclick = ev => { ev.stopPropagation(); clearTimeout(tm); openOtPlan(p); };
     try { sfx(k ? 'pop' : 'hi'); } catch(e){}
     if (sl.end) { try { confettiBurst(); } catch(e){} const sv = document.getElementById('wrSave'), cd = document.getElementById('wrCard'); if (sv) sv.onclick = ev => { ev.stopPropagation(); saveStory(p, s); }; if (cd) cd.onclick = ev => { ev.stopPropagation(); openSummary(p); }; }
     else tm = setTimeout(() => show(k + 1), 6000);
@@ -6269,6 +6305,7 @@ async function saveStory(p, s){
   x.font = B(500, 40); x.fillStyle = '#5B4E59';
   if (s.home) x.fillText('บ้านหลังที่สอง ' + s.home[0] + ' ' + (STN_NAME[s.home[0]] || '') + ' ' + s.home[1] + ' กะ', W / 2, 1510);
   x.fillText('ทำงานติดกันยาวสุด ' + s.best + ' วัน  เสาร์อาทิตย์ ' + s.wk + ' วัน', W / 2, 1580);
+  if (s.ot || s.al) x.fillText('รับ OT ' + s.ot + ' กะ  ลาพักร้อน ' + s.al + ' วัน', W / 2, 1640);
   x.fillStyle = '#D94C86'; x.font = F(700, 48); x.fillText('Duty ของฉัน  ทีม TA สายสีชมพู', W / 2, 1790);
   x.textAlign = 'left';
   cv.toBlob(async blob => {
@@ -6279,6 +6316,47 @@ async function saveStory(p, s){
   }, 'image/png');
 }
 
+
+/* ---------- วางแผนเงินเก็บจาก OT (เก็บในมือถือเครื่องนี้เท่านั้น ไม่ส่งไปที่ไหน) ---------- */
+function otpGet(){ try { return Object.assign({goal:'', amt:0, saved:0, rate:0}, JSON.parse(localStorage.getItem('dutyOtPlan') || '{}')); } catch(e) { return {goal:'', amt:0, saved:0, rate:0}; } }
+function otpSet(v){ try { localStorage.setItem('dutyOtPlan', JSON.stringify(v)); } catch(e){} }
+function otpMonths(p){
+  return MONTHS.map(M => { const q = M.byId[p[0]]; return {k:M.key, th:TH_S[M.m] + ' ' + String(M.y + 543).slice(2), n:q && q.otInfo ? Object.keys(q.otInfo).length : 0, y:M.y, m:M.m}; }).sort((a, b) => a.y - b.y || a.m - b.m);
+}
+function openOtPlan(p){
+  const draw = () => {
+    const P = otpGet(), mo = otpMonths(p), withOt = mo.filter(m => m.n), avg = withOt.length ? withOt.reduce((a, m) => a + m.n, 0) / withOt.length : 0;
+    const left = Math.max(0, P.amt - P.saved), pct = P.amt ? Math.min(100, Math.round(P.saved / P.amt * 100)) : 0;
+    const need = P.rate ? Math.ceil(left / P.rate) : null, mths = need != null && avg ? Math.ceil(need / avg) : null;
+    const eta = mths != null ? (() => { const d = new Date(); d.setMonth(d.getMonth() + mths); return TH_S[d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(2); })() : null;
+    const r = 62, c = 2 * Math.PI * r;
+    layer.innerHTML = `<div class="fpage" role="dialog" aria-modal="true" aria-label="วางแผนเงินเก็บจาก OT">
+      <div class="fphead"><button class="iconbtn" id="fpx" type="button" aria-label="ปิด">${I('left')}</button><div><b>เงินเก็บจาก OT</b><small>ตั้งเป้าแล้วดูว่าต้องรับ OT อีกกี่กะ</small></div></div>
+      <div class="fpbody">
+        <div class="otp-hero"><small>เป้าหมายของฉัน</small><h2>${esc(P.goal || 'ยังไม่ได้ตั้งเป้า')}</h2>
+          <div class="otp-ring"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="${r}" stroke="#ffffff"/><circle cx="75" cy="75" r="${r}" stroke="#E0307F" stroke-linecap="round" style="stroke-dasharray:${c * pct / 100} ${c}"/></svg><div><b>${pct}%</b><span>${P.amt ? 'เก็บได้ ' + P.saved.toLocaleString() + ' บาท' : 'ใส่เป้าด้านล่าง'}</span></div></div>
+          ${P.amt ? `<p style="margin:0">${left ? `เหลืออีก <b>${left.toLocaleString()}</b> บาท` : '<b>ถึงเป้าแล้ว เก่งมาก</b>'}</p>` : ''}</div>
+        <div class="otp-st"><div><b>${need != null ? need : '-'}</b><small>กะ OT ที่ต้องรับอีก</small></div><div><b>${avg ? avg.toFixed(1).replace('.0', '') : '-'}</b><small>OT เฉลี่ยต่อเดือน</small></div><div><b>${eta || '-'}</b><small>ถึงเป้าประมาณ</small></div></div>
+        <div class="otp-f">
+          <label>อยากเก็บเงินไปทำอะไร<input id="otG" maxlength="30" placeholder="เช่น เที่ยวญี่ปุ่น ซื้อมือถือใหม่" value="${esc(P.goal)}"></label>
+          <label>เป้าหมาย (บาท)<input id="otA" type="number" inputmode="numeric" min="0" value="${P.amt || ''}"></label>
+          <label>ได้เงินต่อ OT 1 กะประมาณ (บาท) ดูจากสลิปของตัวเอง<input id="otR" type="number" inputmode="numeric" min="0" value="${P.rate || ''}"></label>
+          <button type="button" class="primary" id="otSave">บันทึกเป้าหมาย</button>
+          <div class="otp-add"><input id="otIn" type="number" inputmode="numeric" placeholder="เก็บเพิ่มกี่บาท"><button type="button" class="primary" id="otPlus">เพิ่มเงินเก็บ</button></div>
+          ${P.saved ? '<button type="button" id="otReset" style="border:0;background:none;color:var(--muted,#888);text-decoration:underline;font:600 13.5px inherit;cursor:pointer">เริ่มนับเงินเก็บใหม่</button>' : ''}
+        </div>
+        <h3 style="margin:6px 2px 0">OT ของฉันในตารางที่มีในแอป</h3>
+        <div class="otp-mo">${mo.map(m => `<div><span>${m.th}</span><b>${m.n} กะ</b></div>`).join('')}</div>
+        <div class="otp-tip">นับ OT จากไฟล์ OTX ที่ TAS ส่งเข้าแอป เดือนไหนยังไม่มีไฟล์จะเป็น 0 ไว้ก่อน ตัวเลขเงินทั้งหมดเก็บในมือถือเครื่องนี้เท่านั้น ไม่มีใครเห็น รับ OT ได้ แต่อย่าลืมพักให้พอด้วยนะ</div>
+      </div></div>`;
+    document.getElementById('fpx').onclick = () => { layer.innerHTML = ''; };
+    const num = id => Math.max(0, Math.round(+document.getElementById(id).value || 0));
+    document.getElementById('otSave').onclick = () => { const v = otpGet(); v.goal = document.getElementById('otG').value.trim(); v.amt = num('otA'); v.rate = num('otR'); otpSet(v); toast('บันทึกเป้าหมายแล้ว'); draw(); };
+    document.getElementById('otPlus').onclick = () => { const n = num('otIn'); if (!n) return; const v = otpGet(); v.saved += n; otpSet(v); toast(v.amt && v.saved >= v.amt ? 'ถึงเป้าแล้ว ยินดีด้วย' : 'เพิ่มเงินเก็บแล้ว'); try { if (v.amt && v.saved >= v.amt) confettiBurst(); } catch(e){} draw(); };
+    const rs = document.getElementById('otReset'); if (rs) rs.onclick = () => { if (!confirm('เริ่มนับเงินเก็บใหม่ใช่ไหม')) return; const v = otpGet(); v.saved = 0; otpSet(v); draw(); };
+  };
+  draw();
+}
 /* ---------- น้องชมพูโตได้ (เลเวลจากสิ่งที่ทำจริงในแอป) ---------- */
 const PET_LV = [[0,'น้องชมพูตัวจิ๋ว'],[40,'นักเรียนน้อย'],[100,'TA ฝึกหัด'],[180,'TA มือใหม่'],[280,'TA ตัวจริง'],[400,'TA ดาวรุ่ง'],[550,'TA ใจดี'],[730,'TA มืออาชีพ'],[950,'ฮีโร่สายสีชมพู'],[1200,'ตำนานสายสีชมพู']];
 const PET_ITEM = ['', 'ต้นไม้เล็ก', 'โคมไฟ', 'รูปรถไฟฟ้าติดผนัง', 'ชั้นหนังสือ', 'พรมหัวใจ', 'รถไฟของเล่น', 'ถ้วยรางวัล', 'ไฟประดับดาว', 'มงกุฎทอง'];

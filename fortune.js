@@ -1518,6 +1518,15 @@ function sjHook(){
     bt.onclick = () => { fxSfx('tap'); openFortune('saju'); };
     if (fxTab === 'saju') { nav.querySelectorAll('button').forEach(x => { if (x !== bt) { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); } }); nav.scrollLeft = bt.offsetLeft - nav.clientWidth / 2 + bt.clientWidth / 2; }
   }
+  if (nav && !nav.querySelector('[data-fxt="dream"]')) {
+    let ref = nav.querySelector('[data-fxt="saju"]');
+    [['y70', 'ดวงปี 70'], ['dream', 'ทำนายฝัน']].reverse().forEach(([k, t]) => {
+      const b2 = document.createElement('button'); b2.type = 'button'; b2.setAttribute('role', 'tab'); b2.dataset.fxt = k; b2.textContent = t;
+      b2.className = fxTab === k ? 'on' : ''; b2.setAttribute('aria-selected', fxTab === k);
+      nav.insertBefore(b2, ref ? ref.nextSibling : null); b2.onclick = () => { fxSfx('tap'); openFortune(k); };
+      if (fxTab === k) setTimeout(() => { nav.scrollLeft = b2.offsetLeft - nav.clientWidth / 2 + b2.clientWidth / 2; }, 0);
+    });
+  }
   const body = fxRoot.querySelector('#fxBody');
   if (fxTab === 'home' && body && !body.querySelector('.sj-promo')) {
     const t = body.querySelector('.fx-tiles');
@@ -1525,15 +1534,19 @@ function sjHook(){
       const pt = sjPromoTxt();
       p.innerHTML = pt ? `<span class="sj-pz">日辰</span><span><small>ซาจูวันนี้ · 오늘의 일진${pt.need ? ' · มีใบสะสมใหม่รออยู่' : ''}</small><b>${pt.t}</b><em>ดวง${pt.lv[2]} แตะดูงาน เงิน ยามดี และเลขนำโชค</em></span><span class="sj-psc" style="--lc:${pt.lv[3]}">${pt.sc}</span>`
         : `<span class="sj-pz">四柱</span><span><small>ใหม่ · 한국 사주</small><b>ซาจู ดวงสี่เสาแบบเกาหลี</b><em>ธาตุประจำตัว สิบเทพ ดวงรายวัน</em></span>`;
-      p.onclick = () => { fxSfx('tap'); openFortune('saju'); }; t.parentNode.insertBefore(p, t); }
+      p.onclick = () => { fxSfx('tap'); openFortune('saju'); }; t.parentNode.insertBefore(p, t);
+      const p2 = document.createElement('div'); p2.className = 'xp-row';
+      p2.innerHTML = `<button type="button" data-go="y70" class="xp y"><span>丁未</span><b>ดวงปี 2570</b><small>ปีมะแมไฟ 12 เดือน</small></button><button type="button" data-go="dream" class="xp d"><span>꿈</span><b>ทำนายฝัน</b><small>ตำราไทยคู่เกาหลี</small></button>`;
+      p2.querySelectorAll('[data-go]').forEach(x => x.onclick = () => { fxSfx('tap'); openFortune(x.dataset.go); }); t.parentNode.insertBefore(p2, t); }
   }
 }
 function openFortune(tab){
-  if ((tab || fxTab) === 'saju') {
-    fxTab = 'home'; openFortune4('home'); fxTab = 'saju';
+  const k = tab || fxTab;
+  if (k === 'saju' || k === 'dream' || k === 'y70') {
+    fxTab = 'home'; openFortune4('home'); fxTab = k;
     const body = fxRoot.querySelector('#fxBody'); body.innerHTML = ''; fxRoot.scrollTop = 0;
     fxRoot.querySelectorAll('.fx-tabs button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
-    sjHook(); sjView(body); return;
+    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') dreamView(body); else y70View(body); return;
   }
   openFortune4(tab); sjHook();
 }
@@ -1655,6 +1668,215 @@ function sjPromoTxt(){
   try { const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), today = sjJdnOf(Date.now()), X = sjDay(R, today);
     const col = fxGet('dutySajuCol', {}) || {}, di = sjMod(today + 49, 60);
     return {sc: X.sc, lv: X.lv, t: SJ_DAY[X.tg][0], need: !col[di]}; } catch(e) { return null; }
+}
+
+
+/* ---------- ทำนายฝัน 꿈해몽 ---------- */
+/* [ชื่อ, หมวด, คำค้น, ตำราไทย, แบบเกาหลี, โทน 1 ดี 0 กลาง -1 ระวัง] */
+const DR_CAT = ['สัตว์','คน','ร่างกาย','ธรรมชาติ','ของ เงิน','เหตุการณ์','งาน รถไฟ'];
+const DR = [
+  ['งู',0,'งูเห่า งูเหลือม งูรัด งูกัด','เนื้อคู่หรือคนรักกำลังเข้ามา ถ้างูรัดตัวแน่น ว่ากันว่าจะได้เจอคู่เร็ว ถ้างูกัดแล้วไม่เจ็บ ถือว่ามีเกณฑ์ได้คู่','뱀꿈 คนเกาหลีถือว่าเป็นฝันดี หมายถึงโชคลาภและอาจเป็นฝันบอกว่ามีลูก (태몽)',1],
+  ['ช้าง',0,'ช้างเผือก ขี่ช้าง','จะได้ผู้ใหญ่อุปถัมภ์ งานมั่นคง ถ้าช้างเข้าบ้านว่ากันว่าจะมีลาภก้อนใหญ่','ช้างในความฝันหมายถึงพลังและคนหนุนหลัง งานใหญ่จะสำเร็จ',1],
+  ['หมู',0,'หมูป่า ลูกหมู','อุดมสมบูรณ์ มีกินมีใช้','돼지꿈 ฝันเห็นหมูคือฝันโชคเงินที่ดังที่สุดในเกาหลี คนฝันแบบนี้มักไปซื้อลอตเตอรี่',1],
+  ['มังกร',0,'พญานาค นาค','มีบารมี จะได้เลื่อนขั้นหรือได้รับการยอมรับ','용꿈 ฝันเห็นมังกรคือฝันดีที่สุด หมายถึงความสำเร็จยิ่งใหญ่ สอบผ่าน ได้ตำแหน่ง',1],
+  ['หมา',0,'สุนัข หมากัด หมาเห่า','หมาเชื่องคือมีเพื่อนแท้ หมากัดหรือเห่าใส่ ระวังเพื่อนร่วมงานบางคน','หมาที่เป็นมิตรหมายถึงคนช่วยเหลือ หมาดุหมายถึงมีคนไม่หวังดี',0],
+  ['แมว',0,'แมวดำ ลูกแมว','ระวังคนพูดหวานแต่ไม่จริงใจ ถ้าแมวเชื่องหมายถึงมีคนเอ็นดู','แมวในฝันเกาหลีมักเตือนเรื่องคนเจ้าเล่ห์ หรือเรื่องเล็กๆ ที่กวนใจ',0],
+  ['ปลา',0,'จับปลา ตกปลา ปลาตัวใหญ่','จับปลาได้คือได้ลาภ ปลาตัวใหญ่ยิ่งได้มาก','จับปลาได้หมายถึงโอกาสใหม่ ปลาทองหมายถึงเงินเข้า',1],
+  ['เสือ',0,'เสือไล่','มีอำนาจ ถ้าเสือไล่ตาม ระวังคนมีอำนาจกดดัน','호랑이꿈 เสือเป็นฝันดี หมายถึงผู้ใหญ่ที่มีอำนาจช่วยเหลือ หรือฝันบอกว่ามีลูกชาย',1],
+  ['นก',0,'นกบิน นกเข้าบ้าน','จะได้ข่าวดีจากที่ไกล','นกที่บินเข้ามาหาหมายถึงข่าวดีหรือแขกที่นำโชคมา',1],
+  ['หนู',0,'หนูวิ่ง','ระวังของหายหรือเงินรั่วเล็กๆ น้อยๆ','หนูหมายถึงความกังวลเรื่องเงินเล็กน้อย เก็บของมีค่าให้ดี',-1],
+  ['จระเข้',0,'ตะเข้','ระวังคนใกล้ตัวที่ดูเงียบแต่ไม่หวังดี','สัตว์ใหญ่ในน้ำหมายถึงอุปสรรคที่ซ่อนอยู่',-1],
+  ['แมลง',0,'มด แมลงสาบ ผึ้ง ยุง','ถ้าเป็นผึ้งหรือมดคือขยันแล้วได้ผล แมลงสาบหรือยุงหมายถึงเรื่องจุกจิกกวนใจ','แมลงจำนวนมากหมายถึงความเครียดเล็กๆ ที่สะสม',0],
+  ['เต่า',0,'','อายุยืน งานที่ทำจะมั่นคงช้าแต่ชัวร์','거북이꿈 เต่าหมายถึงอายุยืนและโชคที่ค่อยๆ มา',1],
+  ['ม้า',0,'ขี่ม้า','จะได้เดินทาง หรืองานไปเร็ว','ม้าหมายถึงความก้าวหน้า ได้ขยับตำแหน่ง',1],
+  ['พระ',1,'พระสงฆ์ เณร ใส่บาตร','มีสิ่งศักดิ์สิทธิ์คุ้มครอง ใจจะสงบ ถ้าพระให้ของ ว่ากันว่าจะมีโชค','ฝันเห็นผู้ทรงศีลหมายถึงคำเตือนดีๆ หรือการได้ที่พึ่ง',1],
+  ['คนตาย',1,'ผี ญาติที่เสียไปแล้ว คนตาย','ถ้าญาติที่เสียไปมาหาแบบยิ้มแย้ม คือมาอวยพร ถ้ามาบอกอะไร ลองทำบุญไปให้','ฝันเห็นบรรพบุรุษในเกาหลีถือว่ามาเตือนหรือนำโชค หลายคนฝันแบบนี้แล้วถูกลอตเตอรี่',1],
+  ['แฟนเก่า',1,'คนรักเก่า อดีตแฟน','ใจยังมีเรื่องค้าง อาจมีข่าวจากคนเก่าหรือเรื่องเก่ากลับมา','ฝันถึงแฟนเก่าหมายถึงเรากำลังคิดถึงช่วงเวลานั้น ไม่ได้แปลว่าจะกลับมา',0],
+  ['ดารา',1,'ศิลปิน นักร้อง คนดัง','จะได้รับคำชมหรือมีคนสังเกตเห็นผลงาน','ฝันเห็นคนดังหมายถึงจะได้รับความสนใจหรือโอกาสพิเศษ',1],
+  ['เด็ก',1,'ทารก อุ้มเด็ก','เริ่มต้นสิ่งใหม่ มีเรื่องน่ายินดี','아기꿈 เด็กหมายถึงจุดเริ่มต้นใหม่ งานใหม่ หรือข่าวดีในบ้าน',1],
+  ['หัวหน้า',1,'เจ้านาย ผู้จัดการ','ใจกังวลเรื่องงาน หรือจะได้รับมอบหมายงานสำคัญ','ฝันเห็นหัวหน้าหมายถึงความรับผิดชอบที่กำลังเพิ่มขึ้น',0],
+  ['แต่งงาน',1,'งานแต่ง ชุดเจ้าสาว','ถ้าเราเป็นเจ้าสาวเจ้าบ่าว ตำราไทยว่ากลับกัน ให้ระวังสุขภาพหรือเรื่องไม่สบายใจ ถ้าไปงานแต่งคนอื่นคือมีเรื่องดี','ฝันแต่งงานหมายถึงการเปลี่ยนแปลงครั้งใหญ่ในชีวิต',0],
+  ['ฟันหลุด',2,'ฟันหัก ฟันโยก','ตำราไทยเตือนให้ระวังเรื่องคนในครอบครัวหรือผู้ใหญ่ ใส่ใจสุขภาพคนที่บ้าน','이빨 빠지는 꿈 เกาหลีก็ถือว่าเป็นฝันเตือน ให้ดูแลคนในครอบครัว',-1],
+  ['ผมร่วง',2,'ตัดผม ผมขาว','ปล่อยวางเรื่องเก่า กำลังจะเปลี่ยนแปลง','ตัดผมหมายถึงการตัดเรื่องค้างใจ เริ่มต้นใหม่',0],
+  ['เลือด',2,'เลือดออก บาดเจ็บ','ตำราไทยว่าเลือดคือลาภ ยิ่งเลือดออกมากยิ่งได้มาก','피꿈 เลือดในฝันเกาหลีหมายถึงเงินและพลังชีวิต',1],
+  ['ท้อง',2,'ตั้งครรภ์','มีโครงการใหม่กำลังก่อตัว หรือมีข่าวดี','임신꿈 หมายถึงความคิดหรืองานใหม่ที่กำลังเติบโต',1],
+  ['ตาย',2,'ตัวเองตาย ถูกฆ่า','ตำราไทยว่ากลับกัน ฝันว่าตัวเองตายคือจะอายุยืน เรื่องร้ายกำลังจบ','죽는 꿈 ฝันว่าตัวเองตายถือเป็นฝันดี หมายถึงการเกิดใหม่และเรื่องร้ายสิ้นสุด',1],
+  ['อึ',2,'อุจจาระ ขี้ เหยียบอึ ส้วม','ตำราไทยว่าเป็นลาภ เปื้อนมากยิ่งได้มาก','똥꿈 ฝันเห็นอึเป็นฝันโชคเงินอันดับต้นของเกาหลี',1],
+  ['เปลือย',2,'ไม่ใส่เสื้อผ้า แก้ผ้า','กลัวความลับถูกเปิดเผย หรือรู้สึกไม่พร้อม','ฝันว่าไม่ได้ใส่เสื้อผ้าหมายถึงความกังวลว่าคนอื่นจะเห็นจุดอ่อน',0],
+  ['น้ำท่วม',3,'น้ำ น้ำป่า','น้ำใสท่วมคือลาภไหลมา น้ำขุ่นคือมีเรื่องวุ่นวาย','물꿈 น้ำใสเยอะหมายถึงเงินไหลเข้า น้ำขุ่นหมายถึงความกังวล',1],
+  ['ไฟไหม้',3,'ไฟ เพลิงไหม้ บ้านไฟไหม้','ไฟไหม้บ้านตำราไทยว่าจะเจริญรุ่งเรือง','불꿈 ไฟลุกโชนคือฝันดีมาก หมายถึงกิจการรุ่งเรือง เงินเข้า',1],
+  ['ฝนตก',3,'ฝน พายุ','ฝนตกพรำคือความชุ่มชื่นในใจ พายุคือมีเรื่องต้องรับมือ','ฝนหมายถึงการชะล้างเรื่องเก่า ความเครียดจะเบาลง',0],
+  ['ทะเล',3,'ชายหาด คลื่น','ใจกว้าง จะได้เดินทาง หรือมีโอกาสใหม่','ทะเลสงบหมายถึงชีวิตราบรื่น คลื่นใหญ่หมายถึงช่วงเปลี่ยนแปลง',1],
+  ['ภูเขา',3,'ปีนเขา','กำลังจะผ่านอุปสรรค ถ้าขึ้นถึงยอดคือสำเร็จ','산꿈 ปีนถึงยอดเขาหมายถึงความสำเร็จและได้ตำแหน่ง',1],
+  ['ดวงอาทิตย์',3,'พระอาทิตย์ แสงแดด','มีชื่อเสียง ได้รับการยกย่อง','해꿈 ฝันเห็นพระอาทิตย์เป็นฝันดีมาก หมายถึงเกียรติและความสำเร็จ',1],
+  ['พระจันทร์',3,'จันทร์เต็มดวง','ความรักสมหวัง ใจสงบ','달꿈 พระจันทร์เต็มดวงหมายถึงความสมบูรณ์ ครอบครัวอบอุ่น',1],
+  ['ดาว',3,'ดาวตก ดวงดาว','สมหวังในสิ่งที่ตั้งใจ','ดาวในฝันหมายถึงความหวังและโอกาส',1],
+  ['แผ่นดินไหว',3,'ตึกถล่ม','ชีวิตกำลังเปลี่ยนแปลงครั้งใหญ่ ตั้งหลักให้ดี','ฝันแผ่นดินไหวหมายถึงความไม่มั่นคงที่ใจรู้สึกอยู่',-1],
+  ['ดอกไม้',3,'ดอกบัว ดอกกุหลาบ','มีความรัก มีเสน่ห์','꽃꿈 ดอกไม้บานหมายถึงความรักและเรื่องดีๆ',1],
+  ['ต้นไม้',3,'ต้นไม้ใหญ่ ผลไม้','งานเติบโต มีคนพึ่งพาได้','ต้นไม้ออกผลหมายถึงผลงานที่ทำมากำลังได้ผล',1],
+  ['เงิน',4,'ธนบัตร ได้เงิน เก็บเงินได้','ตำราไทยว่ากลับกัน ฝันได้เงินอาจต้องเสียเงิน ระวังรายจ่าย','ฝันได้เงินในเกาหลีหมายถึงโอกาสเข้ามา แต่ต้องคว้าเอง',0],
+  ['ทอง',4,'สร้อยทอง แหวนทอง','ถ้าได้ทองคือมีลาภ ถ้าทองหายระวังเสียของ','금꿈 ทองหมายถึงความมั่งคั่งและเกียรติ',1],
+  ['ลอตเตอรี่',4,'หวย ถูกหวย','อยากรวยทางลัด ใจคิดเรื่องเงินมาก','ฝันถูกหวยเกาหลีว่ากลับกัน ให้ระวังการใช้เงิน',0],
+  ['บ้าน',4,'บ้านใหม่ ย้ายบ้าน','บ้านใหม่คือชีวิตเริ่มต้นใหม่ บ้านพังระวังเรื่องในครอบครัว','집꿈 บ้านใหญ่สวยหมายถึงฐานะมั่นคง',1],
+  ['รองเท้า',4,'รองเท้าหาย','รองเท้าใหม่คือได้งานหรือคู่ใหม่ รองเท้าหายระวังเปลี่ยนงานหรือความสัมพันธ์สะดุด','신발꿈 รองเท้าหายเป็นฝันเตือนเรื่องตำแหน่งหรือคู่',0],
+  ['มือถือ',4,'โทรศัพท์ มือถือหาย','จะได้ข่าวจากคนที่รอ ถ้ามือถือหายคือกลัวขาดการติดต่อ','ฝันเรื่องโทรศัพท์หมายถึงการสื่อสารที่ค้างอยู่',0],
+  ['กุญแจ',4,'ลูกกุญแจ','จะได้คำตอบของปัญหาที่ค้างอยู่','열쇠꿈 กุญแจหมายถึงโอกาสใหม่ที่เปิดออก',1],
+  ['กระจก',4,'กระจกแตก ส่องกระจก','ส่องกระจกคือกำลังทบทวนตัวเอง กระจกแตกระวังความสัมพันธ์ร้าว','กระจกแตกเป็นฝันเตือนเรื่องความสัมพันธ์',-1],
+  ['อาหาร',4,'กินข้าว งานเลี้ยง','จะได้กินดี มีคนเลี้ยง','ฝันกินอาหารอร่อยหมายถึงความอุดมสมบูรณ์',1],
+  ['ถูกไล่',5,'วิ่งหนี มีคนไล่ตาม','ใจเครียด กำลังหนีปัญหาอะไรบางอย่าง','쫓기는 꿈 ถูกไล่ตามหมายถึงความเครียดและแรงกดดันในชีวิตจริง',-1],
+  ['ตกที่สูง',5,'ตกตึก ร่วง','กลัวพลาด กังวลเรื่องตำแหน่งหรืองาน','ฝันตกจากที่สูงหมายถึงความกังวล ลองพักให้มากขึ้น',-1],
+  ['บิน',5,'ลอยตัว บินได้','จะได้เลื่อนขั้น อิสระ หลุดพ้นจากเรื่องหนักใจ','날아가는 꿈 บินได้หมายถึงก้าวหน้า ได้ตำแหน่งสูงขึ้น',1],
+  ['สอบ',5,'สอบไม่ผ่าน ทำข้อสอบไม่ได้','กลัวถูกประเมิน ใจกังวลเรื่องผลงาน','시험꿈 ฝันสอบเป็นฝันที่สะท้อนความกังวล ไม่ได้แปลว่าจะพลาดจริง',0],
+  ['หลงทาง',5,'หาทางไม่เจอ','ยังไม่แน่ใจทางที่เลือก ลองคุยกับคนที่ไว้ใจ','ฝันหลงทางหมายถึงช่วงที่ต้องตัดสินใจ',-1],
+  ['ทะเลาะ',5,'ทะเลาะ ต่อยตี','ตำราไทยว่ากลับกัน จะได้คืนดีหรือมีคนช่วย','싸우는 꿈 ทะเลาะแล้วชนะคือฝันดี หมายถึงผ่านอุปสรรคได้',0],
+  ['ร้องไห้',5,'ร้องไห้หนัก','ตำราไทยว่ากลับกัน จะมีเรื่องให้ยิ้ม','우는 꿈 ร้องไห้ในฝันถือว่าดี เหมือนได้ระบายแล้วโล่ง',1],
+  ['จมน้ำ',5,'ว่ายน้ำ','จมน้ำคือรู้สึกงานล้นมือ ว่ายน้ำได้คล่องคือผ่านเรื่องยากได้','ฝันจมน้ำเตือนให้ลดภาระ พักบ้าง',-1],
+  ['สอบผ่าน',5,'ได้รางวัล ได้ใบประกาศ','ความพยายามจะได้รับการยอมรับ','ฝันได้รางวัลหมายถึงจะมีเรื่องน่าภูมิใจเร็วๆ นี้',1],
+  ['ไปวัด',5,'ทำบุญ ไหว้พระ','ใจอยากได้ที่พึ่ง ลองทำบุญจะสบายใจขึ้น','ฝันไปวัดหมายถึงความสงบและการได้รับการปกป้อง',1],
+  ['รถไฟ',6,'ขึ้นรถไฟ นั่งรถไฟ โมโนเรล','กำลังเดินหน้าไปตามแผน ชีวิตมีทิศทาง','기차꿈 นั่งรถไฟหมายถึงการเดินทางของชีวิตที่ไปตามทาง ถ้าวิ่งเร็วคือก้าวหน้าเร็ว',1],
+  ['ตกรถไฟ',6,'ไม่ทันรถ พลาดรถ','กลัวพลาดโอกาส ลองดูว่ามีเรื่องไหนที่ลังเลอยู่','ฝันไม่ทันรถหมายถึงความกังวลว่าจะพลาดโอกาส',-1],
+  ['รถไฟเสีย',6,'ขบวนรถเสีย รถค้าง ติดในรถ','ใจยังห่วงงาน รู้สึกเหมือนมีเรื่องค้าง วันนี้ทบทวนขั้นตอนสักรอบจะสบายใจ','ฝันว่ายานพาหนะหยุดกลางทางหมายถึงความเหนื่อยสะสม ต้องการพัก',-1],
+  ['สถานี',6,'ชานชาลา รอรถ','กำลังรอจังหวะ อีกไม่นานจะได้ไปต่อ','역꿈 สถานีหมายถึงจุดเปลี่ยนในชีวิต กำลังจะได้เริ่มสิ่งใหม่',1],
+  ['ไปทำงานสาย',6,'มาสาย ตื่นสาย ลืมเข้ากะ','ใจกังวลเรื่องเวลา ลองตั้งนาฬิกาปลุกเพิ่มอีกเรือน','ฝันไปสายหมายถึงความกดดันเรื่องความรับผิดชอบ',-1],
+  ['ชุดฟอร์ม',6,'เครื่องแบบ ใส่ชุดทำงาน','ภูมิใจในงาน มีคนเห็นความตั้งใจ','ฝันใส่เครื่องแบบหมายถึงตำแหน่งและความน่าเชื่อถือ',1],
+  ['ผู้โดยสาร',6,'คนเยอะ ฝูงชน','คนเยอะคือโอกาสเยอะ ถ้าวุ่นวายคือใจเหนื่อยกับคนรอบตัว','ฝูงชนหมายถึงสังคมรอบตัว ถ้าเราเดินผ่านได้คือคนให้การสนับสนุน',0],
+  ['ถูกเลื่อนขั้น',6,'ได้ตำแหน่ง ขึ้นเงินเดือน','สิ่งที่ตั้งใจกำลังจะเห็นผล','승진꿈 ฝันเลื่อนตำแหน่งหมายถึงความพยายามใกล้ได้รับผล',1]
+];
+const DR_TIME = [['ก่อนเที่ยงคืน','ฝันช่วงหัวค่ำ ตำราไทยว่ามักมาจากเรื่องที่คิดค้างระหว่างวัน แม่นน้อย',.4],['ตี 1 ถึงตี 3','ฝันกลางดึก ว่ากันว่าเป็นเรื่องที่ใจกังวล แม่นปานกลาง',.6],['ตี 3 ถึงตี 5','ฝันช่วงนี้ตำราไทยว่าเริ่มเป็นลางบอกเหตุ แม่นค่อนข้างมาก',.8],['ใกล้สว่าง','ฝันใกล้รุ่ง ตำราไทยถือว่าแม่นที่สุด',.95],['งีบกลางวัน','ฝันตอนงีบ ส่วนใหญ่เป็นเรื่องที่สมองเรียบเรียงความจำ ดูเพลินๆ',.3]];
+function drNums(ids, jdn){
+  const seed = ids.reduce((a, i) => a * 31 + i + 7, jdn), h = k => sjHash(seed * 13 + k * 101);
+  return {two: [0, 1, 2].map(k => String(h(k) % 100).padStart(2, '0')), three: [3, 4].map(k => String(h(k) % 1000).padStart(3, '0'))};
+}
+function dreamView(body){
+  let pick = [], cat = -1, tm = 3, q = '';
+  const log = () => fxGet('dutyDreamLog', []) || [];
+  body.innerHTML = `<section class="dr"><div class="dr-hero"><small>꿈해몽 · ตำราฝันไทยคู่เกาหลี</small><h2>ทำนายฝัน</h2><p>เลือกสิ่งที่ฝันเห็นได้สูงสุด 3 อย่าง แล้วดูคำทำนายพร้อมเลขนำโชค</p></div>
+    <div class="dr-search"><input id="drQ" type="search" placeholder="พิมพ์ เช่น งู ฟันหลุด รถไฟเสีย" autocomplete="off"></div>
+    <div class="dr-cats"><button type="button" data-c="-1" class="on">ทั้งหมด</button>${DR_CAT.map((c, i) => `<button type="button" data-c="${i}">${c}</button>`).join('')}</div>
+    <div class="dr-list"></div>
+    <div class="dr-pick"></div>
+    <div class="dr-time"><small>ฝันช่วงไหน</small><div>${DR_TIME.map((t, i) => `<button type="button" data-t="${i}" class="${i === tm ? 'on' : ''}">${t[0]}</button>`).join('')}</div></div>
+    <button type="button" class="fx-btn main" id="drGo" disabled>ดูคำทำนาย</button>
+    <div id="drOut"></div><div id="drLog"></div>
+    <p class="fx-note">ตำราฝันเป็นความเชื่อพื้นบ้าน ดูเพื่อความสนุกและเป็นกำลังใจ ข้อมูลความฝันเก็บในมือถือเครื่องนี้เท่านั้น</p></section>`;
+  const $ = x => body.querySelector(x);
+  const list = () => {
+    const qq = q.trim(), rows = DR.map((d, i) => [d, i]).filter(([d]) => (cat < 0 || d[1] === cat) && (!qq || (d[0] + ' ' + d[2]).includes(qq)));
+    $('.dr-list').innerHTML = rows.length ? rows.map(([d, i]) => `<button type="button" data-i="${i}" class="${pick.includes(i) ? 'on' : ''} t${d[5] + 1}">${d[0]}</button>`).join('') : `<p class="dr-none">ยังไม่มีคำว่า "${fxEsc(qq)}" ในตำรา ลองพิมพ์คำที่ใกล้เคียง หรือเลือกจากหมวดด้านบน</p>`;
+    $('.dr-list').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; fxSfx('tap');
+      if (pick.includes(i)) pick = pick.filter(x => x !== i); else { if (pick.length >= 3) pick.shift(); pick.push(i); } list(); });
+    $('.dr-pick').innerHTML = pick.length ? `<small>ฝันเห็น</small>${pick.map(i => `<span>${DR[i][0]}</span>`).join('')}` : '';
+    $('#drGo').disabled = !pick.length;
+  };
+  const showLog = () => { const L = log(); $('#drLog').innerHTML = L.length ? `<div class="sj-card dr-log"><div class="sj-ct"><b>สมุดบันทึกฝัน</b><span>${L.length} ครั้งล่าสุด</span></div>${L.map(x => `<div><small>${x.d}</small><b>${x.s.join(' · ')}</b><em>${x.n}</em></div>`).join('')}</div>` : ''; };
+  $('#drQ').oninput = e => { q = e.target.value; list(); };
+  body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { fxSfx('tap'); cat = +b.dataset.c; body.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); list(); });
+  body.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { fxSfx('tap'); tm = +b.dataset.t; body.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#drGo').onclick = () => {
+    fxSfx('win'); const today = sjJdnOf(Date.now()), N = drNums(pick, today), T = DR_TIME[tm];
+    const tone = pick.reduce((a, i) => a + DR[i][5], 0), mood = tone > 0 ? ['ฝันดี', '#7FD18B'] : tone < 0 ? ['ฝันเตือน', '#F08A8A'] : ['ฝันกลางๆ', '#8EC5FF'];
+    const acc = Math.round(T[2] * 100);
+    const sum = tone > 0 ? 'รวมๆ แล้วเป็นฝันที่ส่งสัญญาณดี ช่วงนี้ลองทำสิ่งที่ตั้งใจไว้ได้เลย' : tone < 0 ? 'รวมๆ เป็นฝันเตือนให้ใจเย็นและระวังตัวขึ้นอีกนิด ไม่ได้แปลว่าจะมีเรื่องร้าย ทำวันนี้ให้ดีที่สุดก็พอ' : 'ฝันนี้มีทั้งด้านดีและด้านที่ต้องระวัง ใจเป็นกลางไว้ แล้วเลือกทำสิ่งที่ทำให้สบายใจ';
+    $('#drOut').innerHTML = `<div class="sj-card dr-res"><div class="dr-mood" style="--c:${mood[1]}"><b>${mood[0]}</b><span>ความแม่นตามช่วงเวลา ${acc}%</span><i><s style="width:${acc}%"></s></i></div>
+      ${pick.map(i => { const d = DR[i]; return `<div class="dr-one"><h3>ฝันเห็น${d[0]}</h3><div><em>ตำราไทย</em><p>${d[3]}</p></div><div class="ko"><em>꿈해몽 เกาหลี</em><p>${d[4]}</p></div></div>`; }).join('')}
+      <p class="sj-say">${sum} <br><small>${T[1]}</small></p>
+      <div class="dr-num"><small>เลขจากความฝัน</small><div>${N.two.map(x => `<b>${x}</b>`).join('')}</div><div class="three">${N.three.map(x => `<b>${x}</b>`).join('')}</div><p>คิดจากสิ่งที่ฝันรวมกับวันที่ฝัน ดูเพื่อความสนุก</p></div>
+      <button type="button" class="fx-btn" id="drSave">บันทึกฝันนี้ลงสมุด</button></div>`;
+    $('#drSave').onclick = () => { const D = new Date(), L = log();
+      L.unshift({d: `${D.getDate()} ${FX_TH_M[D.getMonth()].slice(0, 3)}. ${String(D.getFullYear() + 543).slice(2)}`, s: pick.map(i => DR[i][0]), n: N.two.join(' ')}); fxSet('dutyDreamLog', L.slice(0, 20));
+      fxSfx('tap'); $('#drSave').textContent = 'บันทึกแล้ว'; $('#drSave').disabled = true; showLog(); };
+    $('#drOut').scrollIntoView({behavior: 'smooth', block: 'start'});
+  };
+  list(); showLog();
+}
+
+/* ---------- ดวงปี 2570 (丁未 ปีมะแมไฟ) ---------- */
+const Y70 = {y: 2027, st: 3, br: 7};
+const Y70_TG = [
+  ['ปีแห่งพวกพ้อง','งานที่ทำเป็นทีมจะเด่น ได้เพื่อนร่วมงานที่ไว้ใจได้ เหมาะรับบทพี่เลี้ยง','รายได้พอๆ เดิม ระวังเงินที่ต้องแบ่งให้คนอื่นหรือค้ำประกัน','คนโสดเจอคนจากกลุ่มเพื่อน คนมีคู่ให้เวลากันมากขึ้น','แข็งแรงดี แต่อย่าหักโหมตามเพื่อน'],
+  ['ปีใจสู้','มีคู่แข่ง มีเรื่องให้พิสูจน์ตัวเอง ถ้าคุมอารมณ์ได้จะได้ผลงานเด่น','เงินเข้าเร็วออกเร็ว ทำบัญชีรายจ่ายจะช่วยได้มาก','ระวังหึงหรือเอาชนะกัน ฟังให้มากขึ้น','ระวังบาดเจ็บจากความรีบ'],
+  ['ปีฝีมือเบ่งบาน','ได้ใช้ความถนัดเต็มที่ เหมาะสอนงาน เรียนเพิ่ม หรือทำงานสร้างสรรค์','มีรายได้จากฝีมือ OT หรืองานเสริมไปได้ดี','ความรักอบอุ่น สบายๆ ไม่ดราม่า','กินดีจนน้ำหนักขึ้น คุมของหวานหน่อย'],
+  ['ปีกล้าแสดงออก','ไอเดียดี พูดเก่ง แต่ต้องระวังคำพูดกับผู้ใหญ่ เลือกจังหวะเสนอให้ดี','อยากซื้อของตามอารมณ์ ตั้งงบรายเดือนไว้','มีเสน่ห์ คนเข้ามาเยอะ เลือกให้ดี','นอนดึกบ่อย ระวังภูมิตก'],
+  ['ปีโอกาสทอง','มีงานใหม่ โอกาสใหม่เข้ามา คนที่อยากเปลี่ยนสายงานปีนี้มีจังหวะ','โชคเงินก้อนพิเศษ แต่อย่าลงทุนที่ไม่เข้าใจ','คนโสดมีเกณฑ์เจอคนใหม่จากการเดินทาง','เดินทางเยอะ พักผ่อนให้พอ'],
+  ['ปีเก็บเกี่ยว','ขยันแล้วได้ผลชัด เหมาะวางระบบงาน ทำเอกสาร ทำสถิติ','การเงินมั่นคงที่สุดในรอบหลายปี เริ่มออมจริงจังได้','ความสัมพันธ์มั่นคง เหมาะคุยเรื่องอนาคต','ดี ถ้าออกกำลังกายสม่ำเสมอ'],
+  ['ปีแบกภาระ','งานหนักและกดดัน แต่ถ้าผ่านได้จะได้รับการยอมรับมาก ยึดขั้นตอนไว้','มีรายจ่ายไม่คาดคิด เผื่อเงินสำรองไว้','ความเครียดจากงานอาจลามมาบ้าน แบ่งเวลาให้ชัด','ระวังความเครียดสะสม หาเวลาพักจริงๆ'],
+  ['ปีเกียรติยศ','มีเกณฑ์ได้รับมอบหมายงานสำคัญ เลื่อนขั้น หรือได้รับคำชม','รายได้ขยับตามตำแหน่ง ค่อยเป็นค่อยไป','คนโสดมีเกณฑ์เจอคนที่จริงจัง คนมีคู่มีเรื่องน่ายินดี','ดี รักษากิจวัตรเดิมไว้'],
+  ['ปีเรียนรู้ภายใน','อยากหาความรู้เฉพาะทาง ชอบงานที่ต้องใช้ความคิด ไม่ชอบความวุ่นวาย','ไม่เหมาะเสี่ยง เน้นเก็บ','อยากมีเวลาส่วนตัวมากขึ้น บอกคนรักให้เข้าใจ','นอนหลับยาก ลดจอมือถือก่อนนอน'],
+  ['ปีมีผู้ใหญ่หนุน','ได้หัวหน้าหรือผู้ใหญ่ช่วยดัน เหมาะสอบ อบรม เก็บใบรับรอง','มีคนช่วยเหลือเรื่องเงิน หรือได้สวัสดิการเพิ่ม','ความรักแบบดูแลกัน ครอบครัวสนับสนุน','สุขภาพดี ใจสงบ']
+];
+const Y70_ZO = {
+  same: ['ปีชง (본명년 ปีนักษัตรตัวเอง)', 'ปีของตัวเองพอดี ตำราเกาหลีว่าเป็นปีที่ได้ทบทวนชีวิต อะไรที่ค้างจะกลับมาให้จัดการ ใจเย็นแล้วจะผ่านไปได้ดี', 0],
+  chung: ['ปะทะกับปี (충)', 'ปีนักษัตรเราตรงข้ามกับปีมะแม เป็นปีที่มีการเปลี่ยนแปลงเยอะ ย้ายงาน ย้ายที่ หรือมีเรื่องไม่คาดคิด เตรียมแผนสำรองไว้', -2],
+  hap: ['ผสานกับปี (합)', 'ปีนักษัตรเราเข้าคู่กับปีมะแม คนรอบตัวพร้อมช่วย มีคนอุปถัมภ์ ทำอะไรราบรื่น', 2],
+  sam: ['สามประสาน (삼합)', 'อยู่กลุ่มเดียวกับปีมะแม พลังหนุนกัน ทำอะไรมีพวก ปีนี้เหมาะเริ่มสิ่งใหม่', 2],
+  hyeong: ['เสียดสีกับปี (형)', 'ปีนี้ระวังเรื่องเอกสาร กฎระเบียบ และคำพูด อะไรที่เป็นทางการให้ตรวจละเอียด', -1],
+  hae: ['ขัดกับปี (해)', 'มีเรื่องเล็กๆ ขัดใจกับคนใกล้ตัว พูดกันตรงๆ แต่สุภาพจะคลี่คลายเร็ว', -1],
+  pa: ['แตกกับปี (파)', 'แผนบางอย่างอาจต้องปรับกลางทาง ยืดหยุ่นไว้', -1],
+  none: ['ปีปกติ', 'ไม่มีแรงปะทะหรือแรงหนุนพิเศษจากปีมะแม ดวงขึ้นอยู่กับความตั้งใจของเราเป็นหลัก', 0]
+};
+function y70Zo(b){
+  const Y = Y70.br, pr = (L) => L.some(([p, q]) => (p === Y && q === b) || (p === b && q === Y));
+  if (b === Y) return Y70_ZO.same;
+  if (sjMod(b - Y, 12) === 6) return Y70_ZO.chung;
+  if (pr(SJ_HAP)) return Y70_ZO.hap;
+  if (SJ_GRP3(b) === SJ_GRP3(Y)) return Y70_ZO.sam;
+  if (pr(SJ_HYEONG)) return Y70_ZO.hyeong;
+  if (pr(SJ_HAE)) return Y70_ZO.hae;
+  if (pr(SJ_PA)) return Y70_ZO.pa;
+  return Y70_ZO.none;
+}
+const Y70_SAMJAE = [11, 3, 7];   // กุน เถาะ มะแม อยู่ในช่วง 삼재 ปีสุดท้าย (날삼재) ในปีมะแม
+function y70Score(R, st, br){
+  const use = sjUse(R), tg = sjTG(R.dm, st); let sc = 64;
+  if (use.includes(sjEl(st))) sc += 9; else sc -= 3;
+  if (use.includes(SJ_BR_EL[br])) sc += 6; else sc -= 2;
+  if (tg === 6) sc -= 4; if (tg === 5 || tg === 7 || tg === 9) sc += 3;
+  const myB = R.P[2][1];
+  if (SJ_HAP.some(([p, q]) => (p === myB && q === br) || (p === br && q === myB))) sc += 9;
+  else if (sjMod(br - myB, 12) === 6) sc -= 11;
+  else if (br !== myB && SJ_GRP3(br) === SJ_GRP3(myB)) sc += 5;
+  return Math.max(35, Math.min(96, Math.round(sc)));
+}
+function y70View(body){
+  const s = sjSaved();
+  if (!s) { body.innerHTML = `<section class="y70"><div class="y70-hero"><small>2027 · 丁未年</small><h2>ดวงปี 2570</h2><p>ปีมะแมไฟ แพะแดง</p></div><div class="sj-card"><p>ดวงปีแบบละเอียดคิดจากผังดวงซาจูของเรา ใส่วันเกิดและเวลาเกิดก่อนนะ</p><button type="button" class="fx-btn main" id="y70f">ใส่วันเกิด</button></div>${y70ZoHTML(-1)}</section>`;
+    body.querySelector('#y70f').onclick = () => { fxSfx('tap'); openFortune('saju'); }; return; }
+  const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), dm = R.dm, tg = sjTG(dm, Y70.st), T = Y70_TG[tg];
+  const zo = y70Zo(R.P[0][1]), dz = y70Zo(R.P[2][1]);
+  let sc = y70Score(R, Y70.st, Y70.br) + zo[2] * 2; sc = Math.max(35, Math.min(96, sc));
+  const lv = SJ_LV.find(l => sc >= l[0]);
+  const sub = ['งาน','เงิน','ความรัก','สุขภาพ'].map((k, i) => ({k, v: Math.max(30, Math.min(97, sc + [[4,-2,0,-3],[0,-4,2,-2],[6,0,-3,2],[4,-6,6,-4],[2,8,4,-4],[3,9,2,2],[6,-5,-4,-7],[8,2,5,2],[1,-3,-5,-3],[5,3,3,4]][tg][i] + (sjHash(dm * 17 + i * 5 + R.P[2][1]) % 7 - 3)))}));
+  const use = sjUse(R), helper = use.slice().sort((a, b) => R.el[a] - R.el[b])[0], HX = SJ_ELX[helper];
+  // 12 เดือนของปี 2570 ตามปฏิทินปกติ ใช้เดือนซาจูที่ครอบวันที่ 15 ของเดือนนั้น
+  const MS = sjMonths(dm, 2026).concat(sjMonths(dm, 2027));
+  const mo = Array.from({length: 12}, (_, i) => { const t = Date.UTC(2027, i, 15, 5); const M = MS.find(x => t >= x.from && t < x.to) || MS[0];
+    return {i, st: M.st, br: M.br, tg: M.tg, sc: y70Score(R, M.st, M.br)}; });
+  const best = mo.slice().sort((a, b) => b.sc - a.sc).slice(0, 3).map(x => x.i), worst = mo.slice().sort((a, b) => a.sc - b.sc).slice(0, 2).map(x => x.i);
+  const samjae = Y70_SAMJAE.includes(R.P[0][1]);
+  const nums = HX.num.split(',').map(x => x.trim());
+  body.innerHTML = `<section class="y70">
+    <div class="y70-hero"><small>2027 · 丁未年 · 정미년</small><h2>ดวงปี 2570 ของฉัน</h2><p>ปีมะแมธาตุไฟ เรียกกันว่าปีแพะแดง ก้านปี 丁 ไฟเทียน กิ่งปี 未 ดินร้อน</p>
+      <div class="y70-sc" style="--lc:${lv[3]}"><b>${sc}</b><span>${lv[1]} · ดวงปี${lv[2]}</span></div><h3>${T[0]}</h3><em>${SJ_TG[tg][0]} ${SJ_TG[tg][1]} · ${SJ_TG[tg][2]}</em></div>
+    <div class="sj-card"><div class="sj-ct"><b>4 ด้านหลัก</b><span>คะแนนปี 2570</span></div>
+      <div class="y70-sub">${sub.map((x, i) => `<div><span>${x.k}</span><i><s style="width:${x.v}%;background:${SJ_LV.find(l => x.v >= l[0])[3]}"></s></i><b>${x.v}</b></div><p>${T[i + 1]}</p>`).join('')}</div></div>
+    <div class="sj-card"><div class="sj-ct"><b>ปีนี้กับปีนักษัตรของเรา</b><span>ปี${SJ_ANI[R.P[0][1]].split(' ')[0]} เจอปีมะแม</span></div>
+      <div class="sjd-note ${zo[2] < 0 ? 'bad' : ''}"><b>${zo[0]}</b><p>${zo[1]}</p></div>
+      ${dz !== Y70_ZO.none ? `<div class="sjd-note ${dz[2] < 0 ? 'bad' : ''}"><b>กิ่งวันเกิด ${SJ_BR[R.P[2][1]]} กับปี 未 · ${dz[0]}</b><p>กิ่งวันคือตัวเราและคู่ชีวิต ${dz[2] > 0 ? 'ปีนี้ความสัมพันธ์ใกล้ตัวจะช่วยหนุนเรา' : dz[2] < 0 ? 'ปีนี้เรื่องในบ้านหรือคู่ต้องใส่ใจเป็นพิเศษ' : 'ปีนี้เป็นปีทบทวนเรื่องส่วนตัว'}</p></div>` : ''}
+      ${samjae ? `<div class="sjd-note bad"><b>삼재 ช่วงสามปีเคราะห์ (ปีสุดท้าย 날삼재)</b><p>ตามความเชื่อเกาหลี คนปีกุน เถาะ และมะแม อยู่ในช่วงสามปีที่ต้องระวังตัว ปี 2570 เป็นปีสุดท้ายของช่วงนี้แล้ว เรื่องหนักจะเริ่มเบาลง ทำบุญหรือทำสิ่งดีๆ เสริมกำลังใจได้</p></div>` : ''}</div>
+    <div class="sj-card"><div class="sj-ct"><b>ดวง 12 เดือน ปี 2570</b><span>★ เดือนดี · ! เดือนระวัง</span></div>
+      <div class="y70-mo">${mo.map(m => { const L = SJ_LV.find(l => m.sc >= l[0]); return `<div class="${best.includes(m.i) ? 'y-bs' : ''}${worst.includes(m.i) ? ' y-wn' : ''}" style="--lc:${L[3]}"><small>${FX_TH_M[m.i].slice(0, 3)}.</small><b>${m.sc}</b><span><i style="color:${SJ_ELX[sjEl(m.st)].c}">${SJ_ST[m.st]}</i><i style="color:${SJ_ELX[SJ_BR_EL[m.br]].c}">${SJ_BR[m.br]}</i></span><em>${SJ_TG[m.tg][0]}</em>${best.includes(m.i) ? '<u>★</u>' : worst.includes(m.i) ? '<u>!</u>' : ''}</div>`; }).join('')}</div>
+      <p class="sj-say"><b>เดือนเด่นของปี</b> ${best.map(i => FX_TH_M[i]).join(' ')} เหมาะเริ่มเรื่องสำคัญ ขอสิ่งที่อยากได้ หรือวางแผนใหญ่ <br><b>เดือนที่ควรใจเย็น</b> ${worst.map(i => FX_TH_M[i]).join(' ')} ไม่ใช่เดือนร้าย แค่ควรเช็กงานละเอียดและพักให้พอ</p>
+      <p class="sj-cap">เดือนแบบซาจูเปลี่ยนราววันที่ 4 ถึง 8 ของแต่ละเดือน ที่เห็นคือเดือนที่คลุมกลางเดือนนั้น ส่วนมกราคม 2570 ยังนับเป็นปีม้า 丙午</p></div>
+    <div class="sj-card"><div class="sj-ct"><b>ของเสริมดวงปี 2570</b><span>ตามธาตุที่ดวงเราต้องการ</span></div>
+      <div class="sjd-lucky" style="--c:${HX.c}"><div><small>สีประจำปี</small><b>${HX.col}</b></div><div><small>เลขประจำปี</small><b>${nums.join(' ')}</b></div><div><small>ทิศมงคล</small><b>${HX.dir}</b></div></div>
+      <p class="sjd-tip"><b>เคล็ดเสริมดวง</b> ${HX.tip}</p></div>
+    ${y70ZoHTML(R.P[0][1])}
+    <p class="fx-note">ดวงปีคิดจากผังซาจูของเราเทียบกับปี 丁未 ดูเพื่อความสนุกและเป็นแนวทางวางแผนเท่านั้น</p></section>`;
+}
+function y70ZoHTML(me){
+  return `<div class="sj-card"><div class="sj-ct"><b>12 นักษัตรในปีมะแม</b><span>ดูของเพื่อนในกะได้</span></div>
+    <div class="y70-zo">${[0,1,2,3,4,5,6,7,8,9,10,11].map(b => { const z = y70Zo(b); return `<div class="${b === me ? 'me' : ''} z${z[2] > 0 ? 'g' : z[2] < 0 ? 'b' : 'n'}"><b>${SJ_BR[b]}</b><span><strong>ปี${SJ_ANI[b].split(' ')[0]}</strong> ${z[0]}${Y70_SAMJAE.includes(b) ? ' · 삼재 ปีสุดท้าย' : ''}</span></div>`; }).join('')}</div>
+    <p class="sj-cap">ปีนักษัตรแบบซาจูเปลี่ยนที่ลี่ชุนราว 4 ก.พ. คนเกิดเดือนมกราคมถึงต้นกุมภาพันธ์ให้นับเป็นปีก่อนหน้า</p></div>`;
 }
 
 })();
@@ -2108,6 +2330,56 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .sjc-g button b{font-size:14px}.sjc-g button small{font:600 9.5px serif}.sjc-g button em{position:absolute;top:0;right:3px;font-style:normal;font-size:10px;color:#F2C14E}
 .sjc-g button.now{outline:1.5px solid #E9C77B88}.sjc-g button.sel{outline:2px solid #FFF6E0;background:color-mix(in srgb,var(--lc) 34%,#151728)}
 .sjc-leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:#CFC4EA}.sjc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.sjc-leg em{font-style:normal;color:#F2C14E}
+`;
+  css += `
+.xp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.xp{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:0 9px;align-items:center;text-align:left;border-radius:18px;padding:11px 12px;border:1px solid #E9C77B44;color:#F4EEFF;cursor:pointer}
+.xp span{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 15px serif;color:#fff}
+.xp b{font:800 14.5px var(--head,inherit)}.xp small{font-size:11px;color:#CFC4EA}
+.xp.y{background:linear-gradient(135deg,#4A1F33,#2A1E44)}.xp.y span{background:linear-gradient(135deg,#E0524F,#8E1F2A)}
+.xp.d{background:linear-gradient(135deg,#1E2A4A,#2A1E44)}.xp.d span{background:linear-gradient(135deg,#7FA8FF,#3A4FA8);font-family:'Noto Sans KR',sans-serif}
+.dr,.y70{display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+.dr-hero,.y70-hero{text-align:center;padding:18px 14px 16px;border-radius:24px;border:1px solid #E9C77B40}
+.dr-hero{background:linear-gradient(160deg,#16244A,#22204A 60%,#2E1E48)}.y70-hero{background:linear-gradient(160deg,#4A1A24,#3A1E3C 55%,#2A1E44)}
+.dr-hero small,.y70-hero small{font-size:11.5px;letter-spacing:.1em;color:#E9C77B}.dr-hero h2,.y70-hero h2{margin:6px 0 4px!important;font-size:25px!important}
+.dr-hero p,.y70-hero p{margin:0;font-size:13.5px;color:#CFC4EA}
+.dr-search input{width:100%;box-sizing:border-box;border-radius:16px;border:1px solid #E9C77B66;background:#ffffff10;color:#FFF6E0;padding:13px 15px;font:500 16px inherit}
+.dr-search input::placeholder{color:#A99FC8}
+.dr-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.dr-cats button,.dr-time button{flex:none;border:1px solid #ffffff22;background:#ffffff08;color:#D9CFF2;border-radius:999px;padding:7px 13px;font:600 13px var(--head,inherit);cursor:pointer}
+.dr-cats button.on,.dr-time button.on{background:#E9C77B;color:#2A1A06;border-color:transparent}
+.dr-list{display:flex;flex-wrap:wrap;gap:7px}.dr-list button{border-radius:13px;padding:9px 13px;font:600 14.5px var(--head,inherit);color:#F4EEFF;background:#ffffff0c;border:1px solid #ffffff1c;cursor:pointer}
+.dr-list button.t2{border-color:#7FD18B55}.dr-list button.t0{border-color:#F08A8A55}.dr-list button.on{background:linear-gradient(135deg,#F2D48C,#C99A4A);color:#2A1A06;border-color:transparent}
+.dr-none{font-size:13.5px;color:#CFC4EA}
+.dr-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.dr-pick small{font-size:12.5px;color:#A99FC8}.dr-pick span{border-radius:10px;padding:4px 10px;background:#E9C77B26;color:#FFF0C8;font-size:13.5px}
+.dr-time small{display:block;font-size:12.5px;color:#A99FC8;margin-bottom:6px}.dr-time div{display:flex;flex-wrap:wrap;gap:6px}
+.fx-btn.main:disabled{opacity:.45}
+.dr-mood{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-bottom:6px}.dr-mood b{font:800 20px var(--head,inherit);color:var(--c)}.dr-mood span{font-size:12.5px;color:#CFC4EA;text-align:right}
+.dr-mood i{grid-column:1/-1;height:7px;border-radius:9px;background:#ffffff12;overflow:hidden}.dr-mood s{display:block;height:100%;background:var(--c);border-radius:9px}
+.dr-one{margin-top:10px}.dr-one h3{margin:8px 2px 6px!important}.dr-one>div{border-radius:13px;padding:9px 11px;background:#ffffff08;margin-bottom:6px}.dr-one>div.ko{background:#7FA8FF12}
+.dr-one em{font-style:normal;font-size:11.5px;font-weight:700;color:#E9C77B}.dr-one .ko em{color:#A9C2FF}.dr-one p{margin:2px 0 0;font-size:14px}
+.dr-res .sj-say small{color:#A99FC8;font-size:12.5px}
+.dr-num{text-align:center;margin-top:12px;border-radius:16px;padding:12px;background:linear-gradient(135deg,#3A2240,#2A1E44);border:1px solid #E9C77B44}
+.dr-num small{font-size:12px;color:#E9C77B}.dr-num div{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.dr-num b{min-width:52px;border-radius:12px;padding:6px 8px;background:#FFF6E0;color:#2A1A06;font:800 24px var(--head,inherit);letter-spacing:.06em}.dr-num .three b{font-size:18px;background:#ffffff18;color:#FFF6E0}
+.dr-num p{margin:8px 0 0;font-size:11.5px;color:#A99FC8}
+.dr-res .fx-btn{display:block;width:100%;margin-top:12px}
+.dr-log>div{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid #ffffff0d}.dr-log>div:last-child{border:0}
+.dr-log small{font-size:12px;color:#A99FC8}.dr-log b{font-size:14px}.dr-log em{font-style:normal;font-size:13px;color:#E9C77B}
+.y70-sc{display:inline-flex;flex-direction:column;align-items:center;margin:14px auto 4px;width:104px;height:104px;border-radius:50%;justify-content:center;border:5px solid var(--lc);background:#0004}
+.y70-sc b{font:800 36px var(--head,inherit);color:#FFF6E0;line-height:1}.y70-sc span{font-size:11.5px;color:var(--lc);margin-top:3px}
+.y70-hero h3{margin:8px 0 2px!important;font-size:19px!important}.y70-hero em{font-style:normal;font-size:12.5px;color:#CFC4EA}
+.y70-sub>div{display:grid;grid-template-columns:62px 1fr 30px;gap:8px;align-items:center;margin-top:8px}.y70-sub span{font:700 13.5px var(--head,inherit)}
+.y70-sub i{height:9px;border-radius:9px;background:#ffffff12;overflow:hidden}.y70-sub s{display:block;height:100%;border-radius:9px}.y70-sub b{text-align:right;font-size:14px;color:#F7E3AE}
+.y70-sub p{margin:3px 0 4px;font-size:13.5px;color:#D9CFF2;padding-left:2px}
+.y70-mo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.y70-mo>div{position:relative;text-align:center;border-radius:13px;padding:7px 2px 6px;background:color-mix(in srgb,var(--lc) 14%,#ffffff05);border-bottom:3px solid var(--lc)}
+.y70-mo>div.y-bs{box-shadow:0 0 0 1.5px #F2C14E}.y70-mo>div.y-wn{box-shadow:0 0 0 1.5px #F08A8A88}
+.y70-mo small{display:block;font-size:12px;color:#CFC4EA}.y70-mo b{display:block;font:800 19px var(--head,inherit)}.y70-mo span i{font:700 12px serif;font-style:normal}.y70-mo em{display:block;font-style:normal;font-size:10.5px;color:#A99FC8}
+.y70-mo u{position:absolute;top:2px;right:5px;text-decoration:none;font-size:12px;color:#F2C14E;font-weight:800}.y70-mo .y-wn u{color:#F08A8A}
+.y70-zo{display:grid;gap:5px}.y70-zo>div{display:flex;gap:10px;align-items:center;border-radius:12px;padding:7px 10px;background:#ffffff07}
+.y70-zo>div b{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font:700 16px serif;background:#ffffff10}
+.y70-zo>div.zg b{background:#7FD18B33;color:#CFF5D4}.y70-zo>div.zb b{background:#F08A8A33;color:#FFD0D0}
+.y70-zo span{font-size:13px;color:#D9CFF2}.y70-zo strong{color:#FFF6E0;margin-right:4px}.y70-zo>div.me{outline:1.5px solid #E9C77B}
 `;
   const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

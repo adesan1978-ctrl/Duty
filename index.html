@@ -1826,6 +1826,8 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .wrs p b{color:#B0296F}
 .wrbig{font:800 120px/1 var(--head);color:#E0307F;letter-spacing:-2px;text-shadow:0 6px 0 rgba(224,48,127,.15)}
 .wrbig.sm{font-size:72px}
+.anncc{font-size:13.5px!important;border-radius:12px;padding:8px 11px;background:var(--accent-soft);color:var(--accent)!important;font-weight:600}
+.anncc-l{margin:4px 0 8px;font-size:14px}.anncc-l summary{cursor:pointer;color:var(--accent);font-weight:600}.anncc-l ol{margin:6px 0 0;padding-left:22px;line-height:1.7}
 .dq-kn{border-radius:16px;padding:12px 14px;margin-bottom:12px;background:linear-gradient(150deg,#E9F5FF,#FFF3F8);border:1px solid rgba(0,0,0,.05)}
 .dq-kn small{display:block;font-size:12px;color:#25648F;font-weight:700}.dq-kn b{display:block;margin:3px 0 4px;font-size:15.5px;color:#3B2F3A}
 .dq-kn ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#4A3F48}
@@ -3158,9 +3160,12 @@ function parseNotices(buf){
   return out;
 }
 function annKey(a){ return (a.date ? a.date.getTime() : 0) + '|' + a.title; }
+/* หัวหน้าที่เห็นประกาศเฉพาะคนทุกเรื่องแบบสำเนา (ไม่ต้องรับทราบเอง) */
+const ANN_CC = ['491836'];
+const annCC = a => !!(a.ids && !a.ids.includes(st.id) && ANN_CC.includes(st.id));
 function myAnn(){
   const t = today0();
-  return NOTICES.ann.filter(a => (!a.until || a.until >= t) && (!a.ids || a.ids.includes(st.id)))
+  return NOTICES.ann.filter(a => (!a.until || a.until >= t) && (!a.ids || a.ids.includes(st.id) || ANN_CC.includes(st.id)))
     .sort((a, b) => a.lv[1] - b.lv[1] || (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
 }
 function myPend(){ return NOTICES.pend.filter(x => x.id === st.id).sort((a, b) => (a.due ? a.due.getTime() : 9e15) - (b.due ? b.due.getTime() : 9e15)); }
@@ -3196,8 +3201,8 @@ function viewNews(p){
   const pend = myPend(), list = myAnn(), r = readSet(), fresh = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('dutyFresh') || '[]')); } catch(e) { return new Set(); } })();
   const spots = spotAnn();
   const cards = list.filter(a => !spots.includes(a)).map(a => `<article class="ncard fade lvl-${a.lv[0]}">
-      <div class="meta"><span class="chip ${a.lv[0]}">${a.lv[2]}</span>${a.date ? `<span>${esc(thDate(a.date))}</span>` : ''}${fresh.has(annKey(a)) ? '<span class="new">ใหม่</span>' : ''}${a.ids ? '<span>ส่งถึงคุณโดยเฉพาะ</span>' : ''}</div>
-      <h3>${esc(a.title)}</h3>${a.body ? `<p>${esc(a.body)}</p>` : ''}
+      <div class="meta"><span class="chip ${a.lv[0]}">${a.lv[2]}</span>${a.date ? `<span>${esc(thDate(a.date))}</span>` : ''}${fresh.has(annKey(a)) ? '<span class="new">ใหม่</span>' : ''}${a.ids ? (annCC(a) ? `<span>สำเนาถึงหัวหน้า ส่งถึง ${a.ids.length} คน</span>` : '<span>ส่งถึงคุณโดยเฉพาะ</span>') : ''}</div>
+      <h3>${esc(a.title)}</h3>${annCC(a) ? `<p class="anncc">ประกาศนี้ส่งถึงน้องเฉพาะคน สำเนาให้หัวหน้าดู ไม่ต้องรับทราบเอง</p><details class="anncc-l"><summary>ดูรายชื่อ ${a.ids.length} คน</summary><ol>${a.ids.map(i => `<li>${esc(i)} ${esc(((ALL[i] || [])[1] || '').replace(/\s*\(TAS\)$/, ''))}</li>`).join('')}</ol></details>` : ''}${a.body ? `<p>${esc(a.body)}</p>` : ''}
       ${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">${I('link')}เปิดเอกสาร</a>` : ''}
       ${(() => { const k = a.poster ? myPosters().findIndex(x => x.file.toLowerCase() === a.poster.toLowerCase()) : -1; return k >= 0 ? `<button type="button" class="btn" data-poster="${k}" style="border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer">${I('book')}ดูโปสเตอร์</button>` : ''; })()}
       ${a.until ? `<div class="meta">แสดงถึง ${esc(thDate(a.until))}</div>` : ''}

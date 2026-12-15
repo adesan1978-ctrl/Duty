@@ -1440,6 +1440,7 @@ function sjView0(body){
       <p>${s.d} ${FX_TH_M[s.m - 1]} ${s.y}${s.unk ? ' ไม่ทราบเวลา' : ` · ${String(s.h).padStart(2, '0')}.${String(s.mi).padStart(2, '0')} น.`} · ปีนักษัตร${SJ_ANI[R.P[0][1]].split(' ')[0]} (นับตามซาจู)</p>
       <button type="button" class="sj-edit" data-edit>แก้ข้อมูลเกิด</button></div>
     <button type="button" class="sjp-go" data-pro><span>鑑定</span><div><b>อ่านดวงฉบับหมอดู 감정서</b><small>โครงดวง ธาตุให้คุณ อาชีพ เงิน ความรัก สุขภาพ กราฟชีวิต</small></div></button>
+    <button type="button" class="sjp-go sjx-go" data-deep2><span>深層</span><div><b>เจาะลึกรายปี รายเดือน หาฤกษ์</b><small>จุดเปลี่ยน 10 ปี ดวง 4 ด้าน 12 เดือน และวันดีเฉพาะดวงเรา</small></div></button>
     <div class="sj-card"><div class="sj-ct"><b>사주 원국</b><span>ผังดวงสี่เสา</span><em>일간 ${SJ_ST[dm]}${SJ_STK[dm]}</em></div>
       <div class="sj-pil">${pil}</div><p class="sj-cap">แถวบนคือก้านฟ้า (천간) แถวล่างคือกิ่งดิน (지지) ตัวเล็กใต้กิ่งคือธาตุที่ซ่อนอยู่ (지장간) ป้ายสีเทาบอกสิบเทพ (십성) เทียบกับตัวเรา แถวล่างสุดคือพลังชีวิต 12 ระยะ (십이운성)</p></div>
     <div class="sj-card dm"><div class="sj-ct"><b>일간 · ตัวเรา</b><span>DAY MASTER</span></div>
@@ -1478,6 +1479,7 @@ function sjView0(body){
     <p class="fx-note">ดูเพื่อความสนุกและรู้จักตัวเองมากขึ้น ถ้าเกิดใกล้วันเปลี่ยนเดือนตามสุริยคติ (ราววันที่ 4 ถึง 8 ของเดือน) ผลอาจคลาดได้ไม่กี่นาที</p></section>`;
   body.querySelector('[data-edit]').onclick = () => { fxSfx('tap'); sjForm(body); };
   body.querySelector('[data-pro]').onclick = () => { fxSfx('tap'); sjProView(body); fxRoot.scrollTop = 0; };
+  body.querySelector('[data-deep2]').onclick = () => { fxSfx('tap'); sjDeepView(body); fxRoot.scrollTop = 0; };
   body.querySelector('[data-couple]').onclick = () => { fxSfx('tap'); sjCouple(body, R); };
 }
 
@@ -1785,7 +1787,7 @@ function dreamView(body){
       <div class="dr-num"><small>เลขจากความฝัน</small><div>${N.two.map(x => `<b>${x}</b>`).join('')}</div><div class="three">${N.three.map(x => `<b>${x}</b>`).join('')}</div><p>คิดจากสิ่งที่ฝันรวมกับวันที่ฝัน ดูเพื่อความสนุก</p></div>
       <button type="button" class="fx-btn" id="drSave">บันทึกฝันนี้ลงสมุด</button></div>`;
     $('#drSave').onclick = () => { const D = new Date(), L = log();
-      L.unshift({d: `${D.getDate()} ${FX_TH_M[D.getMonth()].slice(0, 3)}. ${String(D.getFullYear() + 543).slice(2)}`, s: pick.map(i => DR[i][0]), n: N.two.join(' ')}); fxSet('dutyDreamLog', L.slice(0, 20));
+      L.unshift({d: `${D.getDate()} ${SJ_MS[D.getMonth()]} ${String(D.getFullYear() + 543).slice(2)}`, s: pick.map(i => DR[i][0]), n: N.two.join(' ')}); fxSet('dutyDreamLog', L.slice(0, 20));
       fxSfx('tap'); $('#drSave').textContent = 'บันทึกแล้ว'; $('#drSave').disabled = true; showLog(); };
     $('#drOut').scrollIntoView({behavior: 'smooth', block: 'start'});
   };
@@ -1866,7 +1868,7 @@ function y70View(body){
       ${dz !== Y70_ZO.none ? `<div class="sjd-note ${dz[2] < 0 ? 'bad' : ''}"><b>กิ่งวันเกิด ${SJ_BR[R.P[2][1]]} กับปี 未 · ${dz[0]}</b><p>กิ่งวันคือตัวเราและคู่ชีวิต ${dz[2] > 0 ? 'ปีนี้ความสัมพันธ์ใกล้ตัวจะช่วยหนุนเรา' : dz[2] < 0 ? 'ปีนี้เรื่องในบ้านหรือคู่ต้องใส่ใจเป็นพิเศษ' : 'ปีนี้เป็นปีทบทวนเรื่องส่วนตัว'}</p></div>` : ''}
       ${samjae ? `<div class="sjd-note bad"><b>삼재 ช่วงสามปีเคราะห์ (ปีสุดท้าย 날삼재)</b><p>ตามความเชื่อเกาหลี คนปีกุน เถาะ และมะแม อยู่ในช่วงสามปีที่ต้องระวังตัว ปี 2570 เป็นปีสุดท้ายของช่วงนี้แล้ว เรื่องหนักจะเริ่มเบาลง ทำบุญหรือทำสิ่งดีๆ เสริมกำลังใจได้</p></div>` : ''}</div>
     <div class="sj-card"><div class="sj-ct"><b>ดวง 12 เดือน ปี 2570</b><span>★ เดือนดี · ! เดือนระวัง</span></div>
-      <div class="y70-mo">${mo.map(m => { const L = SJ_LV.find(l => m.sc >= l[0]); return `<div class="${best.includes(m.i) ? 'y-bs' : ''}${worst.includes(m.i) ? ' y-wn' : ''}" style="--lc:${L[3]}"><small>${FX_TH_M[m.i].slice(0, 3)}.</small><b>${m.sc}</b><span><i style="color:${SJ_ELX[sjEl(m.st)].c}">${SJ_ST[m.st]}</i><i style="color:${SJ_ELX[SJ_BR_EL[m.br]].c}">${SJ_BR[m.br]}</i></span><em>${SJ_TG[m.tg][0]}</em>${best.includes(m.i) ? '<u>★</u>' : worst.includes(m.i) ? '<u>!</u>' : ''}</div>`; }).join('')}</div>
+      <div class="y70-mo">${mo.map(m => { const L = SJ_LV.find(l => m.sc >= l[0]); return `<div class="${best.includes(m.i) ? 'y-bs' : ''}${worst.includes(m.i) ? ' y-wn' : ''}" style="--lc:${L[3]}"><small>${SJ_MS[m.i]}</small><b>${m.sc}</b><span><i style="color:${SJ_ELX[sjEl(m.st)].c}">${SJ_ST[m.st]}</i><i style="color:${SJ_ELX[SJ_BR_EL[m.br]].c}">${SJ_BR[m.br]}</i></span><em>${SJ_TG[m.tg][0]}</em>${best.includes(m.i) ? '<u>★</u>' : worst.includes(m.i) ? '<u>!</u>' : ''}</div>`; }).join('')}</div>
       <p class="sj-say"><b>เดือนเด่นของปี</b> ${best.map(i => FX_TH_M[i]).join(' ')} เหมาะเริ่มเรื่องสำคัญ ขอสิ่งที่อยากได้ หรือวางแผนใหญ่ <br><b>เดือนที่ควรใจเย็น</b> ${worst.map(i => FX_TH_M[i]).join(' ')} ไม่ใช่เดือนร้าย แค่ควรเช็กงานละเอียดและพักให้พอ</p>
       <p class="sj-cap">เดือนแบบซาจูเปลี่ยนราววันที่ 4 ถึง 8 ของแต่ละเดือน ที่เห็นคือเดือนที่คลุมกลางเดือนนั้น ส่วนมกราคม 2570 ยังนับเป็นปีม้า 丙午</p></div>
     <div class="sj-card"><div class="sj-ct"><b>ของเสริมดวงปี 2570</b><span>ตามธาตุที่ดวงเราต้องการ</span></div>
@@ -2056,10 +2058,139 @@ function sjProView(body){
       ${sjGraph(X.yrs.map(y => y.sc), X.yrs.map(y => String(y.y + 543).slice(2)), 0)}
       <div class="sjp-yrs">${X.yrs.map(y => { const L = SJ_LV.find(l => y.sc >= l[0]); return `<div style="--lc:${L[3]}"><small>${y.y + 543}</small><b>${SJ_ST[y.s]}${SJ_BR[y.b]}</b><em>${y.sc}</em><span>${SJ_TG[sjTG(dm, y.s)][0]}</span></div>`; }).join('')}</div></div>
 
+    <button type="button" class="sjp-go sjx-go" data-deep><span>深層</span><div><b>เจาะลึกยิ่งกว่าหมอดู 심층 감정</b><small>เรดาร์จุดเปลี่ยน 10 ปี ดวง 12 เดือนแยก 4 ด้าน และหาฤกษ์ดีเฉพาะดวงเรา</small></div></button>
     <button type="button" class="fx-btn" data-back>กลับไปผังดวง</button>
     <p class="fx-note">วิเคราะห์ตามหลักซาจูแบบที่หมอดูใช้ เช่น 격국 용신 억부 조후 대운 แต่เป็นการแปลผลอัตโนมัติ หมอดูแต่ละท่านอาจอ่านต่างกัน ดูเพื่อความสนุกและรู้จักตัวเองมากขึ้น</p></section>`;
   body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { fxSfx('tap'); const t = body.querySelector('#' + b.dataset.go); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
   body.querySelector('[data-back]').onclick = () => { fxSfx('tap'); sjView(body); fxRoot.scrollTop = 0; };
+  body.querySelector('[data-deep]').onclick = () => { fxSfx('tap'); sjDeepView(body); fxRoot.scrollTop = 0; };
+}
+
+
+/* ---------- ซาจูเจาะลึก 심층 감정 (เรดาร์จุดเปลี่ยน 10 ปี ดวง 12 เดือนรายด้าน หาฤกษ์ 택일) ---------- */
+const SJ_MS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const SJ_WD = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const sjPairIn = (L, a, b) => L.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
+/* วิเคราะห์เสาที่เข้ามา (ปีหรือเดือน) เทียบกับดวงเกิด คืนป้ายเหตุการณ์และคะแนนรายด้าน */
+function sjFlow(R, X, s, b){
+  const dm = R.dm, tg = sjTG(dm, s), g = tg >> 1, hb = SJ_HID[b][0], gb = sjTG(dm, hb) >> 1;
+  const yB = R.P[0][1], mB = R.P[1][1], dB = R.P[2][1], ev = [];
+  const gY = SJ_GRP3(yB), gD = SJ_GRP3(dB), gong = sjGong(R);
+  const spouseG = X.male ? 2 : 3, rs = X.role(sjEl(s)), rb = X.role(SJ_BR_EL[b]);
+  const add = (k, t, tone) => ev.push({k, t, tone});
+  // ความสัมพันธ์ของกิ่ง
+  if (sjMod(b - dB, 12) === 6) add('เปลี่ยนแปลงใกล้ตัว', `กิ่ง ${SJ_BR[b]} ปะทะกิ่งวันเกิด ${SJ_BR[dB]} (일지충) เรื่องบ้าน ที่อยู่ หรือคนใกล้ตัวมีการเปลี่ยนแปลง ใจเย็นกับคู่หรือครอบครัวให้มาก`, -1);
+  if (sjMod(b - mB, 12) === 6) add('ขยับงาน', `กิ่ง ${SJ_BR[b]} ปะทะกิ่งเดือนเกิด (월지충) ซึ่งเป็นบ้านของการงาน มีโอกาสย้ายหน่วยงาน เปลี่ยนตำแหน่ง หรือเปลี่ยนหัวหน้า`, 0);
+  if (sjMod(b - yB, 12) === 6 && yB !== mB && yB !== dB) add('ดวงชง', `กิ่ง ${SJ_BR[b]} ปะทะปีนักษัตรเกิด (년지충) ตามความเชื่อเรียกว่าปีชง เรื่องผู้ใหญ่และญาติต้องใส่ใจ`, -1);
+  if (sjPairIn(SJ_HAP, b, dB)) add('มีคนเข้ามา', `กิ่ง ${SJ_BR[b]} ผสานกับกิ่งวันเกิด (일지합) ความสัมพันธ์ใกล้ชิดดี เหมาะเริ่มความรักหรือหาคู่หูทำงาน`, 1);
+  if (b === SJ_YEOKMA[gY] || b === SJ_YEOKMA[gD]) add('เดินทาง ย้าย', 'ดาวม้าเดินทาง (역마) เข้ามา มีเกณฑ์เดินทาง ย้ายที่ทำงาน ย้ายบ้าน หรือได้งานที่ต้องเคลื่อนที่บ่อย', 0);
+  if (b === SJ_DOHWA[gY] || b === SJ_DOHWA[gD]) add('เสน่ห์แรง', 'ดาวดอกท้อ (도화) เข้ามา มีเสน่ห์ คนเข้าหา เหมาะงานที่ต้องเจอคน คนโสดมีเกณฑ์เจอคนถูกใจ', 1);
+  if (gong.includes(b)) add('ช่องว่าง', `กิ่ง ${SJ_BR[b]} ตกช่องว่างของดวง (공망) สิ่งที่หวังอาจได้ไม่เต็ม อย่าเพิ่งทุ่มหมดหน้าตัก`, -1);
+  if (SJ_GUIIN[dm].includes(b)) add('มีผู้ใหญ่ช่วย', 'ดาวผู้อุปถัมภ์ (천을귀인) เข้ามา ติดขัดเรื่องไหนจะมีคนยื่นมือช่วย', 1);
+  // ก้านที่เข้ามา
+  if (g === 3) add(sjEl(s) === X.yong || X.gw[4] > 1 ? 'เลื่อนขั้น' : 'งานหนักขึ้น', sjEl(s) === X.yong || X.gw[4] > 1 ? `ดาวตำแหน่ง ${SJ_TG[tg][0]} เข้ามาและดวงมีแรงรับไหว มีเกณฑ์ได้รับมอบหมายงานสำคัญหรือเลื่อนขั้น` : `ดาวตำแหน่ง ${SJ_TG[tg][0]} เข้ามา ความรับผิดชอบเพิ่ม แรงกดดันสูง ยึดขั้นตอนไว้จะผ่านไปได้`, sjEl(s) === X.yong ? 1 : 0);
+  if (g === 2) add(X.ratio >= .38 ? 'เงินเข้า' : 'เงินผ่านมือ', X.ratio >= .38 ? `ดาวทรัพย์ ${SJ_TG[tg][0]} เข้ามา ตัวเรามีแรงพอจะเก็บเงินได้ เหมาะเก็บออมหรือหารายได้เสริม` : `ดาวทรัพย์ ${SJ_TG[tg][0]} เข้ามาแต่ตัวเราไม่แข็ง เงินเข้ามาเร็วออกเร็ว ทำระบบแบ่งเงินก่อนใช้`, X.ratio >= .38 ? 1 : 0);
+  if (g === 4) add('เรียน สอบ', `ดาวความรู้ ${SJ_TG[tg][0]} เข้ามา เหมาะสอบ อบรม เก็บใบรับรอง หรือทบทวนคู่มือ`, 1);
+  if (g === 1) add('ฝีมือเด่น', `ดาวการแสดงออก ${SJ_TG[tg][0]} เข้ามา ไอเดียดี ผลงานเห็นชัด ${tg === 3 ? 'แต่ระวังคำพูดกับผู้ใหญ่' : 'เหมาะสอนงานหรือเริ่มโครงการใหม่'}`, tg === 3 ? 0 : 1);
+  if (g === 0) add('แข่งขัน', `ดาวพวกพ้อง ${SJ_TG[tg][0]} เข้ามา มีคู่แข่ง มีเพื่อนชวนใช้เงิน ${tg === 1 ? 'ระวังเงินรั่วและการค้ำประกัน' : 'ทำงานเป็นทีมได้ดี'}`, tg === 1 ? -1 : 0);
+  if (g === spouseG) add('ดาวคู่ครอง', `ดาวคู่ครองของเรา (${SJ_TG[tg][0]}) ปรากฏ ${X.male ? 'ผู้ชายในตำราซาจูดูคู่จากดาวทรัพย์' : 'ผู้หญิงในตำราซาจูดูคู่จากดาวตำแหน่ง'} ปีหรือเดือนแบบนี้มักมีเรื่องหัวใจชัดขึ้น`, 1);
+  if (rs <= -1 && rb <= -1) add('ดูแลสุขภาพ', `ทั้งก้านและกิ่งเป็นธาตุที่ขัดดวง พักผ่อนให้พอ ดูแล${SJ_ORG[X.elw.indexOf(Math.min(...X.elw))][0].split(' ').slice(0, 2).join(' ')} และอย่าให้ความเครียดสะสม`, -1);
+  // คะแนนรวมและรายด้าน
+  let base = 60 + 7 * (rs * 1 + rb * 1.2);
+  ev.forEach(e => base += e.tone * 3);
+  const sc = Math.max(25, Math.min(97, Math.round(base)));
+  const dom = {
+    work: 55 + (g === 3 ? 14 : 0) + (g === 4 ? 8 : 0) + (gb === 3 ? 5 : 0) + (sjMod(b - mB, 12) === 6 ? -6 : 0) + rs * 5,
+    money: 55 + (g === 2 ? (X.ratio >= .38 ? 16 : 6) : 0) + (gb === 2 ? 6 : 0) + (g === 0 && tg === 1 ? -10 : 0) + rs * 4 + rb * 3,
+    love: 55 + (g === spouseG ? 14 : 0) + (sjPairIn(SJ_HAP, b, dB) ? 12 : 0) + (b === SJ_DOHWA[gY] || b === SJ_DOHWA[gD] ? 9 : 0) + (sjMod(b - dB, 12) === 6 ? -12 : 0),
+    health: 62 + rs * 5 + rb * 6 + (sjMod(b - dB, 12) === 6 ? -8 : 0) + (rs <= -1 && rb <= -1 ? -8 : 0)
+  };
+  Object.keys(dom).forEach(k => dom[k] = Math.max(25, Math.min(97, Math.round(dom[k]))));
+  return {s, b, tg, g, sc, ev, dom};
+}
+const SJ_PURP = [
+  {k:'job', n:'สัมภาษณ์ สอบ ขอเลื่อนขั้น', g:[3, 4], why:'วันที่ดาวตำแหน่งหรือดาวความรู้เข้ามา ช่วยให้ผู้ใหญ่มองเห็น'},
+  {k:'new', n:'เริ่มงานใหม่ เปิดโปรเจกต์', g:[1, 2], why:'วันที่ดาวฝีมือหรือดาวทรัพย์เข้ามา เหมาะเริ่มสิ่งที่อยากให้งอกเงย'},
+  {k:'money', n:'เรื่องเงิน ซื้อของใหญ่', g:[2], why:'วันที่ดาวทรัพย์เข้ามาและไม่ปะทะดวง'},
+  {k:'move', n:'ย้ายบ้าน เดินทางไกล', g:[], why:'วันที่ดาวม้าเดินทางหรือกิ่งผสานกับดวง และไม่ปะทะกิ่งวันเกิด'},
+  {k:'love', n:'สารภาพรัก ขอแต่งงาน', g:[], why:'วันที่ดาวคู่ครอง ดาวดอกท้อ หรือกิ่งผสานกับกิ่งวันเกิด'},
+  {k:'health', n:'เริ่มดูแลสุขภาพ ไปหาหมอ', g:[4], why:'วันที่ธาตุให้คุณแรงและไม่ปะทะดวง'}
+];
+function sjPick(R, X, pk, from, days){
+  const P = SJ_PURP.find(p => p.k === pk), dB = R.P[2][1], yB = R.P[0][1], gY = SJ_GRP3(yB), gD = SJ_GRP3(dB), gong = sjGong(R), spouseG = X.male ? 2 : 3;
+  const out = [];
+  for (let j = from; j < from + days; j++) {
+    const di = sjMod(j + 49, 60), s = di % 10, b = di % 12, tg = sjTG(R.dm, s), g = tg >> 1, why = [];
+    if (sjMod(b - dB, 12) === 6 || sjMod(b - yB, 12) === 6) continue;          // วันปะทะดวง ตัดทิ้งก่อน
+    let sc = sjDay(R, j).sc;
+    if (P.g.includes(g)) { sc += 12; why.push(`ก้านวัน ${SJ_ST[s]} เป็น ${SJ_TG[tg][0]} ${SJ_TG[tg][2].split(' ')[0]}`); }
+    if (sjEl(s) === X.yong || SJ_BR_EL[b] === X.yong) { sc += 6; why.push(`มีธาตุ${SJ_EL[X.yong]}ที่ให้คุณ`); }
+    if (sjPairIn(SJ_HAP, b, dB)) { sc += 8; why.push(`กิ่ง ${SJ_BR[b]} ผสานกิ่งวันเกิด`); }
+    if (pk === 'move' && (b === SJ_YEOKMA[gY] || b === SJ_YEOKMA[gD])) { sc += 14; why.push('ดาวม้าเดินทางเข้า'); }
+    if (pk === 'love') { if (g === spouseG) { sc += 12; why.push('ดาวคู่ครองปรากฏ'); } if (b === SJ_DOHWA[gY] || b === SJ_DOHWA[gD]) { sc += 9; why.push('ดาวดอกท้อเข้า'); } }
+    if (pk === 'money' && tg === 1) sc -= 12;
+    if (gong.includes(b)) { sc -= 8; }
+    if (X.role(sjEl(s)) === -2) sc -= 6;
+    out.push({j, s, b, raw: sc, sc: Math.max(40, Math.min(98, Math.round(50 + (sc - 50) * .55))), why});
+  }
+  return out.sort((a, b) => b.raw - a.raw).slice(0, 5).sort((a, b) => a.j - b.j);
+}
+const sjJ2D = j => new Date((j - 2440588) * 86400000);
+function sjDeepView(body){
+  const s = sjSaved(); if (!s) return sjForm(body);
+  const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), X = sjPro(R, s.g), dm = R.dm;
+  const nowY = new Date().getFullYear(), today = sjJdnOf(Date.now());
+  const years = Array.from({length: 10}, (_, i) => { const y = nowY + i; return Object.assign({y}, sjFlow(R, X, sjMod(y - 4, 10), sjMod(y - 4, 12))); });
+  // 12 เดือนข้างหน้าตามเดือนซาจู
+  const now = Date.now(), MS = sjMonths(dm, nowY - 1).concat(sjMonths(dm, nowY), sjMonths(dm, nowY + 1));
+  const mi = MS.findIndex(m => now >= m.from && now < m.to), months = MS.slice(mi, mi + 12).map(m => Object.assign({from: m.from}, sjFlow(R, X, m.st, m.br)));
+  const tag = t => t > 0 ? 'g' : t < 0 ? 'b' : 'n', col = v => (SJ_LV.find(l => v >= l[0]) || SJ_LV[3])[3];
+  const colD = v => v >= 75 ? '#F2C14E' : v >= 64 ? '#7FD18B' : v >= 50 ? '#8EC5FF' : '#F08A8A';
+  const key = years.filter(y => y.ev.some(e => ['เลื่อนขั้น','ดาวคู่ครอง','เงินเข้า','ขยับงาน','เดินทาง ย้าย','มีคนเข้ามา'].includes(e.k)));
+  const top = years.slice().sort((a, b) => b.sc - a.sc)[0], careful = years.slice().sort((a, b) => a.sc - b.sc)[0];
+  const firstOf = k => { const y = years.find(v => v.ev.some(e => e.k === k)); return y ? y.y + 543 : null; };
+  const kw = [['เลื่อนขั้น', 'จังหวะเลื่อนขั้น'], ['ดาวคู่ครอง', 'ดาวคู่ครองเข้า'], ['เงินเข้า', 'ปีเงินเข้า'], ['เดินทาง ย้าย', 'ปีเดินทาง ย้าย'], ['เรียน สอบ', 'ปีเหมาะสอบ']].map(([k, t]) => [t, firstOf(k)]).filter(x => x[1]);
+  let pk = 'job';
+  body.innerHTML = `<section class="sjp sjx">
+    <div class="sjp-hero sjx-hero"><small>심층 감정 · ซาจูเจาะลึกรายปี รายเดือน และหาฤกษ์</small><h2>แผนที่ดวง 10 ปีของ ${SJ_ST[R.P[2][0]]}${SJ_BR[R.P[2][1]]}</h2>
+      <p>เอาเสาปีและเสาเดือนที่จะเข้ามา ไปเทียบกับดวงเกิดทีละเสา ทั้งธาตุให้คุณ (${SJ_ELH[X.yong]} ${SJ_EL[X.yong]}) การปะทะ การผสาน และดาวพิเศษ แบบที่หมอดูต้องนั่งไล่ทีละปี</p>
+      <div class="sjx-kw">${kw.map(([t, y]) => `<span><small>${t}</small><b>${y}</b></span>`).join('')}</div></div>
+    <nav class="sjp-nav">${[['x1','สรุป 10 ปี'],['x2','เรดาร์รายปี'],['x3','12 เดือนรายด้าน'],['x4','หาฤกษ์ดี']].map(c => `<button type="button" data-go="${c[0]}">${c[1]}</button>`).join('')}</nav>
+
+    <div class="sj-card sjp-c" id="x1"><div class="sjp-h"><i>一</i><b>ภาพรวม 10 ปี</b></div>
+      ${sjGraph(years.map(y => y.sc), years.map(y => String(y.y + 543).slice(2)), 0)}
+      <p><b class="sjp-b">ปีที่ดวงเปิดที่สุด</b> ${top.y + 543} (${SJ_ST[top.s]}${SJ_BR[top.b]}) ${top.ev.filter(e => e.tone > 0).map(e => e.k).join(' ') || 'ธาตุให้คุณเข้ามาเต็มที่'}</p>
+      <p><b class="sjp-b">ปีที่ควรประคองตัว</b> ${careful.y + 543} (${SJ_ST[careful.s]}${SJ_BR[careful.b]}) ${careful.ev.filter(e => e.tone < 0).map(e => e.k).join(' ') || 'ธาตุที่ขัดดวงแรง'} ไม่ใช่ปีร้าย แค่ไม่ควรเสี่ยงเรื่องใหญ่</p>
+      <p class="sj-say">ช่วงนี้อยู่ในวัยจร ${(() => { const age = nowY - (s.y - 543), c = X.dae.filter(l => l.age <= age).pop(); return c ? `${SJ_ST[c.s]}${SJ_BR[c.b]} (อายุ ${c.age} ถึง ${c.age + 9}) คะแนน ${c.sc} ปีจรที่เห็นด้านล่างจะขึ้นลงบนพื้นของวัยจรนี้ ถ้าวัยจรดี ปีที่ดูไม่ดีก็จะเบาลง` : 'ยังไม่เริ่มวัยจรแรก'; })()}</p></div>
+
+    <div class="sj-card sjp-c" id="x2"><div class="sjp-h"><i>二</i><b>เรดาร์จุดเปลี่ยนรายปี</b></div>
+      <div class="sjx-yrs">${years.map((y, i) => `<details${i < 2 ? ' open' : ''}><summary style="--lc:${col(y.sc)}"><span class="sjx-y"><b>${y.y + 543}</b><small>${SJ_ST[y.s]}${SJ_BR[y.b]} · ${SJ_TG[y.tg][0]}</small></span><span class="sjx-tags">${y.ev.slice(0, 4).map(e => `<i class="${tag(e.tone)}">${e.k}</i>`).join('')}</span><em>${y.sc}</em></summary>
+        <div class="sjx-dom">${[['work','งาน'],['money','เงิน'],['love','ความรัก'],['health','สุขภาพ']].map(([k, n]) => `<span><small>${n}</small><i><s style="width:${y.dom[k]}%;background:${colD(y.dom[k])}"></s></i><b>${y.dom[k]}</b></span>`).join('')}</div>
+        ${y.ev.map(e => `<p class="sjx-ev ${tag(e.tone)}"><b>${e.k}</b> ${e.t}</p>`).join('') || '<p class="sjx-ev n">ปีนี้ไม่มีแรงปะทะหรือดาวพิเศษเด่น ดวงขึ้นกับความตั้งใจของเราเป็นหลัก</p>'}</details>`).join('')}</div></div>
+
+    <div class="sj-card sjp-c" id="x3"><div class="sjp-h"><i>三</i><b>ดวง 12 เดือนข้างหน้า แยก 4 ด้าน</b></div>
+      <div class="sjx-heat"><span></span>${['งาน','เงิน','รัก','สุขภาพ'].map(n => `<b>${n}</b>`).join('')}
+        ${months.map(m => { const D = new Date(m.from + 7 * 3600000); return `<span><b>${SJ_MS[D.getUTCMonth()]}${String(D.getUTCFullYear() + 543).slice(2)}</b><small>${SJ_ST[m.s]}${SJ_BR[m.b]}</small></span>${['work','money','love','health'].map(k => `<i style="--lc:${colD(m.dom[k])}">${m.dom[k]}</i>`).join('')}`; }).join('')}</div>
+      <p class="sj-cap">เดือนแบบซาจูเริ่มราววันที่ 4 ถึง 8 ของเดือน ตัวเลขยิ่งสูงยิ่งดี สีทองคือดีมาก สีแดงคือควรระวัง</p>
+      ${(() => { const bw = months.slice().sort((a, b) => b.dom.work - a.dom.work)[0], bm = months.slice().sort((a, b) => b.dom.money - a.dom.money)[0], bl = months.slice().sort((a, b) => b.dom.love - a.dom.love)[0], fm = m => { const D = new Date(m.from + 7 * 3600000); return FX_TH_M[D.getUTCMonth()] + ' ' + (D.getUTCFullYear() + 543); };
+        return `<p class="sj-say"><b>เดือนงานเด่น</b> ${fm(bw)} <b>เดือนเงินเด่น</b> ${fm(bm)} <b>เดือนความรักเด่น</b> ${fm(bl)}</p>`; })()}</div>
+
+    <div class="sj-card sjp-c" id="x4"><div class="sjp-h"><i>四</i><b>택일 หาฤกษ์ดีเฉพาะดวงเรา</b></div>
+      <p>หมอดูเกาหลีจะเลือกวันจากดวงของคนนั้นโดยตรง ไม่ใช่วันดีแบบเดียวกันทุกคน เลือกเรื่องที่อยากทำ แล้วแอปจะไล่ดู 90 วันข้างหน้า ตัดวันที่ปะทะดวงทิ้ง แล้วเรียง 5 วันที่ดีที่สุดให้</p>
+      <div class="sjx-pk">${SJ_PURP.map(p => `<button type="button" data-pk="${p.k}">${p.n}</button>`).join('')}</div>
+      <div id="sjxPick"></div></div>
+
+    <button type="button" class="fx-btn" data-back>กลับไปรายงานฉบับหมอดู</button>
+    <p class="fx-note">คำนวณจากหลักซาจู เช่น 세운 월운 충 합 역마 도화 공망 택일 แบบอัตโนมัติ ใช้เป็นแนวทางวางแผนและเป็นกำลังใจ เรื่องงานยังยึดกฎและขั้นตอนเหมือนเดิม</p></section>`;
+  const draw = () => {
+    const P = SJ_PURP.find(p => p.k === pk), L = sjPick(R, X, pk, today + 1, 90);
+    body.querySelectorAll('[data-pk]').forEach(b => b.classList.toggle('on', b.dataset.pk === pk));
+    body.querySelector('#sjxPick').innerHTML = `<p class="sjx-why">${P.why}</p>${L.map((d, i) => { const D = sjJ2D(d.j); return `<div class="sjx-day" style="--lc:${col(d.sc)}"><span><b>${D.getUTCDate()}</b><small>${SJ_MS[D.getUTCMonth()]} ${SJ_WD[D.getUTCDay()]}</small></span><div><b>${SJ_ST[d.s]}${SJ_BR[d.b]}일 · ฤกษ์ ${d.sc}</b><p>${d.why.join(' · ') || 'วันที่ดวงรายวันดีและไม่ปะทะดวงเกิด'}</p></div></div>`; }).join('') || '<p>90 วันข้างหน้าไม่มีวันที่เด่นพอ ลองเลือกเรื่องอื่นดู</p>'}`;
+  };
+  body.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { fxSfx('tap'); pk = b.dataset.pk; draw(); });
+  body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { fxSfx('tap'); const t = body.querySelector('#' + b.dataset.go); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  body.querySelector('[data-back]').onclick = () => { fxSfx('tap'); sjProView(body); fxRoot.scrollTop = 0; };
+  draw();
 }
 
 })();
@@ -2606,6 +2737,30 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .sjp-yrs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.sjp-yrs div{text-align:center;border-radius:11px;padding:6px 2px;background:color-mix(in srgb,var(--lc) 14%,#ffffff05);border-bottom:3px solid var(--lc)}
 .sjp-yrs small{display:block;font-size:11px;color:#A99FC8}.sjp-yrs b{display:block;font:700 15px serif}.sjp-yrs em{display:block;font-style:normal;font:800 15px var(--head,inherit)}.sjp-yrs span{font-size:10.5px;color:#CFC4EA}
 .sjp>.fx-btn{display:block;width:100%}
+`;
+  css += `
+.sjx-go{background:linear-gradient(120deg,#1E2A4A,#3A1E44)!important;border-color:#A9C2FF!important}.sjx-go span{background:linear-gradient(135deg,#A9C2FF,#6B5BD6)!important;color:#fff!important}
+.sjx-hero{background:linear-gradient(160deg,#16244A,#2A1E44 55%,#3A1E3C)!important;border-color:#A9C2FF66!important}.sjx-hero p{font-size:13px!important}
+.sjx-kw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}.sjx-kw span{border-radius:12px;padding:6px 10px;background:#ffffff10;border:1px solid #ffffff22}
+.sjx-kw small{display:block;font-size:11px;color:#CFC4EA}.sjx-kw b{font:800 16px var(--head,inherit);color:#FFF6E0}
+.sjx-yrs{display:grid;gap:7px}.sjx-yrs details{border-radius:14px;background:#ffffff07;overflow:hidden}
+.sjx-yrs summary{list-style:none;display:flex;align-items:center;gap:9px;padding:9px 11px;cursor:pointer;border-left:4px solid var(--lc)}.sjx-yrs summary::-webkit-details-marker{display:none}
+.sjx-y{flex:none;width:76px}.sjx-y b{display:block;font:800 16px var(--head,inherit);color:#F7E3AE}.sjx-y small{font-size:11px;color:#A99FC8}
+.sjx-tags{flex:1;display:flex;flex-wrap:wrap;gap:4px}.sjx-tags i{font-style:normal;font-size:11px;border-radius:8px;padding:2px 7px;background:#ffffff12}
+.sjx-tags i.g,.sjx-ev.g b{background:#7FD18B26;color:#CFF5D4}.sjx-tags i.b,.sjx-ev.b b{background:#F08A8A26;color:#FFD0D0}.sjx-tags i.n,.sjx-ev.n b{background:#8EC5FF22;color:#D6E8FF}
+.sjx-yrs summary em{font-style:normal;font:800 18px var(--head,inherit);color:var(--lc)}
+.sjx-dom{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;padding:4px 12px 6px}.sjx-dom span{display:grid;grid-template-columns:52px 1fr 24px;gap:6px;align-items:center}
+.sjx-dom small{font-size:12px;color:#CFC4EA}.sjx-dom i{height:7px;border-radius:7px;background:#ffffff12;overflow:hidden}.sjx-dom s{display:block;height:100%}.sjx-dom b{font-size:12.5px;text-align:right}
+.sjx-ev{margin:6px 12px!important;font-size:13.5px!important}.sjx-ev b{font-size:12px;border-radius:7px;padding:1px 7px;margin-right:4px}.sjx-yrs details>p:last-child{margin-bottom:12px!important}
+.sjx-heat{display:grid;grid-template-columns:64px repeat(4,1fr);gap:4px;align-items:center}.sjx-heat>b{text-align:center;font-size:12px;color:#CFC4EA}
+.sjx-heat>span b{display:block;font-size:12.5px}.sjx-heat>span small{font:600 11px serif;color:#A99FC8}
+.sjx-heat i{font-style:normal;text-align:center;border-radius:9px;padding:6px 0;font:800 14px var(--head,inherit);background:color-mix(in srgb,var(--lc) 30%,#151728);border:1px solid color-mix(in srgb,var(--lc) 60%,transparent)}
+.sjx-pk{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sjx-pk button{border:1px solid #ffffff22;background:#ffffff08;color:#E9DFFF;border-radius:999px;padding:7px 12px;font:600 13px var(--head,inherit);cursor:pointer}
+.sjx-pk button.on{background:#A9C2FF;color:#16244A;border-color:transparent}
+.sjx-why{font-size:12.5px!important;color:#A99FC8}
+.sjx-day{display:flex;gap:11px;align-items:center;border-radius:14px;padding:9px 11px;margin-top:6px;background:#ffffff07;border-left:4px solid var(--lc)}
+.sjx-day>span{flex:none;width:58px;text-align:center}.sjx-day>span b{display:block;font:800 24px var(--head,inherit);color:#FFF6E0;line-height:1.1}.sjx-day>span small{font-size:11.5px;color:#CFC4EA}
+.sjx-day div b{font-size:14px;color:#F7E3AE}.sjx-day div p{margin:2px 0 0!important;font-size:12.5px!important;color:#D9CFF2}
 `;
   const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

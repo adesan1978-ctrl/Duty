@@ -1414,7 +1414,7 @@ function sjForm(body){
     const c = conv(); fxSet('dutySaju', {d: c.d, m: c.m, y: c.y, cal, ld: +q('#sjD').value, lm: +q('#sjM').value, ly: +q('#sjY').value, leap: q('#sjLp').checked, h: +q('#sjH').value, mi: +q('#sjMi').value, g: q('#sjG').value, unk: q('#sjU').checked, adj: q('#sjA').checked ? -18 : 0});
     fxSfx('win'); sjView(body); };
 }
-function sjView(body){
+function sjView0(body){
   const s = sjSaved(); if (!s) return sjForm(body);
   const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), dm = R.dm, D = SJ_DM[dm];
   const lab = [['년주','ปี','ราก บรรพบุรุษ'], ['월주','เดือน','พ่อแม่ สังคม'], ['일주','วัน','ตัวเรา คู่ครอง'], ['시주','ยาม','ลูก บั้นปลาย']];
@@ -1522,7 +1522,9 @@ function sjHook(){
   if (fxTab === 'home' && body && !body.querySelector('.sj-promo')) {
     const t = body.querySelector('.fx-tiles');
     if (t) { const p = document.createElement('button'); p.type = 'button'; p.className = 'sj-promo';
-      p.innerHTML = `<span class="sj-pz">四柱</span><span><small>ใหม่ · 한국 사주</small><b>ซาจู ดวงสี่เสาแบบเกาหลี</b><em>ธาตุประจำตัว สิบเทพ วัยจร 10 ปี</em></span>`;
+      const pt = sjPromoTxt();
+      p.innerHTML = pt ? `<span class="sj-pz">日辰</span><span><small>ซาจูวันนี้ · 오늘의 일진${pt.need ? ' · มีใบสะสมใหม่รออยู่' : ''}</small><b>${pt.t}</b><em>ดวง${pt.lv[2]} แตะดูงาน เงิน ยามดี และเลขนำโชค</em></span><span class="sj-psc" style="--lc:${pt.lv[3]}">${pt.sc}</span>`
+        : `<span class="sj-pz">四柱</span><span><small>ใหม่ · 한국 사주</small><b>ซาจู ดวงสี่เสาแบบเกาหลี</b><em>ธาตุประจำตัว สิบเทพ ดวงรายวัน</em></span>`;
       p.onclick = () => { fxSfx('tap'); openFortune('saju'); }; t.parentNode.insertBefore(p, t); }
   }
 }
@@ -1534,6 +1536,125 @@ function openFortune(tab){
     sjHook(); sjView(body); return;
   }
   openFortune4(tab); sjHook();
+}
+
+/* ---------- ซาจูรายวัน 일진 (ส่วนที่เปลี่ยนทุกวัน) ---------- */
+const SJ_DAY = [
+  ['วันของคนคอเดียวกัน','งานที่ทำเป็นทีมจะลื่น เพื่อนในกะช่วยกันดี','เงินเข้าออกพอๆ กัน ระวังเลี้ยงเพื่อนเพลิน','คุยกับเพื่อนรุ่นเดียวกันแล้วสบายใจ','ถ้ามีงานหนัก ชวนคู่หูทำด้วยกันจะเบาลงเยอะ'],
+  ['วันใจสู้','มีไฟอยากแข่ง งานเร่งทำได้เร็ว แต่อย่าไปแย่งงานใคร','ระวังเงินรั่ว ให้ยืมวันนี้อาจได้คืนช้า','อาจมีเรื่องเห็นไม่ตรงกัน พูดให้ช้าลงนิดนึง','ก่อนตอบไลน์กลุ่มที่กำลังร้อน นับหนึ่งถึงสิบก่อน'],
+  ['วันสบายใจ ฝีมือดี','งานที่ถนัดออกมาดี เหมาะสอนน้อง อธิบายงาน','มีโชคเรื่องกินดื่ม อาจมีคนเลี้ยง','บรรยากาศดี คนรอบตัวยิ้มง่าย','ทานข้าวให้ตรงเวลา วันนี้อาหารคือพลัง'],
+  ['วันพูดเก่ง ไอเดียเยอะ','คิดวิธีแก้ปัญหาใหม่ๆ ออก แต่ระวังพูดตรงเกินไปกับหัวหน้า','อยากซื้อของตามอารมณ์ เก็บไว้ในตะกร้าก่อน','คำพูดมีพลัง ใช้ชมคนแล้วจะได้ใจ','จดไอเดียไว้ แล้วค่อยเสนอตอนที่ทุกคนพร้อมฟัง'],
+  ['วันโอกาสเข้า','อาจมีงานแทรกหรือมีคนขอแลกกะ รับไว้มักได้ผลดี','โชคเงินก้อนเล็ก เช่น OT หรือรายได้เสริม','ได้เจอคนใหม่ คุยถูกคอ','ตอบรับโอกาสให้ไว แต่อ่านรายละเอียดก่อนทุกครั้ง'],
+  ['วันขยันแล้วได้ผล','งานเอกสาร ตัวเลข งานละเอียด ทำออกมาเรียบร้อย','การเงินนิ่ง เหมาะวางแผนเก็บเงิน','คนรอบตัวเห็นความตั้งใจของเรา','เคลียร์งานค้างสักอย่าง เย็นนี้จะรู้สึกโล่ง'],
+  ['วันกดดัน แต่ผ่านได้','อาจเจองานด่วนหรือเหตุไม่คาดคิด ตั้งสติแล้วทำตามขั้นตอน','อาจมีรายจ่ายฉุกเฉิน เผื่อเงินไว้หน่อย','มีคนคาดหวังจากเราสูง','วันนี้ยึดขั้นตอนตามคู่มือไว้ ปลอดภัยที่สุด'],
+  ['วันได้รับความไว้ใจ','หัวหน้าเห็นผลงาน เหมาะรับผิดชอบงานสำคัญ','การเงินเรียบร้อย ไม่หวือหวา','ทำตัวสุภาพเรียบร้อยแล้วได้ใจผู้ใหญ่','แต่งกายให้ครบระเบียบ วันนี้มีคนมองอยู่'],
+  ['วันสัญชาตญาณแม่น','สังเกตเห็นความผิดปกติก่อนคนอื่น อะไรที่รู้สึกแปลกอย่ามองข้าม','ยังไม่ควรตัดสินใจเรื่องเงินก้อนใหญ่','อยากอยู่เงียบๆ คนเดียวบ้าง ไม่แปลก','พักสายตาจากมือถือสักช่วงหนึ่ง'],
+  ['วันมีผู้ใหญ่ช่วย','เหมาะเรียนรู้ ทบทวนคู่มือ ถามคนที่รู้จริง','อาจมีคนให้ของหรือยื่นมือช่วย','แม่ พี่ หรือหัวหน้าใจดีกับเรา','อ่านอะไรสักหน้าก่อนนอน วันนี้ความรู้เข้าหัวง่าย']
+];
+const SJ_KW = [
+  ['수고했어요','ซู-โก-แฮ-ซอ-โย','วันนี้เหนื่อยแล้วนะ'],['화이팅','ฮวา-อี-ทิง','สู้ๆ'],['괜찮아요','คแวน-ชา-นา-โย','ไม่เป็นไรนะ'],
+  ['천천히','ชอน-ชอน-ฮี','ค่อยๆ ไป'],['조심하세요','โช-ชิม-ฮา-เซ-โย','ระวังตัวด้วยนะ'],['잘했어요','ชัล-แฮ-ซอ-โย','ทำได้ดีมาก'],
+  ['고마워요','โค-มา-วอ-โย','ขอบคุณนะ'],['힘내세요','ฮิม-แน-เซ-โย','เป็นกำลังใจให้'],['오늘도','โอ-นึล-โด','วันนี้ก็ด้วยนะ'],
+  ['같이 가요','คา-ชี คา-โย','ไปด้วยกัน'],['푹 쉬세요','พุก ชวี-เซ-โย','พักผ่อนเยอะๆ'],['밥 먹었어요?','บับ มอ-กอ-ซอ-โย','กินข้าวยัง'],
+  ['대박','แท-บัก','สุดยอด ปังมาก'],['행운','แฮง-อุน','โชคดี'],['웃어요','อู-ซอ-โย','ยิ้มหน่อย'],
+  ['믿어요','มี-ดอ-โย','เชื่อใจนะ'],['최고','ชเว-โก','ที่สุด เยี่ยม'],['안전 제일','อัน-จอน เช-อิล','ปลอดภัยไว้ก่อน'],
+  ['좋은 하루','โช-ฮึน ฮา-รู','ขอให้เป็นวันที่ดี'],['마음','มา-อึม','หัวใจ จิตใจ'],['꿈','กุม','ความฝัน'],
+  ['약속','ยัก-ซก','สัญญา นัดหมาย'],['동료','ทง-รโย','เพื่อนร่วมงาน'],['시작','ชี-จัก','การเริ่มต้น'],
+  ['함께','ฮัม-เก','ด้วยกัน'],['미소','มี-โซ','รอยยิ้ม'],['용기','ยง-กี','ความกล้า'],['기적','คี-จอก','ปาฏิหาริย์'],
+  ['봄날','บม-นัล','วันฤดูใบไม้ผลิ ช่วงเวลาดีๆ'],['별','บยอล','ดาว']
+];
+const SJ_LV = [[85,'대길','ดีมาก','#F2C14E'],[72,'길','ดี','#7FD18B'],[58,'평','กลางๆ','#8EC5FF'],[0,'주의','ระวังหน่อย','#F08A8A']];
+const sjJdnOf = t => { const D = new Date(t); return sjJDN(D.getFullYear(), D.getMonth() + 1, D.getDate()); };
+const sjHash = n => { let x = Math.imul(n | 0, 2654435761) >>> 0; x = (x ^ (x >>> 15)) >>> 0; return x % 1000; };
+const sjHourTxt = b => { const s = (b * 2 + 23) % 24; return `${String(s).padStart(2, '0')}.00 ถึง ${String((s + 2) % 24).padStart(2, '0')}.00`; };
+function sjUse(R){ const de = sjEl(R.dm); return R.str >= .5 ? [(de + 1) % 5, (de + 2) % 5, (de + 3) % 5] : [(de + 4) % 5, de]; }
+function sjDay(R, jdn){
+  const di = sjMod(jdn + 49, 60), s = di % 10, b = di % 12, tg = sjTG(R.dm, s), g = tg >> 1, use = sjUse(R);
+  const myB = R.P[2][1], yrB = R.P[0][1], notes = [];
+  let sc = 66;
+  if (use.includes(sjEl(s))) sc += 9; else sc -= 3;
+  if (use.includes(SJ_BR_EL[b])) sc += 6; else sc -= 2;
+  if (tg === 6) sc -= 4; if (tg === 2 || tg === 5 || tg === 9) sc += 3;
+  if (SJ_HAP.some(([p, q]) => (p === myB && q === b) || (p === b && q === myB))) { sc += 12; notes.push(['합', 'ผสาน', `กิ่งวันนี้ ${SJ_BR[b]} ผสานกับกิ่งวันเกิด ${SJ_BR[myB]} คนรอบตัวเข้ากันง่าย ขอความช่วยเหลือได้`]); }
+  else if (sjMod(b - myB, 12) === 6) { sc -= 15; notes.push(['충', 'ปะทะ', `กิ่งวันนี้ ${SJ_BR[b]} ปะทะกิ่งวันเกิด ${SJ_BR[myB]} (일진 충) จังหวะสะดุดง่าย เผื่อเวลาเดินทางและเช็กของให้ครบก่อนออกจากบ้าน`]); }
+  else if (b !== myB && SJ_GRP3(b) === SJ_GRP3(myB)) { sc += 7; notes.push(['삼합', 'สามประสาน', `กิ่งวันนี้อยู่กลุ่มเดียวกับกิ่งวันเกิด ทำอะไรมีพวก งานกลุ่มไปได้สวย`]); }
+  else if (b === myB) { sc += 2; notes.push(['복음', 'กิ่งซ้ำ', `วันนี้กิ่งเดียวกับวันเกิด เรื่องเดิมๆ อาจวนกลับมา ปิดงานเก่าให้จบ`]); }
+  else if (SJ_HYEONG.some(([p, q]) => (p === myB && q === b) || (p === b && q === myB)) || SJ_PA.concat(SJ_HAE).some(([p, q]) => (p === myB && q === b) || (p === b && q === myB))) { sc -= 6; notes.push(['형', 'เสียดสี', `กิ่งวันนี้กับกิ่งวันเกิดเสียดสีกันเล็กน้อย ระวังคำพูดและอารมณ์`]); }
+  if (sjMod(b - yrB, 12) === 6 && b !== myB) sc -= 4;
+  sc += sjHash(jdn * 7 + R.dm * 13 + myB) % 7 - 3;
+  sc = Math.max(32, Math.min(97, Math.round(sc)));
+  const lv = SJ_LV.find(l => sc >= l[0]);
+  const le = use[sjHash(jdn + R.dm) % use.length], LX = SJ_ELX[le];
+  const nums = LX.num.split(',').map(x => +x), n1 = nums[sjHash(jdn) % nums.length], n2 = sjHash(jdn * 3 + R.dm) % 10;
+  const good = [0,1,2,3,4,5,6,7,8,9,10,11].filter(h => h !== b && (SJ_HAP.some(([p, q]) => (p === b && q === h) || (p === h && q === b)) || SJ_GRP3(h) === SJ_GRP3(b)));
+  return {jdn, s, b, tg, g, sc, lv, le, LX, num: `${n1}${n2}`, good, bad: (b + 6) % 12, u: sj12(R.dm, b), notes, kw: SJ_KW[sjMod(jdn, SJ_KW.length)]};
+}
+function sjDayCard(R, jdn, today){
+  const X = sjDay(R, jdn), T = SJ_DAY[X.tg], D = new Date((jdn - 2440588) * 86400000);
+  const lab = jdn === today ? 'วันนี้' : jdn === today + 1 ? 'พรุ่งนี้' : jdn === today - 1 ? 'เมื่อวาน' : '';
+  const dTxt = `${D.getUTCDate()} ${FX_TH_M[D.getUTCMonth()]} ${D.getUTCFullYear() + 543}`;
+  const r = 34, c = 2 * Math.PI * r;
+  return `<div class="sjd-top"><div class="sjd-ring" style="--lc:${X.lv[3]}"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}"/><circle cx="40" cy="40" r="${r}" class="v" style="stroke-dasharray:${c * X.sc / 100} ${c}"/></svg><b>${X.sc}</b><small>${X.lv[1]}</small></div>
+      <div class="sjd-hd"><small>${lab ? lab + ' · ' : ''}${dTxt}</small><h3>${T[0]}</h3><div class="sjd-pp">${sjTile(X.s, 1)}${sjTile(X.b, 0)}<span><b>${SJ_ST[X.s]}${SJ_BR[X.b]}일</b><em>${SJ_TG[X.tg][0]} ${SJ_TG[X.tg][2].split(' ')[0]}</em><em style="color:${X.lv[3]}">ดวง${X.lv[2]}</em></span></div></div></div>
+    <div class="sjd-rows"><div><i>งาน</i><p>${T[1]}</p></div><div><i>เงิน</i><p>${T[2]}</p></div><div><i>คน</i><p>${T[3]}</p></div></div>
+    ${X.notes.map(n => `<div class="sjd-note ${n[0] === '충' || n[0] === '형' ? 'bad' : ''}"><b>${n[0]} ${n[1]}</b><p>${n[2]}</p></div>`).join('')}
+    <p class="sjd-u">พลังของเราวันนี้อยู่ช่วง <b>${SJ_12[X.u][0]} ${SJ_12[X.u][1]}</b> ${SJ_12[X.u][2]}</p>
+    <div class="sjd-lucky" style="--c:${X.LX.c}"><div><small>สีมงคล</small><b>${X.LX.col}</b></div><div><small>เลขนำโชค</small><b>${X.num}</b></div><div><small>ทิศดี</small><b>${X.LX.dir}</b></div></div>
+    <div class="sjd-hr"><div><small>ยามดี</small>${X.good.map(h => `<span>${SJ_BR[h]} ${sjHourTxt(h)}</span>`).join('')}</div><div class="bad"><small>ยามที่ควรใจเย็น</small><span>${SJ_BR[X.bad]} ${sjHourTxt(X.bad)}</span></div></div>
+    <p class="sjd-tip"><b>เคล็ดลับเข้ากะ</b> ${T[4]}</p>
+    <div class="sjd-kw"><b lang="ko">${X.kw[0]}</b><span>${X.kw[1]}</span><em>${X.kw[2]}</em><small>คำเกาหลีประจำวัน</small></div>`;
+}
+function sjCalHTML(R, y, m, sel, today){
+  const first = sjJDN(y, m, 1), n = new Date(y, m, 0).getDate(), pad = new Date(y, m - 1, 1).getDay();
+  const days = Array.from({length: n}, (_, i) => ({d: i + 1, j: first + i, X: sjDay(R, first + i)}));
+  const top = days.slice().sort((a, b) => b.X.sc - a.X.sc).slice(0, 3).map(x => x.d);
+  return `<div class="sjc-nav"><button type="button" data-cm="-1" aria-label="เดือนก่อน">‹</button><b>${FX_TH_M[m - 1]} ${y + 543}</b><button type="button" data-cm="1" aria-label="เดือนถัดไป">›</button></div>
+    <div class="sjc-g">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(w => `<i>${w}</i>`).join('')}${'<span></span>'.repeat(pad)}${days.map(x => `<button type="button" data-cj="${x.j}" class="${x.j === sel ? 'sel' : ''}${x.j === today ? ' now' : ''}" style="--lc:${x.X.lv[3]}"><b>${x.d}</b><small style="color:${SJ_ELX[sjEl(x.X.s)].c}">${SJ_ST[x.X.s]}${SJ_BR[x.X.b]}</small>${top.includes(x.d) ? '<em>★</em>' : ''}</button>`).join('')}</div>
+    <div class="sjc-leg">${SJ_LV.map(l => `<span><i style="background:${l[3]}"></i>${l[2]}</span>`).join('')}<span><em>★</em> 3 วันดีสุดของเดือน</span></div>`;
+}
+function sjCheckIn(today){
+  const di = sjMod(today + 49, 60), col = fxGet('dutySajuCol', {}) || {}, st = fxGet('dutySajuStreak', {last: 0, n: 0, best: 0}) || {};
+  let fresh = false;
+  if (!col[di]) { col[di] = today; fxSet('dutySajuCol', col); fresh = true; }
+  if (st.last !== today) { st.n = st.last === today - 1 ? (st.n || 0) + 1 : 1; st.last = today; st.best = Math.max(st.best || 0, st.n); fxSet('dutySajuStreak', st); }
+  return {col, st, fresh, di};
+}
+function sjDaily(body, R){
+  const hero = body.querySelector('.sj-hero'); if (!hero) return;
+  const today = sjJdnOf(Date.now()), C = sjCheckIn(today), got = Object.keys(C.col).length;
+  let sel = today, cy = new Date().getFullYear(), cm = new Date().getMonth() + 1;
+  const wrap = document.createElement('div'); wrap.className = 'sjd-wrap';
+  wrap.innerHTML = `<div class="sj-card sjd"><div class="sj-ct"><b>오늘의 일진 · ดวงรายวัน</b><span>เทียบวันนี้กับดวงเกิดของเรา</span></div>
+      <div class="sjd-tabs">${[-1, 0, 1].map(k => `<button type="button" data-dk="${k}">${['เมื่อวาน','วันนี้','พรุ่งนี้'][k + 1]}</button>`).join('')}</div><div class="sjd-body"></div></div>
+    <div class="sj-card sjs"><div class="sj-ct"><b>갑자 도감 · สมุดสะสม 60 เสาวัน</b><span>เปิดดูวันละครั้ง ได้ 1 ใบ</span></div>
+      <div class="sjs-top"><div><b>${C.st.n}</b><small>วันติดกัน</small></div><div><b>${got}<s>/60</s></b><small>สะสมแล้ว</small></div><div><b>${C.st.best}</b><small>สถิติสูงสุด</small></div></div>
+      ${C.fresh ? `<p class="sjs-new">ได้ใบใหม่วันนี้ <b>${SJ_ST[C.di % 10]}${SJ_BR[C.di % 12]}</b> ${SJ_STK[C.di % 10]}${SJ_BRK[C.di % 12]} ปี${SJ_ANI[C.di % 12].split(' ')[0]}</p>` : ''}
+      <div class="sjs-g">${Array.from({length: 60}, (_, i) => `<span class="${C.col[i] ? 'on' : ''}${i === C.di ? ' now' : ''}" style="--c:${SJ_ELX[sjEl(i % 10)].c}" title="${SJ_ST[i % 10]}${SJ_BR[i % 12]}">${C.col[i] ? SJ_ST[i % 10] + SJ_BR[i % 12] : ''}</span>`).join('')}</div>
+      <p class="sj-cap">เสาวันมีทั้งหมด 60 แบบ วนครบรอบทุก 60 วัน ต้องเปิดดูดวงในวันนั้นจึงจะได้ใบนั้น ${got >= 60 ? 'สะสมครบแล้ว เก่งมาก' : `ยังขาดอีก ${60 - got} ใบ`}</p></div>
+    <div class="sj-card sjc"><div class="sj-ct"><b>일운 달력 · ปฏิทินดวงรายวัน</b><span>แตะวันที่เพื่อดูดวงวันนั้น</span></div><div class="sjc-in"></div></div>`;
+  hero.after(wrap);
+  const dB = wrap.querySelector('.sjd-body'), cB = wrap.querySelector('.sjc-in');
+  const draw = () => {
+    dB.innerHTML = sjDayCard(R, sel, today);
+    wrap.querySelectorAll('[data-dk]').forEach(x => x.classList.toggle('on', today + +x.dataset.dk === sel));
+    cB.innerHTML = sjCalHTML(R, cy, cm, sel, today);
+    cB.querySelectorAll('[data-cj]').forEach(x => x.onclick = () => { fxSfx('tap'); sel = +x.dataset.cj; draw(); wrap.querySelector('.sjd').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    cB.querySelectorAll('[data-cm]').forEach(x => x.onclick = () => { fxSfx('tap'); cm += +x.dataset.cm; if (cm < 1) { cm = 12; cy--; } if (cm > 12) { cm = 1; cy++; } draw(); });
+  };
+  wrap.querySelectorAll('[data-dk]').forEach(x => x.onclick = () => { fxSfx('tap'); sel = today + +x.dataset.dk; const D = new Date((sel - 2440588) * 86400000); cy = D.getUTCFullYear(); cm = D.getUTCMonth() + 1; draw(); });
+  draw();
+}
+function sjView(body){
+  sjView0(body);
+  const s = sjSaved(); if (!s || !body.querySelector('.sj-hero')) return;
+  const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj});
+  sjDaily(body, R);
+}
+function sjPromoTxt(){
+  const s = sjSaved(); if (!s) return null;
+  try { const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), today = sjJdnOf(Date.now()), X = sjDay(R, today);
+    const col = fxGet('dutySajuCol', {}) || {}, di = sjMod(today + 49, 60);
+    return {sc: X.sc, lv: X.lv, t: SJ_DAY[X.tg][0], need: !col[di]}; } catch(e) { return null; }
 }
 
 })();
@@ -1862,7 +1983,7 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 })();
 /* ---------- หน้าตาซาจู โทนเกาหลี ---------- */
 (function(){
-  const css = `
+  let css = `
 .sj{display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
 .sj-hero{position:relative;text-align:center;padding:18px 14px 16px;border-radius:24px;background:linear-gradient(160deg,#1B1F3B,#2A1E44 60%,#3A2240);border:1px solid #E9C77B40;overflow:hidden}
 .sj-hero:before{content:"四柱";position:absolute;right:8px;bottom:-14px;font:900 70px serif;color:#ffffff07;letter-spacing:-4px}
@@ -1949,6 +2070,44 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .sj-cps{width:86px;height:86px;border-radius:50%;justify-content:center;background:radial-gradient(#2A1E44,#151728);box-shadow:0 0 0 3px #FFB3D4,0 0 24px #E5508C55}.sj-cps b{font:800 30px/1 var(--head,inherit);color:#FFD6E8}.sj-cps small{font-size:9.5px !important}
 .sj-cpr h3{margin:12px 0 6px;font:800 18px var(--head,inherit);color:#FFF6E0}.sj-cpw{text-align:left;font-size:13px;line-height:1.55;color:#E4DCF7;background:#ffffff08;border-radius:12px;padding:8px 10px;margin:6px 0 0}
 @media (max-width:360px){.sj-t b{font-size:25px}.sj-bar{grid-template-columns:96px 1fr 16px}}
+`;
+  css += `
+.sj-psc{margin-left:auto;min-width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 17px var(--head,inherit);color:#1A1134;background:var(--lc);box-shadow:0 0 0 3px #ffffff18}
+.sjd-tabs{display:flex;gap:6px;margin-bottom:12px}.sjd-tabs button{flex:1;border:1px solid #ffffff1f;background:#ffffff08;color:#CFC4EA;border-radius:12px;padding:8px 4px;font:700 13.5px var(--head,inherit);cursor:pointer}
+.sjd-tabs button.on{background:linear-gradient(135deg,#E9C77B,#C99A4A);color:#2A1A06;border-color:transparent}
+.sjd-top{display:flex;gap:14px;align-items:center}
+.sjd-ring{position:relative;width:92px;height:92px;flex:none;display:grid;place-items:center;align-content:center}
+.sjd-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.sjd-ring circle{fill:none;stroke:#ffffff14;stroke-width:7}.sjd-ring circle.v{stroke:var(--lc);stroke-linecap:round;transition:stroke-dasharray .6s}
+.sjd-ring b{font:800 28px var(--head,inherit);color:#FFF6E0;line-height:1}.sjd-ring small{font-size:12px;color:var(--lc);margin-top:2px}
+.sjd-hd{flex:1;min-width:0}.sjd-hd>small{font-size:12px;color:#E9C77B}.sjd-hd h3{margin:2px 0 8px!important;font-size:18px!important}
+.sjd-pp{display:flex;gap:6px;align-items:center}.sjd-pp .sj-t{width:40px;min-height:0;padding:4px 0}.sjd-pp .sj-t b{font-size:20px}.sjd-pp .sj-t small,.sjd-pp .sj-t em{display:none}
+.sjd-pp span{display:flex;flex-direction:column;margin-left:4px}.sjd-pp span b{font-size:14px;color:#F7E3AE}.sjd-pp span em{font-style:normal;font-size:12px;color:#CFC4EA}
+.sjd-rows{display:grid;gap:7px;margin:14px 0 4px}.sjd-rows div{display:flex;gap:10px;align-items:flex-start;background:#ffffff08;border-radius:13px;padding:9px 11px}
+.sjd-rows i{flex:none;font-style:normal;font:700 12px var(--head,inherit);color:#2A1A06;background:#E9C77B;border-radius:8px;padding:2px 8px;margin-top:2px}.sjd-rows p{margin:0;font-size:14px}
+.sjd-note{margin-top:8px;border-radius:13px;padding:9px 11px;background:#7FD18B14;border:1px solid #7FD18B40}.sjd-note.bad{background:#F08A8A14;border-color:#F08A8A55}
+.sjd-note b{font-size:13px;color:#BFF0C6}.sjd-note.bad b{color:#FFC2C2}.sjd-note p{margin:3px 0 0;font-size:13.5px}
+.sjd-u{font-size:13.5px;color:#CFC4EA;margin:10px 2px}
+.sjd-lucky{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.sjd-lucky div{text-align:center;border-radius:14px;padding:9px 4px;background:linear-gradient(180deg,#ffffff0d,#ffffff04);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.sjd-lucky small{display:block;font-size:11.5px;color:#A99FC8}.sjd-lucky b{font:800 16px var(--head,inherit);color:var(--c)}
+.sjd-hr{display:grid;gap:6px;margin-top:9px}.sjd-hr div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sjd-hr small{width:100%;font-size:12px;color:#A99FC8}
+.sjd-hr span{font-size:12.5px;border-radius:10px;padding:4px 9px;background:#7FD18B1c;color:#CFF5D4}.sjd-hr .bad span{background:#F08A8A1c;color:#FFD0D0}
+.sjd-tip{margin:10px 0 0;font-size:14px;background:#E9C77B14;border-left:3px solid #E9C77B;border-radius:4px 12px 12px 4px;padding:9px 11px}.sjd-tip b{color:#F7E3AE}
+.sjd-kw{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;margin-top:10px;border-radius:14px;padding:10px 12px;background:linear-gradient(120deg,#3A2240,#2A1E44)}
+.sjd-kw b{grid-row:span 2;font:800 22px 'Noto Sans KR',var(--head,inherit);color:#FFD9E6}.sjd-kw span{font-size:12.5px;color:#E9C77B}.sjd-kw em{font-style:normal;font-size:14px}.sjd-kw small{grid-column:1/-1;font-size:11px;color:#A99FC8;margin-top:4px}
+.sjs-top{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:center}.sjs-top div{background:#ffffff08;border-radius:14px;padding:9px 4px}
+.sjs-top b{display:block;font:800 22px var(--head,inherit);color:#F7E3AE}.sjs-top b s{text-decoration:none;font-size:13px;color:#A99FC8}.sjs-top small{font-size:12px;color:#A99FC8}
+.sjs-new{margin:10px 0 0;text-align:center;font-size:13.5px;border-radius:12px;padding:8px;background:#E9C77B1f;color:#FFF0C8;animation:sjsPop .6s ease both}.sjs-new b{font-size:16px}
+@keyframes sjsPop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.sjs-g{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:11px}
+.sjs-g span{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font:700 10.5px serif;background:#ffffff07;border:1px dashed #ffffff1a;color:#fff}
+.sjs-g span.on{background:color-mix(in srgb,var(--c) 30%,#151728);border:1px solid var(--c)}.sjs-g span.now{box-shadow:0 0 0 2px #E9C77B}
+.sjc-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.sjc-nav b{font:700 15px var(--head,inherit);color:#F7E3AE}
+.sjc-nav button{width:38px;height:38px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0a;color:#F7E3AE;font-size:20px;cursor:pointer}
+.sjc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.sjc-g i{font-style:normal;text-align:center;font-size:11.5px;color:#A99FC8;padding-bottom:2px}
+.sjc-g button{position:relative;border:0;border-radius:10px;padding:5px 0 4px;background:color-mix(in srgb,var(--lc) 16%,#ffffff05);border-bottom:3px solid var(--lc);color:#F4EEFF;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.sjc-g button b{font-size:14px}.sjc-g button small{font:600 9.5px serif}.sjc-g button em{position:absolute;top:0;right:3px;font-style:normal;font-size:10px;color:#F2C14E}
+.sjc-g button.now{outline:1.5px solid #E9C77B88}.sjc-g button.sel{outline:2px solid #FFF6E0;background:color-mix(in srgb,var(--lc) 34%,#151728)}
+.sjc-leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:#CFC4EA}.sjc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.sjc-leg em{font-style:normal;color:#F2C14E}
 `;
   const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

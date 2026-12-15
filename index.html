@@ -5973,7 +5973,7 @@ async function mergeAL(bust){
     (p.alInfo = p.alInfo || {})[d] = a;
   });
 }
-/* ลาป่วย SL และลากิจ CL จากไฟล์ของ TAS (sl.json ไม่มีเหตุผลการลาหรืออาการ เก็บแค่สถานะ) */
+/* ลาป่วย SL และลากิจ CL จากไฟล์ของ TAS (sl.json มีแค่วันที่ Duty ชื่อ และชนิดการลา) */
 let SL_LIST = [];
 async function mergeSL(bust){
   try { const r = await fetch('sl.json' + bust); if (!r.ok) return; SL_LIST = await r.json(); } catch(e) { SL_LIST = []; return; }

@@ -467,7 +467,7 @@ window.cpTiles = function(p){
     ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
     ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
   ];
-  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : k === 'gm' ? GMI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}${k === 'fx' && fxPending() ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}${slCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : k === 'gm' ? GMI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}${k === 'fx' && fxPending() ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -480,6 +480,7 @@ window.cpBind = function(p){
   document.querySelectorAll('[data-cpx]').forEach(b => b.onclick = async () => {
     if (b.dataset.cpx === 'bday') { openBday(); return; }
     if (b.dataset.cpx === 'al') { openAL(); return; }
+    if (b.dataset.cpx === 'sl') { openSL(); return; }
     const ok = await startShake(); showLuck();
     if (ok && !b.dataset.told) { b.dataset.told = '1'; setTimeout(() => toast('ต่อไปเขย่ามือถือในหน้าปฏิทินได้เลย'), 600); }
   });
@@ -633,6 +634,35 @@ function openAL(){
     <p class="cp-note">ข้อมูลจากรายการลาที่ TAS อนุมัติผ่าน K2 แล้ว ถ้าวันลาไม่ตรงกับในระบบ ให้ยึดตามระบบและแจ้ง TAS</p>`);
   return body;
 }
+/* ลาป่วย SL ลากิจ CL ของฉัน: บอกสถานะ และเตือนเรื่องที่ยังค้าง */
+const slName = t => /^CL$/i.test(t) ? 'ลากิจ CL' : 'ลาป่วย SL';
+function slSteps(a){
+  return [['แจ้ง TCC', a.tcc], ['TAS รับเรื่อง', !!a.recv], [/^CL$/i.test(a.type) ? 'อนุมัติใน K2' : (a.wait ? 'ส่งใบรับรองแพทย์' : 'อนุมัติใน K2'), !!a.k2 && !a.wait]];
+}
+function slBox(a, from){
+  const todo = slSteps(a).filter(x => !x[1]).map(x => x[0]);
+  return `<div class="cp-slsh${todo.length ? ' todo' : ''}"><div><b>${slName(a.type)} ${todo.length ? 'ยังมีขั้นตอนค้าง' : 'เรียบร้อยแล้ว'}</b>
+    <small>แทน Duty ${esc(from || '-')}${a.recv ? ' · TAS รับเรื่อง ' + esc(a.recv) : ''}${a.k2 ? ' · อนุมัติ K2 โดย ' + esc(a.k2) : ''}</small>
+    <div class="cp-slst">${slSteps(a).map(([t, ok]) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '•'} ${t}</span>`).join('')}</div>
+    ${a.wait ? '<small class="cp-slw">ยังรอใบรับรองแพทย์ ส่งให้ TAS ตามระเบียบการลา</small>' : ''}</div></div>`;
+}
+function mySL(){
+  const out = [];
+  sorted().forEach(M => { const p = M.byId[st.id]; if (!p || !p.slInfo) return; Object.keys(p.slInfo).forEach(d => out.push({dt:new Date(M.y, M.m, +d), a:p.slInfo[d], from:p.slInfo[d].duty || (p.slFrom || {})[d]})); });
+  return out.sort((x, y) => x.dt - y.dt);
+}
+function slCard(){
+  const L = mySL().filter(x => slSteps(x.a).some(s => !s[1])); if (!L.length) return '';
+  const w = L.filter(x => x.a.wait).length;
+  return `<button type="button" class="cp-al cp-slc fade" data-cpx="sl"><span class="cp-slic">${/^CL$/i.test(L[0].a.type) ? 'CL' : 'SL'}</span><span class="cp-alt"><small>การลาที่ยังค้างขั้นตอน</small><b>${L.length} วัน${w ? ` รอใบรับรองแพทย์ ${w} วัน` : ' รออนุมัติใน K2'}</b><span>แตะดูว่าเหลืออะไรบ้าง</span></span></button>`;
+}
+function openSL(){
+  const L = mySL();
+  return page('ลาป่วย ลากิจ ของฉัน', 'สถานะจากไฟล์ของ TAS', `
+    <div class="cp-hero">${mascot('happy', 74, 'heart')}<div><b>${L.length ? 'มีการลา ' + L.length + ' วัน' : 'ยังไม่มีลาป่วยหรือลากิจในเดือนที่มีข้อมูล'}</b><span>ขอให้หายไวๆ นะ พักให้เต็มที่</span></div></div>
+    <div class="cp-apl">${L.map(x => `<div class="cp-ap"><div class="cp-apd"><small>${DNS[x.dt.getDay()]}</small><b>${x.dt.getDate()}</b><small>${TH_S[x.dt.getMonth()]}</small></div><div class="cp-apn" style="flex:1">${slBox(x.a, x.from)}</div></div>`).join('')}</div>
+    <p class="cp-note">แสดงเฉพาะสถานะ ไม่แสดงเหตุผลหรืออาการ ถ้าข้อมูลไม่ตรงกับในระบบ ให้ยึดตามระบบและแจ้ง TAS</p>`);
+}
 function alParty(){
   if (!st.id) return;
   const L = myAL(); if (!L.length) return;
@@ -652,6 +682,8 @@ if (typeof window.openSheet === 'function') {
   window.openSheet = function(p, d){
     os0(p, d);
     try {
+      const sl = p && p.slInfo && p.slInfo[d], hero0 = layer.querySelector('.sheet .sec-h');
+      if (sl && hero0) hero0.insertAdjacentHTML('afterend', slBox(sl, sl.duty || (p.slFrom || {})[d]));
       const a = p && p.alInfo && p.alInfo[d]; if (!a) return;
       const hero = layer.querySelector('.sheet .sec-h'); if (!hero) return;
       hero.insertAdjacentHTML('afterend', `<div class="cp-alsh">${PALM}<div><b>ลาพักร้อน อนุมัติแล้ว</b><small>แทน Duty ${esc((p.alFrom || {})[d] || a.duty)}${a.tas ? ' โดย TAS ' + esc(a.tas) : ''}${a.appr ? ' เมื่อ ' + esc(apprTxt(a.appr)) : ''}</small></div></div>`);
@@ -1112,6 +1144,13 @@ const css = `
 .cp-tcl{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:16px;background:var(--pink,#F06CA2);color:#fff;font:700 15px var(--head);text-decoration:none}
 .cp-tcm svg{width:96px;height:96px}
 .cp-tcpop .ghost{background:none;border:0;color:inherit;opacity:.75;font:600 14px var(--head);margin-top:2px}
+.cp-slc{background:linear-gradient(120deg,#EAF0FF,#FFF1E6)!important;margin-top:8px}
+.cp-slic{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;background:#6B7FD6;color:#fff;font:800 15px var(--head,inherit)}
+.cp-slc .cp-alt span{display:block;font-size:12px;color:#6B5E69}
+.cp-slsh{background:#EEF2FF;border-radius:16px;padding:10px 12px;margin:2px 0 10px;color:#2E3560}.cp-slsh.todo{background:#FFF4E5;color:#5A3A12}
+.cp-slsh b{display:block;font-size:14.5px}.cp-slsh small{display:block;font-size:12.5px;opacity:.85}
+.cp-slst{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}.cp-slst span{font-size:12px;border-radius:9px;padding:3px 8px;background:rgba(0,0,0,.06)}.cp-slst span.ok{background:#DDF4E9;color:#1F7350}
+.cp-slw{color:#B4541A!important;font-weight:700;opacity:1!important}
 .cp-alsh{display:flex;align-items:center;gap:10px;background:#E4F6EC;border-radius:18px;padding:10px 12px;margin:2px 0 10px}
 .cp-alsh svg{width:30px;height:30px;flex:0 0 auto}.cp-alsh b{display:block;font:700 14.5px var(--head);color:#1F7350}.cp-alsh small{font-size:12px;color:#4A6A58}
 .cp-alm{position:relative}.cp-alb2{position:absolute;right:-26px;bottom:2px;animation:cpRoll 2s ease-in-out infinite}

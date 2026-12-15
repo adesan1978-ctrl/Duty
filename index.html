@@ -2324,6 +2324,8 @@ function info(code, d){
   if (code === 'X') return {kind:'off', name:'วันหยุด', time:'', loc:''};
   if (/^H\d{1,2}$/.test(code)) return {kind:'hol', name:'วันหยุดประจำปี', time:'', loc:''};
   if (/^AL/i.test(code)) return {kind:'al', name:'ลาพักร้อน AL', time:'', loc:''};
+  if (/^SL$/i.test(code)) return {kind:'al', name:'ลาป่วย SL', time:'', loc:''};
+  if (/^CL$/i.test(code)) return {kind:'al', name:'ลากิจ CL', time:'', loc:''};
   if (/^(SL|CL|PL|ML|BL)$/i.test(code)) return {kind:'al', name:'ลา ' + code.toUpperCase(), time:'', loc:''};
   if (code === 'R001' && d) {
     const w = wd(d);
@@ -5971,6 +5973,19 @@ async function mergeAL(bust){
     (p.alInfo = p.alInfo || {})[d] = a;
   });
 }
+/* ลาป่วย SL และลากิจ CL จากไฟล์ของ TAS (sl.json ไม่มีเหตุผลการลาหรืออาการ เก็บแค่สถานะ) */
+let SL_LIST = [];
+async function mergeSL(bust){
+  try { const r = await fetch('sl.json' + bust); if (!r.ok) return; SL_LIST = await r.json(); } catch(e) { SL_LIST = []; return; }
+  if (!Array.isArray(SL_LIST)) { SL_LIST = []; return; }
+  SL_LIST.forEach(a => {
+    const [y, m, d] = String(a.date).split('-').map(Number); const M = MONTHS.find(x => x.y === y && x.m === m - 1); if (!M) return;
+    const p = M.byId[String(a.id)]; if (!p || !p[2] || d < 1 || d > p[2].length) return;
+    const cur = String(p[2][d - 1] || ''), t = /^CL$/i.test(a.type) ? 'CL' : 'SL';
+    if (!/^(AL|SL|CL)/i.test(cur)) { (p.slFrom = p.slFrom || {})[d] = cur; p[2][d - 1] = t; }
+    (p.slInfo = p.slInfo || {})[d] = a;
+  });
+}
 // OTX (OT ที่เปิด) กับโยกกำลังพล (ปรับ Duty) จากไฟล์ของ TAS มีข้อมูลถึงวันที่ OTX.upto
 let OTX = null;
 const otxNorm = s => String(s || '').replace(/\s*\(TAS\)$/, '').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').replace(/\s+/g, ' ').trim();
@@ -6094,7 +6109,7 @@ async function boot(){
     try { const lr = await fetch('loop.json' + bust); if (lr.ok) LOOP = await lr.json(); } catch (e) { LOOP = null; }
     MONTHS = await loadMonths(bust);
     await mergeTAS(bust); await mergeLC(bust);
-    await mergeAL(bust); await mergeOTX(bust);
+    await mergeAL(bust); await mergeSL(bust); await mergeOTX(bust);
     if (LOOP) { MONTHS = MONTHS.concat(loopMonths(MONTHS)).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m)); }
     mergeFixed();
     if (!MONTHS.length) throw new Error('ไม่พบไฟล์ตาราง Duty ในเว็บ');
@@ -6238,7 +6253,7 @@ function wrapStats(p){
   s.home = top(s.loc); const tm = top(s.mate); s.buddy = tm ? [DATA.people.find(q => q[0] === tm[0]), tm[1]] : null;
   const k3 = [['M', s.M], ['A', s.A], ['N', s.N]].sort((a, b) => b[1] - a[1])[0];
   s.persona = !s.work ? null : k3[1] === 0 ? ['trn', 'สายเรียนรู้', 'เดือนนี้ไปอบรมและฝึกงานเยอะ เก่งขึ้นอีกแน่นอน'] : k3[0] === 'M' ? ['M', 'คนตื่นเช้าตัวจริง', 'ปลุกเมืองให้ตื่นพร้อมขบวนแรก'] : k3[0] === 'A' ? ['A', 'สายบ่ายใจเย็น', 'ดูแลผู้โดยสารช่วงคนเยอะได้สบาย'] : ['N', 'ผู้พิทักษ์กะดึก', 'อยู่เฝ้าระบบตอนที่คนทั้งเมืองหลับ'];
-  s.ot = Object.keys(p.otInfo || {}).filter(d => +d <= last).length; s.al = Object.keys(p.alInfo || {}).filter(d => +d <= last).length; s.mv = Object.keys(p.mvInfo || {}).filter(d => +d <= last).length;
+  s.ot = Object.keys(p.otInfo || {}).filter(d => +d <= last).length; s.al = Object.keys(p.alInfo || {}).filter(d => +d <= last).length; s.mv = Object.keys(p.mvInfo || {}).filter(d => +d <= last).length; s.sl = Object.keys(p.slInfo || {}).filter(d => +d <= last).length;
   const w = ward(); s.snack = w.snack || 0; s.outfit = w.have.length;
   try { s.brief = NOTICES && NOTICES.briefs ? NOTICES.briefs.length : 0; s.pend = NOTICES && NOTICES.pend ? myPend().length : 0; } catch(e) { s.brief = 0; s.pend = 0; }
   return s;

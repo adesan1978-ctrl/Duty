@@ -1766,10 +1766,12 @@ function hub(){
   const body = gShell('เกมกระดาน', 'เล่นกับบอท หรือชวนเพื่อนเล่นออนไลน์');
   const pend = (() => { try { const r = JSON.parse(localStorage.getItem('dutyRpg') || 'null'); const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return !r || r.last !== k; } catch(e) { return true; } })();
   body.innerHTML = `<button type="button" class="gh-rpg" data-rpg><span class="gh-rpgart"><i></i><i></i><i></i></span><span><em>ใหม่</em><b>ศึกรถไฟน้อย</b><small>สุ่มน้องรถไฟจากทั่วโลก จัดทีม 3 ตัวออกผจญภัย</small>${pend ? '<u>ตั๋ววันนี้รอรับ</u>' : ''}</span></button><div class="gh-list">${Object.entries(GAMES).map(([k, g]) => `<button type="button" class="gh-card gh-${k}" data-g="${k}"><span class="gh-art">${g.icon()}</span><span><b>${g.t}</b><small>${g.s}</small></span></button>`).join('')}</div>
+    ${(() => { const r = rjGet(); return r ? `<button type="button" class="gm-join gm-rj" data-rj><b>กลับเข้าห้อง ${gEsc(r.code)} ที่เล่นค้างไว้</b><small>${gEsc((GAMES[r.k] || {}).t || 'เกมออนไลน์')} ที่นั่งเดิมของ ${gEsc(r.name || '')}</small></button>` : ''; })()}
     <button type="button" class="gm-join" data-join>มีรหัสห้องจากเพื่อน กดเข้าห้องตรงนี้</button>
     <p class="gm-note">เล่นตอนพักหรือวันหยุดนะ ระหว่างอยู่บนรถ ตั้งใจดูแลผู้โดยสารก่อน</p>`;
   body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gSfx('tap'); menu(b.dataset.g); });
   body.querySelector('[data-join]').onclick = () => { gSfx('tap'); joinForm(); };
+  const rjb = body.querySelector('[data-rj]'); if (rjb) rjb.onclick = () => { gSfx('tap'); const r = rjGet(); if (r) joinRoom(r.code, true); };
   body.querySelector('[data-rpg]').onclick = () => { gSfx('tap'); openRpgGame(); };
 }
 function openRpgGame(){
@@ -1812,7 +1814,32 @@ function startLocal(k, mode, o){
   play();
 }
 function newState(k, n){ if (k === 'dc') return dcNew(pcBuildMode ? {mode:pcBuildMode, fresh:1} : {mode:S && S.mode}); return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : k === 'ms' ? MS.init(n, msRoundsPref()) : pcDecorate(PC.init(n, {goal:pcGoal(), rules:pcRules()})); }
-function play(){ if (!S) return; if (S.k === 'dc') dcView(); else if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else if (S.k === 'ms') msView(); else boardView(); }
+function play(){ if (!S) return; if (S.k === 'dc') dcView(); else if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else if (S.k === 'ms') msView(); else boardView(); if (S && S.k === 'pc' && S.mode === 'online') pcOnlineWatch(); }
+/* ---------- ไพ่ชมพูออนไลน์: เพื่อนหลุดหรือไม่เล่นนาน ให้บอทเล่นแทน (คนถัดไปเป็นคนสั่งบอท) ---------- */
+const PC_AFK = 45000;
+function pcProxyOf(st, w){ const n = st.hands.length; for (let k = 1; k < n; k++) { const j = (w + k) % n; if (!(st.auto && st.auto[j])) return j; } return -1; }
+function pcOnlineWatch(){
+  const st = S.st; if (!st) return;
+  if (!S.pcAfk || S.pcAfk.seq !== st.seq || S.pcAfk.turn !== st.turn) S.pcAfk = {seq:st.seq, turn:st.turn, t:Date.now()};
+  // แถบบอกว่าบอทกำลังเล่นแทนเรา
+  let bar = gRoot && gRoot.querySelector('#pcAutoBar'); const mine = st.auto && st.auto[S.me] && st.winner == null;
+  if (mine && gRoot && !bar) { bar = document.createElement('div'); bar.id = 'pcAutoBar'; bar.className = 'ms-autob pc-autob'; bar.innerHTML = '<span>บอทกำลังเล่นแทนเราอยู่</span><button type="button">กลับมาเล่นเอง</button>'; gRoot.appendChild(bar);
+    bar.querySelector('button').onclick = () => { const ns = JSON.parse(JSON.stringify(S.st)); ns.auto = Object.assign({}, ns.auto || {}, {[S.me]:0}); ns.seq++; commit(ns); }; }
+  if (!mine && bar) bar.remove();
+  if (S.pcAfkT) return;
+  S.pcAfkT = setInterval(() => {
+    if (!S || S.k !== 'pc' || S.mode !== 'online' || !gRoot) { clearInterval(S && S.pcAfkT); if (S) S.pcAfkT = null; return; }
+    const st = S.st; if (!st || st.winner != null || st.phase !== 'play') return;
+    const w = st.turn; if (w === S.me && !(st.auto && st.auto[w])) return;
+    const auto = st.auto && st.auto[w], left = (auto ? 2500 : PC_AFK) - (Date.now() - S.pcAfk.t);
+    if (left > 0 || pcProxyOf(st, w) !== S.me) return;
+    const b = PC.bot(st, w); let ns = null;
+    if (b && b.a !== 'wait') ns = b.a === 'play' ? PC.play(st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(st, w) : b.a === 'take' ? PC.take(st, w) : b.a === 'chal' ? PC.challenge(st, w) : b.a === 'call' ? PC.call(st, w) : PC.pass(st, w);
+    if (!ns) ns = PC.drawOne(st, w) || PC.take(st, w) || PC.pass(st, w); if (!ns) return;
+    if (!auto) { ns.auto = Object.assign({}, ns.auto || {}, {[w]:1}); gToast(`${S.names[w] || 'เพื่อน'} ไม่ได้เล่นนาน บอทช่วยเล่นแทนก่อนนะ`); }
+    S.pcAfk = {seq:ns.seq, turn:ns.turn, t:Date.now()}; commit(ns);
+  }, 1000);
+}
 function actor(){ const s = S.st; return S.k === 'bm' && s.place ? s.place.who : s.turn; }
 function isBotTurn(){ if (!(S && S.mode === 'bot' && S.st.winner == null)) return false; if (S.k === 'dc') return S.st.phase === 'play' && S.st.turn === 1 && !S.st.resp; if (S.k === 'pc') return S.st.phase === 'play' && (actor() !== 0 || (S.st.risk === 0 && S.pxCatchTry !== S.st.seq)); return (S.k === 'bm' || S.k === 'ms') ? actor() !== 0 : S.st.turn === 1; }
 function scheduleBot(){
@@ -8370,6 +8397,11 @@ function joinForm(pref){
   inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
   body.querySelector('#gmGo').onclick = () => { const c = inp.value.trim(); if (c.length !== 5) { gToast('รหัสห้องมี 5 ตัว'); return; } joinRoom(c); };
 }
+/* จำห้องที่กำลังเล่นไว้ ถ้าหลุดหรือแอปปิดไป จะกดกลับเข้าห้องเดิมได้ (ใช้ที่นั่งเดิม แม้รหัสเครื่องในระบบจะเปลี่ยน) */
+const GM_RJ = 'dutyGmRoom';
+function rjGet(){ try { const r = JSON.parse(localStorage.getItem(GM_RJ) || 'null'); return r && r.code && Date.now() - r.t < 12 * 3600000 ? r : null; } catch(e) { return null; } }
+function rjSet(r){ try { localStorage.setItem(GM_RJ, JSON.stringify(Object.assign({t:Date.now()}, r))); } catch(e){} }
+function rjClear(code){ try { const r = rjGet(); if (!code || (r && r.code === code)) localStorage.removeItem(GM_RJ); } catch(e){} }
 async function joinRoom(code, ok){
   if (!ok) { if (!gRoot) hub(); return askName(() => joinRoom(code, true)); }
   const body = gShell('เข้าห้องเพื่อน', 'ห้อง ' + code, hub); busy(body, 'กำลังเข้าห้อง...');
@@ -8379,12 +8411,15 @@ async function joinRoom(code, ok){
     await withTO(X.runTransaction(db, async tx => {
       const s = await tx.get(ref); if (!s.exists()) throw new Error('nf');
       const d = s.data(); if (d.uids.includes(uid)) return;
+      const rj = rjGet(); if (rj && rj.code === code && rj.seat >= 0 && rj.seat < d.uids.length && d.names[rj.seat] === rj.name) {
+        const u = d.uids.slice(); u[rj.seat] = uid; tx.update(ref, {uids:u}); return; }
       if (d.status !== 'wait') throw new Error('started'); if (d.uids.length >= d.max) throw new Error('full');
       tx.update(ref, {uids:d.uids.concat(uid), names:d.names.concat(myName())});
     }), 15000);
     enterRoom(code);
   } catch(e) {
-    const m = {nf:'ไม่เจอห้องนี้ ลองเช็ครหัสอีกที', started:'ห้องนี้เริ่มเล่นไปแล้ว', full:'ห้องนี้เต็มแล้ว'}[e.message];
+    if (e.message === 'nf') rjClear(code);
+    const m = {nf:'ไม่เจอห้องนี้ ห้องอาจปิดไปแล้ว', started:'ห้องนี้เริ่มเล่นไปแล้ว', full:'ห้องนี้เต็มแล้ว'}[e.message];
     if (m) { gToast(m); joinForm(code); } else { netErr(e); joinForm(code); }
   }
 }
@@ -8394,9 +8429,10 @@ function enterRoom(code){
   S = {mode:'online', room:code, ref, me:-1, names:[], host:false, st:null, k:null, ver:0, saySeq:undefined};
   unsub = X.onSnapshot(ref, snap => {
     if (!S || S.room !== code) return;
-    if (!snap.exists()) { gToast('เจ้าของห้องปิดห้องแล้ว'); hub(); return; }
+    if (!snap.exists()) { rjClear(code); gToast('เจ้าของห้องปิดห้องแล้ว'); hub(); return; }
     const d = snap.data(); S.k = d.type; S.names = d.names; S.me = d.uids.indexOf(uid); S.host = d.host === uid; S.ver = d.ver; S.uids = d.uids;
-    if (S.me < 0) { gToast('ไม่ได้อยู่ในห้องนี้'); hub(); return; }
+    if (S.me < 0) { rjClear(code); gToast('ไม่ได้อยู่ในห้องนี้'); hub(); return; }
+    rjSet({code, seat:S.me, name:d.names[S.me], k:d.type});
     if (S.saySeq === undefined) S.saySeq = d.say ? d.say.seq : null;
     else if (d.say && d.say.seq !== S.saySeq) { S.saySeq = d.say.seq; if (d.say.i !== S.me) setTimeout(() => showSay(d.say.i, d.say.t), 50); }
     if (d.status === 'wait' || !d.st) { S.st = null; waitRoom(d); return; }
@@ -8404,7 +8440,9 @@ function enterRoom(code){
     if (S.st && S.st.winner != null && ns.winner == null) { const e = gRoot && gRoot.querySelector('.gm-end'); if (e) e.remove(); if (gRoot) { const P = gRoot.querySelector('#gbP'); if (P) P.innerHTML = ''; } S.animSeq = null; }
     if (S.st && JSON.stringify(S.st) === d.st) return;
     S.st = ns; S.sel = null; play();
-  }, e => { netErr(e); });
+  }, e => { console.warn(e); if (!S || S.room !== code) return; const n = (S.reTry || 0) + 1;
+    if (n > 5) { netErr(e); return; } gToast('สัญญาณหลุด กำลังต่อกลับเข้าห้อง...');
+    setTimeout(() => { if (S && S.room === code && fb) { enterRoom(code); S.reTry = n; } }, 3000); });
 }
 function waitRoom(d){
   const k = d.type, g = GAMES[k], body = gShell(g.t, 'ห้องรอเพื่อน', () => leaveRoom());
@@ -8424,7 +8462,16 @@ function waitRoom(d){
 }
 async function leaveRoom(){
   const R = S; if (unsub) { unsub(); unsub = null; }
-  try { if (R && R.host && fb) await fb.X.deleteDoc(R.ref); } catch(e){}
+  const playing = R && (R.k === 'ms' || R.k === 'pc') && R.st && R.st.winner == null && R.uids && R.uids.length > 1;
+  if (R) rjClear(R.room);
+  try {
+    if (playing && fb) {
+      // ออกกลางเกม ไม่ปิดห้องทิ้ง เพื่อนเล่นต่อได้ เกมเศรษฐีให้บอทเล่นแทนทันที
+      { const {X, db} = fb; await X.runTransaction(db, async tx => { const s = await tx.get(R.ref); if (!s.exists()) return; const d = s.data(); if (!d.st) return;
+        const ns = JSON.parse(d.st); if (ns.winner != null) return; ns.auto = Object.assign({}, ns.auto || {}, {[R.me]:1}); ns.seq = (ns.seq || 0) + 1;
+        if (R.k === 'ms' && typeof MS !== 'undefined' && MS.log) MS.log(ns, `${R.names[R.me] || 'เพื่อน'} ออกจากเกม บอทเล่นแทนให้`); tx.update(R.ref, {st:JSON.stringify(ns), ver:(d.ver || 0) + 1}); }); }
+    } else if (R && R.host && fb) await fb.X.deleteDoc(R.ref);
+  } catch(e){}
   hub();
 }
 async function pushState(ns){
@@ -8466,6 +8513,8 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .gh-fan{position:relative;width:62px;height:66px}.gh-fan i{position:absolute;left:14px;top:2px;width:36px;transform-origin:50% 110%;transform:rotate(calc((var(--i) - 1) * 16deg))}.gh-fan .gc-svg{width:100%;display:block;filter:drop-shadow(0 2px 3px #0002)}
 @keyframes gmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .gm-join{display:block;margin:16px auto 0;padding:10px 16px;border-radius:14px;border:1.5px dashed #E0699B;background:none;color:#B0296F;font:600 14.5px var(--head,inherit);cursor:pointer}
+.pc-autob{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:16px;background:#3B2340;color:#fff;font-size:13.5px;box-shadow:0 8px 24px #0006}.pc-autob button{border:0;border-radius:11px;padding:7px 12px;background:#FFD25E;color:#3B2340;font-weight:700;cursor:pointer}
+.gm-join.gm-rj{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;max-width:420px;border:2px solid #E0699B;background:#FFE3EF;color:#8A1F55}.gm-rj b{font:800 15px var(--head,inherit)}.gm-rj small{font-size:12.5px;color:#A04477}
 .gm-hero{display:grid;place-items:center;margin:2px 0 6px}.gm-hero .gp-svg{width:110px;height:110px;animation:gmBob 3s ease-in-out infinite}.gm-hero .gh-fan{transform:scale(1.6);margin:20px 0}
 .gm-mode{background:#fff;border:1.5px solid #F3C7D9;border-radius:20px;padding:14px;margin-top:12px}
 .gm-mode.on{background:linear-gradient(135deg,#fff,#FFF1F6)}

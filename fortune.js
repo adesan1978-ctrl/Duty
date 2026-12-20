@@ -1524,7 +1524,7 @@ function sjHook(){
   }
   if (nav && !nav.querySelector('[data-fxt="dream"]')) {
     let ref = nav.querySelector('[data-fxt="saju"]');
-    [['y70', 'ดวงปี 70'], ['dream', 'ทำนายฝัน']].reverse().forEach(([k, t]) => {
+    [['bazi', 'ปาจื้อ'], ['y70', 'ดวงปี 70'], ['dream', 'ทำนายฝัน']].reverse().forEach(([k, t]) => {
       const b2 = document.createElement('button'); b2.type = 'button'; b2.setAttribute('role', 'tab'); b2.dataset.fxt = k; b2.textContent = t;
       b2.className = fxTab === k ? 'on' : ''; b2.setAttribute('aria-selected', fxTab === k);
       nav.insertBefore(b2, ref ? ref.nextSibling : null); b2.onclick = () => { fxSfx('tap'); openFortune(k); };
@@ -1540,17 +1540,17 @@ function sjHook(){
         : `<span class="sj-pz">四柱</span><span><small>ใหม่ · 한국 사주</small><b>ซาจู ดวงสี่เสาแบบเกาหลี</b><em>ธาตุประจำตัว สิบเทพ ดวงรายวัน</em></span>`;
       p.onclick = () => { fxSfx('tap'); openFortune('saju'); }; t.parentNode.insertBefore(p, t);
       const p2 = document.createElement('div'); p2.className = 'xp-row';
-      p2.innerHTML = `<button type="button" data-go="y70" class="xp y"><span>丁未</span><b>ดวงปี 2570</b><small>ปีมะแมไฟ 12 เดือน</small></button><button type="button" data-go="dream" class="xp d"><span>꿈</span><b>ทำนายฝัน</b><small>ตำราไทยคู่เกาหลี</small></button>`;
+      p2.innerHTML = `<button type="button" data-go="y70" class="xp y"><span>丁未</span><b>ดวงปี 2570</b><small>ปีมะแมไฟ 12 เดือน</small></button><button type="button" data-go="dream" class="xp d"><span>꿈</span><b>ทำนายฝัน</b><small>ตำราไทยคู่เกาหลี</small></button><button type="button" data-go="bazi" class="xp z"><span>八字</span><b>ปาจื้อแบบจีน</b><small>ปีชง 2570 ธาตุเสริมดวง ฮวงจุ้ยประจำตัว</small></button>`;
       p2.querySelectorAll('[data-go]').forEach(x => x.onclick = () => { fxSfx('tap'); openFortune(x.dataset.go); }); t.parentNode.insertBefore(p2, t); }
   }
 }
 function openFortune(tab){
   const k = tab || fxTab;
-  if (k === 'saju' || k === 'dream' || k === 'y70') {
+  if (k === 'saju' || k === 'dream' || k === 'y70' || k === 'bazi') {
     fxTab = 'home'; openFortune4('home'); fxTab = k;
     const body = fxRoot.querySelector('#fxBody'); body.innerHTML = ''; fxRoot.scrollTop = 0;
     fxRoot.querySelectorAll('.fx-tabs button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
-    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') dreamView(body); else y70View(body); return;
+    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') dreamView(body); else if (k === 'bazi') baziView(body); else y70View(body); return;
   }
   openFortune4(tab); sjHook();
 }
@@ -2223,7 +2223,7 @@ async function fxShareCard(o){
   let y = o.title && fxWrap(x, o.title, W - 160).length > 1 ? 300 : 230;
   if (o.big != null) {
     const c = o.accent || '#F2C14E';
-    x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 22; x.beginPath(); x.arc(W / 2, y + 150, 130, 0, 7); x.stroke();
+    if (typeof o.pct === 'number') { x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 22; x.beginPath(); x.arc(W / 2, y + 150, 130, 0, 7); x.stroke(); }
     if (typeof o.pct === 'number') { x.strokeStyle = c; x.lineCap = 'round'; x.beginPath(); x.arc(W / 2, y + 150, 130, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.pct / 100); x.stroke(); }
     x.fillStyle = '#FFF6E0'; x.font = F(700, String(o.big).length > 4 ? 76 : 120); x.fillText(String(o.big), W / 2, y + (String(o.big).length > 4 ? 175 : 190));
     x.fillStyle = c; x.font = B(700, 38); x.fillText(o.bigLabel || '', W / 2, y + 340); y += 390;
@@ -2253,6 +2253,73 @@ async function fxShareCard(o){
   }, 'image/png');
 }
 const fxShareBtn = (id, t) => `<button type="button" class="fx-share" id="${id}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t}</button>`;
+
+
+/* ---------- ปาจื้อ 八字 แบบจีน (ใช้ตัวคำนวณเดียวกับซาจู) ---------- */
+const BZ_STT = ['กะ','อิก','เปี้ย','เต็ง','โบ่ว','กี้','แก','ซิง','หยิม','กุ่ย'];
+const BZ_BRT = ['จื้อ','ทิ่ว','อิ๊ง','เบ้า','ซิ้ง','จี๋','โง่ว','บี่','ซิม','อิ้ว','สุก','ไห'];
+const BZ_TG = [['比肩','ปี่เกียน','เพื่อนพ้อง'],['劫財','เจี๋ยไช้','ชิงทรัพย์'],['食神','สือเสิน','ดาวกิน'],['傷官','ซังกวง','ดาวปัญญา'],['偏財','เพียนไช้','ลาภลอย'],['正財','เจิ้งไช้','ทรัพย์ประจำ'],['七殺','ชีซา','ดาวอำนาจ'],['正官','เจิ้งกวง','ดาวขุนนาง'],['偏印','เพียนอิ่น','ดาวปัญญาลึก'],['正印','เจิ้งอิ่น','ดาวผู้อุปถัมภ์']];
+const BZ_TGD = ['เพื่อนเยอะ พึ่งตัวเองได้ ทำงานเป็นทีมดี','ใจสู้ กล้าแข่ง แต่ต้องระวังเรื่องเงินกับเพื่อน','ใจดี มีฝีมือ ชอบกินชอบสอน ชีวิตมีความสุข','ฉลาด พูดเก่ง ไอเดียเยอะ ไม่ชอบอยู่ในกรอบ','มองเห็นโอกาส ใจกว้าง มีลาภจากหลายทาง','ขยัน เก็บเงินเก่ง รายได้มั่นคงจากงานประจำ','กล้าตัดสินใจ รับแรงกดดันได้ เหมาะคุมสถานการณ์','มีระเบียบ น่าเชื่อถือ ผู้ใหญ่ไว้ใจ','คิดลึก สัญชาตญาณดี ชอบเรื่องเฉพาะทาง','ใฝ่รู้ มีผู้ใหญ่ช่วย ได้รับความเมตตา'];
+/* ปีชง 2570 ตามที่ซินแสไทยส่วนใหญ่ระบุ: ชงตรงคือปีฉลู ชงร่วมคือปีมะแม ปีจอ ปีมะโรง */
+const BZ_CHONG70 = {1:['ชงตรง','ชงตรงกับปีมะแม เรื่องเปลี่ยนแปลงจะเข้ามาเยอะทั้งงาน ที่อยู่ และความสัมพันธ์ ใจเย็น วางแผนสำรอง แล้วเน้นดูแลสุขภาพ'],
+  7:['ชงร่วม (ปีตัวเอง)','เป็นปีนักษัตรของตัวเอง ซินแสเรียกว่าปีไท้ส่วย เรื่องค้างเก่าจะกลับมาให้จัดการ ทำทีละเรื่องแล้วจะผ่านไปได้'],
+  10:['ชงร่วม (ปีเฮ้ง)','ระวังเรื่องเอกสาร สัญญา และคำพูด อะไรที่เป็นทางการให้อ่านให้ละเอียดก่อนเซ็น'],
+  4:['ชงร่วม (ปีผั่ว)','แผนบางเรื่องอาจต้องปรับกลางทาง เตรียมทางเลือกไว้ แล้วระวังอุบัติเหตุเล็กๆ น้อยๆ']};
+const BZ_DIR = {1:['ตะวันออกเฉียงใต้','ตะวันออก','ใต้','เหนือ'],2:['ตะวันออกเฉียงเหนือ','ตะวันตก','ตะวันตกเฉียงเหนือ','ตะวันตกเฉียงใต้'],3:['ใต้','เหนือ','ตะวันออกเฉียงใต้','ตะวันออก'],4:['เหนือ','ใต้','ตะวันออก','ตะวันออกเฉียงใต้'],
+  6:['ตะวันตก','ตะวันออกเฉียงเหนือ','ตะวันตกเฉียงใต้','ตะวันตกเฉียงเหนือ'],7:['ตะวันตกเฉียงเหนือ','ตะวันตกเฉียงใต้','ตะวันออกเฉียงเหนือ','ตะวันตก'],8:['ตะวันตกเฉียงใต้','ตะวันตกเฉียงเหนือ','ตะวันตก','ตะวันออกเฉียงเหนือ'],9:['ตะวันออก','ตะวันออกเฉียงใต้','เหนือ','ใต้']};
+const BZ_DIRN = [['เซ็งขี่ 生氣','ทิศเงินทองและความสำเร็จ หันโต๊ะทำงานหรือนั่งหันไปทางนี้'],['เทียนอี 天醫','ทิศสุขภาพ เหมาะหันหัวนอน'],['เอียนเหนียน 延年','ทิศความรักและความสัมพันธ์'],['ฮกอุ่ย 伏位','ทิศความมั่นคงทางใจ เหมาะนั่งสมาธิหรือพักผ่อน']];
+function bzYear(R, y){ for (const Y of [y, y - 1]) if (sjMod(Y - 4, 10) === R.P[0][0] && sjMod(Y - 4, 12) === R.P[0][1]) return Y; return y; }
+function bzKua(Y, male){
+  let r = String(Y % 100).split('').reduce((a, c) => a + +c, 0); while (r > 9) r = String(r).split('').reduce((a, c) => a + +c, 0);
+  let k = male ? (Y < 2000 ? 10 - r : 9 - r) : (Y < 2000 ? 5 + r : 6 + r);
+  while (k > 9) k -= 9; if (k <= 0) k += 9; if (k === 5) k = male ? 2 : 8; return k;
+}
+function baziView(body){
+  const s = sjSaved();
+  if (!s) { body.innerHTML = `<section class="bz"><div class="bz-hero"><small>八字 · ดวงแปดอักษรแบบจีน</small><h2>ปาจื้อ</h2><p>ใช้วันเกิดชุดเดียวกับซาจู ใส่ครั้งเดียวดูได้ทั้งสองแบบ</p><button type="button" class="fx-btn main" id="bzF">ใส่วันเกิด</button></div></section>`;
+    body.querySelector('#bzF').onclick = () => { fxSfx('tap'); openFortune('saju'); }; return; }
+  const R = sjCalc({y: s.y - 543, m: s.m, d: s.d, h: s.h, mi: s.mi, unk: s.unk, g: s.g, adj: s.adj}), X = sjPro(R, s.g), dm = R.dm, D = SJ_DM[dm];
+  const Y = bzYear(R, s.y - 543), kua = bzKua(Y, X.male), dirs = BZ_DIR[kua], east = [1, 3, 4, 9].includes(kua);
+  const yb = R.P[0][1], ch = BZ_CHONG70[yb];
+  const cnt = Array(10).fill(0); R.P.forEach((p, i) => { if (!p) return; if (i !== 2) cnt[sjTG(dm, p[0])]++; SJ_HID[p[1]].forEach((h, k) => { if (k === 0) cnt[sjTG(dm, h)]++; }); });
+  const topTg = cnt.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  const tot = X.elw.reduce((a, b) => a + b, 0), YX = SJ_ELX[X.yong], HX = SJ_ELX[X.hee], GX = SJ_ELX[X.gi];
+  const strong = X.ratio >= .48 ? ['身強','ดวงแข็ง','เจ้าชะตามีกำลัง ยืนได้ด้วยตัวเอง ยิ่งได้ใช้ฝีมือและรับงานท้าทายยิ่งดี'] : X.ratio >= .38 ? ['中和','ดวงสมดุล','ธาตุค่อนข้างกลมกลืน ปรับตัวเก่ง ชีวิตขึ้นลงไม่แรง'] : ['身弱','ดวงอ่อน','เจ้าชะตาต้องการแรงหนุน จะไปได้ดีเมื่อมีผู้ใหญ่ ทีม หรือได้เรียนรู้เพิ่ม'];
+  body.innerHTML = `<section class="bz">
+    <div class="bz-hero"><small>八字 · ดวงแปดอักษรแบบจีน</small><h2>ปาจื้อของฉัน</h2>
+      <div class="bz-pil">${R.P.map((p, i) => p ? `<div><small>${['年 ปี','月 เดือน','日 วัน','時 ยาม'][i]}</small><b style="color:${SJ_ELX[sjEl(p[0])].c}">${SJ_ST[p[0]]}</b><em>${BZ_STT[p[0]]}</em><b style="color:${SJ_ELX[SJ_BR_EL[p[1]]].c}">${SJ_BR[p[1]]}</b><em>${BZ_BRT[p[1]]}</em></div>` : `<div class="off"><small>時 ยาม</small><b>?</b><em>ไม่ทราบ</em><b>?</b><em></em></div>`).join('')}</div>
+      <p>เจ้าชะตา (日主) คือ <b>${SJ_ST[dm]} ${BZ_STT[dm]}</b> ${D.t}</p></div>
+
+    <div class="sj-card bz-c"><div class="bz-h"><i>壹</i><b>เจ้าชะตาและกำลังดวง</b></div>
+      <div class="bz-str"><span>${strong[0]}</span><div><b>${strong[1]}</b><p>${strong[2]}</p></div></div>
+      <p>${D.s ? 'จุดเด่น ' + D.s : ''}</p>
+      <div class="bz-el">${[0,1,2,3,4].map(e => `<div style="--c:${SJ_ELX[e].c}"><b>${SJ_ELH[e]}</b><i><s style="width:${Math.round(X.elw[e] / tot * 100)}%"></s></i><span>${SJ_EL[e]} ${Math.round(X.elw[e] / tot * 100)}%</span></div>`).join('')}</div></div>
+
+    <div class="sj-card bz-c"><div class="bz-h"><i>貳</i><b>喜用神 ธาตุเสริมดวง</b></div>
+      <div class="bz-yong"><div style="--c:${YX.c}"><small>ธาตุหลัก 用神</small><b>${SJ_ELH[X.yong]}</b><span>ธาตุ${SJ_EL[X.yong]}</span></div><div style="--c:${HX.c}"><small>ธาตุรอง 喜神</small><b>${SJ_ELH[X.hee]}</b><span>ธาตุ${SJ_EL[X.hee]}</span></div><div class="ng" style="--c:${GX.c}"><small>ธาตุควรเลี่ยง 忌神</small><b>${SJ_ELH[X.gi]}</b><span>ธาตุ${SJ_EL[X.gi]}</span></div></div>
+      <div class="sjd-lucky" style="--c:${YX.c}"><div><small>สีเสริมดวง</small><b>${YX.col}</b></div><div><small>เลขมงคล</small><b>${YX.num}</b></div><div><small>ทิศมงคล</small><b>${YX.dir}</b></div></div>
+      <p class="sjd-tip"><b>ของใช้ประจำตัว</b> ${YX.tip}</p>
+      <p class="sj-cap">สี${GX.col}เป็นสีของธาตุที่ควรเลี่ยง ไม่ได้ห้ามใช้ แค่ไม่ควรใช้เป็นสีหลักในวันสำคัญ</p></div>
+
+    <div class="sj-card bz-c"><div class="bz-h"><i>參</i><b>十神 ดาวเด่นในดวง</b></div>
+      ${topTg.map(([n, i]) => `<div class="bz-tg"><span>${BZ_TG[i][0]}</span><div><b>${BZ_TG[i][2]} (${BZ_TG[i][1]})</b><p>${BZ_TGD[i]}</p></div><em>${n}</em></div>`).join('')}
+      <p class="sj-cap">นับจากก้านฟ้าและธาตุหลักในกิ่งดินของทั้ง 4 เสา ดาวที่ปรากฏบ่อยคือนิสัยเด่นของเรา</p></div>
+
+    <div class="sj-card bz-c"><div class="bz-h"><i>肆</i><b>ปีชง 2570 ปีมะแม (丁未 เต็งบี่)</b></div>
+      <div class="bz-chong ${ch ? (yb === 1 ? 'hard' : 'soft') : 'ok'}"><small>ปี${SJ_ANI[yb].split(' ')[0]} (${SJ_BR[yb]} ${BZ_BRT[yb]})</small><b>${ch ? ch[0] : 'ไม่ชง'}</b><p>${ch ? ch[1] : 'ปี 2570 ไม่ได้ชงกับปีนักษัตรของเรา ทำสิ่งที่ตั้งใจได้เต็มที่'}</p></div>
+      ${ch ? `<p class="sjd-tip"><b>เสริมดวงแบบไม่ต้องเสียเงิน</b> ทำบุญตามที่สะดวก ไหว้ไท้ส่วยเอี๊ยตามความเชื่อ ใส่สี${YX.col}ในวันสำคัญ ขับรถและเดินทางให้ระวังขึ้น และไม่รีบตัดสินใจเรื่องใหญ่</p>` : ''}
+      <div class="bz-zo">${[1,7,10,4].map(b => `<div class="${b === yb ? 'me' : ''} ${b === 1 ? 'hard' : 'soft'}"><b>${SJ_BR[b]}</b><span><strong>ปี${SJ_ANI[b].split(' ')[0]}</strong> ${BZ_CHONG70[b][0]}</span></div>`).join('')}</div>
+      <p class="sj-cap">อ้างอิงตามที่ซินแสและสื่อไทยส่วนใหญ่ระบุ บางสำนักนับปีชงร่วมต่างกันเล็กน้อย ปีใหม่จีนแบบปาจื้อเริ่มที่ลี่ชุน 4 ก.พ. 70 ส่วนบางสำนักนับจากตรุษจีน 6 ก.พ. 70 คนเกิดเดือนมกราคมถึงต้นกุมภาพันธ์ ให้นับเป็นปีนักษัตรก่อนหน้า</p></div>
+
+    <div class="sj-card bz-c"><div class="bz-h"><i>伍</i><b>風水 ฮวงจุ้ยประจำตัว</b></div>
+      <div class="bz-kua"><div><small>เลขกัว 命卦</small><b>${kua}</b><span>${east ? 'กลุ่มตะวันออก 東四命' : 'กลุ่มตะวันตก 西四命'}</span></div><p>คิดจากปีเกิด ${Y + 543} ตามปฏิทินจีน และเพศ${X.male ? 'ชาย' : 'หญิง'}</p></div>
+      ${dirs.map((d, i) => `<div class="bz-dir"><span>${d}</span><div><b>${BZ_DIRN[i][0]}</b><p>${BZ_DIRN[i][1]}</p></div></div>`).join('')}
+      <p class="sj-cap">ใช้กับที่บ้านหรือที่ที่จัดเองได้ เช่น หัวนอน โต๊ะ หรือมุมพักผ่อน ที่ทำงานยึดตามที่หน่วยงานจัดไว้</p></div>
+    ${fxShareBtn('bzSh', 'แชร์ปาจื้อของฉันเป็นรูป')}
+    <p class="fx-note">ปาจื้อกับซาจูคำนวณจากหลักเดียวกัน ใช้ข้อมูลวันเกิดชุดเดียวกัน ดูเพื่อความสนุกและเป็นกำลังใจ</p></section>`;
+  body.querySelector('#bzSh').onclick = () => { fxSfx('tap'); fxShareCard({kicker:'ปาจื้อ 八字 ดวงแปดอักษร', title:`เจ้าชะตา ${SJ_ST[dm]} ${BZ_STT[dm]} ${D.t}`, big:R.P.map(p => p ? SJ_ST[p[0]] + SJ_BR[p[1]] : '??').join(' '), bigLabel:strong[1] + ' ' + strong[0], accent:'#F2C14E', seal:'八字', bg0:'#5A1212', bg1:'#1E0A0A',
+    chips:[`ธาตุเสริม ${SJ_EL[X.yong]}`, `สี${YX.col}`, `เลขกัว ${kua}`], lines:[['ปีชง 2570', ch ? ch[0] : 'ไม่ชง'], ['ทิศเงินทอง', dirs[0]], ['ดาวเด่น', topTg.map(([n, i]) => BZ_TG[i][2]).join(' ')]], file:'ปาจื้อของฉัน'}); };
+}
 
 })();
 /* ---------- หน้าตา ---------- */
@@ -2825,6 +2892,33 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 `;
   css += `
 .fx-share{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;border:1px solid #E9C77B88;border-radius:14px;padding:11px;background:linear-gradient(135deg,#E9C77B26,#ffffff08);color:#F7E3AE;font:700 14.5px var(--head,inherit);cursor:pointer}
+`;
+  css += `
+.xp.z{grid-column:1/-1;background:linear-gradient(135deg,#5A1212,#2A1E44)}.xp.z span{background:linear-gradient(135deg,#F2C14E,#C0392B);font-size:14px}
+.bz{display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+.bz-hero{text-align:center;padding:18px 12px 16px;border-radius:24px;background:radial-gradient(circle at 50% 0%,#8E1F1F,#4A0F12 60%,#2A0A10);border:1.5px solid #E9C77B88;box-shadow:inset 0 0 0 4px #E9C77B1a}
+.bz-hero small{font-size:12px;letter-spacing:.1em;color:#F2D48C}.bz-hero h2{margin:6px 0 12px!important;font-size:26px!important;color:#FFE9B8}.bz-hero p{margin:12px 0 0;font-size:14px;color:#FFE2D0}.bz-hero p b{color:#FFE9B8}
+.bz-pil{display:flex;justify-content:center;gap:7px}.bz-pil div{display:flex;flex-direction:column;align-items:center;width:62px;border-radius:12px;padding:6px 0 5px;background:#00000040;border:1px solid #E9C77B55}
+.bz-pil small{font-size:10.5px;color:#F2D48C}.bz-pil b{font:800 27px serif;line-height:1.15;text-shadow:0 1px 0 #0006}.bz-pil em{font-style:normal;font-size:11px;color:#FFE2D0;margin-bottom:2px}.bz-pil .off b{color:#ffffff44}
+.bz-c{border-color:#E9C77B44!important;background:linear-gradient(180deg,#2A1218,#1C1326)!important}
+.bz-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #E9C77B33}.bz-h i{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;font:800 15px serif;font-style:normal;background:#C0392B;color:#FFE9B8;border:1px solid #F2C14E}
+.bz-h b{font:800 15px var(--head,inherit);color:#FFE9B8}
+.bz-str{display:flex;gap:12px;align-items:center}.bz-str span{width:56px;height:56px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 15px serif;background:#F2C14E;color:#5A1212}.bz-str b{font-size:16px;color:#FFE9B8}.bz-str p{margin:2px 0 0!important;font-size:13.5px}
+.bz-el{display:grid;gap:6px;margin-top:10px}.bz-el div{display:grid;grid-template-columns:28px 1fr 74px;gap:8px;align-items:center}.bz-el b{font:800 18px serif;color:var(--c)}
+.bz-el i{height:9px;border-radius:9px;background:#ffffff12;overflow:hidden}.bz-el s{display:block;height:100%;background:var(--c);border-radius:9px}.bz-el span{font-size:12.5px;color:#E6DDF0;text-align:right}
+.bz-yong{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}.bz-yong div{text-align:center;border-radius:14px;padding:9px 4px;background:color-mix(in srgb,var(--c) 18%,#1C1326);border:1.5px solid var(--c)}
+.bz-yong .ng{border-style:dashed;opacity:.85}.bz-yong small{display:block;font-size:11px;color:#E6DDF0}.bz-yong b{display:block;font:800 30px serif;color:var(--c);line-height:1.2}.bz-yong span{font-size:12.5px}
+.bz-tg{display:flex;gap:10px;align-items:center;border-radius:13px;padding:9px 10px;margin-top:6px;background:#ffffff08}.bz-tg>span{width:50px;flex:none;text-align:center;font:800 16px serif;color:#F2C14E}
+.bz-tg div{flex:1}.bz-tg b{font-size:14px;color:#FFE9B8}.bz-tg p{margin:2px 0 0!important;font-size:13px}.bz-tg em{font-style:normal;font:800 18px var(--head,inherit);color:#F2C14E}
+.bz-chong{border-radius:16px;padding:12px 14px;text-align:center}.bz-chong.hard{background:#C0392B33;border:1.5px solid #E0524F}.bz-chong.soft{background:#F2C14E1f;border:1.5px solid #F2C14E88}.bz-chong.ok{background:#7FD18B1c;border:1.5px solid #7FD18B88}
+.bz-chong small{font-size:12.5px;color:#E6DDF0}.bz-chong b{display:block;font:800 22px var(--head,inherit);color:#FFE9B8;margin:2px 0}.bz-chong p{margin:0!important;font-size:13.5px}
+.bz-zo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.bz-zo div{display:flex;gap:8px;align-items:center;border-radius:12px;padding:7px 9px;background:#ffffff07}
+.bz-zo b{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;font:700 16px serif;background:#F2C14E26;color:#FFE9B8}.bz-zo .hard b{background:#C0392B66}
+.bz-zo span{font-size:12px;color:#E6DDF0}.bz-zo strong{display:block;color:#FFE9B8;font-size:13px}.bz-zo .me{outline:1.5px solid #F2C14E}
+.bz-kua{display:flex;gap:12px;align-items:center;margin-bottom:6px}.bz-kua>div{flex:none;width:110px;text-align:center;border-radius:14px;padding:8px 4px;background:#C0392B33;border:1px solid #F2C14E88}
+.bz-kua small{display:block;font-size:11px;color:#F2D48C}.bz-kua b{display:block;font:800 34px var(--head,inherit);color:#FFE9B8;line-height:1.1}.bz-kua span{font-size:10.5px;color:#E6DDF0}.bz-kua p{font-size:13px!important;margin:0!important}
+.bz-dir{display:flex;gap:10px;align-items:center;border-radius:12px;padding:8px 10px;margin-top:6px;background:#ffffff08}.bz-dir>span{width:112px;flex:none;font:700 13.5px var(--head,inherit);color:#F2C14E}
+.bz-dir b{font-size:13.5px;color:#FFE9B8}.bz-dir p{margin:1px 0 0!important;font-size:12.5px}
 `;
   const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

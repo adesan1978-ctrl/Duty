@@ -2274,6 +2274,57 @@ function bzKua(Y, male){
   let k = male ? (Y < 2000 ? 10 - r : 9 - r) : (Y < 2000 ? 5 + r : 6 + r);
   while (k > 9) k -= 9; if (k <= 0) k += 9; if (k === 5) k = male ? 2 : 8; return k;
 }
+/* ถามซินแส: ตอบจากผังดวงจริงของแต่ละคน */
+const BZ_Q = {work:'งานปีนี้เป็นยังไง', promo:'จะได้เลื่อนขั้นเมื่อไร', move:'ควรย้ายงานหรือเปลี่ยนงานไหม', fit:'เหมาะกับงานแบบไหน', boss:'หัวหน้าและเพื่อนร่วมงาน',
+  money:'การเงินปีนี้', rich:'ปีไหนเงินดีที่สุด', buy:'ซื้อของใหญ่ ซื้อบ้าน ซื้อรถ', save:'เก็บเงินได้ไหม ระวังอะไร',
+  love:'ความรักปีนี้', mate:'จะเจอคู่หรือแต่งงานเมื่อไร', match:'คู่แบบไหนเหมาะกับเรา', kid:'เรื่องลูก',
+  health:'สุขภาพต้องระวังอะไร', family:'ครอบครัวและพ่อแม่', study:'สอบ เรียนต่อ อบรม', travel:'เดินทาง ย้ายบ้าน', low:'ช่วงไหนต้องระวังที่สุด', luck:'เสริมดวงยังไงดี'};
+const bzCN = t => { let o = String(t); SJ_TG.forEach((x, i) => { o = o.split(x[0]).join(BZ_TG[i][0]); }); return o.replace('ผู้ชายในตำราซาจู', 'ผู้ชายในตำรา').replace('ผู้หญิงในตำราซาจู', 'ผู้หญิงในตำรา').replace('(일지충)', '(日支沖)').replace('(월지충)', '(月支沖)').replace('(년지충)', '(年支沖)').replace('(일지합)', '(日支合)').replace('(역마)', '(驛馬)').replace('(도화)', '(桃花)').replace('(공망)', '(空亡)').replace('(천을귀인)', '(天乙貴人)'); };
+const BZ_QG = [['การงาน', ['work','promo','move','fit','boss']], ['การเงิน', ['money','rich','buy','save']], ['ความรัก', ['love','mate','match','kid']], ['ชีวิตทั่วไป', ['health','family','study','travel','low','luck']]];
+function bzAnswer(k, R, X, BZ, o){
+  const dm = R.dm, nowY = new Date().getFullYear(), yb = R.P[0][1], dB = R.P[2][1];
+  const y0 = new Date().getMonth() >= 10 ? nowY + 1 : nowY;
+  const yrs = Array.from({length: 10}, (_, i) => { const y = y0 + i, F = sjFlow(R, X, sjMod(y - 4, 10), sjMod(y - 4, 12)); F.ev.forEach(e => e.t = bzCN(e.t)); return Object.assign({y, be: y + 543}, F); });
+  const has = (y, keys) => y.ev.some(e => keys.includes(e.k)), find = keys => yrs.filter(y => has(y, keys)).map(y => y.be);
+  const top = (f, n) => yrs.slice().sort((a, b) => f(b) - f(a)).slice(0, n).map(y => y.be).sort();
+  BZ.ly.ev.forEach(e => e.t = bzCN(e.t));
+  const L = BZ.ly, lv = v => v >= 75 ? 'ดีมาก' : v >= 64 ? 'ดี' : v >= 50 ? 'กลางๆ' : 'ต้องระวัง';
+  const evs = keys => L.ev.filter(e => keys.includes(e.k)).map(e => e.t);
+  const mBest = f => FX_TH_M[BZ.mo.slice().sort((a, b) => f(b) - f(a))[0].i];
+  const ani = b => SJ_ANI[b].split(' ')[0], G = o.G;
+  const childG = X.male ? 3 : 1, spouseG = X.male ? 2 : 3;
+  switch (k) {
+    case 'work': return {h: `งานปี 2570 ${lv(L.dom.work)} (${L.dom.work} คะแนน)`, p: [`ก้านปี 丁 เป็น ${BZ_TG[L.tg][0]} ${BZ_TG[L.tg][2]} ของเจ้าชะตา ${BZ_TGD[L.tg]}`].concat(evs(['เลื่อนขั้น','งานหนักขึ้น','ขยับงาน','ฝีมือเด่น','เรียน สอบ','แข่งขัน']).slice(0, 2), [`เดือนที่งานเด่นที่สุดคือ${mBest(m => m.dom.work)}`]), c: []};
+    case 'promo': { const f = find(['เลื่อนขั้น']), g = yrs.filter(y => y.g === 3 || y.g === 4).map(y => y.be);
+      return {h: f.length ? `จังหวะเลื่อนขั้นเด่นในปี ${f.slice(0, 2).join(' และ ')}` : g.length ? `ปีที่มีโอกาสขยับตำแหน่งคือ ${g.slice(0, 2).join(' และ ')} แต่ต้องสร้างผลงานรองรับ` : 'ใน 10 ปีนี้ยังไม่เห็นจังหวะเลื่อนขั้นเด่น ต้องสะสมผลงานไปก่อน', p: [`ซินแสดูจากปีที่ดาวตำแหน่ง (官) หรือดาวผู้อุปถัมภ์ (印) เข้ามา แล้วดวงเรารับไหว`, g.length ? `ปีที่ดาวเหล่านี้เข้ามาคือ ${g.slice(0, 4).join(' ')} เหมาะยื่นขอตำแหน่ง สอบ หรือรับงานสำคัญ` : '', `${G[1]} ${G[3]}`].filter(Boolean), c: f.concat(g).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4)}; }
+    case 'move': { const f = find(['ขยับงาน','เดินทาง ย้าย']), cur = BZ.cur >= 0 ? X.dae[BZ.cur].sc : 60;
+      return {h: f.length ? `ปีที่มีเกณฑ์เปลี่ยนงาน ย้ายหน่วยงาน คือ ${f.slice(0, 3).join(' ')}` : 'ช่วง 10 ปีนี้ดวงไม่ได้ผลักให้เปลี่ยนงาน อยู่ที่เดิมแล้วเติบโตจะดีกว่า', p: [cur >= 65 ? 'วัยจรตอนนี้เป็นขาขึ้น ถ้ามีโอกาสดีเข้ามา ลองคว้าได้' : 'วัยจรตอนนี้เป็นช่วงสะสม ซินแสมักแนะนำให้ตั้งหลักให้มั่นคงก่อนค่อยเปลี่ยน', 'ปีที่กิ่งปะทะเสาเดือน (沖月柱) คือปีที่บ้านของการงานสั่น มักเกิดการเปลี่ยนแปลงแม้ไม่ได้ตั้งใจ'], c: f.slice(0, 4)}; }
+    case 'fit': return {h: G[1], p: [G[3], `ธาตุเสริมดวงบอกว่า ${SJ_JOBS[X.yong]}`, o.D.job], c: []};
+    case 'boss': { const gu = SJ_GUIIN[dm].map(ani);
+      return {h: `ผู้อุปถัมภ์ของเรามักเป็นคนปี${gu.join(' และปี')}`, p: [`ซินแสดูจากดาว 天乙貴人 ของเจ้าชะตา ${SJ_ST[dm]} ซึ่งอยู่ที่กิ่ง ${SJ_GUIIN[dm].map(b => SJ_BR[b]).join(' ')}`, X.gw[0] >= 2 ? 'ดวงมีดาวพวกพ้องแรง เพื่อนร่วมงานเยอะ แต่ระวังเรื่องเงินกับเพื่อนและการแข่งกันเอง' : 'ทำงานกับเพื่อนร่วมงานได้ราบรื่น', X.gw[3] >= 1.5 ? 'ดาวขุนนางชัด หัวหน้ามักไว้ใจให้ดูแลงานสำคัญ' : 'กับหัวหน้า ให้เน้นส่งงานตรงเวลาและสื่อสารบ่อยๆ'], c: find(['มีผู้ใหญ่ช่วย']).slice(0, 3)}; }
+    case 'money': return {h: `การเงินปี 2570 ${lv(L.dom.money)} (${L.dom.money} คะแนน)`, p: evs(['เงินเข้า','เงินผ่านมือ','แข่งขัน','ช่องว่าง']).concat([`เดือนที่เงินเด่นคือ${mBest(m => m.dom.money)}`, X.ratio < .38 && X.gw[2] > 1.8 ? 'ตัวเราอ่อนแต่เงินเยอะ (財多身弱) เงินผ่านมือเยอะแต่เก็บยาก ต้องมีระบบแบ่งเงินออม' : '']).filter(Boolean), c: []};
+    case 'rich': { const t = top(y => y.dom.money, 3); return {h: `ปีที่การเงินเด่นที่สุดคือ ${t.join(' ')}`, p: ['ซินแสดูจากปีที่ดาวทรัพย์ (財) เข้ามาและตัวเรามีแรงพอจะเก็บไว้ได้', `ส่วนวัยจรที่การเงินมั่นคงที่สุดคืออายุ ${X.dae.filter(l => l.age <= 70).sort((a, b) => b.sc - a.sc)[0].age} ปีขึ้นไป 10 ปี`], c: t}; }
+    case 'buy': { const ok = yrs.filter(y => y.dom.money >= 62 && !y.ev.some(e => ['เปลี่ยนแปลงใกล้ตัว','ดวงชง','ช่องว่าง'].includes(e.k))).map(y => y.be).slice(0, 3);
+      return {h: ok.length ? `ปีที่เหมาะซื้อของใหญ่คือ ${ok.join(' ')}` : 'ช่วงนี้ยังไม่มีปีที่ดวงหนุนเรื่องซื้อของใหญ่ชัดๆ ค่อยเป็นค่อยไปดีกว่า', p: ['ซินแสเลือกปีที่ดาวทรัพย์ดี และไม่มีกิ่งปะทะดวงหรือตกช่องว่าง', 'ถ้าจะเลือกวันโอนหรือวันรับรถ ใช้ตัวหาฤกษ์ในหน้าซาจูเจาะลึกได้ เลือกเรื่องเงิน ซื้อของใหญ่', 'ดวงเป็นแค่แนวทาง เรื่องเงินก้อนใหญ่ควรดูกำลังผ่อนจริงของตัวเองประกอบด้วย'], c: ok}; }
+    case 'save': return {h: X.gw[2] > 2.6 ? 'หาเงินเก่ง แต่ใช้เก่งพอกัน' : X.gw[2] < .6 ? 'เงินมาจากความขยัน ค่อยๆ สะสมจะรวยช้าแต่ชัวร์' : 'การเงินพอดี เก็บได้ถ้ามีวินัย', p: [X.gw[0] >= 2 ? 'ดาวพวกพ้องแรง ระวังเลี้ยงเพื่อน ให้ยืม หรือค้ำประกัน' : 'ไม่ค่อยมีเรื่องเงินรั่วจากคนอื่น', 'ปีที่ดาวชิงทรัพย์ (劫財) เข้ามาคือปีที่ต้องระวังเงินรั่วที่สุด' + (yrs.filter(y => y.tg === 1).length ? ' ได้แก่ ' + yrs.filter(y => y.tg === 1).map(y => y.be).join(' ') : ''), `เสริมดวงการเงินด้วยสี${SJ_ELX[X.yong].col}ที่กระเป๋าสตางค์`], c: []};
+    case 'love': return {h: `ความรักปี 2570 ${lv(L.dom.love)} (${L.dom.love} คะแนน)`, p: evs(['ดาวคู่ครอง','มีคนเข้ามา','เสน่ห์แรง','เปลี่ยนแปลงใกล้ตัว']).concat([`เดือนที่ความรักเด่นคือ${mBest(m => m.dom.love)}`]), c: []};
+    case 'mate': { const f = find(['ดาวคู่ครอง','มีคนเข้ามา']); return {h: f.length ? `ปีที่ความรักและคู่ครองเด่นคือ ${f.slice(0, 3).join(' ')}` : 'ใน 10 ปีนี้ดาวคู่ครองไม่ได้เข้ามาชัด ความรักจะมาแบบค่อยเป็นค่อยไป', p: [`${X.male ? 'ผู้ชายดูคู่จากดาวทรัพย์ (財)' : 'ผู้หญิงดูคู่จากดาวขุนนาง (官)'} และดูปีที่กิ่งผสานกับบ้านคู่ครอง (日支合)`, `บ้านคู่ครองของเราคือกิ่ง ${SJ_BR[dB]} (${BZ_BRT[dB]})`], c: f.slice(0, 4)}; }
+    case 'match': { const hap = [0,1,2,3,4,5,6,7,8,9,10,11].filter(b => sjPairIn(SJ_HAP, b, dB)), sam = [0,1,2,3,4,5,6,7,8,9,10,11].filter(b => b !== yb && SJ_GRP3(b) === SJ_GRP3(yb)), bad = (dB + 6) % 12;
+      return {h: `คนปี${hap.concat(sam).filter((v, i, a) => a.indexOf(v) === i).map(ani).join(' ')} เข้ากับเราดี`, p: [`ปี${hap.map(ani).join('')} กิ่งผสานกับบ้านคู่ครองของเรา (六合)`, `ปี${sam.map(ani).join(' ')} อยู่กลุ่มสามประสานกับปีเกิดเรา (三合)`, `ส่วนปี${ani(bad)} ปะทะกับบ้านคู่ครอง คบกันได้ แต่ต้องปรับเข้าหากันมากหน่อย`, `คนที่มีธาตุ${SJ_EL[X.yong]}เด่นจะช่วยเสริมดวงเรา`], c: []}; }
+    case 'kid': { const f = yrs.filter(y => y.g === childG).map(y => y.be); return {h: f.length ? `ปีที่ดาวลูกเข้ามาคือ ${f.slice(0, 3).join(' ')}` : 'ใน 10 ปีนี้ดาวลูกไม่ได้เข้ามาชัด', p: [`${X.male ? 'ผู้ชายดูลูกจากดาวขุนนาง (官)' : 'ผู้หญิงดูลูกจากดาวการแสดงออก (食傷)'} เสายามคือบ้านของลูก`, 'เป็นความเชื่อเพื่อเป็นกำลังใจ เรื่องจริงขึ้นกับความพร้อมของครอบครัว'], c: f.slice(0, 3)}; }
+    case 'health': { const mn = X.elw.indexOf(Math.min(...X.elw)), mx = X.elw.indexOf(Math.max(...X.elw)), lowY = top(y => -y.dom.health, 2);
+      return {h: `ดูแล${SJ_ORG[mn][0].split(' ').slice(0, 2).join(' ')}เป็นพิเศษ`, p: [`ธาตุ${SJ_EL[mn]}น้อยที่สุดในดวง ตำราจีนโยงกับ${SJ_ORG[mn][0]} ${SJ_ORG[mn][1]}`, `ธาตุ${SJ_EL[mx]}มากที่สุด ระวัง${SJ_ORG[mx][0]}`, `ปีที่ควรตรวจสุขภาพและพักให้มากคือ ${lowY.join(' ')}`, 'เป็นแนวทางดูแลตัวเองตามตำรา ถ้าไม่สบายควรไปพบแพทย์'], c: lowY}; }
+    case 'family': return {h: X.gw[4] >= 1.6 ? 'ได้รับความรักและการดูแลจากพ่อแม่ผู้ใหญ่มาก' : 'พึ่งตัวเองได้ตั้งแต่เด็ก', p: [`เสาปีและเสาเดือนคือบ้านของพ่อแม่และครอบครัว ${BZ.pal[1].t}`, find(['ดวงชง']).length ? `ปี ${find(['ดวงชง']).slice(0, 2).join(' ')} กิ่งปะทะปีเกิด ควรใส่ใจสุขภาพผู้ใหญ่ในบ้าน` : 'ช่วง 10 ปีนี้ไม่มีปีที่ปะทะปีเกิดแรงๆ'], c: []};
+    case 'study': { const f = yrs.filter(y => y.g === 4).map(y => y.be), wc = sjSals(R).some(x => x.k === '문창귀인');
+      return {h: f.length ? `ปีที่เหมาะสอบและเรียนคือ ${f.slice(0, 3).join(' ')}` : 'ทุกปีเรียนได้ แต่ไม่มีปีที่ดาวปัญญาเข้ามาเด่น', p: [wc ? 'ในดวงมีดาวบัณฑิต (文昌貴人) หัวไว เรียนรู้เร็ว เหมาะสอบและเป็นผู้สอน' : 'เรียนรู้ได้ดีเมื่อลงมือทำจริง', 'ปีที่ดาวผู้อุปถัมภ์ (印) เข้ามา ความรู้เข้าหัวง่าย มีคนแนะนำ'], c: f.slice(0, 3)}; }
+    case 'travel': { const f = find(['เดินทาง ย้าย']); return {h: f.length ? `ปีที่มีเกณฑ์เดินทางหรือย้ายบ้านคือ ${f.slice(0, 3).join(' ')}` : 'ใน 10 ปีนี้ไม่มีปีที่ดาวม้าเดินทางเข้ามาเด่น', p: ['ซินแสดูจากดาวม้าเดินทาง (驛馬) ที่เข้ามาในแต่ละปี', `ทิศมงคลประจำตัวของเราคือ${o.dirs[0]}`], c: f.slice(0, 3)}; }
+    case 'low': { const lo = top(y => -y.sc, 2), ld = X.dae.filter(l => l.age <= 70 && (BZ.cur < 0 || l.age >= X.dae[BZ.cur].age)).sort((a, b) => a.sc - b.sc)[0];
+      return {h: `ปีที่ต้องประคองตัวที่สุดคือ ${lo.join(' และ ')}`, p: [yrs.filter(y => lo.includes(y.be)).map(y => `${y.be}: ${y.ev.filter(e => e.tone < 0).map(e => e.k).join(' ') || 'ธาตุที่ขัดดวงแรง'}`).join(' · '), ld ? `วัยจรที่ต้องอดทนที่สุดคืออายุ ${ld.age} ถึง ${ld.age + 9} ปี` : '', o.ch ? `ปี 2570 เป็นปี${o.ch[0]}ด้วย` : '', 'ไม่ใช่ช่วงร้าย แค่ไม่ควรเสี่ยงเรื่องใหญ่ และดูแลสุขภาพให้ดี'].filter(Boolean), c: lo}; }
+    case 'luck': { const Y = SJ_ELX[X.yong]; return {h: `เสริมดวงด้วยธาตุ${SJ_EL[X.yong]}`, p: [`สี${Y.col} เลข ${Y.num} ทิศ${Y.dir}`, Y.tip, `ทิศเงินทองของเลขกัว ${o.kua} คือ${o.dirs[0]} ลองหันโต๊ะหรือที่นั่งประจำไปทางนี้`, `เลี่ยงสี${SJ_ELX[X.gi].col}ในวันสำคัญ`], c: []}; }
+  }
+  return {h: '', p: []};
+}
+
 function baziView(body){
   const s = sjSaved();
   if (!s) { body.innerHTML = `<section class="bz"><div class="bz-hero"><small>八字 · ดวงแปดอักษรแบบจีน</small><h2>ปาจื้อ</h2><p>ใช้วันเกิดชุดเดียวกับซาจู ใส่ครั้งเดียวดูได้ทั้งสองแบบ</p><button type="button" class="fx-btn main" id="bzF">ใส่วันเกิด</button></div></section>`;
@@ -2285,38 +2336,97 @@ function baziView(body){
   const topTg = cnt.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 3);
   const tot = X.elw.reduce((a, b) => a + b, 0), YX = SJ_ELX[X.yong], HX = SJ_ELX[X.hee], GX = SJ_ELX[X.gi];
   const strong = X.ratio >= .48 ? ['身強','ดวงแข็ง','เจ้าชะตามีกำลัง ยืนได้ด้วยตัวเอง ยิ่งได้ใช้ฝีมือและรับงานท้าทายยิ่งดี'] : X.ratio >= .38 ? ['中和','ดวงสมดุล','ธาตุค่อนข้างกลมกลืน ปรับตัวเก่ง ชีวิตขึ้นลงไม่แรง'] : ['身弱','ดวงอ่อน','เจ้าชะตาต้องการแรงหนุน จะไปได้ดีเมื่อมีผู้ใหญ่ ทีม หรือได้เรียนรู้เพิ่ม'];
+  const G = SJ_GYEOK[X.gyeok], age = new Date().getFullYear() - (s.y - 543);
+  const BZ = {colD: v => v >= 75 ? '#F2C14E' : v >= 64 ? '#7FD18B' : v >= 50 ? '#8EC5FF' : '#F08A8A'};
+  BZ.cur = X.dae.findIndex((l, i) => l.age <= age && (!X.dae[i + 1] || X.dae[i + 1].age > age));
+  const PALN = ['เสาปี · บรรพบุรุษ วัยเด็ก', 'เสาเดือน · พ่อแม่ การงาน', 'เสาวัน · ตัวเรา คู่ครอง', 'เสายาม · ลูก บั้นปลาย'];
+  const GRPT = ['มีพี่น้อง เพื่อน และพวกพ้องเข้ามาเกี่ยวข้องมาก', 'เด่นเรื่องฝีมือ ความคิดสร้างสรรค์ และการแสดงออก', 'เด่นเรื่องเงินทองและการบริหารจัดการ', 'เด่นเรื่องหน้าที่ ความรับผิดชอบ และระเบียบวินัย', 'มีผู้ใหญ่ ความรู้ และการดูแลเกื้อหนุน'];
+  BZ.pal = R.P.map((p, i) => { if (!p) return {n: PALN[i], st: '?', br: '?', h: 'ไม่ทราบเวลาเกิด', t: 'เสายามจึงอ่านไม่ได้'};
+    const ts = i === 2 ? null : sjTG(dm, p[0]), tb = sjTG(dm, SJ_HID[p[1]][0]), main = ts != null ? ts : tb;
+    return {n: PALN[i], st: i === 2 ? '日主' : BZ_TG[ts][0], br: BZ_TG[tb][0], h: i === 2 ? `บ้านคู่ครองมี ${BZ_TG[tb][0]} ${BZ_TG[tb][2]}` : `${BZ_TG[main][0]} ${BZ_TG[main][2]}`,
+      t: (i === 2 ? 'ชีวิตคู่และวัยกลางคน' : ['ช่วงวัยเด็กและครอบครัวเดิม', 'ช่วงวัยทำงาน', '', 'ช่วงบั้นปลายและเรื่องลูก'][i]) + GRPT[(i === 2 ? tb : main) >> 1]}; });
+  BZ.sal = sjSals(R).map(x => ({c: SJ_SAL[x.k][0], th: SJ_SAL[x.k][1], d: SJ_SAL[x.k][2], at: x.at.join(' ')}));
+  const gg = sjGong(R), gHit = R.P.map((p, i) => p && gg.includes(p[1]) ? ['ปี','เดือน','วัน','ยาม'][i] : null).filter(Boolean);
+  BZ.gong = gHit.length ? `${gg.map(b => SJ_BR[b]).join(' ')} ตกที่เสา${gHit.join(' ')}` : '';
+  BZ.ly = sjFlow(R, X, 3, 7); BZ.ly.ev.forEach(e => e.t = bzCN(e.t)); BZ.lyLv = SJ_LV.find(l => BZ.ly.sc >= l[0]) || SJ_LV[3];
+  const MS2 = sjMonths(dm, 2026).concat(sjMonths(dm, 2027));
+  BZ.mo = Array.from({length: 12}, (_, i) => { const t = Date.UTC(2027, i, 15, 5), M = MS2.find(x => t >= x.from && t < x.to) || MS2[0]; return Object.assign({i}, sjFlow(R, X, M.st, M.br)); });
+  const msc = m => m.dom.work + m.dom.money + m.dom.love + m.dom.health;
+  BZ.bestM = BZ.mo.slice().sort((a, b) => msc(b) - msc(a)).slice(0, 3).map(m => m.i).sort((a, b) => a - b);
+  BZ.badM = BZ.mo.slice().sort((a, b) => msc(a) - msc(b)).slice(0, 2).map(m => m.i).sort((a, b) => a - b);
+  const bestD = X.dae.filter(l => l.age <= 70).sort((a, b) => b.sc - a.sc)[0];
+  BZ.sum = `ดวงนี้เป็น ${G[0]} ${G[1]} เจ้าชะตาเป็น${D.t} (${SJ_ST[dm]} ${BZ_STT[dm]}) ${strong[1]} ซินแสจะให้ใช้ธาตุ${SJ_EL[X.yong]}เป็นธาตุเสริมดวง และระวังธาตุ${SJ_EL[X.gi]} `
+    + `ช่วงวัยจรที่ดีที่สุดคืออายุ ${bestD.age} ถึง ${bestD.age + 9} ปี ${BZ.cur >= 0 ? `ตอนนี้อยู่ในวัยจร ${SJ_ST[X.dae[BZ.cur].s]}${SJ_BR[X.dae[BZ.cur].b]} ${X.dae[BZ.cur].sc >= 72 ? 'เป็นช่วงขาขึ้น' : X.dae[BZ.cur].sc >= 55 ? 'เป็นช่วงทรงตัว' : 'เป็นช่วงที่ต้องอดทนและสะสม'} ` : ''}`
+    + `ส่วนปี 2570 ดวงปี${BZ.lyLv[2]} ${ch ? 'และเป็นปี' + ch[0] + ' ' : ''}เด่นที่สุดในเดือน${FX_TH_M[BZ.bestM[0]]}`;
+  BZ.key = [['โครงดวง', `${G[0]} ${G[1]}`], ['เจ้าชะตา', `${SJ_ST[dm]} ${D.t}`], ['กำลังดวง', `${strong[0]} ${strong[1]}`], ['ธาตุเสริมดวง', `${SJ_ELH[X.yong]} ธาตุ${SJ_EL[X.yong]}`], ['ดวงปี 2570', `${BZ.ly.sc} ดวง${BZ.lyLv[2]}`]];
   body.innerHTML = `<section class="bz">
     <div class="bz-hero"><small>八字 · ดวงแปดอักษรแบบจีน</small><h2>ปาจื้อของฉัน</h2>
       <div class="bz-pil">${R.P.map((p, i) => p ? `<div><small>${['年 ปี','月 เดือน','日 วัน','時 ยาม'][i]}</small><b style="color:${SJ_ELX[sjEl(p[0])].c}">${SJ_ST[p[0]]}</b><em>${BZ_STT[p[0]]}</em><b style="color:${SJ_ELX[SJ_BR_EL[p[1]]].c}">${SJ_BR[p[1]]}</b><em>${BZ_BRT[p[1]]}</em></div>` : `<div class="off"><small>時 ยาม</small><b>?</b><em>ไม่ทราบ</em><b>?</b><em></em></div>`).join('')}</div>
       <p>เจ้าชะตา (日主) คือ <b>${SJ_ST[dm]} ${BZ_STT[dm]}</b> ${D.t}</p></div>
 
-    <div class="sj-card bz-c"><div class="bz-h"><i>壹</i><b>เจ้าชะตาและกำลังดวง</b></div>
+    <nav class="sjp-nav bz-nav">${[['bz0','總評 สรุป'],['bzq','ถามซินแส'],['bz1','กำลังดวง'],['bz2','ธาตุเสริม'],['bz6','โครงดวง'],['bz7','สิบเทพ 4 เสา'],['bz8','ดาวพิเศษ'],['bz9','วัยจร'],['bz10','ปี 2570'],['bz4','ปีชง'],['bz5','ฮวงจุ้ย']].map(c => `<button type="button" data-go="${c[0]}">${c[1]}</button>`).join('')}</nav>
+    <div class="sj-card bz-c sjp-c" id="bz0"><div class="bz-h"><i>總</i><b>總評 สรุปดวงแบบซินแส</b></div>
+      <p>${BZ.sum}</p><ul class="sjp-key">${BZ.key.map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join('')}</ul></div>
+
+    <div class="sj-card bz-c sjp-c" id="bzq"><div class="bz-h"><i>問</i><b>ถามซินแส อยากรู้เรื่องไหนกดเลย</b></div>
+      ${BZ_QG.map(([g, L]) => `<div class="bzq-g"><small>${g}</small><div>${L.map(k => `<button type="button" data-q="${k}">${BZ_Q[k]}</button>`).join('')}</div></div>`).join('')}
+      <div id="bzA"></div></div>
+
+    <div class="sj-card bz-c sjp-c" id="bz1"><div class="bz-h"><i>壹</i><b>เจ้าชะตาและกำลังดวง</b></div>
       <div class="bz-str"><span>${strong[0]}</span><div><b>${strong[1]}</b><p>${strong[2]}</p></div></div>
       <p>${D.s ? 'จุดเด่น ' + D.s : ''}</p>
       <div class="bz-el">${[0,1,2,3,4].map(e => `<div style="--c:${SJ_ELX[e].c}"><b>${SJ_ELH[e]}</b><i><s style="width:${Math.round(X.elw[e] / tot * 100)}%"></s></i><span>${SJ_EL[e]} ${Math.round(X.elw[e] / tot * 100)}%</span></div>`).join('')}</div></div>
 
-    <div class="sj-card bz-c"><div class="bz-h"><i>貳</i><b>喜用神 ธาตุเสริมดวง</b></div>
+    <div class="sj-card bz-c sjp-c" id="bz2"><div class="bz-h"><i>貳</i><b>喜用神 ธาตุเสริมดวง</b></div>
       <div class="bz-yong"><div style="--c:${YX.c}"><small>ธาตุหลัก 用神</small><b>${SJ_ELH[X.yong]}</b><span>ธาตุ${SJ_EL[X.yong]}</span></div><div style="--c:${HX.c}"><small>ธาตุรอง 喜神</small><b>${SJ_ELH[X.hee]}</b><span>ธาตุ${SJ_EL[X.hee]}</span></div><div class="ng" style="--c:${GX.c}"><small>ธาตุควรเลี่ยง 忌神</small><b>${SJ_ELH[X.gi]}</b><span>ธาตุ${SJ_EL[X.gi]}</span></div></div>
       <div class="sjd-lucky" style="--c:${YX.c}"><div><small>สีเสริมดวง</small><b>${YX.col}</b></div><div><small>เลขมงคล</small><b>${YX.num}</b></div><div><small>ทิศมงคล</small><b>${YX.dir}</b></div></div>
       <p class="sjd-tip"><b>ของใช้ประจำตัว</b> ${YX.tip}</p>
       <p class="sj-cap">สี${GX.col}เป็นสีของธาตุที่ควรเลี่ยง ไม่ได้ห้ามใช้ แค่ไม่ควรใช้เป็นสีหลักในวันสำคัญ</p></div>
 
-    <div class="sj-card bz-c"><div class="bz-h"><i>參</i><b>十神 ดาวเด่นในดวง</b></div>
+    <div class="sj-card bz-c sjp-c" id="bz3"><div class="bz-h"><i>參</i><b>十神 ดาวเด่นในดวง</b></div>
       ${topTg.map(([n, i]) => `<div class="bz-tg"><span>${BZ_TG[i][0]}</span><div><b>${BZ_TG[i][2]} (${BZ_TG[i][1]})</b><p>${BZ_TGD[i]}</p></div><em>${n}</em></div>`).join('')}
       <p class="sj-cap">นับจากก้านฟ้าและธาตุหลักในกิ่งดินของทั้ง 4 เสา ดาวที่ปรากฏบ่อยคือนิสัยเด่นของเรา</p></div>
 
-    <div class="sj-card bz-c"><div class="bz-h"><i>肆</i><b>ปีชง 2570 ปีมะแม (丁未 เต็งบี่)</b></div>
+    <div class="sj-card bz-c sjp-c" id="bz4"><div class="bz-h"><i>肆</i><b>ปีชง 2570 ปีมะแม (丁未 เต็งบี่)</b></div>
       <div class="bz-chong ${ch ? (yb === 1 ? 'hard' : 'soft') : 'ok'}"><small>ปี${SJ_ANI[yb].split(' ')[0]} (${SJ_BR[yb]} ${BZ_BRT[yb]})</small><b>${ch ? ch[0] : 'ไม่ชง'}</b><p>${ch ? ch[1] : 'ปี 2570 ไม่ได้ชงกับปีนักษัตรของเรา ทำสิ่งที่ตั้งใจได้เต็มที่'}</p></div>
       ${ch ? `<p class="sjd-tip"><b>เสริมดวงแบบไม่ต้องเสียเงิน</b> ทำบุญตามที่สะดวก ไหว้ไท้ส่วยเอี๊ยตามความเชื่อ ใส่สี${YX.col}ในวันสำคัญ ขับรถและเดินทางให้ระวังขึ้น และไม่รีบตัดสินใจเรื่องใหญ่</p>` : ''}
       <div class="bz-zo">${[1,7,10,4].map(b => `<div class="${b === yb ? 'me' : ''} ${b === 1 ? 'hard' : 'soft'}"><b>${SJ_BR[b]}</b><span><strong>ปี${SJ_ANI[b].split(' ')[0]}</strong> ${BZ_CHONG70[b][0]}</span></div>`).join('')}</div>
       <p class="sj-cap">อ้างอิงตามที่ซินแสและสื่อไทยส่วนใหญ่ระบุ บางสำนักนับปีชงร่วมต่างกันเล็กน้อย ปีใหม่จีนแบบปาจื้อเริ่มที่ลี่ชุน 4 ก.พ. 70 ส่วนบางสำนักนับจากตรุษจีน 6 ก.พ. 70 คนเกิดเดือนมกราคมถึงต้นกุมภาพันธ์ ให้นับเป็นปีนักษัตรก่อนหน้า</p></div>
 
-    <div class="sj-card bz-c"><div class="bz-h"><i>伍</i><b>風水 ฮวงจุ้ยประจำตัว</b></div>
+    <div class="sj-card bz-c sjp-c" id="bz5"><div class="bz-h"><i>伍</i><b>風水 ฮวงจุ้ยประจำตัว</b></div>
       <div class="bz-kua"><div><small>เลขกัว 命卦</small><b>${kua}</b><span>${east ? 'กลุ่มตะวันออก 東四命' : 'กลุ่มตะวันตก 西四命'}</span></div><p>คิดจากปีเกิด ${Y + 543} ตามปฏิทินจีน และเพศ${X.male ? 'ชาย' : 'หญิง'}</p></div>
       ${dirs.map((d, i) => `<div class="bz-dir"><span>${d}</span><div><b>${BZ_DIRN[i][0]}</b><p>${BZ_DIRN[i][1]}</p></div></div>`).join('')}
       <p class="sj-cap">ใช้กับที่บ้านหรือที่ที่จัดเองได้ เช่น หัวนอน โต๊ะ หรือมุมพักผ่อน ที่ทำงานยึดตามที่หน่วยงานจัดไว้</p></div>
+    <div class="sj-card bz-c sjp-c" id="bz6"><div class="bz-h"><i>陸</i><b>格局 โครงดวง</b></div>
+      <div class="sjp-gy"><div class="sjp-seal">${G[0]}</div><div><b>${G[0]} ${G[1]}</b><small>ดูจากกิ่งเดือน ${SJ_BR[R.P[1][1]]} (${BZ_BRT[R.P[1][1]]}) ซึ่งเป็นเสาที่ซินแสให้น้ำหนักมากที่สุด ${X.tou ? 'ธาตุในกิ่งโผล่ขึ้นก้านฟ้า (透干) โครงดวงจึงชัด' : 'ธาตุหลักซ่อนอยู่ในกิ่ง'}</small></div></div>
+      <p>${G[2]}</p><p><b class="sjp-b">งานที่เหมาะ</b> ${G[3]}</p><p><b class="sjp-b">ข้อควรระวัง</b> ${G[4]}</p></div>
+
+    <div class="sj-card bz-c sjp-c" id="bz7"><div class="bz-h"><i>柒</i><b>十神 ดาวประจำเสาทั้ง 4 (宮位)</b></div>
+      ${BZ.pal.map(x => `<div class="bz-pal"><div><small>${x.n}</small><b>${x.st}</b><em>${x.br}</em></div><p><b>${x.h}</b> ${x.t}</p></div>`).join('')}
+      <p class="sj-cap">ซินแสอ่านเสาปีเป็นวัยเด็ก เสาเดือนเป็นวัยทำงาน เสาวันเป็นวัยกลางคนและคู่ครอง เสายามเป็นบั้นปลาย</p></div>
+
+    <div class="sj-card bz-c sjp-c" id="bz8"><div class="bz-h"><i>捌</i><b>神煞 ดาวพิเศษในดวง</b></div>
+      ${BZ.sal.length ? BZ.sal.map(x => `<div class="bz-tg"><span>${x.c}</span><div><b>${x.th} อยู่เสา${x.at}</b><p>${x.d}</p></div></div>`).join('') : '<p>ในดวงไม่มีดาวพิเศษเด่น ซินแสถือว่าชีวิตเรียบ ไม่หวือหวา ความสำเร็จมาจากความพยายามของตัวเอง</p>'}
+      ${BZ.gong ? `<p class="sj-say"><b>空亡 ช่องว่างของดวง</b> กิ่ง ${BZ.gong} สิ่งที่อยู่ในเสานั้นมักได้ไม่เต็ม ต้องใช้ความพยายามมากกว่าปกติ</p>` : ''}</div>
+
+    <div class="sj-card bz-c sjp-c" id="bz9"><div class="bz-h"><i>玖</i><b>大運 วัยจร 10 ปี</b></div>
+      ${sjGraph(X.dae.map(l => l.sc), X.dae.map(l => l.age), BZ.cur)}
+      <div class="sjp-dae">${X.dae.map((l, i) => `<div class="${i === BZ.cur ? 'on' : ''}"><small>อายุ ${l.age} ถึง ${l.age + 9}</small><b>${SJ_ST[l.s]}${SJ_BR[l.b]} ${BZ_STT[l.s]}${BZ_BRT[l.b]} · ${l.sc}</b><p>${BZ_TG[sjTG(dm, l.s)][0]} ${BZ_TG[sjTG(dm, l.s)][2]} ${SJ_YR[sjTG(dm, l.s)].replace(/^ปี/, 'ช่วง')}</p></div>`).join('')}</div></div>
+
+    <div class="sj-card bz-c sjp-c" id="bz10"><div class="bz-h"><i>拾</i><b>流年 ทำนายปี 2570 (丁未)</b></div>
+      <div class="bz-ly" style="--lc:${BZ.lyLv[3]}"><b>${BZ.ly.sc}</b><div><strong>ดวงปี${BZ.lyLv[2]}</strong><span>ปีนี้ก้าน 丁 เป็น ${BZ_TG[BZ.ly.tg][0]} ${BZ_TG[BZ.ly.tg][2]} ของเจ้าชะตา</span></div></div>
+      <div class="sjx-dom">${[['work','งาน'],['money','เงิน'],['love','ความรัก'],['health','สุขภาพ']].map(([k, n]) => `<span><small>${n}</small><i><s style="width:${BZ.ly.dom[k]}%;background:${BZ.colD(BZ.ly.dom[k])}"></s></i><b>${BZ.ly.dom[k]}</b></span>`).join('')}</div>
+      ${BZ.ly.ev.map(e => `<p class="sjx-ev ${e.tone > 0 ? 'g' : e.tone < 0 ? 'b' : 'n'}"><b>${e.k}</b> ${e.t}</p>`).join('')}
+      <h3 class="bz-sub">流月 ดวงรายเดือน ปี 2570</h3>
+      <div class="sjx-heat"><span></span>${['งาน','เงิน','รัก','สุขภาพ'].map(n => `<b>${n}</b>`).join('')}${BZ.mo.map(m => `<span><b>${SJ_MS[m.i]}</b><small>${SJ_ST[m.s]}${SJ_BR[m.b]}</small></span>${['work','money','love','health'].map(k => `<i style="--lc:${BZ.colD(m.dom[k])}">${m.dom[k]}</i>`).join('')}`).join('')}</div>
+      <p class="sj-say"><b>เดือนเด่น</b> ${BZ.bestM.map(i => FX_TH_M[i]).join(' ')} <b>เดือนควรระวัง</b> ${BZ.badM.map(i => FX_TH_M[i]).join(' ')}</p>
+      <p class="sj-cap">เดือนแบบปาจื้อเปลี่ยนราววันที่ 4 ถึง 8 ของเดือน มกราคม 2570 ยังเป็นปี 丙午 ตามปฏิทินจีน</p></div>
     ${fxShareBtn('bzSh', 'แชร์ปาจื้อของฉันเป็นรูป')}
     <p class="fx-note">ปาจื้อกับซาจูคำนวณจากหลักเดียวกัน ใช้ข้อมูลวันเกิดชุดเดียวกัน ดูเพื่อความสนุกและเป็นกำลังใจ</p></section>`;
+  const ask = k => { const A = bzAnswer(k, R, X, BZ, {G, D, strong, ch, kua, dirs}); body.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === k));
+    const el = body.querySelector('#bzA'); el.innerHTML = `<div class="bzq-a"><small>${BZ_Q[k]}</small><h3>${A.h}</h3>${A.p.map(t => `<p>${t}</p>`).join('')}${A.c && A.c.length ? `<div class="bzq-c">${A.c.map(t => `<span>${t}</span>`).join('')}</div>` : ''}</div>`; el.scrollIntoView({behavior: 'smooth', block: 'nearest'}); };
+  body.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { fxSfx('tap'); ask(b.dataset.q); });
+  body.querySelectorAll('.bz-nav [data-go]').forEach(b => b.onclick = () => { fxSfx('tap'); const t = body.querySelector('#' + b.dataset.go); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
   body.querySelector('#bzSh').onclick = () => { fxSfx('tap'); fxShareCard({kicker:'ปาจื้อ 八字 ดวงแปดอักษร', title:`เจ้าชะตา ${SJ_ST[dm]} ${BZ_STT[dm]} ${D.t}`, big:R.P.map(p => p ? SJ_ST[p[0]] + SJ_BR[p[1]] : '??').join(' '), bigLabel:strong[1] + ' ' + strong[0], accent:'#F2C14E', seal:'八字', bg0:'#5A1212', bg1:'#1E0A0A',
     chips:[`ธาตุเสริม ${SJ_EL[X.yong]}`, `สี${YX.col}`, `เลขกัว ${kua}`], lines:[['ปีชง 2570', ch ? ch[0] : 'ไม่ชง'], ['ทิศเงินทอง', dirs[0]], ['ดาวเด่น', topTg.map(([n, i]) => BZ_TG[i][2]).join(' ')]], file:'ปาจื้อของฉัน'}); };
 }
@@ -2919,6 +3029,23 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .bz-kua small{display:block;font-size:11px;color:#F2D48C}.bz-kua b{display:block;font:800 34px var(--head,inherit);color:#FFE9B8;line-height:1.1}.bz-kua span{font-size:10.5px;color:#E6DDF0}.bz-kua p{font-size:13px!important;margin:0!important}
 .bz-dir{display:flex;gap:10px;align-items:center;border-radius:12px;padding:8px 10px;margin-top:6px;background:#ffffff08}.bz-dir>span{width:112px;flex:none;font:700 13.5px var(--head,inherit);color:#F2C14E}
 .bz-dir b{font-size:13.5px;color:#FFE9B8}.bz-dir p{margin:1px 0 0!important;font-size:12.5px}
+`;
+  css += `
+.bz-nav{background:#3A0F14ee!important;border-color:#E9C77B55!important}.bz-nav button{background:#ffffff10!important;color:#FFE9B8!important}
+.bz .sjp-seal{background:#C0392B;border-color:#F2C14E}
+.bz-pal{display:flex;gap:10px;align-items:center;border-radius:13px;padding:9px 10px;margin-top:6px;background:#ffffff08}
+.bz-pal>div{width:104px;flex:none;text-align:center}.bz-pal small{display:block;font-size:10.5px;color:#F2D48C;line-height:1.3}.bz-pal>div b{font:800 15px serif;color:#FFE9B8;margin-right:4px}.bz-pal>div em{font-style:normal;font:700 13px serif;color:#E6DDF0}
+.bz-pal p{margin:0!important;font-size:13px!important}.bz-pal p b{color:#F2C14E}
+.bz-ly{display:flex;gap:12px;align-items:center;margin-bottom:10px}.bz-ly>b{width:72px;height:72px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 28px var(--head,inherit);color:#FFE9B8;border:5px solid var(--lc);background:#0004}
+.bz-ly strong{display:block;font-size:17px;color:#FFE9B8}.bz-ly span{font-size:13px}
+.bz-sub{margin:14px 2px 8px!important;font-size:15px!important;color:#FFE9B8}
+`;
+  css += `
+.bzq-g{margin-top:8px}.bzq-g small{display:block;font-size:12px;color:#F2D48C;margin-bottom:5px}.bzq-g div{display:flex;flex-wrap:wrap;gap:6px}
+.bzq-g button{border:1px solid #E9C77B55;background:#ffffff0a;color:#FFE9B8;border-radius:999px;padding:7px 12px;font:600 13px var(--head,inherit);cursor:pointer}.bzq-g button.on{background:#F2C14E;color:#5A1212;border-color:transparent}
+.bzq-a{margin-top:12px;border-radius:16px;padding:13px 14px;background:linear-gradient(160deg,#5A1212,#2A1218);border:1.5px solid #F2C14E88;animation:sjsPop .4s ease both}
+.bzq-a small{font-size:12px;color:#F2D48C}.bzq-a h3{margin:4px 0 6px!important;font-size:17px!important;color:#FFE9B8}.bzq-a p{margin:6px 0!important;font-size:14px!important}
+.bzq-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bzq-c span{border-radius:10px;padding:4px 10px;background:#F2C14E26;color:#FFE9B8;font:700 14px var(--head,inherit)}
 `;
   const s = document.createElement('style'); s.id = 'fxCssSaju'; s.textContent = css; document.head.appendChild(s);
 })();

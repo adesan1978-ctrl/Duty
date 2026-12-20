@@ -5405,7 +5405,7 @@ function adminBar(){
 }
 
 /* ---------- ถามน้องชมพู (ตอบจากข้อมูลในแอปเท่านั้น ไม่ใช้ AI ภายนอก) ---------- */
-const ASK_CHIPS = ['อีกกี่วันเข้าดึก', 'วันหยุดถัดไปวันไหน', 'พรุ่งนี้กะอะไร', 'พรุ่งนี้ทำงานกับใคร', 'เดือนนี้ดึกกี่วัน', 'เราค้างรับทราบ Brief ไหม', 'Brief ล่าสุดมีเรื่องอะไร', 'ลาป่วยต้องแจ้งยังไง', 'เป่าเจอแอลกอฮอล์จะเป็นยังไง', 'ห้องน้ำภาษาจีนพูดยังไง', 'จาก S3 ไป M2 ไปทางไหน', 'Door Isolation ทำยังไง'];
+const ASK_CHIPS = ['อีกกี่วันเข้าดึก', 'วันหยุดถัดไปวันไหน', 'พรุ่งนี้กะอะไร', 'พรุ่งนี้ทำงานกับใคร', 'เดือนนี้ดึกกี่วัน', 'OT ของฉันมีวันไหน', 'OT ที่ยังว่าง', 'Duty ฉันถูกโยกไหม', 'ปาจื้อดูตรงไหน', 'หลุดเกมทำยังไง', 'เราค้างรับทราบ Brief ไหม', 'Brief ล่าสุดมีเรื่องอะไร', 'ลาป่วยต้องแจ้งยังไง', 'เป่าเจอแอลกอฮอล์จะเป็นยังไง', 'ห้องน้ำภาษาจีนพูดยังไง', 'จาก S3 ไป M2 ไปทางไหน', 'Door Isolation ทำยังไง'];
 let ASK_LOG = [], ASK_IDX = null, ASK_GO = [], LIBTXT = null;
 function loadLibTxt(){ if (LIBTXT) return; LIBTXT = {}; fetch('library/text.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { LIBTXT = j || {}; ASK_IDX = null; }).catch(() => {}); }
 function ICONS_HAS(n){ return !!P[n]; }
@@ -5610,13 +5610,101 @@ function askTalk(s){
   return {t: r.length > 1 ? 'เจอประโยคที่ใกล้เคียงแบบนี้นะ' : 'ประโยคนี้พูดแบบนี้นะ', talk:r.map(o => ({th:o.x.th, en:zhOnly ? '' : o.x.en, enr:zhOnly ? '' : o.x.enr, zh:enOnly ? '' : o.x.zh, zhr:enOnly ? '' : o.x.zhr})), go:{t:'talk', label:'เปิดฟังเสียง'}};
 }
 
+
+/* ---------- ถามน้องชมพู: ข้อมูลของฉัน (OT ลา โยก Duty ค้างรับทราบ) และวิธีใช้แอป ---------- */
+function askMyMap(key){
+  const out = [];
+  [...MONTHS].sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m)).forEach(M => { const q = M.byId[st.id]; if (!q || !q[key]) return;
+    Object.keys(q[key]).sort((a, b) => a - b).forEach(d => out.push({dt:new Date(M.y, M.m, +d), M, d:+d, x:q[key][d], from:(q[key.replace('Info', 'From')] || {})[d]})); });
+  return out;
+}
+const askD = dt => `${dt.getDate()} ${TH_S[dt.getMonth()]}`;
+function askMine(raw){
+  const s = raw.toLowerCase(), t0 = today0();
+  const fut = L => L.filter(e => e.dt >= t0), pick = L => fut(L).length ? fut(L) : L;
+  if (/ค้างรับทราบ|ยังไม่รับทราบ|ไม่ได้รับทราบ|ค้าง\s*brief|รับทราบ\s*brief|brief.*ค้าง/.test(s)) {
+    const L = myPend();
+    return L.length ? {t:`ตอนนี้เรายังค้างรับทราบ ${L.length} รายการ`, sub:L.map(x => x.title || x.no || x.doc || '').filter(Boolean).join(' · ') + ' เข้าไปกดรับทราบในระบบให้ครบนะ', go:{t:'news', label:'ไปที่ข่าวสาร'}, mood:'wow'}
+      : {t:'ตอนนี้เราไม่มีเรื่องค้างรับทราบเลย เก่งมาก', mood:'love'};
+  }
+  if (/\bot\b|โอที|ทำ\s*ot|รับ\s*ot|กะ\s*ot/.test(s)) {
+    if (/ว่าง|เปิด|เหลือ|ใครรับ|ยังไม่มีคน/.test(s)) {
+      const open = ((OTX && OTX.ot) || []).filter(x => !x.name && x.duty && new Date(x.date) >= t0).slice(0, 8);
+      return open.length ? {t:`OT ที่ยังไม่มีคนรับ ${open.length >= 8 ? 'ช่วงนี้' : open.length + ' Duty'}`, sub:open.map(x => `${askD(new Date(x.date))} ${x.duty}`).join(' · ') + ' สนใจแจ้ง TAS ได้เลย', mood:'happy', call:true}
+        : {t:'ตอนนี้ไม่เห็น OT ที่ยังว่างในไฟล์ OTX จ้า', mood:'happy'};
+    }
+    const L = askMyMap('otInfo');
+    if (!L.length) return {t:'ในไฟล์ OTX ยังไม่มีชื่อเรารับ OT ในเดือนที่มีข้อมูลจ้า', sub:'ถ้าเพิ่งตกลงกับ TAS ไป รอไฟล์อัปเดตรอบหน้านะ', mood:'happy'};
+    return {t:`เรารับ OT ทั้งหมด ${L.length} กะ`, sub:L.map(e => `${askD(e.dt)} ${e.x.duty || ''}`).join(' · '), go:{t:'cal', M:L[0].M, d:L[0].d}, mood:'love'};
+  }
+  if (/โยก|ปรับ\s*duty|เปลี่ยน\s*duty|duty\s*เปลี่ยน|ย้ายกะ|ถูกย้าย|เปลี่ยนกะ/.test(s)) {
+    const L = askMyMap('mvInfo');
+    if (!L.length) return {t:'ยังไม่มีการโยก Duty ของเราในไฟล์ปรับ Duty จ้า', mood:'happy'};
+    const P = pick(L);
+    return {t:`Duty ของเราถูกปรับ ${L.length} ครั้ง`, sub:P.map(e => `${askD(e.dt)} ${e.x.from || e.from || '?'} เป็น ${e.x.to || '?'}`).join(' · '), go:{t:'cal', M:P[0].M, d:P[0].d}, mood:'wow'};
+  }
+  if (/ลาป่วย|\bsl\b|ลากิจ|\bcl\b/.test(s) && /ของ(ฉัน|เรา|หนู|ผม)|(ฉัน|เรา|หนู|ผม)ลา|วันไหน|กี่วัน|มีไหม|มีมั้ย/.test(s) && !/ยังไง|อย่างไร|แจ้ง|ต้อง|ระเบียบ|ใบรับรอง/.test(s)) {
+    const L = askMyMap('slInfo');
+    return L.length ? {t:`ในไฟล์ของ TAS เรามีลาป่วยหรือลากิจ ${L.length} วัน`, sub:L.map(e => `${askD(e.dt)} ${/^CL$/i.test(e.x.type) ? 'ลากิจ CL' : 'ลาป่วย SL'}`).join(' · '), mood:'happy'}
+      : {t:'ในไฟล์ของ TAS ยังไม่มีลาป่วยหรือลากิจของเราในเดือนที่มีข้อมูลจ้า', mood:'happy'};
+  }
+  if (/พักร้อน|\bal\b|วันลาของ(ฉัน|เรา)|ลาของ(ฉัน|เรา)|ลาวันไหน|ลาไว้/.test(s)) {
+    const L = askMyMap('alInfo');
+    if (!L.length) return {t:'ยังไม่มีลาพักร้อนที่อนุมัติแล้วของเราในเดือนที่มีข้อมูลจ้า', mood:'happy'};
+    const P = pick(L);
+    return {t:`ลาพักร้อนที่อนุมัติแล้ว ${L.length} วัน`, sub:P.map(e => askD(e.dt)).join(' · '), go:{t:'cal', M:P[0].M, d:P[0].d}, mood:'love'};
+  }
+  return null;
+}
+/* วิธีใช้แอป: คำถามว่าอยู่ตรงไหน ทำยังไง */
+const ASK_APP = [
+  [/ซาจู|사주|ดวงเกาหลี|ดวงสี่เสา/, 'ซาจูดวงเกาหลีอยู่ในหอดูดวง แท็บ ซาจู ใส่วันเกิดครั้งเดียว ได้ทั้งดวงรายวัน ปฏิทินดวง สมุดสะสม 60 เสาวัน รายงานฉบับหมอดู และหาฤกษ์', {t:'fx', k:'saju'}],
+  [/ปาจื้อ|八字|ซินแส|ปีชง|ฮวงจุ้ย|เลขกัว/, 'ปาจื้อแบบจีนอยู่ในหอดูดวง แท็บ ปาจื้อ มีปีชง 2570 ธาตุเสริมดวง ฮวงจุ้ยประจำตัว และปุ่มถามซินแส 19 เรื่อง', {t:'fx', k:'bazi'}],
+  [/ทำนายฝัน|ฝันเห็น|ฝันว่า|เลขฝัน/, 'ทำนายฝันอยู่ในหอดูดวง เลือกสิ่งที่ฝันเห็นได้ 3 อย่าง ได้คำทำนายแบบไทยคู่เกาหลีพร้อมเลขจากความฝัน', {t:'fx', k:'dream'}],
+  [/ดวงปี|ปี\s*2570|ปีหน้า/, 'ดวงปี 2570 อยู่ในหอดูดวง แท็บ ดวงปี 70 มีคะแนน 4 ด้านและดวง 12 เดือน', {t:'fx', k:'y70'}],
+  [/ดูดวง|หอดูดวง|ไพ่ยิปซี|ทาโรต์|เซียมซี|ดวงวันนี้/, 'หอดูดวงเปิดได้จากหน้าวันนี้ มีไพ่ยิปซี เซียมซี ดวงคู่ ซาจู ปาจื้อ ทำนายฝัน และดวงปี 2570', {t:'fx', k:'home'}],
+  [/หลุดเกม|เด้งออก|กลับเข้าห้อง|ห้องเกม/, 'ถ้าหลุดจากเกมออนไลน์ เปิดหน้าเกมใหม่ จะมีปุ่มชมพู กลับเข้าห้องที่เล่นค้างไว้ กดแล้วได้นั่งที่เดิม ระหว่างที่หลุด บอทจะเล่นแทนให้ก่อน', {t:'gm'}],
+  [/เกม|เศรษฐี|อูโน|ไพ่ชมพู|หมากฮอส|หมากรุก|ดวลการ์ด|ขบวนป่วน|ศึกรถไฟ/, 'เกมอยู่ในหน้าวันนี้ มีเศรษฐีรอบโลก ไพ่ชมพู ดวลการ์ด ขบวนป่วน หมากฮอส หมากรุกไทย เล่นกับบอทหรือเปิดห้องเล่นกับเพื่อนก็ได้', {t:'gm'}],
+  [/สรุปเดือน|wrapped|สตอรี่/, 'สรุปเดือนแบบสตอรี่ กดปุ่ม ดูสรุปเดือนนี้แบบการ์ดน่ารัก ในหน้าวันนี้ ท้ายสตอรี่กดเซฟเป็นรูปได้', {t:'wrap'}],
+  [/เงินเก็บ|เก็บเงิน|เป้าหมายเงิน|ออมเงิน/, 'เงินเก็บจาก OT กดปุ่มสีส้ม เงินเก็บจาก OT ในหน้าวันนี้ ตั้งเป้าแล้วแอปจะคิดว่าต้องรับ OT อีกกี่กะ ตัวเลขเก็บในมือถือเราเท่านั้น', {t:'otp'}],
+  [/ควิซ|quiz|คำถามวันนี้|รู้ไว้/, 'ควิซวันละข้ออยู่ในหน้าวันนี้ มีการ์ดรู้ไว้ 30 วินาทีจาก Brief อยู่ด้านบน ตอบถูกได้เหรียญ', null],
+  [/แลกกะ|สลับกะ|swap/, 'แลกกะดูได้ในหน้าปฏิทิน แตะวันที่อยากแลก แอปจะบอกว่าใครว่างตรงกับเรา ส่วนการแลกจริงต้องขออนุมัติจาก TAS ตามระเบียบ', {t:'cal'}],
+  [/ตั้งเตือน|แจ้งเตือน|ปลุก/, 'ตั้งเตือนเข้ากะได้ในหน้าวันนี้ ปุ่มเพิ่มลงปฏิทินมือถือ ติ๊กเวลาที่อยากให้เตือน แล้วทำตามขั้นตอนในหน้านั้น', null],
+  [/แชร์|ส่งไลน์|ลงสตอรี่|บันทึกรูป/, 'ผลดูดวงทุกแบบมีปุ่มแชร์เป็นรูป ส่วนสรุปเดือนกดเซฟรูปได้ท้ายสตอรี่', null],
+  [/โปสเตอร์|ประกาศ|ข่าวสาร/, 'โปสเตอร์และประกาศอยู่ในแท็บ ข่าวสาร แตะโปสเตอร์เพื่อดูเต็มจอ', {t:'news'}],
+  [/โหมดมืด|ธีม|dark/, 'เปลี่ยนโหมดมืดหรือสว่างได้ที่ปุ่มรูปพระจันทร์ด้านบนของแอป', null],
+  [/อัปเดต|ข้อมูลล่าสุด|ตารางใหม่/, 'ข้อมูลตาราง OT ลา และ Brief อัปเดตตามไฟล์ที่ TAS ส่งเข้าแอป ปิดแอปแล้วเปิดใหม่จะได้ข้อมูลล่าสุด', null]
+];
+function askApp(raw){
+  const s = raw.toLowerCase(); if (!/อยู่ไหน|ตรงไหน|ยังไง|อย่างไร|ทำไง|ใช้|เปิด|ดู|เข้า|หา|มีไหม|มีมั้ย|คืออะไร|หลุด|เด้ง|เล่น|แชร์|ตั้ง/.test(s) && s.length > 14) return null;
+  const hit = ASK_APP.find(([re]) => re.test(s)); if (!hit) return null;
+  const LB = {fx:'เปิดหอดูดวง', gm:'เปิดหน้าเกม', wrap:'เปิดสรุปเดือน', otp:'เปิดเงินเก็บจาก OT', news:'ไปที่ข่าวสาร', cal:'ไปที่ปฏิทิน'};
+  return {t:hit[1], go:hit[2] ? Object.assign({label:LB[hit[2].t]}, hit[2]) : undefined, mood:'happy'};
+}
+
+/* คำถามที่ต้องตอบก่อนตัวอื่น: หลุดเกม เงินเก็บ OT ปีชงของฉัน */
+const ASK_CHONG = {1:'ชงตรง', 7:'ชงร่วม (ปีตัวเอง)', 10:'ชงร่วม (ปีเฮ้ง)', 4:'ชงร่วม (ปีผั่ว)'};
+const ASK_ANI = ['ชวด','ฉลู','ขาล','เถาะ','มะโรง','มะเส็ง','มะเมีย','มะแม','วอก','ระกา','จอ','กุน'];
+function askFirst(raw){
+  const s = raw.toLowerCase();
+  if (/หลุด|เด้งออก|กลับเข้าห้อง|เข้าห้องเดิม/.test(s) && /เกม|ห้อง|เศรษฐี|อูโน|ไพ่|หลุด/.test(s)) return {t:'ถ้าหลุดจากเกมออนไลน์ เปิดหน้าเกมใหม่ จะมีปุ่มชมพู กลับเข้าห้องที่เล่นค้างไว้ กดแล้วได้นั่งที่เดิม', sub:'ระหว่างที่เราหลุด บอทจะเล่นแทนให้ก่อน กลับมาแล้วกด กลับมาเล่นเอง ได้เลย ปุ่มนี้อยู่ได้ 12 ชั่วโมง', go:{t:'gm', label:'เปิดหน้าเกม'}, mood:'happy'};
+  if (/เงินเก็บ|เก็บเงิน|เป้าหมายเงิน|ออมเงิน/.test(s)) { let v = {}; try { v = JSON.parse(localStorage.getItem('dutyOtPlan') || '{}'); } catch(e){}
+    return {t: v.amt ? `เป้า ${v.goal || 'ของเรา'} เก็บได้ ${(v.saved || 0).toLocaleString()} จาก ${v.amt.toLocaleString()} บาท` : 'ตั้งเป้าเงินเก็บได้ที่ปุ่มสีส้ม เงินเก็บจาก OT ในหน้าวันนี้', sub:'แอปจะคิดให้ว่าต้องรับ OT อีกกี่กะถึงเป้า ตัวเลขเก็บในมือถือเราเท่านั้น', go:{t:'otp', label:'เปิดเงินเก็บจาก OT'}, mood:'love'}; }
+  if (/ปีชง|ชงไหม|ชงมั้ย|ชงปี/.test(s)) { let b = null; try { const z = JSON.parse(localStorage.getItem('dutySaju') || 'null'); if (z && z.y) { let y = z.y - 543; if (z.m < 2 || (z.m === 2 && z.d < 4)) y--; b = ((y - 4) % 12 + 12) % 12; } } catch(e){}
+    if (b == null) return {t:'ปีชง 2570 ปีมะแม ปีฉลูชงตรง ส่วนปีมะแม ปีจอ และปีมะโรงชงร่วม', sub:'ใส่วันเกิดในหอดูดวงครั้งเดียว น้องชมพูจะบอกได้ว่าเราชงไหม และวิธีเสริมดวง', go:{t:'fx', k:'bazi', label:'เปิดปาจื้อ'}, mood:'happy'};
+    return {t: ASK_CHONG[b] ? `เราเกิดปี${ASK_ANI[b]} ปี 2570 เป็นปี${ASK_CHONG[b]}` : `เราเกิดปี${ASK_ANI[b]} ปี 2570 ไม่ชงจ้า`, sub:'นับปีนักษัตรแบบปาจื้อ เปลี่ยนปีที่ลี่ชุน 4 ก.พ. ดูวิธีเสริมดวงต่อได้ในหน้าปาจื้อ', go:{t:'fx', k:'bazi', label:'เปิดปาจื้อ'}, mood: ASK_CHONG[b] ? 'wow' : 'love'}; }
+  return null;
+}
 function askAnswer(q){
   const s = q.trim(); if (!s) return null;
   if (/^(สวัสดี|หวัดดี|ดีจ้า|hello|hi)/i.test(s)) return {t:'สวัสดีจ้า มีอะไรให้น้องชมพูช่วยหาไหม ถามเรื่องตารางงานหรือเรื่องในเอกสารได้เลยนะ'};
   if (/ขอบคุณ|ขอบใจ|thank/i.test(s) && !/ภาษา|จีน|อังกฤษ|english|chinese|แปล/i.test(s)) return {t:'ด้วยความยินดีจ้า ทำงานปลอดภัยนะ', mood:'love'};
+  const first = askFirst(s); if (first) return first;
   const br = askBrief(s); if (br) return br;
   const rt = askRoute(s); if (rt) return rt;
   const tk = askTalk(s); if (tk) return tk;
+  const mine = askMine(s); if (mine) return mine;
+  const app = askApp(s); if (app) return app;
   const sch = askSchedule(s); if (sch) return sch;
   const hits = askDocs(s);
   if (hits.length) return {t: hits.length > 1 ? 'น้องชมพูเจอเรื่องที่เกี่ยวข้องแบบนี้นะ' : 'น้องชมพูเจอในเอกสารแบบนี้นะ', docs:hits};
@@ -5628,7 +5716,7 @@ function askMsgHTML(m){
   const docs = (a.docs || []).map(r => { let b = ''; if (r.it.go) { ASK_GO.push(r.it.go); b = `<button type="button" class="ad-go" data-askgo="${ASK_GO.length - 1}">${I('book')}${r.it.go.t === 'news' ? 'ไปที่ข่าวสาร' : r.it.go.pg ? 'เปิดหน้า ' + r.it.go.pg : 'เปิดอ่านต่อ'}</button>`; }
     return `<div class="ad"><span class="ad-s">${esc(r.it.src)}</span><b>${esc(r.it.h)}</b>${r.it.book ? `<small class="ad-bk">${esc(r.it.book)}</small>` : ''}${r.best.map(x => `<p>${esc(x)}</p>`).join('')}${b}</div>`; }).join('');
   const talk = (a.talk || []).map(x => `<div class="ad at"><b>${esc(x.th)}</b>${x.en ? `<p class="at-l"><span>EN</span>${esc(x.en)}</p><p class="at-r">อ่านว่า ${esc(x.enr)}</p>` : ''}${x.zh ? `<p class="at-l"><span>中</span>${esc(x.zh)}</p><p class="at-r">อ่านว่า ${esc(x.zhr)}</p>` : ''}</div>`).join('');
-  let go = ''; if (a.go) { ASK_GO.push(a.go); const gi = {day:'cal', cal:'cal', news:'bell', brief:'book', route:'route', talk:'users'}[a.go.t]; go = `<button type="button" class="ad-go" data-askgo="${ASK_GO.length - 1}">${I(gi && ICONS_HAS(gi) ? gi : 'right')}${esc(a.go.label || 'ดูในปฏิทิน')}</button>`; }
+  let go = ''; if (a.go) { ASK_GO.push(a.go); const gi = {day:'cal', cal:'cal', news:'bell', brief:'book', route:'route', talk:'users', fx:'star', gm:'game', wrap:'gift', otp:'gift'}[a.go.t]; go = `<button type="button" class="ad-go" data-askgo="${ASK_GO.length - 1}">${I(gi && ICONS_HAS(gi) ? gi : 'right')}${esc(a.go.label || 'ดูในปฏิทิน')}</button>`; }
   return `<div class="am bot"><span class="am-av">${mascot(a.mood || 'happy', 34, undefined, true)}</span><div class="am-b"><p>${esc(a.t)}</p>${a.sub ? `<p class="am-sub">${esc(a.sub)}</p>` : ''}${talk}${go}${docs}${a.call ? callBtn('โทรหา TAS') : ''}</div></div>`;
 }
 function openAsk(){
@@ -5662,6 +5750,10 @@ function askGo(g){
   if (g.t === 'news') { setTab('news'); return; }
   if (g.t === 'route') { st.routeQ = g.q || ''; setTab('route'); return; }
   if (g.t === 'talk') { openTalk(); return; }
+  if (g.t === 'fx') { if (typeof openFx === 'function') { openFx('home'); if (g.k !== 'home') setTimeout(() => { if (typeof openFortune === 'function') openFortune(g.k); }, 700); } return; }
+  if (g.t === 'gm') { if (typeof openGm === 'function') openGm(); return; }
+  if (g.t === 'wrap') { const p = byId[st.id]; if (p) openWrapped(p); return; }
+  if (g.t === 'otp') { const p = byId[st.id]; if (p) openOtPlan(p); return; }
   if (g.t === 'day' || g.t === 'cal') { if (g.M && g.M !== MONTH) useMonth(g.M); if (g.d) st.focus = g.d; setTab('cal'); }
 }
 

@@ -905,7 +905,7 @@ function cpAsk(q){
 }
 if (typeof window.askAnswer === 'function') {
   const aa0 = window.askAnswer;
-  window.askAnswer = function(q){ let r = null; try { r = cpAsk(q); } catch(e) { r = null; } return r || aa0(q); };
+  window.askAnswer = function(q){ let r = null; try { r = typeof askFirst === 'function' ? askFirst(String(q || '').trim()) : null; } catch(e) { r = null; } if (r) return r; try { r = cpAsk(q); } catch(e) { r = null; } return r || aa0(q); };
 }
 if (typeof window.askGo === 'function') {
   const ag0 = window.askGo;

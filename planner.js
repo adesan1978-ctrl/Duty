@@ -5,6 +5,7 @@ const PL = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null')
 const psave = () => { try { localStorage.setItem(KEY, JSON.stringify(PL)); } catch(e){} };
 const E = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
 const tap = () => { try { sfx('tap'); } catch(e){} };
+let tT = 0; const msg = t => { let el = document.getElementById('plToast'); if (!el) { el = document.createElement('div'); el.id = 'plToast'; document.body.appendChild(el); } el.textContent = t; el.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => el.classList.remove('on'), 2200); };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const TODAY = () => ymd(new Date());
 const MS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -92,7 +93,8 @@ const lights = () => `<div class="pl-lights" aria-hidden="true"><svg viewBox="0 
 const top = (title, back) => `${lights()}<div class="pl-top"><button type="button" class="pl-ib" id="plX" aria-label="${back ? 'กลับ' : 'ปิด'}">${back ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>' : ic('x')}</button><b>${title}</b>${back ? '<span></span>' : `<button type="button" class="pl-ib" id="plG" aria-label="ตั้งค่า">${ic('gear')}</button>`}</div>`;
 
 /* ---------- เริ่มต้น 3 ขั้น ---------- */
-function onboard(stp){
+function onboard(stp, keep){
+  const y0 = keep && root ? root.scrollTop : 0;
   PL.goals = PL.goals || []; PL.habits = PL.habits || [];
   const dots = `<div class="ob-dots">${[0,1,2].map(i => `<i class="${i === stp ? 'on' : i < stp ? 'ok' : ''}"></i>`).join('')}</div>`;
   let body = '';
@@ -108,22 +110,22 @@ function onboard(stp){
   root.innerHTML = `<div class="pl-in">${top('Planner ' + (YEAR + 543), stp > 0)}${dots}${body}
     <div class="ob-nav"><button type="button" class="pl-btn" id="obN">${stp < 2 ? 'ต่อไป' : 'เริ่มต้นปี ' + (YEAR + 543)}</button></div></div>`;
   root.querySelector('#plX').onclick = () => { tap(); if (stp > 0) onboard(stp - 1); else close(); };
-  root.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { tap(); PL.theme = b.dataset.th; psave(); root.className = 'pl th-' + PL.theme; onboard(0); });
+  root.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { tap(); PL.theme = b.dataset.th; psave(); root.className = 'pl th-' + PL.theme; onboard(0, 1); });
   root.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tap(); const g = GOALS.find(x => x.id === b.dataset.g), i = PL.goals.findIndex(x => x.id === g.id);
-    if (i >= 0) PL.goals.splice(i, 1); else if (PL.goals.length < 5) PL.goals.push({id: g.id, t: g.t, k: g.k, tg: g.tg, u: g.u, ic: g.ic, v: 0}); else { try { toast('เลือกได้ไม่เกิน 5 อย่างนะ'); } catch(e){} } psave(); onboard(1); });
-  const ga = root.querySelector('#gAdd'); if (ga) ga.onclick = () => { const v = root.querySelector('#gOwn').value.trim(); if (!v) return; if (PL.goals.length >= 5) { try { toast('เลือกได้ไม่เกิน 5 อย่างนะ'); } catch(e){} return; } PL.goals.push({id: 'own' + Date.now(), t: v, k: 'pct', ic: 'spark', v: 0}); psave(); onboard(1); };
-  root.querySelectorAll('[data-gd]').forEach(b => b.onclick = () => { PL.goals = PL.goals.filter(g => g.id !== b.dataset.gd); psave(); onboard(1); });
-  root.querySelectorAll('[data-hb]').forEach(b => b.onclick = () => { tap(); const id = b.dataset.hb, i = PL.habits.indexOf(id); if (i >= 0) PL.habits.splice(i, 1); else if (PL.habits.length < 4) PL.habits.push(id); else { try { toast('เลือกได้ไม่เกิน 4 อย่างนะ'); } catch(e){} } psave(); onboard(2); });
+    if (i >= 0) PL.goals.splice(i, 1); else if (PL.goals.length < 5) PL.goals.push({id: g.id, t: g.t, k: g.k, tg: g.tg, u: g.u, ic: g.ic, v: 0}); else { try { msg('เลือกได้ไม่เกิน 5 อย่างนะ'); } catch(e){} } psave(); onboard(1, 1); });
+  const ga = root.querySelector('#gAdd'); if (ga) ga.onclick = () => { const v = root.querySelector('#gOwn').value.trim(); if (!v) return; if (PL.goals.length >= 5) { try { msg('เลือกได้ไม่เกิน 5 อย่างนะ'); } catch(e){} return; } PL.goals.push({id: 'own' + Date.now(), t: v, k: 'pct', ic: 'spark', v: 0}); psave(); onboard(1, 1); };
+  root.querySelectorAll('[data-gd]').forEach(b => b.onclick = () => { PL.goals = PL.goals.filter(g => g.id !== b.dataset.gd); psave(); onboard(1, 1); });
+  root.querySelectorAll('[data-hb]').forEach(b => b.onclick = () => { tap(); const id = b.dataset.hb, i = PL.habits.indexOf(id); if (i >= 0) PL.habits.splice(i, 1); else if (PL.habits.length < 4) PL.habits.push(id); else { try { msg('เลือกได้ไม่เกิน 4 อย่างนะ'); } catch(e){} } psave(); onboard(2, 1); });
   root.querySelector('#obN').onclick = () => { tap();
-    if (stp === 1 && !PL.goals.length) { try { toast('เลือกอย่างน้อย 1 เป้าหมายนะ'); } catch(e){} return; }
-    if (stp === 2 && PL.habits.length < 1) { try { toast('เลือกอย่างน้อย 1 นิสัยนะ'); } catch(e){} return; }
+    if (stp === 1 && !PL.goals.length) { try { msg('เลือกอย่างน้อย 1 เป้าหมายนะ'); } catch(e){} return; }
+    if (stp === 2 && PL.habits.length < 1) { try { msg('เลือกอย่างน้อย 1 นิสัยนะ'); } catch(e){} return; }
     if (stp < 2) return onboard(stp + 1); PL.done = 1; PL.since = TODAY(); psave(); home(true); };
-  root.scrollTop = 0;
+  root.scrollTop = y0;
 }
 
 /* ---------- หน้าหลัก ---------- */
 function gauge(v){ const a = Math.PI * (1 - (v == null ? 0 : v) / 100), r = 78, cx = 100, cy = 96, x = cx + r * Math.cos(a), y = cy - r * Math.sin(a);
-  return `<svg viewBox="0 0 200 112" class="pl-gg" id="gg"><path d="M22 96A78 78 0 0 1 178 96" class="gt"/><path d="M22 96A78 78 0 0 1 178 96" class="gv" pathLength="100" style="stroke-dasharray:${v == null ? 0 : v} 100"/>
+  return `<svg viewBox="0 0 200 112" class="pl-gg" id="gg"><path d="M22 96A78 78 0 0 1 178 96" class="gt"/>${v ? `<path d="M22 96A78 78 0 0 1 178 96" class="gv" pathLength="100" style="stroke-dasharray:${v} 100"/>` : ''}
     <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" class="gk"/><text x="100" y="86" class="gn">${v == null ? '?' : v + '%'}</text><text x="100" y="106" class="gs">${v == null ? 'ลากเพื่อเลือก' : v >= 70 ? 'พร้อมลุย' : v >= 40 ? 'พอไหว' : 'ขอพักหน่อย'}</text></svg>`; }
 function radar(cur, prev){ const cx = 110, cy = 100, R = 72, pt = (i, v) => { const a = -Math.PI / 2 + i * Math.PI * 2 / 6; return [cx + Math.cos(a) * R * v / 10, cy + Math.sin(a) * R * v / 10]; };
   const poly = vs => vs.map((v, i) => pt(i, v).map(n => n.toFixed(1)).join(',')).join(' ');
@@ -133,7 +135,7 @@ function radar(cur, prev){ const cx = 110, cy = 100, R = 72, pt = (i, v) => { co
 function goalCard(g){ const G = GOALS.find(x => x.id === g.id) || {}, p = goalPct(g), pc = Math.round(p * 100);
   let ctl = '', sub = '';
   if (g.k === 'money' || g.k === 'trip') { sub = `${money(g.v)} / ${money(g.tg)} บาท`; ctl = `<div class="plq">${[100, 500, 1000].map(n => `<button type="button" data-ga="${g.id}" data-n="${n}">+${money(n)}</button>`).join('')}<button type="button" data-ge="${g.id}">แก้</button></div>`;
-    if (g.k === 'trip') { const dd = g.date ? Math.ceil((new Date(g.date) - new Date()) / 864e5) : null; sub += g.place ? ` · ${E(g.place)}` : ''; if (dd != null) sub += dd > 0 ? ` · อีก ${dd} วันได้ไป` : dd === 0 ? ' · วันนี้ได้ไปแล้ว' : ' · ไปมาแล้ว'; } }
+    if (g.k === 'trip') { const dd = g.date ? (() => { const [yy, mm, dx] = g.date.split('-').map(Number), t0 = new Date(); t0.setHours(0, 0, 0, 0); return Math.round((new Date(yy, mm - 1, dx) - t0) / 864e5); })() : null; sub += g.place ? ` · ${E(g.place)}` : ''; if (dd != null) sub += dd > 0 ? ` · อีก ${dd} วันได้ไป` : dd === 0 ? ' · วันนี้ได้ไปแล้ว' : ' · ไปมาแล้ว'; } }
   else if (g.k === 'count') { sub = `${g.v || 0} / ${g.tg} ${g.u || ''}`; ctl = `<div class="plq"><button type="button" data-ga="${g.id}" data-n="1">+1 ${g.u || ''}</button><button type="button" data-ga="${g.id}" data-n="-1">ลบ 1</button><button type="button" data-ge="${g.id}">แก้เป้า</button></div>`; }
   else if (g.k === 'once') { sub = g.v ? 'ทำแล้ว เยี่ยมมาก' : 'ยังไม่ได้ทำ'; ctl = `<div class="plq"><button type="button" data-go="${g.id}" class="${g.v ? 'on' : ''}">${g.v ? 'ทำแล้ว' : 'ติ๊กเมื่อทำแล้ว'}</button></div>`; }
   else { sub = `ให้คะแนนตัวเอง ${pc}%`; ctl = `<input type="range" min="0" max="100" step="5" value="${g.v || 0}" data-gs="${g.id}" class="pl-sl" aria-label="ความคืบหน้า ${E(g.t)}">`; }
@@ -160,7 +162,7 @@ function home(first){
     <header class="pl-hd"><small>${WD[now.getDay()]}ที่ ${dTh(now)}</small><h1>${greet}${nk ? `, <span class="pl-hl2">${E(nk)}</span>` : ''}</h1></header>
     <section class="pl-card pl-today"><div class="pltl"><small>วันนี้</small><b>${WD[now.getDay()]}</b>${sh ? `<span class="pl-pill ${sh.off ? 'off' : ''}">${sh.off ? sh.name : `${E(sh.code)} ${E(sh.time)}`}</span>` : ''}
       ${nOff != null ? `<span class="pl-pill g">${nOff === 0 ? 'วันนี้ได้พัก ใช้ให้คุ้มนะ' : nOff === 1 ? 'พรุ่งนี้ได้หยุดแล้ว' : `อีก ${nOff} วันได้หยุด`}</span>` : ''}</div>
-      <div class="pltr"><svg viewBox="0 0 80 80" class="pl-ring"><circle cx="40" cy="40" r="32" class="rt"/><circle cx="40" cy="40" r="32" class="rv" pathLength="100" style="stroke-dasharray:${Math.round(hp * 100)} 100"/></svg><b>${Math.round(hp * 100)}%</b><small>นิสัยวันนี้</small></div></section>
+      <div class="pltr"><svg viewBox="0 0 80 80" class="pl-ring"><circle cx="40" cy="40" r="32" class="rt"/>${hp > 0 ? `<circle cx="40" cy="40" r="32" class="rv" pathLength="100" style="stroke-dasharray:${Math.round(hp * 100)} 100"/>` : ''}</svg><b>${Math.round(hp * 100)}%</b><small>นิสัยวันนี้</small></div></section>
 
     <section class="pl-card"><div class="pl-k">พลังวันนี้</div><h3>ใจกับกายไหวแค่ไหน</h3><div class="pl-ggw">${gauge(en)}</div>${tip ? `<p class="pl-tip">${tip}</p>` : ''}<div class="pl-hist">${hist}</div><small class="pl-mut">14 วันล่าสุด ช่วยให้เห็นว่ากะแบบไหนทำให้เหนื่อยสะสม</small></section>
 
@@ -190,22 +192,23 @@ function bind(){
   const k = TODAY(), L = day(k);
   root.querySelector('#plX').onclick = () => { tap(); close(); };
   root.querySelector('#plG').onclick = () => { tap(); settings(); };
-  root.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { tap(); const n = +b.dataset.w; L.w = L.w === n ? n - 1 : n; psave(); home(); });
-  root.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { tap(); const h = b.dataset.h, i = L.h.indexOf(h); if (i >= 0) L.h.splice(i, 1); else L.h.push(h); psave(); const all = habitPct(k) === 1; home(); if (all && i < 0) confetti(); });
-  root.querySelectorAll('[data-of]').forEach(inp => inp.onchange = () => { PL.off = PL.off || {}; const v = inp.value.trim(); if (v) PL.off[inp.dataset.of] = v; else delete PL.off[inp.dataset.of]; psave(); try { toast('จดไว้แล้ว'); } catch(e){} });
-  root.querySelectorAll('[data-ga]').forEach(b => b.onclick = () => { tap(); const g = PL.goals.find(x => x.id === b.dataset.ga); g.v = Math.max(0, (g.v || 0) + +b.dataset.n); psave(); const wasDone = goalPct(g) >= 1; home(); if (wasDone && +b.dataset.n > 0) confetti(); });
-  root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tap(); const g = PL.goals.find(x => x.id === b.dataset.go); g.v = g.v ? 0 : 1; psave(); home(); if (g.v) confetti(); });
-  root.querySelectorAll('[data-gs]').forEach(r => r.onchange = () => { const g = PL.goals.find(x => x.id === r.dataset.gs); g.v = +r.value; psave(); home(); });
+  root.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { tap(); const n = +b.dataset.w; L.w = L.w === n ? n - 1 : n; psave(); const y = root.scrollTop; home(); root.scrollTop = y; });
+  root.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { tap(); const h = b.dataset.h, i = L.h.indexOf(h); if (i >= 0) L.h.splice(i, 1); else L.h.push(h); psave(); const all = habitPct(k) === 1, y = root.scrollTop; home(); root.scrollTop = y; if (all && i < 0) confetti(); });
+  root.querySelectorAll('[data-of]').forEach(inp => { const sv = () => { PL.off = PL.off || {}; const v = inp.value.trim(); if (v) PL.off[inp.dataset.of] = v; else delete PL.off[inp.dataset.of]; psave(); }; inp.oninput = sv; inp.onchange = () => { sv(); if (inp.value.trim()) msg('จดไว้แล้ว'); }; });
+  root.querySelectorAll('[data-ga]').forEach(b => b.onclick = () => { tap(); const g = PL.goals.find(x => x.id === b.dataset.ga), before = goalPct(g); g.v = Math.max(0, (g.v || 0) + +b.dataset.n); psave(); const y = root.scrollTop; home(); root.scrollTop = y; if (before < 1 && goalPct(g) >= 1) confetti(); });
+  root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tap(); const g = PL.goals.find(x => x.id === b.dataset.go); g.v = g.v ? 0 : 1; psave(); const y = root.scrollTop; home(); root.scrollTop = y; if (g.v) confetti(); });
+  root.querySelectorAll('[data-gs]').forEach(r => r.onchange = () => { const g = PL.goals.find(x => x.id === r.dataset.gs); g.v = +r.value; psave(); const y = root.scrollTop; home(); root.scrollTop = y; });
   root.querySelectorAll('[data-ge]').forEach(b => b.onclick = () => { tap(); editGoal(b.dataset.ge); });
   root.querySelectorAll('[data-b]').forEach(r => { r.oninput = () => { r.nextElementSibling.textContent = r.value; }; r.onchange = () => { const now = new Date(), bk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); PL.bal = PL.bal || {}; const cur = (PL.bal[bk] || [...root.querySelectorAll('[data-b]')].map(x => +x.value)).slice(); cur[+r.dataset.b] = +r.value; PL.bal[bk] = cur; psave(); const y = root.scrollTop; home(); root.scrollTop = y; }; });
-  root.querySelector('#jSv').onclick = () => { tap(); L.j = root.querySelector('#jn').value.trim(); psave(); try { toast('บันทึกแล้ว นอนหลับฝันดีนะ'); } catch(e){} };
+  root.querySelector('#jn').oninput = e => { L.j = e.target.value.trim(); psave(); };
+  root.querySelector('#jSv').onclick = () => { tap(); L.j = root.querySelector('#jn').value.trim(); psave(); try { msg('บันทึกแล้ว นอนหลับฝันดีนะ'); } catch(e){} };
   root.querySelector('#qS').onclick = () => { tap(); PL.qs = (PL.qs || 0) + 1; psave(); const y = root.scrollTop; home(); root.scrollTop = y; };
   const gg = root.querySelector('#gg');
-  if (gg) { const setV = e => { const r = gg.getBoundingClientRect(), x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+  if (gg) { const setV = e => { const r = (root.querySelector('#gg') || gg).getBoundingClientRect(), x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
       const cx = r.width / 2, cy = r.height * 96 / 112; let a = Math.atan2(cy - y, x - cx); if (a < 0) a = x < cx ? Math.PI : 0; const v = Math.round((1 - a / Math.PI) * 20) * 5; return Math.max(0, Math.min(100, v)); };
     let drag = false; const upd = v => { L.m = v; const w = root.querySelector('.pl-ggw'); w.innerHTML = gauge(v); };
     const fin = () => { if (!drag) return; drag = false; psave(); const y = root.scrollTop; home(); root.scrollTop = y; };
-    gg.addEventListener('pointerdown', e => { drag = true; upd(setV(e)); try { gg.setPointerCapture(e.pointerId); } catch(_){} });
+    const wr = root.querySelector('.pl-ggw'); wr.addEventListener('pointerdown', e => { drag = true; try { wr.setPointerCapture(e.pointerId); } catch(_){} upd(setV(e)); });
     root.querySelector('.pl-ggw').addEventListener('pointermove', e => { if (drag) { e.preventDefault(); upd(setV(e)); } });
     root.querySelector('.pl-ggw').addEventListener('pointerup', fin); root.querySelector('.pl-ggw').addEventListener('pointercancel', fin); }
 }
@@ -297,6 +300,7 @@ html.pl-lock,html.pl-lock body{overflow:hidden}
 .pl-sheet{position:fixed;inset:0;z-index:9100;background:rgba(10,6,20,.5);display:flex;align-items:flex-end;justify-content:center}
 .pl-sin{width:min(560px,100%);background:var(--pt);color:var(--pi);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;border:1px solid var(--pb)}.pl-sin h3{margin:0;font-family:var(--head,inherit)}.pl-sin label{display:grid;gap:4px;font-size:13px;color:var(--pm)}
 .pl-srow{display:flex;gap:8px}.pl-srow .pl-btn{margin:0}.ob-th.sm{grid-template-columns:repeat(5,1fr)}
+#plToast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:9300;background:#2B1A4A;color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:86vw;text-align:center}#plToast.on{opacity:1;transform:translate(-50%,0)}
 .pl-cf{position:fixed;inset:0;pointer-events:none;z-index:9200;overflow:hidden}.pl-cf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:plcf var(--d) ease-in forwards}
 @keyframes plcf{to{transform:translateY(105vh) rotate(var(--r))}}
 @media (prefers-reduced-motion: reduce){.pl-lights .bl{animation:none;opacity:.8}}

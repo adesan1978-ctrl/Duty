@@ -128,6 +128,69 @@ function weakRun(){
     document.getElementById('app').innerHTML = `<div class="res"><div class="sc">${sc}/${items.length}</div><p>${sc === items.length ? 'เก็บจุดอ่อนได้ครบเลย เก่งมาก' : 'ข้อที่ยังพลาด ครูชมพูจะเก็บไว้ให้ฝึกรอบหน้า'}</p><button type="button" class="big" id="ag">ฝึกอีกรอบ</button><button type="button" class="big g" id="bk">กลับหน้าแรก</button></div>`;
     document.getElementById('ag').onclick = weakRun; document.getElementById('bk').onclick = home; });
 }
+
+/* ---------- พูดเองจากสถานการณ์: เห็นแต่ภาษาไทย คิดแล้วพูดออกมาเอง ทวนตามรอบความจำ ---------- */
+const SGAP = [0, 1, 3, 7, 16, 35];
+function spPool(){ const seen = new Set(), out = [];
+  pool().forEach(u => { u.p.forEach(p => { if (p[0] && p[1] && !seen.has(p[0])) { seen.add(p[0]); out.push([p[0], p[1]]); } });
+    u.d.filter(d => d[0] === 'T').forEach(d => { if (d[1] && d[2] && !seen.has(d[1])) { seen.add(d[1]); out.push([d[1], d[2]]); } }); });
+  return out.filter(x => x[0].split(' ').length >= 2 && x[0].split(' ').length <= 14); }
+function spDue(){ C.sp = C.sp || {}; const d = dayNo(); return spPool().filter(x => C.sp[x[0]] && C.sp[x[0]].due <= d); }
+function spSet(){ C.sp = C.sp || {}; const due = shuf(spDue()), fresh = shuf(spPool().filter(x => !C.sp[x[0]])); return due.concat(fresh).slice(0, 5); }
+const spGot = () => Object.values(C.sp || {}).filter(x => x.b >= 3).length;
+function spMark(en, ok){ C.sp = C.sp || {}; const it = C.sp[en] || {b: 0, due: 0}; it.b = ok ? Math.min(SGAP.length - 1, it.b + 1) : 0; it.due = dayNo() + (ok ? SGAP[it.b] : 1); C.sp[en] = it; csave(); }
+function hintOf(en, lv){ const w = en.split(' ');
+  if (lv === 1) return w.map((x, j) => j < 2 ? x : x.replace(/[A-Za-z]/g, '_')).join(' ');
+  if (lv === 2) return shuf(w.map(x => x.replace(/[.,!?]$/, ''))).join(' / ');
+  return en; }
+function speakIt(){
+  const L = spSet(); let k = 0, sc = 0;
+  if (!L.length) { talk('wow', 'ยังไม่มีประโยคให้ฝึก ลองเรียนบทแรกก่อนนะ'); return; }
+  const intro = () => { stopSay(); document.getElementById('app').innerHTML = `<div class="bar0"><button type="button" class="back" id="bk">ออก</button><span class="ttl">พูดเองจากสถานการณ์</span></div>
+    <div class="box" style="text-align:left"><div class="spi">${chomp('hi', 84)}<div><h2 style="margin:0 0 6px;font-size:20px">ฝึก<span class="hl">พูดเอง</span> ไม่ใช่อ่านตาม</h2><p class="sub">ครูชมพูจะบอกเป็นภาษาไทยว่าอยากสื่ออะไร เธอคิดแล้วพูดเป็นภาษาอังกฤษออกมาเลย ไม่ต้องเป๊ะทุกคำ คิดไม่ออกกดขอคำใบ้ได้ 3 ขั้น</p></div></div>
+    <p class="sub">ประโยคที่พูดได้แล้วจะกลับมาถามอีกใน 1, 3, 7, 16 วัน จนจำติดปาก ตอนนี้พูดได้เองแล้ว <b>${spGot()}</b> ประโยค</p>
+    <button type="button" class="big" id="go">เริ่มวันนี้ ${L.length} ประโยค</button></div>`;
+    document.getElementById('bk').onclick = home; document.getElementById('go').onclick = step; };
+  const step = () => {
+    if (k >= L.length) { const first = sc >= 3 && finish('spk.' + today()); practiced(); save();
+      document.getElementById('app').innerHTML = `<div class="res"><div class="sc">${sc}/${L.length}</div><p>${sc === L.length ? 'พูดเองได้ครบทุกประโยค แบบนี้ใช้หน้างานได้จริงแล้ว' : 'ประโยคที่ยังพูดไม่ได้ พรุ่งนี้ครูชมพูจะถามใหม่'}</p>${first ? '<p style="color:var(--ok);font-weight:700">ได้ 10 เหรียญเกมการ์ด</p>' : ''}<p class="sub">พูดได้เองแล้วทั้งหมด ${spGot()} ประโยค</p>
+        <button type="button" class="big" id="ag">ฝึกอีกชุด</button><button type="button" class="big g" id="bk">กลับหน้าแรก</button></div>`;
+      document.getElementById('ag').onclick = speakIt; document.getElementById('bk').onclick = home; return; }
+    const [en, th] = L[k]; let hl = 0, done = false;
+    document.getElementById('app').innerHTML = frame(null, 'พูดเองจากสถานการณ์', k + 1, L.length) + `<div class="box">
+      <p class="sub">ถ้าจะสื่อว่า</p><div class="spth">${esc(th)}</div><p class="sub">พูดเป็นภาษาอังกฤษยังไง</p>
+      <div class="sph" id="hn"></div>
+      <button type="button" class="mic" id="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub" id="st">${SR ? 'กดไมค์แล้วพูดได้เลย' : 'กดไมค์ อัดเสียงตัวเองพูด แล้วฟังเทียบกับเฉลย'}</div>
+      <div class="row"><button type="button" class="pill g" id="ht">ขอคำใบ้</button><button type="button" class="pill g" id="gv">ยอมแพ้ ดูเฉลย</button></div>
+      <div class="fb" id="fb"></div></div>`;
+    document.getElementById('bk').onclick = home;
+    const fin = (ok, extra) => { if (done) return; done = true; if (ok) sc++; spMark(en, ok); const stE = document.getElementById('st'); if (stE && !stE.querySelector('audio')) stE.textContent = '';
+      document.getElementById('fb').innerHTML = `${ok ? '<b style="color:var(--ok)">พูดได้แล้ว</b>' : '<b style="color:var(--bad)">ยังไม่ครบ</b>'}<br><b>${esc(en)}</b>${extra || ''}<div class="row" style="margin-top:8px"><button type="button" class="pill" id="pl">${IC.play}ฟังเฉลย</button><button type="button" class="pill b" id="ps">${IC.play}ช้าๆ</button></div><small style="color:var(--ink2)">ฟังเฉลยแล้วพูดตามอีก 2 รอบ จะจำได้เร็วขึ้นมาก</small>`;
+      document.getElementById('pl').onclick = () => say(en); document.getElementById('ps').onclick = () => say(en, {slow:1}); say(en); meet(en); save();
+      ['ht', 'gv'].forEach(id => { const b = document.getElementById(id); if (b) b.remove(); });
+      const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูผล' : 'ประโยคต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; document.querySelector('.box').appendChild(n); };
+    document.getElementById('ht').onclick = () => { hl++; document.getElementById('hn').innerHTML = `<small>คำใบ้ขั้น ${hl}</small><div>${esc(hintOf(en, hl))}</div>`; if (hl >= 3) { document.getElementById('ht').remove(); } };
+    document.getElementById('gv').onclick = () => fin(false);
+    const mic = document.getElementById('mic');
+    if (SR) mic.onclick = async () => { if (done || mic.classList.contains('rec')) return; mic.classList.add('rec'); document.getElementById('st').textContent = 'กำลังฟัง พูดได้เลย';
+      try { const alts = await listenOnce(); mic.classList.remove('rec'); const b = scoreSpeech(en, alts), pc = Math.round(b.s * 100);
+        const words = en.split(' ').map((w, j) => `<span class="${b.m[j] ? 'w ok' : 'w no'}">${esc(w)}</span>`).join(' ');
+        const extra = `<div class="spw">${words}</div><small style="color:var(--ink2)">แอปได้ยินว่า "${esc(b.heard)}" ตรง ${pc}%${hl >= 3 ? ' ใช้คำใบ้ครบ 3 ขั้น' : ''}</small>`;
+        if (b.s >= .8 && hl < 3) fin(true, extra);
+        else if (b.s >= .5) { document.getElementById('st').innerHTML = `ได้ยินว่า "${esc(b.heard)}" ใกล้แล้ว ${pc}% ลองพูดอีกครั้ง หรือขอคำใบ้`; if (mic.dataset.t) fin(false, extra); mic.dataset.t = 1; }
+        else { document.getElementById('st').innerHTML = `ได้ยินว่า "${esc(b.heard)}" ยังไม่ใช่ ลองใหม่ หรือขอคำใบ้`; if (mic.dataset.t) fin(false, extra); mic.dataset.t = 1; } }
+      catch(e) { mic.classList.remove('rec'); document.getElementById('st').textContent = e === 'nospeech' || e === 'timeout' ? 'ยังไม่ได้ยินเสียง กดไมค์แล้วพูดอีกครั้ง' : 'ไมค์ใช้ไม่ได้ ลองอนุญาตไมค์ หรือกดดูเฉลยแล้วพูดตาม'; } };
+    else if (canRec) mic.onclick = async () => { if (done) return;
+      if (!mic.classList.contains('rec')) { try { await recStart(); mic.classList.add('rec'); document.getElementById('st').textContent = 'กำลังอัด พูดจบแล้วกดไมค์อีกครั้ง'; } catch(e) { document.getElementById('st').textContent = 'เปิดไมค์ไม่ได้ ลองอนุญาตไมค์ในตั้งค่า'; } return; }
+      mic.classList.remove('rec'); const url = await recStop(); document.getElementById('st').innerHTML = `<audio controls src="${url}" style="width:100%"></audio><div>ฟังเสียงตัวเองเทียบกับเฉลย แล้วให้คะแนนตัวเองตามจริง</div><div class="row"><button type="button" class="pill g" id="s0">ยังไม่ใช่</button><button type="button" class="pill" id="s1">พูดได้ใกล้เคียง</button></div>`;
+      say(en); document.getElementById('hn').innerHTML = `<small>เฉลย</small><div>${esc(en)}</div>`;
+      document.getElementById('s0').onclick = () => fin(false); document.getElementById('s1').onclick = () => fin(hl < 3); };
+    else mic.onclick = () => fin(false);
+  };
+  intro();
+}
+function spCard(){ const due = spDue().length;
+  return `<button type="button" class="spcard" id="spk">${chomp(due ? 'wink' : 'happy', 62)}<span><small>ฝึกให้พูดได้จริง</small><b>พูดเอง<span class="hl">วันละ 5 ประโยค</span></b><em>${due ? `ถึงรอบทวน ${due} ประโยค` : 'เห็นแต่ภาษาไทย แล้วพูดเป็นอังกฤษเอง'} พูดได้แล้ว ${spGot()} ประโยค</em></span></button>`; }
 function greet(){ const h = new Date().getHours(), st = streak();
   if (st >= 3) return `เรียนติดกัน ${st} วันแล้ว เก่งมาก!`;
   return h < 11 ? 'อรุณสวัสดิ์ เรียนสั้นๆ ก่อนเข้ากะกันไหม' : h < 17 ? 'สวัสดีตอนบ่าย พักเบรกมาเรียนสักนิดนะ' : 'เลิกงานแล้วเหนื่อยไหม ทวนคำศัพท์เบาๆ กัน'; }
@@ -137,6 +200,7 @@ function decorate(){
   const hero = document.createElement('div'); hero.className = 'chero';
   hero.innerHTML = `<div class="chm">${chomp(streak() >= 3 ? 'proud' : 'hi', 96)}<div class="cbub">${greet()}</div></div><h1 data-cd="1">เรียนอังกฤษกับ <span class="hl">ครูชมพู</span></h1><p class="sub">ฟัง พูด อ่าน เขียน จากศูนย์จนใช้หน้างานได้จริง ครูชมพูจะจำว่าเธอพลาดตรงไหน แล้วเอามาให้ฝึกซ้ำ</p>`;
   h1.replaceWith(hero); if (sub && sub.classList.contains('sub')) { const vb = sub.nextElementSibling; sub.remove(); if (vb) hero.appendChild(vb); }
+  const stats = app.querySelector('.stats'); const sp = document.createElement('div'); sp.innerHTML = spCard(); (stats || hero).after(sp.firstElementChild); const spb = document.getElementById('spk'); if (spb) spb.onclick = speakIt;
   const plan = app.querySelector('.plan'); const wk = document.createElement('div'); wk.innerHTML = weakHtml();
   (plan || hero).after(wk.firstElementChild);
   const b = document.getElementById('cwk'); if (b) b.onclick = weakRun;
@@ -180,6 +244,12 @@ css.textContent = `
 .cwel{text-align:center;padding:24px 6px;background:radial-gradient(circle at 80% 10%,#D9ECFB 0,transparent 50%),radial-gradient(circle at 15% 70%,#FBE3EC 0,transparent 50%)}
 .cwel h1{font-size:25px;line-height:1.5;margin:10px 0 8px}.cwel .sub{max-width:420px;margin:0 auto 18px;font-size:14.5px}
 .cbub.big2{display:inline-block;margin:6px 0 0;font-size:15px}.cbub.big2:before{left:50%;top:-8px;bottom:auto;transform:translateX(-50%);border:8px solid transparent;border-bottom-color:#CFE3F6;border-top:0}
+.spcard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:20px;padding:10px 14px;margin:4px 0 6px;background:linear-gradient(120deg,#E3F0FB,#FBE3EC);box-shadow:0 3px 0 #CFE3F6}
+.spcard svg{flex:none}.spcard small{display:block;font-size:12px;color:var(--blued);font-weight:700}.spcard b{display:block;font-size:17px;margin:2px 0}.spcard em{display:block;font-style:normal;font-size:12.5px;color:var(--ink2)}
+.spi{display:flex;gap:10px;align-items:flex-start}.spi svg{flex:none}
+.spth{font-size:22px;font-weight:700;line-height:1.45;margin:6px 0 4px;color:var(--pinkd)}
+.sph{min-height:6px;margin:8px 0}.sph small{display:block;font-size:12px;color:var(--ink2)}.sph div{font-size:18px;font-weight:700;letter-spacing:.3px;color:var(--blued);word-break:break-word}
+.spw{margin:6px 0 2px;font-size:17px;line-height:1.6}.spw .w{padding:0 3px;border-radius:6px}.spw .w.ok{background:#DDF1E4;color:#1E7A4B}.spw .w.no{background:#FFE3D0;color:#A3500E}
 `;
 document.head.appendChild(css);
 const _home = home;

@@ -165,28 +165,21 @@ function speakIt(){
       <div class="row"><button type="button" class="pill g" id="ht">ขอคำใบ้</button><button type="button" class="pill g" id="gv">ยอมแพ้ ดูเฉลย</button></div>
       <div class="fb" id="fb"></div></div>`;
     document.getElementById('bk').onclick = home;
-    const fin = (ok, extra) => { if (done) return; done = true; if (ok) sc++; spMark(en, ok); const stE = document.getElementById('st'); if (stE && !stE.querySelector('audio')) stE.textContent = '';
+    const fin = (ok, extra) => { if (done) return; done = true; if (ok) sc++; spMark(en, ok); 
       document.getElementById('fb').innerHTML = `${ok ? '<b style="color:var(--ok)">พูดได้แล้ว</b>' : '<b style="color:var(--bad)">ยังไม่ครบ</b>'}<br><b>${esc(en)}</b>${extra || ''}<div class="row" style="margin-top:8px"><button type="button" class="pill" id="pl">${IC.play}ฟังเฉลย</button><button type="button" class="pill b" id="ps">${IC.play}ช้าๆ</button></div><small style="color:var(--ink2)">ฟังเฉลยแล้วพูดตามอีก 2 รอบ จะจำได้เร็วขึ้นมาก</small>`;
       document.getElementById('pl').onclick = () => say(en); document.getElementById('ps').onclick = () => say(en, {slow:1}); say(en); meet(en); save();
       ['ht', 'gv'].forEach(id => { const b = document.getElementById(id); if (b) b.remove(); });
       const n = document.createElement('button'); n.type = 'button'; n.className = 'big'; n.textContent = k + 1 >= L.length ? 'ดูผล' : 'ประโยคต่อไป'; n.style.marginTop = '12px'; n.onclick = () => { k++; step(); }; document.querySelector('.box').appendChild(n); };
     document.getElementById('ht').onclick = () => { hl++; document.getElementById('hn').innerHTML = `<small>คำใบ้ขั้น ${hl}</small><div>${esc(hintOf(en, hl))}</div>`; if (hl >= 3) { document.getElementById('ht').remove(); } };
     document.getElementById('gv').onclick = () => fin(false);
-    const mic = document.getElementById('mic');
-    if (SR) mic.onclick = async () => { if (done || mic.classList.contains('rec')) return; mic.classList.add('rec'); document.getElementById('st').textContent = 'กำลังฟัง พูดได้เลย';
-      try { const alts = await listenOnce(); mic.classList.remove('rec'); const b = scoreSpeech(en, alts), pc = Math.round(b.s * 100);
-        const words = en.split(' ').map((w, j) => `<span class="${b.m[j] ? 'w ok' : 'w no'}">${esc(w)}</span>`).join(' ');
-        const extra = `<div class="spw">${words}</div><small style="color:var(--ink2)">แอปได้ยินว่า "${esc(b.heard)}" ตรง ${pc}%${hl >= 3 ? ' ใช้คำใบ้ครบ 3 ขั้น' : ''}</small>` + (b.s < 1 ? tipsHtml(pronTips(en, b.heard)) : '');
-        if (b.s >= .8 && hl < 3) fin(true, extra);
-        else if (b.s >= .5) { document.getElementById('st').innerHTML = `ได้ยินว่า "${esc(b.heard)}" ใกล้แล้ว ${pc}% ลองพูดอีกครั้ง หรือขอคำใบ้`; if (mic.dataset.t) fin(false, extra); mic.dataset.t = 1; }
-        else { document.getElementById('st').innerHTML = `ได้ยินว่า "${esc(b.heard)}" ยังไม่ใช่ ลองใหม่ หรือขอคำใบ้`; if (mic.dataset.t) fin(false, extra); mic.dataset.t = 1; } }
-      catch(e) { mic.classList.remove('rec'); document.getElementById('st').textContent = e === 'nospeech' || e === 'timeout' ? 'ยังไม่ได้ยินเสียง กดไมค์แล้วพูดอีกครั้ง' : 'ไมค์ใช้ไม่ได้ ลองอนุญาตไมค์ หรือกดดูเฉลยแล้วพูดตาม'; } };
-    else if (canRec) mic.onclick = async () => { if (done) return;
-      if (!mic.classList.contains('rec')) { try { await recStart(); mic.classList.add('rec'); document.getElementById('st').textContent = 'กำลังอัด พูดจบแล้วกดไมค์อีกครั้ง'; } catch(e) { document.getElementById('st').textContent = 'เปิดไมค์ไม่ได้ ลองอนุญาตไมค์ในตั้งค่า'; } return; }
-      mic.classList.remove('rec'); const url = await recStop(); document.getElementById('st').innerHTML = `<audio controls src="${url}" style="width:100%"></audio><div>ฟังเสียงตัวเองเทียบกับเฉลย แล้วให้คะแนนตัวเองตามจริง</div><div class="row"><button type="button" class="pill g" id="s0">ยังไม่ใช่</button><button type="button" class="pill" id="s1">พูดได้ใกล้เคียง</button></div>`;
-      say(en); document.getElementById('hn').innerHTML = `<small>เฉลย</small><div>${esc(en)}</div>`;
-      document.getElementById('s0').onclick = () => fin(false); document.getElementById('s1').onclick = () => fin(hl < 3); };
-    else mic.onclick = () => fin(false);
+    let tries = 0; const mh = document.getElementById('mic'); const box = document.createElement('div'); mh.replaceWith(box); const stOld = document.getElementById('st'); if (stOld) stOld.remove();
+    const run = () => micCheck(box, [en], .8, r => { if (done) return; tries++;
+      const extra = (r.m ? `<div class="spw">${en.split(' ').map((w, j) => `<span class="${r.m[j] ? 'w ok' : 'w no'}">${esc(w)}</span>`).join(' ')}</div><small style="color:var(--ink2)">แอปได้ยินว่า "${esc(r.heard)}" ตรง ${Math.round(r.s * 100)}%${hl >= 3 ? ' ใช้คำใบ้ครบ 3 ขั้น' : ''}</small>` : '') + tipsHtml(r.tips || []);
+      if (r.self) return fin(r.ok && hl < 3, extra);
+      if (r.ok && hl < 3) return fin(true, extra);
+      if (tries >= 2) return fin(false, extra);
+      box.insertAdjacentHTML('afterend', `<div class="cex"><b>เกือบแล้ว ลองอีกครั้ง หรือขอคำใบ้</b><div>แอปได้ยินว่า "${esc(r.heard || '')}"</div>${(r.tips || []).map(t => `<div>${esc(t)}</div>`).join('')}</div>`); run(); });
+    run();
   };
   intro();
 }
@@ -230,20 +223,29 @@ function explainTyped(user, ans){
   return out.slice(0, 3);
 }
 /* ---------- ตรวจเสียงพูด ใช้ได้ทั้งแบบแอปฟังเอง อัดเสียง และให้คะแนนตัวเอง ---------- */
+const IOSD = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const MICHELP = IOSD ? 'วิธีเปิด: ไปที่ ตั้งค่า แล้วเลือก Safari แล้วเลือก ไมโครโฟน ตั้งเป็น "ถาม" หรือ "อนุญาต" จากนั้นปิดแอปแล้วเปิดใหม่' : 'วิธีเปิด: แตะรูปกุญแจหรือจุดสามจุดข้างช่องลิงก์ด้านบน เลือก สิทธิ์ หรือ การตั้งค่าเว็บไซต์ แล้วเปิด ไมโครโฟน เป็นอนุญาต จากนั้นรีเฟรชหน้า';
+const micMode = () => C.mic || (SR ? 'sr' : canRec ? 'rec' : 'self');
 function micCheck(host, targets, thr, cb){
-  host.innerHTML = `<button type="button" class="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub mcs">${SR ? 'กดไมค์แล้วพูด' : canRec ? 'กดไมค์ อัดเสียง พูดจบแล้วกดอีกครั้ง' : 'พูดออกเสียงจริง แล้วกดดูเฉลย'}</div>`;
-  const mic = host.querySelector('.mic'), st = host.querySelector('.mcs');
-  if (SR) mic.onclick = async () => { if (mic.classList.contains('rec')) return; mic.classList.add('rec'); st.textContent = 'กำลังฟัง พูดได้เลย';
+  const mode = micMode();
+  host.innerHTML = `<button type="button" class="mic" aria-label="กดแล้วพูด">${IC.mic}</button><div class="sub mcs">${mode === 'sr' ? 'กดไมค์แล้วพูด' : mode === 'rec' ? 'กดไมค์ อัดเสียง พูดจบแล้วกดอีกครั้ง' : 'พูดออกเสียงจริง แล้วกดไมค์เพื่อดูเฉลย'}</div>${C.mic ? '<button type="button" class="pill g mrt">ลองให้แอปฟังเสียงอีกครั้ง</button>' : ''}`;
+  const mic = host.querySelector('.mic'), st = host.querySelector('.mcs'), rt = host.querySelector('.mrt');
+  if (rt) rt.onclick = () => { delete C.mic; csave(); micCheck(host, targets, thr, cb); };
+  const selfRate = (pre) => { st.innerHTML = `${pre || ''}<div>เฉลย <b>${esc(targets[0])}</b> ฟังเทียบแล้วให้คะแนนตัวเองตามจริง</div><div class="row"><button type="button" class="pill g" data-sf="0">ยังไม่ใช่</button><button type="button" class="pill" data-sf="1">พูดได้ใกล้เคียง</button></div>`; say(targets[0]);
+    st.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { st.innerHTML = ''; cb({ok: b.dataset.sf === '1', self: true, target: targets[0], tips: []}); }); };
+  const fallTo = (m, msg) => { C.mic = m; csave(); micCheck(host, targets, thr, cb); const s2 = host.querySelector('.mcs'); if (s2) s2.insertAdjacentHTML('afterbegin', `<div class="mer">${msg}</div>`); };
+  if (mode === 'sr') mic.onclick = async () => { if (mic.classList.contains('rec')) return; mic.classList.add('rec'); st.textContent = 'กำลังฟัง พูดได้เลย';
     try { const alts = await listenOnce(); mic.classList.remove('rec'); let best = null; targets.forEach(t => { const b = scoreSpeech(t, alts); if (!best || b.s > best.s) best = Object.assign(b, {target: t}); });
       st.textContent = ''; cb({ok: best.s >= thr, s: best.s, m: best.m, heard: best.heard, target: best.target, tips: best.s < 1 ? pronTips(best.target, best.heard) : []}); }
-    catch(e) { mic.classList.remove('rec'); st.textContent = e === 'nospeech' || e === 'timeout' ? 'ยังไม่ได้ยินเสียง กดไมค์แล้วพูดอีกครั้ง' : 'ไมค์ใช้ไม่ได้ ลองอนุญาตไมค์ในตั้งค่า'; } };
-  else if (canRec) mic.onclick = async () => {
-    if (!mic.classList.contains('rec')) { try { await recStart(); mic.classList.add('rec'); st.textContent = 'กำลังอัด พูดจบแล้วกดไมค์อีกครั้ง'; } catch(e) { st.textContent = 'เปิดไมค์ไม่ได้ ลองอนุญาตไมค์ในตั้งค่า'; } return; }
-    mic.classList.remove('rec'); const url = await recStop(); say(targets[0]);
-    st.innerHTML = `<audio controls src="${url}" style="width:100%"></audio><div>เฉลย <b>${esc(targets[0])}</b> ฟังเทียบแล้วให้คะแนนตัวเองตามจริง</div><div class="row"><button type="button" class="pill g" data-sf="0">ยังไม่ใช่</button><button type="button" class="pill" data-sf="1">พูดได้ใกล้เคียง</button></div>`;
-    st.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { st.innerHTML = ''; cb({ok: b.dataset.sf === '1', self: true, target: targets[0], tips: []}); }); };
-  else mic.onclick = () => { st.innerHTML = `เฉลย <b>${esc(targets[0])}</b><div class="row"><button type="button" class="pill g" data-sf="0">ยังไม่ใช่</button><button type="button" class="pill" data-sf="1">พูดได้</button></div>`; say(targets[0]);
-    st.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { st.innerHTML = ''; cb({ok: b.dataset.sf === '1', self: true, target: targets[0], tips: []}); }); };
+    catch(e) { mic.classList.remove('rec');
+      if (e === 'nospeech' || e === 'timeout' || e === 'no-speech' || e === 'aborted') { st.textContent = 'ยังไม่ได้ยินเสียง กดไมค์แล้วพูดดังขึ้นอีกนิด'; return; }
+      if (e === 'not-allowed') { st.innerHTML = `<div class="mer">เครื่องยังไม่อนุญาตให้ใช้ไมค์</div><small>${MICHELP}</small>`; fallTo(canRec ? 'rec' : 'self', 'เครื่องยังไม่อนุญาตไมค์ ' + MICHELP); return; }
+      fallTo(canRec ? 'rec' : 'self', canRec ? 'ระบบฟังเสียงของเครื่องนี้ใช้ไม่ได้ เปลี่ยนเป็นอัดเสียงแล้วฟังเทียบเองแทน' : 'ระบบฟังเสียงของเครื่องนี้ใช้ไม่ได้ พูดออกเสียงจริงแล้วให้คะแนนตัวเอง'); } };
+  else if (mode === 'rec') mic.onclick = async () => {
+    if (!mic.classList.contains('rec')) { try { await recStart(); mic.classList.add('rec'); st.textContent = 'กำลังอัด พูดจบแล้วกดไมค์อีกครั้ง'; }
+      catch(e) { const den = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); fallTo('self', den ? 'เครื่องยังไม่อนุญาตไมค์ ' + MICHELP + ' ระหว่างนี้พูดออกเสียงแล้วให้คะแนนตัวเองไปก่อน' : 'เปิดไมค์ไม่ได้ พูดออกเสียงจริงแล้วให้คะแนนตัวเองไปก่อน'); } return; }
+    mic.classList.remove('rec'); const url = await recStop(); selfRate(`<audio controls src="${url}" style="width:100%"></audio>`); };
+  else mic.onclick = () => selfRate();
 }
 const wordsHtml = r => r.m ? `<div class="spw">${r.target.split(' ').map((w, j) => `<span class="w ${r.m[j] ? 'ok' : 'no'}">${esc(w)}</span>`).join(' ')}</div><small style="color:var(--ink2)">แอปได้ยินว่า "${esc(r.heard)}" ตรง ${Math.round(r.s * 100)}%</small>` : '';
 /* ---------- ครูชมพูพาทำ: ครูพูดให้ดู พูดพร้อมครู พูดเอง แล้วลองคุยจริง ---------- */
@@ -431,6 +433,7 @@ css.textContent = `
 .pen.hid,.pth.hid{display:none}.pbub.sm .pen{font-size:14px}
 .tbub{text-align:right;margin:0 0 8px 40px}.tbub div{display:inline-block;background:var(--pink2);color:var(--pinkd);border-radius:16px 16px 4px 16px;padding:7px 12px;font-size:14px;font-weight:700;text-align:left}
 .chat{max-height:none}.rhint{text-align:left;font-size:13.5px;margin:4px 0 8px}.rhint summary{color:var(--blue);font-weight:700;cursor:pointer}.rhint div{margin:4px 0}
+.mer{color:#A3500E;font-weight:700;margin-bottom:4px}.mrt{margin-top:6px}
 `;
 document.head.appendChild(css);
 const _home = home;

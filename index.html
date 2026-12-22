@@ -4266,7 +4266,7 @@ async function wardPhoto(id){
   toast('กำลังถ่ายรูป'); const W = 1080, H = 1080, cv = document.createElement('canvas'), x = cv.getContext('2d'), ns = t => t.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), im = async t => loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ns(t))); cv.width = W; cv.height = H;
   try { await document.fonts.load('700 40px Mali'); } catch(e){}
   const sc = await im(DOLL.scene(id).replace('viewBox="0 0 360 250"', 'viewBox="55 0 250 250" width="1080" height="1080"')); x.drawImage(sc, 0, 0, W, H);
-  const dl = await im(DOLL.svg(id, 620).replace('viewBox="-12 -34 104 132"', 'viewBox="-30 -46 140 150"').replace(/width="620" height="\d+"/, 'width="840" height="900"')); x.drawImage(dl, 120, 105, 840, 900);
+  const dl = await im(DOLL.svg(id, 620).replace('viewBox="-16 -40 112 140"', 'viewBox="-34 -58 148 158.500"').replace(/width="620" height="\d+"/, 'width="840" height="900"')); x.drawImage(dl, 120, 105, 840, 900);
   const F = z => `700 ${z}px Mali, 'IBM Plex Sans Thai', sans-serif`, t = id ? OUTFITS[id].n : 'น้องชมพู'; x.font = F(54); const tw = x.measureText(t).width + 80; x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect ? x.roundRect(48, 46, tw, 96, 48) : x.rect(48, 46, tw, 96); x.fill(); x.fillStyle = '#D94C86'; x.fillText(t, 88, 112);
   x.font = F(34); x.textAlign = 'right'; const lw = x.measureText('Duty ของฉัน').width + 56; x.fillStyle = 'rgba(255,255,255,.88)'; x.beginPath(); x.roundRect ? x.roundRect(W - 44 - lw, H - 100, lw, 62, 31) : x.rect(W - 44 - lw, H - 100, lw, 62); x.fill(); x.fillStyle = '#8A3D60'; x.fillText('Duty ของฉัน', W - 72, H - 57);
   cv.toBlob(async blob => { const name = 'น้องชมพู ' + t + '.png', file = new File([blob], name, {type:'image/png'});
@@ -5778,20 +5778,20 @@ function askGo(g){
 
 /* ---------- น้องชมพู มาสคอตประจำแอป ---------- */
 function mascot(mood, size, acc, bare){
-  const K = '#3B2F3A', st = 'stroke="' + K + '" stroke-width="3" fill="none" stroke-linecap="round"';
-  const eye = x => '<g class="mb-eye" style="transform-origin:' + x + 'px 37px"><ellipse cx="' + x + '" cy="37" rx="4.1" ry="5.2" fill="' + K + '"/><circle cx="' + (x + 1.4) + '" cy="35" r="1.6" fill="#fff"/><circle cx="' + (x - 1.2) + '" cy="39.2" r=".8" fill="#fff" opacity=".85"/></g>', dot = eye(31) + eye(49);
-  const smile = '<path d="M34.500 43.500q5.500 1.500 11 0q-.5 7-5.500 7t-5.500-7z" fill="' + K + '"/><path d="M37 48.800q3-2.600 6 0q-1.200 1.700-3 1.700t-3-1.700z" fill="#FF7F9E"/>';
+  const K = '#4A2A22', st = 'stroke="' + K + '" stroke-width="3" fill="none" stroke-linecap="round"';
+  const eye = x => '<g class="mb-eye" style="transform-origin:' + x + 'px 39px"><ellipse cx="' + x + '" cy="39" rx="5.6" ry="7" fill="' + K + '"/><ellipse cx="' + x + '" cy="42.6" rx="3.6" ry="2.4" fill="#C07A5C" opacity=".6"/><ellipse cx="' + (x + 1.7) + '" cy="36.2" rx="2.4" ry="2.7" fill="#fff"/><circle cx="' + (x - 2.3) + '" cy="42" r="1.2" fill="#fff" opacity=".95"/></g>', dot = eye(29) + eye(51);
+  const smile = '<path d="M35.200 47q4.800 1.400 9.600 0q-.2 6.200-4.800 6.200t-4.800-6.200z" fill="#7A2F38"/><path d="M37 51.600q3-2.700 6 0q-1.200 1.600-3 1.600t-3-1.600z" fill="#FF8FA8"/>';
   const heart = (x, y, c) => `<path d="M${x} ${y + 2}c-2-4-8-2-6 2l6 6 6-6c2-4-4-6-6-2z" fill="${c}"/>`;
   const E = {
-    sleep: '<path d="M27 37q4 3 8 0M45 37q4 3 8 0" ' + st + '/>',
-    happy: '<path d="M27 38q4-5 8 0M45 38q4-5 8 0" ' + st + '/>',
-    wink: '<path d="M27 38q4-5 8 0" ' + st + '/>' + eye(49),
-    love: heart(31, 33, '#F06CA2') + heart(49, 33, '#F06CA2'),
-    cry: '<path d="M27 36q4 3 8 0M45 36q4 3 8 0" ' + st + '/><path d="M28 40q-2 5 0 7q2-2 0-7zM52 40q-2 5 0 7q2-2 0-7z" fill="#8CC8F2"/>',
-    cool: '<path d="M22 33h36v3q-1 7-8 7h-4q-5 0-6-6h-0q-1 6-6 6h-4q-7 0-8-7z" fill="' + K + '"/><path d="M27 35l4 0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
-    wow: '<circle cx="31" cy="36" r="4.6" fill="' + K + '"/><circle cx="49" cy="36" r="4.6" fill="' + K + '"/><circle cx="32.6" cy="34.4" r="1.6" fill="#fff"/><circle cx="50.6" cy="34.4" r="1.6" fill="#fff"/>',
-    tired: '<path d="M27 37h8M45 37h8" ' + st + '/>',
-    proud: '<path d="M27 38q4-5 8 0M45 38q4-5 8 0" ' + st + '/>'
+    sleep: '<path d="M24 39q5 4.600 10 0M46 39q5 4.600 10 0" ' + st + '/>',
+    happy: '<path d="M23.600 41.500q5.200-7.800 10.400 0M46 41.500q5.200-7.800 10.400 0" ' + st + '/>',
+    wink: '<path d="M23.600 41.500q5.200-7.800 10.400 0" ' + st + '/>' + eye(51),
+    love: heart(29, 34, '#F06CA2') + heart(51, 34, '#F06CA2'),
+    cry: dot + '<path d="M24 45q-3 5 0 7.500q3-2.500 0-7.500zM56 45q-3 5 0 7.500q3-2.500 0-7.500z" fill="#fff" stroke="#7CC6F2" stroke-width=".8"/>',
+    cool: '<path transform="translate(-2.800 1) scale(1.070)" d="M22 33h36v3q-1 7-8 7h-4q-5 0-6-6h-0q-1 6-6 6h-4q-7 0-8-7z" fill="' + K + '"/><path d="M27 35l4 0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+    wow: dot,
+    tired: '<path d="M24.500 40h9M46.500 40h9" ' + st + '/>',
+    proud: '<path d="M23.600 41.500q5.200-7.800 10.400 0M46 41.500q5.200-7.800 10.400 0" ' + st + '/>'
   };
   const M = {
     alert: '<ellipse cx="40" cy="46" rx="3" ry="3.4" fill="' + K + '"/>',
@@ -5816,22 +5816,21 @@ function mascot(mood, size, acc, bare){
     cool: '<path d="M66 12l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#8CC8F2"/>',
     proud: '<path d="M10 20l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#FFD877"/><path d="M68 12l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#FFD877"/>'
   };
-  const eyes = E[mood] || dot, mouth = M[mood] || smile, extra = mood in X ? X[mood] : X.alert;
-  const blush = mood === 'cool' ? '' : '<circle cx="23.500" cy="46" r="4.200" fill="#F7768F"/><circle cx="56.500" cy="46" r="4.200" fill="#F7768F"/><circle cx="22.500" cy="44.800" r="1.200" fill="#fff" opacity=".45"/><circle cx="55.500" cy="44.800" r="1.200" fill="#fff" opacity=".45"/>';
+  const eyes = E[mood] || dot, mouth = M[mood] ? '<g transform="translate(6 11.500) scale(.85)">' + M[mood] + '</g>' : smile, extra = mood in X ? X[mood] : X.alert;
+  const blush = mood === 'cool' ? '' : '<g fill="#FF8FAB"><ellipse cx="20" cy="48.500" rx="5" ry="3.600" opacity=".85"/><ellipse cx="60" cy="48.500" rx="5" ry="3.600" opacity=".85"/></g><path d="M18.600 47.500l-.8 1.800M21.200 47.500l-.8 1.800M59.800 47.500l-.8 1.800M62.400 47.500l-.8 1.800" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".85"/>';
   const wearId = (!acc && !bare && typeof ward === 'function') ? ward().wear : '';
   const svgOut = `<svg class="mascot-bob" viewBox="${acc ? '0 -12 84 96' : '0 0 84 84'}" width="${size}" height="${size}" aria-hidden="true">
-   <ellipse cx="40" cy="79" rx="31" ry="4.6" fill="#E9D3BC"/><ellipse cx="40" cy="78" rx="31" ry="3.8" fill="#F6E6D3"/>
-   <rect x="23" y="64" width="12" height="14" rx="6" fill="#EC8DB0"/><rect x="45" y="64" width="12" height="14" rx="6" fill="#EC8DB0"/>
-   <ellipse class="mb-al" style="transform-origin:11px 46px" cx="7.500" cy="51" rx="5.600" ry="8" fill="#F29BBD"/><ellipse class="mb-ar" style="transform-origin:69px 46px" cx="72.500" cy="51" rx="5.600" ry="8" fill="#F29BBD"/>
-   <rect x="20" y="6.5" width="10" height="7" rx="3.5" fill="#7FCFA6"/><rect x="50" y="6.5" width="10" height="7" rx="3.5" fill="#7FCFA6"/>
-   <rect x="10" y="11" width="60" height="59" rx="15" fill="#F49BBD"/>
-   <path d="M10 54h60v1q0 15-15 15H25q-15 0-15-15z" fill="#E683A8" opacity=".55"/>
-   <ellipse cx="24" cy="16" rx="9" ry="2.6" fill="#fff" opacity=".5"/>
-   <rect x="16" y="15" width="48" height="8.5" rx="4.2" fill="#E8508A"/>
-   <rect x="20" y="16.2" width="12" height="6.2" rx="3.1" fill="#fff"/><text x="26" y="21.1" font-size="5" font-weight="800" text-anchor="middle" fill="#E8508A" font-family="Arial,sans-serif">PK</text>
-   <rect x="17" y="25" width="46" height="31" rx="9" fill="#7CC6F2"/><path d="M22 27H34L25 39Q19.500 39 19.500 32Q19.500 27 22 27Z" fill="#fff" opacity=".22"/>
+   <ellipse cx="40" cy="79.500" rx="24" ry="3.600" fill="#5A2A44" opacity=".14"/>
+   <rect x="25" y="70" width="14" height="10" rx="5" fill="#EC86AE"/><rect x="41" y="70" width="14" height="10" rx="5" fill="#EC86AE"/>
+   <ellipse class="mb-al" style="transform-origin:19px 63px" cx="16" cy="67" rx="5" ry="6.200" fill="#F6A3C3"/><ellipse class="mb-ar" style="transform-origin:61px 63px" cx="64" cy="67" rx="5" ry="6.200" fill="#F6A3C3"/>
+   <rect x="19" y="54" width="42" height="22" rx="11" fill="#F9B3CE"/><ellipse cx="40" cy="71" rx="10" ry="6" fill="#fff" opacity=".75"/>
+   <circle cx="21" cy="10" r="7.600" fill="#8EDCB4"/><circle cx="21" cy="11" r="4" fill="#FFC6DB"/><circle cx="59" cy="10" r="7.600" fill="#8EDCB4"/><circle cx="59" cy="11" r="4" fill="#FFC6DB"/>
+   <path d="M40 6.500C60 6.500 71 11 72.500 28C76 41 75.500 50 70 57Q63.500 63.500 40 63.500T10 57C4.500 50 4 41 7.500 28C9 11 20 6.500 40 6.500Z" fill="#FFBFD6"/><path d="M8 53Q22 62.500 40 61.500T72 53Q71 56.500 68 58.500Q60 63.500 40 63.500T12 58.500Q9 56.500 8 53Z" fill="#EC86AE" opacity=".45"/>
+   <path d="M9.300 18.500Q40 11.500 70.700 18.500Q72 22 72.500 27Q40 20.500 7.500 27Q8 22 9.300 18.500Z" fill="#EE5B96"/><path d="M18 13Q25 9.500 35 9" stroke="#fff" stroke-width="2.600" fill="none" stroke-linecap="round" opacity=".8"/>
+   <rect x="32.500" y="15.400" width="15" height="7" rx="3.500" fill="#fff"/><text x="40" y="21" font-size="5.600" font-weight="900" text-anchor="middle" fill="#E8508A" font-family="Arial,sans-serif">PK</text>
+   <path d="M15 40Q14 27.500 28 26.500Q40 25.500 52 26.500Q66 27.500 65 40Q67 57.500 52 58Q40 58.800 28 58Q13 57.500 15 40Z" fill="#A6DCFA"/><path d="M19 37Q19 30.500 27 29.700" stroke="#fff" stroke-width="2.200" fill="none" stroke-linecap="round" opacity=".65"/>
    <g class="m-eyes">${eyes}</g>${blush}${mouth}
-   <circle cx="21" cy="62" r="3.4" fill="#FFE98A"/><circle cx="21" cy="62" r="1.5" fill="#FFFBE0"/><circle cx="59" cy="62" r="3.4" fill="#FFE98A"/><circle cx="59" cy="62" r="1.5" fill="#FFFBE0"/>${extra}${acc ? mascotAcc(acc) : ''}</svg>`;
+   ${extra}${acc ? mascotAcc(acc) : ''}</svg>`;
   if (wearId && window.DOLL && DOLL.W[wearId]) return DOLL.svg(wearId, size, mood);
   return wearId && OUTFITS[wearId] ? dressSvg(svgOut, wearId) : svgOut;
 }

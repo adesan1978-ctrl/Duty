@@ -822,17 +822,36 @@ function openPl(){
   try { toast('กำลังเปิด Planner...'); } catch(e){}
   plLoading.then(() => window.openPlanner && window.openPlanner()).catch(() => { plLoading = null; try { toast('เปิดไม่ได้ ลองเช็คอินเทอร์เน็ตแล้วลองใหม่'); } catch(e){} });
 }
-window.openPl = openPl;
+window.openPl = function(){ setJ('dutyPlSeen', 1); openPl(); };
+const plUsed = has => has || !!getJ('dutyPlSeen', 0);
+/* แนะนำ Planner ครั้งเดียวต่อเครื่อง รอให้หน้าต่างอื่นปิดก่อน และเลิกแนะนำหลัง 31 ม.ค. 70 */
+function plIntro(){
+  if (new Date() > new Date(2027, 0, 31, 23, 59) || getJ('dutyPlIntro', 0)) return;
+  let has = false; try { const j = JSON.parse(localStorage.getItem('dutyPlan70') || 'null'); has = !!(j && j.done); } catch(e){}
+  if (plUsed(has)) return;
+  let n = 0, idle = 0;
+  const tm = setInterval(() => {
+    if (++n > 80 || getJ('dutyPlSeen', 0)) { clearInterval(tm); return; }
+    const lay = document.getElementById('layer');
+    if (!st.id || st.tab !== 'today' || !document.querySelector('.plc') || (lay && lay.innerHTML.trim()) || document.querySelector('.cp-bd,.unl,.wn,.fpage,.fx-root,.gm-root,#plRoot') || (typeof unlockQ !== 'undefined' && unlockQ.length)) { idle = 0; return; }
+    if (++idle < 4) return;
+    clearInterval(tm); setJ('dutyPlIntro', 1);
+    pop(`<div class="cp-bdc"><span class="cp-lk">ของใหม่ในแอป</span>${mascot('happy', 108, 'party')}<b>Planner 2570 ของฉัน</b><span>ปีใหม่นี้ลองตั้งเป้าให้ตัวเองดูไหม เก็บเงิน ไปเที่ยว กลับบ้าน นอนให้พอ แอปดึงวันหยุดจากตารางกะมาให้วางแผนด้วย</span><small>เก็บในเครื่องเธอคนเดียว ไม่มีใครเห็น</small><button type="button" class="primary" data-plgo>ลองเลย ใช้เวลาไม่ถึง 1 นาที</button><button type="button" class="link">ไว้ก่อน อยู่ในหน้าวันนี้ เปิดเมื่อไรก็ได้</button></div>`, 'แนะนำ Planner 2570');
+    const g = document.querySelector('[data-plgo]'); if (g) g.addEventListener('click', () => setTimeout(() => window.openPl(), 50));
+  }, 1500);
+}
+if (typeof window.start === 'function') { const st2 = window.start; window.start = function(){ st2.apply(this, arguments); plIntro(); }; }
 window.plCard = function(){
   try { if (typeof adminNow === 'function' && adminNow()) return ''; } catch(e){}
   let has = false; try { const j = JSON.parse(localStorage.getItem('dutyPlan70') || 'null'); has = !!(j && j.done); } catch(e){}
   const n = new Date(), ny = n.getMonth() === 11 || n.getMonth() === 0;
-  return `<button type="button" class="plc fade" onclick="openPl()"><span class="plc-l" aria-hidden="true">${[0,1,2,3,4,5,6].map(i => `<i style="--i:${i}"></i>`).join('')}</span><span class="plc-t"><small>${has ? 'Planner 2570 ของฉัน' : ny ? 'ปีใหม่นี้ ใจดีกับตัวเอง' : 'Planner 2570'}</small><b>${has ? 'เช็กนิสัยวันนี้ และเป้าหมายปีนี้' : 'ตั้งเป้าหมายชีวิตปี 2570'}</b><em>${has ? 'เงินเก็บ วันหยุด สุขภาพ ในหน้าเดียว' : 'เงินเก็บ เที่ยว ครอบครัว นอนให้พอ ไม่มีเรื่องงาน'}</em></span><span class="plc-go">${has ? 'เปิด' : 'เริ่ม'}</span></button>`;
+  return `<button type="button" class="plc fade" onclick="openPl()"><span class="plc-l" aria-hidden="true">${[0,1,2,3,4,5,6].map(i => `<i style="--i:${i}"></i>`).join('')}</span><span class="plc-t"><small>${plUsed(has) ? '' : '<i class="plc-new">ใหม่</i>'}${has ? 'Planner 2570 ของฉัน' : ny ? 'ปีใหม่นี้ ใจดีกับตัวเอง' : 'Planner 2570'}</small><b>${has ? 'เช็กนิสัยวันนี้ และเป้าหมายปีนี้' : 'ตั้งเป้าหมายชีวิตปี 2570'}</b><em>${has ? 'เงินเก็บ วันหยุด สุขภาพ ในหน้าเดียว' : 'เงินเก็บ เที่ยว ครอบครัว นอนให้พอ ไม่มีเรื่องงาน'}</em></span><span class="plc-go">${has ? 'เปิด' : 'เริ่ม'}</span></button>`;
 };
 (function(){ const c = document.createElement('style'); c.textContent = `.plc{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:22px;padding:14px 14px 14px 16px;margin:10px 0;cursor:pointer;color:#F7EEFF;font:inherit;position:relative;overflow:hidden;background:radial-gradient(90% 120% at 90% 0%,#6A3A7E 0,transparent 60%),linear-gradient(135deg,#2B1A4A,#1B1230);box-shadow:0 8px 24px rgba(43,26,74,.25)}
 .plc-l{position:absolute;left:0;right:0;top:0;height:10px;display:flex;justify-content:space-around}.plc-l i{width:7px;height:7px;border-radius:50%;margin-top:3px;background:#F5B8D2;animation:plcb 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * .3s)}.plc-l i:nth-child(3n){background:#F3D38A}.plc-l i:nth-child(3n+1){background:#8CC8F2}
 @keyframes plcb{0%,100%{opacity:.4}50%{opacity:1;box-shadow:0 0 8px currentColor}}
 .plc-t{flex:1;min-width:0;padding-top:4px}.plc-t small{display:block;font-size:12px;color:#F3D38A;font-weight:700}.plc-t b{display:block;font-family:var(--head);font-size:17px;margin:2px 0}.plc-t em{display:block;font-style:normal;font-size:12.5px;color:#C9B8DE}
+.plc-new{font-style:normal;background:#FF5C93;color:#fff;border-radius:99px;padding:1px 9px;margin-right:6px;font-size:11.5px}
 .plc-go{flex:none;background:#F5B8D2;color:#2B1A4A;font-weight:700;border-radius:99px;padding:8px 16px;font-size:14px}
 @media (prefers-reduced-motion: reduce){.plc-l i{animation:none}}`; document.head.appendChild(c); })();
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */

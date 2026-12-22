@@ -787,7 +787,7 @@ const FXI = '<svg viewBox="0 0 48 48"><rect x="9" y="8" width="20" height="32" r
 let fxLoading = null;
 function openFx(tab){
   if (window.openFortune) { window.openFortune(tab); return; }
-  if (!fxLoading) fxLoading = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fortune.js?v=' + (window.APPV || Date.now() % 1e6); s.onload = () => { const z = document.createElement('script'); z.src = 'seer.js?v=' + (window.APPV || Date.now() % 1e6); z.onload = z.onerror = ok; document.head.appendChild(z); }; s.onerror = no; document.head.appendChild(s); });
+  if (!fxLoading) fxLoading = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fortune.js?v=' + (window.APPV || Date.now() % 1e6); s.onload = () => { const z = document.createElement('script'); z.src = 'seer.js?v=' + (window.APPV || Date.now() % 1e6); z.onload = z.onerror = () => { const y = document.createElement('script'); y.src = 'tarot2.js?v=' + (window.APPV || Date.now() % 1e6); y.onload = y.onerror = ok; document.head.appendChild(y); }; document.head.appendChild(z); }; s.onerror = no; document.head.appendChild(s); });
   try { toast('กำลังเปิดหอดูดวง...'); } catch(e){}
   fxLoading.then(() => window.openFortune && window.openFortune(tab)).catch(() => { fxLoading = null; try { toast('เปิดไม่ได้ ลองเช็คอินเทอร์เน็ตแล้วลองใหม่'); } catch(e){} });
 }

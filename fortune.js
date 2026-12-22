@@ -178,6 +178,12 @@ const ROMAN = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'
 const SUIT_BG = {major:['#2A1F4E','#120C2A'], wands:['#5A2A1C','#21100B'], cups:['#173E57','#0A1A28'], swords:['#3A3558','#15132A'], pentacles:['#26452F','#0E1E12']};
 const SUIT_ACC = {major:'#C8A7FF', wands:'#FFB27A', cups:'#8FD3FF', swords:'#D9D3FF', pentacles:'#B8E39A'};
 let TUID = 0;
+/* ทิวทัศน์ประจำชุด ให้ไพ่ชุดเล็กมีฉากของตัวเอง: ทะเลทราย ทะเลจันทร์ ยอดเขาเมฆลม สวนยามค่ำ */
+const SUIT_LAND = {
+  wands:`<g opacity=".62"><circle cx="146" cy="92" r="17" fill="#FFB45E"/><path d="M15 226Q60 176 104 214T186 198V262H15Z" fill="#8A3F22"/><path d="M15 244Q70 208 122 236T186 226V262H15Z" fill="#B85C2C"/><path d="M34 236v-20m0 9h-7v-7m7 12h7v-9" stroke="#3F5B33" stroke-width="4" fill="none" stroke-linecap="round"/></g>`,
+  cups:`<g opacity=".62"><circle cx="146" cy="88" r="15" fill="#F4F0D0"/><path d="M15 212q14-9 28 0t28 0t28 0t28 0t28 0t31 0V262H15Z" fill="#1F6A8F"/><path d="M15 230q14-9 28 0t28 0t28 0t28 0t28 0t31 0V262H15Z" fill="#2F8DB3"/><path d="M136 218h20M140 226h12" stroke="#F4F0D0" stroke-width="2.4" stroke-linecap="round"/></g>`,
+  swords:`<g opacity=".62"><path d="M15 262V214L52 160L78 204L112 146L152 212L186 180V262Z" fill="#5C5688"/><path d="M112 146L124 166L113 162L103 168L100 166ZM52 160L61 175L52 172L44 172Z" fill="#EDEBFF"/><path d="M24 104q10-12 22-4q12-8 20 6H24ZM126 84q10-10 20-3q10-6 18 5h-38Z" fill="#B7B1E6"/><path d="M15 246q50-16 92-4t79-6v26H15Z" fill="#8A84BC"/></g>`,
+  pentacles:`<g opacity=".62"><path d="M15 222Q58 188 100 208T186 194V262H15Z" fill="#2E6B3C"/><path d="M15 242Q80 218 130 236T186 232V262H15Z" fill="#4E9350"/><path d="M150 214v-28" stroke="#5B4030" stroke-width="5"/><circle cx="150" cy="174" r="19" fill="#5FA85B"/>${[[143,170],[157,176],[149,184]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#FFD66B"/>`).join('')}<path d="M28 240v-9M44 236v-9M62 240v-9" stroke="#F5B8D2" stroke-width="4" stroke-linecap="round"/></g>`};
 function stars(n, seed, w, h, cls){
   let s = seed, out = '';
   const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
@@ -272,7 +278,7 @@ function majorArt(n){
 function cardFace(c){
   const key = c.major ? 'major' : c.suit, [b1, b2] = SUIT_BG[key], id = 'tc' + (++TUID);
   const head = c.major ? ROMAN[c.n] : c.r < 10 ? String(c.r + 1) : ['P','Kn','Q','K'][c.r - 10];
-  const art = c.major ? majorArt(c.n) : c.r < 10 ? `<g>${PIPS[c.r].map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="tc-pip" style="animation-delay:-${(i * .37).toFixed(2)}s">${suitIcon(c.suit, c.r === 0 ? 2.6 : 1.1)}</g></g>`).join('')}</g>${c.r === 0 ? `<circle cx="100" cy="160" r="46" fill="none" stroke="${TG}" stroke-width="1" stroke-dasharray="2 5" class="tc-spin" style="transform-origin:100px 160px"/>` : ''}` : courtArt(c.suit, c.r);
+  const art = c.major ? majorArt(c.n) : c.r < 10 ? `${SUIT_LAND[c.suit]}<g>${PIPS[c.r].map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="tc-pip" style="animation-delay:-${(i * .37).toFixed(2)}s">${suitIcon(c.suit, c.r === 0 ? 2.6 : 1.1)}</g></g>`).join('')}</g>${c.r === 0 ? `<circle cx="100" cy="160" r="46" fill="none" stroke="${TG}" stroke-width="1" stroke-dasharray="2 5" class="tc-spin" style="transform-origin:100px 160px"/>` : ''}` : courtArt(c.suit, c.r);
   const nameEn = c.en.toUpperCase();
   return `<svg class="tc-svg" viewBox="0 0 200 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${c.th}">
     <defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></linearGradient>
@@ -645,11 +651,13 @@ Object.assign(SPREADS, {
   week:{n:3, t:'ดวงสัปดาห์นี้', s:'ต้นสัปดาห์ถึงปลายสัปดาห์ เปิดได้สัปดาห์ละครั้ง', pos:['ต้นสัปดาห์','กลางสัปดาห์','ปลายสัปดาห์'], seed:'week'},
   month:{n:4, t:'ดวงเดือนนี้', s:'งาน เงิน ความรัก สุขภาพ ตลอดเดือน', pos:['การงาน','การเงิน','ความรัก','สุขภาพ'], seed:'month'},
   celtic:{n:10, t:'เซลติกครอส 10 ใบ', s:'เจาะลึกเรื่องสำคัญ แบบที่หมอดูมืออาชีพใช้', pos:['เรื่องตอนนี้','สิ่งที่ขวาง','รากของเรื่อง','อดีตที่เพิ่งผ่าน','สิ่งที่หวังไว้','อนาคตอันใกล้','ตัวเรา','คนรอบข้าง','ความหวังและความกลัว','บทสรุป'], q:1},
+  choice:{n:5, t:'ทางแยก เลือกทางไหนดี', s:'เทียบสองทางเลือก ดูทั้งตอนเริ่มและปลายทาง', pos:['ทางแรก ตอนเริ่ม','ทางแรก ปลายทาง','ทางที่สอง ตอนเริ่ม','ทางที่สอง ปลายทาง','สิ่งที่ใจต้องการจริงๆ'], q:1},
+  year:{n:13, t:'ไพ่ปี 2570 ทั้ง 12 เดือน', s:'เดือนละใบ และหัวใจของปีอีก 1 ใบ', pos:['หัวใจของปี','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], seed:'year'},
 });
 SPREADS.day.seed = 'day';
 const SP_GROUP = [['ทุกวัน', ['day', 'yesno']], ['ตามช่วงเวลา', ['week', 'month']], ['เรื่องในใจ', ['ppf', 'wml', 'love', 'celtic']]];
 const fxWeekKey = () => { const t = fxToday(), d = new Date(t); d.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return fxDk(d); };
-const seedKey = k => k === 'day' ? fxDk(fxToday()) : k === 'week' ? fxWeekKey() : fxDk(fxToday()).slice(0, 7);
+const seedKey = k => k === 'year' ? '2570' : k === 'day' ? fxDk(fxToday()) : k === 'week' ? fxWeekKey() : fxDk(fxToday()).slice(0, 7);
 function seededPick(k){
   const S = SPREADS[k], r = fxRand(fxHash(fxId() + '|tarot|' + k + '|' + seedKey(k))), pool = DECK.slice(), out = [];
   for (let i = 0; i < S.n; i++) out.push({c:pool.splice(Math.floor(r() * pool.length), 1)[0], rev:r() < .3});
@@ -2805,7 +2813,8 @@ function thaiView(body){
 }
 
 /* ส่งตัวคำนวณซาจูให้ seer.js (หมอฮวา) */
-window.__sjx = {sjSaved, sjCalc, sjPro, sjForm, sjMod, sjEl, sjTG, sjPairIn, sjJdnOf, sjJ2D, sjDay, sjHourTxt, sjMonths, sjFlow, sjPick, sjMatch, sjCheckIn, sjDaily, SJ_ANI, SJ_EL, SJ_BR, SJ_ST, SJ_DM, SJ_BR_EL, SJ_HAP, SJ_GRP3, SJ_SEASON, SJ_DAY, SJ_WD, SJ_MS, SJ_YR, SJ_ELX, SJ_PURP, SJ_GYEOK, BZ_Q, BZ_CHONG70, BZ_DIR, bzKua, bzYear, bzAnswer, fxGet, fxSet, fxEsc, fxSfx, fxId, fxShiftKind, fxWrap, svgImg, FX_TH_S, sjView, setView: f => { sjView = f; }, get root(){ return fxRoot; }};
+window.__sjx = {DECK, SPREADS, QCHIPS, TAROT_SUITS, FX_BACK_URI, cardFace, cardHTML, zoom, seededPick, seedKey, fxLog, fxAlbumAdd, fxStreakHit, fxStreak, fxBirth, fxRnd, fxDk, fxToday, library, sparkle, shareCard, shuffleStage, get q(){ return fxQ; }, set q(v){ fxQ = v; }, setTarot: o => { if (o.home) tarotHome = o.home; if (o.ask) askQ = o.ask; if (o.reading) reading = o.reading; if (o.teller) tellerSvg = o.teller; },
+  sjSaved, sjCalc, sjPro, sjForm, sjMod, sjEl, sjTG, sjPairIn, sjJdnOf, sjJ2D, sjDay, sjHourTxt, sjMonths, sjFlow, sjPick, sjMatch, sjCheckIn, sjDaily, SJ_ANI, SJ_EL, SJ_BR, SJ_ST, SJ_DM, SJ_BR_EL, SJ_HAP, SJ_GRP3, SJ_SEASON, SJ_DAY, SJ_WD, SJ_MS, SJ_YR, SJ_ELX, SJ_PURP, SJ_GYEOK, BZ_Q, BZ_CHONG70, BZ_DIR, bzKua, bzYear, bzAnswer, fxGet, fxSet, fxEsc, fxSfx, fxId, fxShiftKind, fxWrap, svgImg, FX_TH_S, sjView, setView: f => { sjView = f; }, get root(){ return fxRoot; }};
 })();
 /* ---------- หน้าตา ---------- */
 (function(){

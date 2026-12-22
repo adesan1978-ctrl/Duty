@@ -59,6 +59,7 @@ function chomp(mood, size){ const acc = 0, bare = 1;
 }
 const CK = 'dutyEngCoach';
 const C = (() => { try { return Object.assign({sk:{}, miss:{}, onb:0, run:0}, JSON.parse(localStorage.getItem(CK) || '{}')); } catch(e){ return {sk:{}, miss:{}, onb:0, run:0}; } })();
+if (C.micv !== 2) { delete C.mic; C.micv = 2; }
 const csave = () => { try { localStorage.setItem(CK, JSON.stringify(C)); } catch(e){} };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const SKN = {v:'คำศัพท์', l:'ฟัง', s:'พูด', r:'อ่าน', w:'เขียน', c:'สนทนา'};
@@ -243,7 +244,7 @@ function micCheck(host, targets, thr, cb){
       fallTo(canRec ? 'rec' : 'self', canRec ? 'ระบบฟังเสียงของเครื่องนี้ใช้ไม่ได้ เปลี่ยนเป็นอัดเสียงแล้วฟังเทียบเองแทน' : 'ระบบฟังเสียงของเครื่องนี้ใช้ไม่ได้ พูดออกเสียงจริงแล้วให้คะแนนตัวเอง'); } };
   else if (mode === 'rec') mic.onclick = async () => {
     if (!mic.classList.contains('rec')) { try { await recStart(); mic.classList.add('rec'); st.textContent = 'กำลังอัด พูดจบแล้วกดไมค์อีกครั้ง'; }
-      catch(e) { const den = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); const sa = (() => { try { return !!(window.top.navigator.standalone || window.top.matchMedia('(display-mode: standalone)').matches); } catch(_){ return !!navigator.standalone; } })(); fallTo('self', den ? 'เครื่องยังไม่อนุญาตไมค์ ' + MICHELP + ' ระหว่างนี้พูดออกเสียงแล้วให้คะแนนตัวเองไปก่อน' : (IOSD && sa ? 'แอปที่เปิดจากไอคอนหน้าจอโฮมของ iPhone/iPad ใช้ไมค์ไม่ได้ ให้เปิดลิงก์แอปผ่าน Safari แทน ระหว่างนี้พูดออกเสียงแล้วให้คะแนนตัวเองไปก่อน' : 'เปิดไมค์ไม่ได้ พูดออกเสียงจริงแล้วให้คะแนนตัวเองไปก่อน') + ' (' + ((e && (e.name || e.message)) || 'ไม่ทราบสาเหตุ') + ')'); } return; }
+      catch(e) { const den = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); const sa = (() => { try { return !!(window.top.navigator.standalone || window.top.matchMedia('(display-mode: standalone)').matches); } catch(_){ return !!navigator.standalone; } })(); fallTo('self', den ? 'เครื่องยังไม่อนุญาตไมค์ ' + MICHELP + ' ระหว่างนี้พูดออกเสียงแล้วให้คะแนนตัวเองไปก่อน' : (IOSD && sa ? 'เปิดไมค์ไม่ได้ ลองปิดแอปแล้วเปิดใหม่ ถ้ายังไม่ได้ให้เปิดลิงก์แอปผ่าน Safari แทน ระหว่างนี้พูดออกเสียงแล้วให้คะแนนตัวเองไปก่อน' : 'เปิดไมค์ไม่ได้ พูดออกเสียงจริงแล้วให้คะแนนตัวเองไปก่อน') + ' (' + ((e && (e.name || e.message)) || 'ไม่ทราบสาเหตุ') + ')'); } return; }
     mic.classList.remove('rec'); const url = await recStop(); selfRate(`<audio controls src="${url}" style="width:100%"></audio>`); };
   else mic.onclick = () => selfRate();
 }

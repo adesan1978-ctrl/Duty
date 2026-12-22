@@ -231,15 +231,18 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 const STANDALONE = (() => { try { return !!(window.top.navigator.standalone || window.top.matchMedia('(display-mode: standalone)').matches); } catch(e){ return !!navigator.standalone; } })();
 let SR = SR0 && !(IOS && STANDALONE) ? SR0 : null;
 const norm = s => s.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
-function listenOnce(){ return new Promise((res, rej) => { try { const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 3; let got = false; const to = setTimeout(() => { if (!got) { try { r.abort(); } catch(_){} rej('timeout'); } }, 9000);
+/* iPhone/iPad: หน้าแอปหลักตั้งโหมดเสียงเป็น playback (เล่นอย่างเดียว) ไว้ ต้องสลับเป็น play-and-record ก่อนเปิดไมค์ แล้วสลับกลับ */
+function micSess(on){ [window, (() => { try { return window.top.document ? window.top : null; } catch(e){ return null; } })()].forEach(w => { if (!w) return; try { if (w.navigator.audioSession) w.navigator.audioSession.type = on ? 'play-and-record' : 'playback'; } catch(e){} try { if (w.__silentEl) { if (on) w.__silentEl.pause(); else { const q = w.__silentEl.play(); if (q && q.catch) q.catch(() => {}); } } } catch(e){} }); }
+function listenOnce(){ try { speechSynthesis.cancel(); } catch(e){} micSess(true); return listenRaw().finally(() => micSess(false)); }
+function listenRaw(){ return new Promise((res, rej) => { try { const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 3; let got = false; const to = setTimeout(() => { if (!got) { try { r.abort(); } catch(_){} rej('timeout'); } }, 9000);
   r.onresult = e => { got = true; clearTimeout(to); const alts = [...e.results[0]].map(a => a.transcript); res(alts); }; r.onerror = e => rej(e.error || 'err'); r.onend = () => { if (!got) rej('nospeech'); }; r.start(); } catch(e){ rej('nosr'); } }); }
 function scoreSpeech(target, alts){ const tw = norm(target).split(' '); let best = null;
   alts.forEach(a => { const hw = norm(a).split(' '), pool = {}; hw.forEach(w => pool[w] = (pool[w] || 0) + 1); const m = tw.map(w => { if (pool[w]) { pool[w]--; return 1; } return 0; }); const s = m.reduce((x, y) => x + y, 0) / tw.length; if (!best || s > best.s) best = {s, m, heard:a}; });
   return best; }
 /* อัดเสียงตัวเอง สำหรับเครื่องที่แอปฟังเสียงพูดไม่ได้ */
 let REC = null;
-async function recStart(){ const st = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); let mr; try { mr = new MediaRecorder(st, {audioBitsPerSecond:128000}); } catch(_){ mr = new MediaRecorder(st); } const ch = []; mr.ondataavailable = e => ch.push(e.data); REC = {mr, st, ch}; mr.start(); }
-function recStop(){ return new Promise(res => { if (!REC) return res(null); const {mr, st, ch} = REC; mr.onstop = () => { st.getTracks().forEach(t => t.stop()); res(URL.createObjectURL(new Blob(ch, {type: mr.mimeType || 'audio/webm'}))); }; mr.stop(); REC = null; }); }
+async function recStart(){ try { speechSynthesis.cancel(); } catch(e){} micSess(true); let st; try { st = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); } catch(e) { try { st = await navigator.mediaDevices.getUserMedia({audio:true}); } catch(e2) { micSess(false); throw e2; } } let mr; try { mr = new MediaRecorder(st, {audioBitsPerSecond:128000}); } catch(_){ mr = new MediaRecorder(st); } const ch = []; mr.ondataavailable = e => ch.push(e.data); REC = {mr, st, ch}; mr.start(); }
+function recStop(){ return new Promise(res => { if (!REC) return res(null); const {mr, st, ch} = REC; mr.onstop = () => { st.getTracks().forEach(t => t.stop()); micSess(false); res(URL.createObjectURL(new Blob(ch, {type: mr.mimeType || 'audio/webm'}))); }; mr.stop(); REC = null; }); }
 const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
 /* ---------- หน้าแรก ---------- */

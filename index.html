@@ -2743,7 +2743,7 @@ function viewToday(p){
   let rest = '';
   if (nx && isWork(mi) && isWork(nx)) { const e = endAt(d, mi), s2 = startAt(d + 1, nx); if (e && s2 && s2 > e) rest = ' ได้พัก ' + fmtDur(s2 - e) + ' ก่อนกะถัดไป'; }
   return `
-  ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${wxHTML(p, d)}${nyOn() && nyShiftNote(p) ? nyHTML(p) : festHTML() || nyHTML(p)}${whatsNewChip()}${typeof plCard === 'function' && t ? plCard() : ''}
+  ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${wxHTML(p, d)}${nyOn() && nyShiftNote(p) ? nyHTML(p) : festHTML() || nyHTML(p)}${typeof plCard === 'function' && t ? plCard() : ''}
   <section class="sec fade">${dayStrip(p, d, 'data-day')}</section>
   <section class="hero-wrap fade">
     <button class="navbtn l" id="prev" type="button" aria-label="วันก่อนหน้า" ${d<=1?'disabled':''}>${I('left')}</button>
@@ -3208,6 +3208,7 @@ function viewNews(p){
   ${spots.map(a => spotHTML(a, true)).join('')}
   ${pend.length ? `<section class="alert red fade"><div class="alert-h"><span class="ic">${I('doc')}</span>เอกสารที่คุณยังไม่ได้รับทราบ ${pend.length} ฉบับ</div><div class="doclist">${pendRows(pend)}</div><div class="small">อ่านเอกสารให้เข้าใจ แล้วลงชื่อรับทราบตามช่องทางที่ TAS กำหนดให้ทันเวลา รายการนี้จะหายไปเมื่อ TAS อัปเดตว่าคุณรับทราบแล้ว</div></section>`
     : `<section class="alert fade" style="border-color:#9FD8B8;background:var(--hS);color:var(--hF)"><div class="alert-h"><span class="ic" style="color:#1E6B43">${I('doc')}</span>ไม่มีเอกสารค้างรับทราบ</div></section>`}
+  ${typeof nwList === 'function' ? nwList() : ''}
   ${shelfHTML(pend)}
   ${boardHTML(fresh)}
   <div class="sec-h fade"><h2>ประกาศ</h2><span class="muted small">${list.length - spots.length} เรื่อง</span></div>

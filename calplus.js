@@ -824,23 +824,50 @@ function openPl(){
 }
 window.openPl = function(){ setJ('dutyPlSeen', 1); openPl(); };
 const plUsed = has => has || !!getJ('dutyPlSeen', 0);
-/* แนะนำ Planner ครั้งเดียวต่อเครื่อง รอให้หน้าต่างอื่นปิดก่อน และเลิกแนะนำหลัง 31 ม.ค. 70 */
-function plIntro(){
-  if (new Date() > new Date(2027, 0, 31, 23, 59) || getJ('dutyPlIntro', 0)) return;
-  let has = false; try { const j = JSON.parse(localStorage.getItem('dutyPlan70') || 'null'); has = !!(j && j.done); } catch(e){}
-  if (plUsed(has)) return;
+/* ---------- 17. แจ้งของใหม่ในแอป: เพิ่มรายการใน appnews.json บรรทัดเดียว แอปเด้งแนะนำให้เอง
+   on วันที่ลง, pop วันแรกที่ให้เด้ง, until วันเลิกแจ้ง, go ปลายทาง (planner, lesson:id, fx:แท็บ, tab:ชื่อหน้า, game), used คีย์ที่บอกว่าน้องเคยใช้แล้ว ---------- */
+let NW = [], nwTm = 0;
+const nwDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const nwSeen = () => getJ('dutyNwSeen', []);
+const nwMark = id => { const L = nwSeen(); if (!L.includes(id)) setJ('dutyNwSeen', [...L, id].slice(-60)); };
+const nwUsed = x => nwSeen().includes(x.id + ':open') || !!(x.used && localStorage.getItem(x.used)) || (x.go === 'planner' && plUsed(!!(getJ('dutyPlan70', {}) || {}).done));
+function nwGo(x){
+  nwMark(x.id); nwMark(x.id + ':open');
+  const [k, v] = String(x.go || '').split(':');
+  if (k === 'planner') return window.openPl();
+  if (k === 'fx') return openFx(v);
+  if (k === 'game') return window.openGm && window.openGm();
+  if (k === 'lesson') { st.tab = 'learn'; render(); let c = 0; const go = () => { const n = (LESSONS || []).findIndex(l => l.id === v); if (n >= 0) openLesson(n); else if (++c < 25) setTimeout(go, 200); }; go(); return; }
+  if (k === 'tab') { st.tab = v; render(); window.scrollTo(0, 0); }
+}
+window.nwOpen = id => { const x = NW.find(y => y.id === id); if (x) nwGo(x); };
+/* รายการของใหม่ในหน้าข่าวสาร ย้อนดูได้แม้ปิดหน้าต่างไปแล้ว */
+window.nwList = function(){
+  try { if (adminNow()) return ''; } catch(e){}
+  const t = nwDay(), L = NW.filter(x => x.on <= t && (!x.until || x.until >= t)); if (!L.length) return '';
+  return `<section class="sec fade nwsec"><div class="sec-h"><h2>ของใหม่ในแอป</h2><span class="muted small">${L.length} อย่าง</span></div><div class="nwl">${L.map(x => `<button type="button" data-nw="${esc(x.id)}" onclick="nwOpen(this.dataset.nw)"><span class="nwm">${mascot(x.mood || 'happy', 46, '')}</span><span class="nwt"><b>${esc(x.t)}${nwUsed(x) ? '' : '<i class="plc-new">ใหม่</i>'}</b><small>${esc(x.d)}</small></span><span class="nwg">เปิด</span></button>`).join('')}</div></section>`;
+};
+/* หน้าต่างแนะนำ วันละไม่เกิน 1 เรื่อง เรื่องละครั้งต่อเครื่อง รอให้หน้าต่างอื่นปิดก่อน */
+function nwPop(){
+  clearInterval(nwTm); const t = nwDay();
+  if (getJ('dutyPlIntro', 0)) nwMark('planner70');
+  if (getJ('dutyNwLast', '') === t) return;
+  const x = NW.filter(y => (y.pop || y.on) <= t && (!y.until || y.until >= t) && !nwSeen().includes(y.id) && !nwUsed(y)).sort((a, b) => (b.pop || b.on) < (a.pop || a.on) ? -1 : 1)[0];
+  if (!x) return;
   let n = 0, idle = 0;
-  const tm = setInterval(() => {
-    if (++n > 80 || getJ('dutyPlSeen', 0)) { clearInterval(tm); return; }
+  nwTm = setInterval(() => {
+    if (++n > 80 || nwUsed(x)) { clearInterval(nwTm); return; }
+    try { if (adminNow()) return; } catch(e){}
     const lay = document.getElementById('layer');
-    if (!st.id || st.tab !== 'today' || !document.querySelector('.plc') || (lay && lay.innerHTML.trim()) || document.querySelector('.cp-bd,.unl,.wn,.fpage,.fx-root,.gm-root,#plRoot') || (typeof unlockQ !== 'undefined' && unlockQ.length)) { idle = 0; return; }
+    if (!st.id || st.tab !== 'today' || (lay && lay.innerHTML.trim()) || document.querySelector('.cp-bd,.unl,.wn,.fpage,.fx-root,.gm-root,#plRoot') || (typeof unlockQ !== 'undefined' && unlockQ.length)) { idle = 0; return; }
     if (++idle < 4) return;
-    clearInterval(tm); setJ('dutyPlIntro', 1);
-    pop(`<div class="cp-bdc"><span class="cp-lk">ของใหม่ในแอป</span>${mascot('happy', 108, 'party')}<b>Planner 2570 ของฉัน</b><span>ปีใหม่นี้ลองตั้งเป้าให้ตัวเองดูไหม เก็บเงิน ไปเที่ยว กลับบ้าน นอนให้พอ แอปดึงวันหยุดจากตารางกะมาให้วางแผนด้วย</span><small>เก็บในเครื่องเธอคนเดียว ไม่มีใครเห็น</small><button type="button" class="primary" data-plgo>ลองเลย ใช้เวลาไม่ถึง 1 นาที</button><button type="button" class="link">ไว้ก่อน อยู่ในหน้าวันนี้ เปิดเมื่อไรก็ได้</button></div>`, 'แนะนำ Planner 2570');
-    const g = document.querySelector('[data-plgo]'); if (g) g.addEventListener('click', () => setTimeout(() => window.openPl(), 50));
+    clearInterval(nwTm); nwMark(x.id); setJ('dutyNwLast', nwDay());
+    pop(`<div class="cp-bdc"><span class="cp-lk">ของใหม่ในแอป</span>${mascot(x.mood || 'happy', 108, 'party')}<b>${esc(x.t)}</b><span>${esc(x.d)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}<button type="button" class="primary" data-nwgo>${esc(x.btn || 'ลองเลย')}</button><button type="button" class="link">ไว้ก่อน ดูทีหลังได้ในหน้าข่าวสาร</button></div>`, 'ของใหม่ในแอป ' + x.t);
+    const g = document.querySelector('[data-nwgo]'); if (g) g.addEventListener('click', () => setTimeout(() => nwGo(x), 50));
   }, 1500);
 }
-if (typeof window.start === 'function') { const st2 = window.start; window.start = function(){ st2.apply(this, arguments); plIntro(); }; }
+if (typeof window.start === 'function') { const st2 = window.start; window.start = function(){ st2.apply(this, arguments);
+  fetch('appnews.json?v=' + Date.now()).then(r => r.ok ? r.json() : []).then(L => { NW = Array.isArray(L) ? L : []; if (st.tab === 'news') render(); nwPop(); }).catch(() => {}); }; }
 window.plCard = function(){
   try { if (typeof adminNow === 'function' && adminNow()) return ''; } catch(e){}
   let has = false; try { const j = JSON.parse(localStorage.getItem('dutyPlan70') || 'null'); has = !!(j && j.done); } catch(e){}
@@ -852,6 +879,7 @@ window.plCard = function(){
 @keyframes plcb{0%,100%{opacity:.4}50%{opacity:1;box-shadow:0 0 8px currentColor}}
 .plc-t{flex:1;min-width:0;padding-top:4px}.plc-t small{display:block;font-size:12px;color:#F3D38A;font-weight:700}.plc-t b{display:block;font-family:var(--head);font-size:17px;margin:2px 0}.plc-t em{display:block;font-style:normal;font-size:12.5px;color:#C9B8DE}
 .plc-new{font-style:normal;background:#FF5C93;color:#fff;border-radius:99px;padding:1px 9px;margin-right:6px;font-size:11.5px}
+.nwl{display:grid;gap:8px}.nwl button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:10px 12px;font:inherit;cursor:pointer;box-shadow:0 3px 10px rgba(60,20,60,.06)}.nwm{flex:none;width:46px}.nwt{flex:1;min-width:0}.nwt b{display:block;font-family:var(--head);font-size:15.5px}.nwt b .plc-new{margin:0 0 0 6px}.nwt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--sub);line-height:1.5}.nwg{flex:none;background:#FFE8F1;color:#B8336A;font-weight:700;font-size:13px;border-radius:99px;padding:6px 14px}
 .plc-go{flex:none;background:#F5B8D2;color:#2B1A4A;font-weight:700;border-radius:99px;padding:8px 16px;font-size:14px}
 @media (prefers-reduced-motion: reduce){.plc-l i{animation:none}}`; document.head.appendChild(c); })();
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */

@@ -276,6 +276,7 @@ function majorArt(n){
   return A[n] || '';
 }
 function cardFace(c){
+  if (window.__cardArt) return window.__cardArt.face(c);
   const key = c.major ? 'major' : c.suit, [b1, b2] = SUIT_BG[key], id = 'tc' + (++TUID);
   const head = c.major ? ROMAN[c.n] : c.r < 10 ? String(c.r + 1) : ['P','Kn','Q','K'][c.r - 10];
   const art = c.major ? majorArt(c.n) : c.r < 10 ? `${SUIT_LAND[c.suit]}<g>${PIPS[c.r].map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="tc-pip" style="animation-delay:-${(i * .37).toFixed(2)}s">${suitIcon(c.suit, c.r === 0 ? 2.6 : 1.1)}</g></g>`).join('')}</g>${c.r === 0 ? `<circle cx="100" cy="160" r="46" fill="none" stroke="${TG}" stroke-width="1" stroke-dasharray="2 5" class="tc-spin" style="transform-origin:100px 160px"/>` : ''}` : courtArt(c.suit, c.r);
@@ -297,6 +298,7 @@ function cardFace(c){
   </svg>`;
 }
 function cardBack(){
+  if (window.__cardArt) return window.__cardArt.back();
   const id = 'tb' + (++TUID);
   return `<svg class="tc-svg" viewBox="0 0 200 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B1E55"/><stop offset=".55" stop-color="#1E1440"/><stop offset="1" stop-color="#4A1A3E"/></linearGradient></defs>
@@ -411,7 +413,7 @@ function fxSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(
 const fxSfx = n => { try { sfx(n); } catch(e){} };
 const fxId = () => { try { return st.id || 'guest'; } catch(e) { return 'guest'; } };
 const DECK = tarotDeck();
-const FX_BACK_URI = "url('data:image/svg+xml;utf8," + encodeURIComponent(cardBack().replace(/class="tc-[a-z]+"/g, '')).replace(/'/g, '%27') + "')";
+const FX_BACK_URI = "url('data:image/svg+xml;utf8," + encodeURIComponent(cardBack().replace(/class="[a-z -]+"/g, '')).replace(/'/g, '%27') + "')";
 
 /* วันเกิด เก็บในเครื่องนี้ */
 function fxBirth(){ const b = fxGet('dutyBirth', null); return b && b.d && b.m && b.y ? b : null; }
@@ -568,7 +570,7 @@ function library(body){
 }
 function libInfo(c){
   const z = document.querySelector('.fx-zoom'); if (!z) return;
-  z.querySelector('p').insertAdjacentHTML('afterend', `<div class="fx-li"><b>ไพ่ตั้ง</b> ${fxEsc(c.ku)}<br><b>กลับหัว</b> ${fxEsc(c.kr)}</div>`);
+  z.querySelector('p').insertAdjacentHTML('afterend', `<div class="fx-li"><b>ไพ่ตั้ง</b> ${fxEsc(c.ku)}<br><b>กลับหัว</b> ${fxEsc(c.kr)}${window.__taMean ? ['เรื่องรัก','เรื่องงาน','เรื่องเงิน'].map((t, i) => `<br><b>${t}</b> ${fxEsc(window.__taMean[c.id][i * 2])}`).join('') : ''}</div>`);
 }
 
 /* ---------- วันเกิด ---------- */
@@ -1058,7 +1060,7 @@ async function shareCard(o){
     const n = Math.min(o.cards.length, 5), cw = n === 1 ? 380 : n <= 3 ? 270 : 180, ch = cw * 1.7, gap = 24, tot = n * cw + (n - 1) * gap;
     for (let i = 0; i < n; i++) { const c = o.cards[i]; try { const im = await svgImg(cardFace(c.c)); const cx = (W - tot) / 2 + i * (cw + gap);
       x.save(); x.shadowColor = '#E9C77B'; x.shadowBlur = 30; x.drawImage(im, cx, y, cw, ch); if (c.rev) { x.shadowBlur = 0; x.fillStyle = '#C0284A'; const tw = cw * .42, th = cw * .12; x.beginPath(); x.roundRect ? x.roundRect(cx + cw - tw - cw * .06, y + ch * .05, tw, th, th / 2) : x.rect(cx + cw - tw - cw * .06, y + ch * .05, tw, th); x.fill(); x.fillStyle = '#fff'; x.font = `800 ${Math.round(th * .62)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('กลับหัว', cx + cw - tw / 2 - cw * .06, y + ch * .05 + th / 2); } x.restore(); } catch(e){} }
-    y += ch + 50;
+    y += ch + 80;
   } else if (o.big) { x.fillStyle = '#FFE36E'; x.font = `900 150px ${F}`; x.fillText(o.big, W / 2, y + 130); y += 200; }
   x.textAlign = 'left'; x.font = `500 38px ${F}`;
   (o.lines || []).forEach((t, i) => { if (y > H - 170) return; x.fillStyle = i === 0 ? '#F7E3AE' : '#EDE6FF'; x.font = `${i === 0 ? 700 : 500} ${i === 0 ? 42 : 36}px ${F}`;
@@ -3033,10 +3035,10 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-row.n10{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.fx-row.n10 .fx-cell{max-width:none}.fx-row.n10 .fx-pos{font-size:10px;padding:2px 5px;line-height:1.2;text-align:center;min-height:26px;display:flex;align-items:center}
 .fx-cbtn{position:relative}
 .fx-burst{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;pointer-events:none;opacity:0}
-.fx-cell.lit .fx-burst{animation:fxBurst .9s ease-out both;background:radial-gradient(circle,#FFF7D6,#E9C77B88 40%,transparent 70%)}
+.fx-cell.lit .fx-burst{animation:fxCellBurst .9s ease-out both;background:radial-gradient(circle,#FFF7D6,#E9C77B88 40%,transparent 70%)}
 .fx-cell.major .fx-burst{animation:fxBurstBig 1.2s ease-out both;background:radial-gradient(circle,#fff,#FFE36Ecc 30%,#C8A7FF66 55%,transparent 72%)}
 .fx-cell.major .fx-pos{background:linear-gradient(90deg,#E9C77B,#FFD9EC);color:#3B2370}
-@keyframes fxBurst{0%{transform:scale(0);opacity:1}100%{transform:scale(22);opacity:0}}
+@keyframes fxCellBurst{0%{transform:scale(0);opacity:1}100%{transform:scale(22);opacity:0}}
 @keyframes fxBurstBig{0%{transform:scale(0);opacity:1}60%{opacity:.9}100%{transform:scale(36);opacity:0}}
 .fx-yn{display:none;margin:4px auto 8px;width:max-content;padding:6px 26px;border-radius:99px;font:900 30px var(--head,inherit)}
 .fx-yn.on{display:block;animation:fxYn .7s cubic-bezier(.2,1.6,.4,1) both}.fx-yn.y{background:linear-gradient(90deg,#7FE0A8,#2EA66B);color:#fff;box-shadow:0 0 30px #7FE0A888}.fx-yn.n{background:linear-gradient(90deg,#FF8FA8,#D2335C);color:#fff;box-shadow:0 0 30px #FF8FA888}.fx-yn.w{background:linear-gradient(90deg,#FFE36E,#E9A23C);color:#3B2370;box-shadow:0 0 30px #FFE36E88}
@@ -3114,7 +3116,7 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-tubebox.shake .fx-tube{animation:fxShk .15s linear infinite;transform-origin:50% 90%}
 @keyframes fxShk{0%{transform:rotate(-14deg)}50%{transform:rotate(14deg) translateY(-6px)}100%{transform:rotate(-14deg)}}
 .fx-tubebox.shake .fx-sticks{animation:fxRat .12s linear infinite}@keyframes fxRat{50%{transform:translateY(-5px)}}
-.fx-out{animation:fxOut .9s cubic-bezier(.2,1.4,.4,1) both}@keyframes fxOut{from{transform:translateY(90px)}}
+.fx-out{animation:fxStickOut .9s cubic-bezier(.2,1.4,.4,1) both}@keyframes fxStickOut{from{transform:translateY(90px)}}
 .fx-incense{position:absolute;left:calc(50% - 120px);bottom:10px;display:flex;gap:6px}.fx-incense i{width:3px;height:70px;background:linear-gradient(#FF8A3D 0 6px,#8E6B4A 6px);position:relative}.fx-incense i:before{content:"";position:absolute;left:-10px;top:-50px;width:24px;height:50px;background:radial-gradient(ellipse at 50% 100%,#ffffff55,transparent 70%);filter:blur(4px);animation:fxSmoke 3s ease-in-out infinite}.fx-incense i:nth-child(2):before{animation-delay:-1s}.fx-incense i:nth-child(3):before{animation-delay:-2s}
 @keyframes fxSmoke{0%{transform:translateY(10px) scaleX(.6);opacity:0}40%{opacity:.8}100%{transform:translateY(-30px) translateX(8px) scaleX(1.4);opacity:0}}
 .fx-btn.big{width:100%;font-size:18px;padding:16px}

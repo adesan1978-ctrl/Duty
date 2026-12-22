@@ -2789,7 +2789,7 @@ function viewCal(p){
   for (let d = 1; d <= MONTH.days; d++) {
     const i = inf[d-1], c = p[2][d-1];
     const dc = dayColOf(d), nt = noteOf(d), md = moodOf(d), bg = cellBg(d);
-    cells += `<button type="button" class="cell ${tag(i)}${d===t?' today':''}${t&&d<t?' past':''}${dc ? (dayMode() === 'ring' && !bg ? ' dcol' : ' dfill') : ''}${bg ? ' dpat' : ''}${nt ? ' hasnote' : ''}"${dc ? ` style="--dc:${dc};--dcf:${fgFor(dc)}${bg ? ';background:' + bg.replace(/"/g, '&quot;') : ''}"` : ''} data-sheet="${d}" aria-label="${esc(dLabel(d) + ' ' + i.name + ' ' + short(c))}${stkOf(d) ? ' มีสติกเกอร์' + STK[stkOf(d)][0] : ''}${nt ? ' มีโน้ต ' + esc(nt) : ''}">${stkOf(d) ? '<span class="stk">' + stkSvg(stkOf(d), 22) + '</span>' : ''}${(MONTH.m === 11 || MONTH.m === 0) ? nyDayIcon(MONTH.m, d) : ''}${nt ? '<span class="nmini" style="--i:' + d + '">' + noteSvg(noteColOf(d), 18) + '</span>' : ''}${d === t ? PEEK : ''}${holName(d) ? '<span class="hname">' + holName(d) + '</span>' : ''}${window.cpCell ? cpCell(d) : ''}<span class="d">${d}</span><span class="c">${esc(short(c))}</span>${md ? '<span class="mf" style="--i:' + (d * 7 % 11) + '">' + face(md, 18) + '</span>' : ''}</button>`;
+    cells += `<button type="button" class="cell ${tag(i)}${d===t?' today':''}${t&&d<t?' past':''}${dc ? (dayMode() === 'ring' && !bg ? ' dcol' : ' dfill') : ''}${bg ? ' dpat' : ''}${nt ? ' hasnote' : ''}"${dc ? ` style="--dc:${dc};--dcf:${fgFor(dc)}${bg ? ';background:' + bg.replace(/"/g, '&quot;') : ''}"` : ''} data-sheet="${d}" aria-label="${esc(dLabel(d) + ' ' + i.name + ' ' + short(c))}${stkOf(d) ? ' มีสติกเกอร์' + STK[stkOf(d)][0] : ''}${nt ? ' มีโน้ต ' + esc(nt) : ''}">${stkOf(d) ? '<span class="stk">' + stkSvg(stkOf(d), 22) + '</span>' : ''}${(MONTH.m === 11 || MONTH.m === 0) ? nyDayIcon(MONTH.m, d) : ''}${nt ? '<span class="nmini" style="--i:' + d + '">' + noteSvg(noteColOf(d), 18) + '</span>' : ''}${d === t ? (window.calBuddy ? calBuddy(d) : PEEK) : ''}${holName(d) ? '<span class="hname">' + holName(d) + '</span>' : ''}${window.cpCell ? cpCell(d) : ''}<span class="d">${d}</span><span class="c">${esc(short(c))}</span>${md ? '<span class="mf" style="--i:' + (d * 7 % 11) + '">' + face(md, 18) + '</span>' : ''}</button>`;
   }
   const t0 = todayInMonth(), end = t0 && (t0 >= MONTH.days - 3 || t0 <= 3), ot = otpGet(), otp = ot.amt ? 'เก็บได้ ' + Math.min(100, Math.round(ot.saved / ot.amt * 100)) + '%' : 'ตั้งเป้าเก็บเงิน';
   return `
@@ -2798,8 +2798,8 @@ function viewCal(p){
     <div class="cal-h">${DN.map(x=>`<span>${x}</span>`).join('')}</div>
     <div class="cal">${cells}</div>
     ${calCount(p)}
-    <p class="clh">แตะวันที่เพื่อดูเวลา เพื่อนร่วมกะ และเขียนโน้ต แตะค้างเพื่อระบายสี</p>
-    <div class="calbar"><button type="button" class="calbtn" id="openPal">${I('contrast')}แต่งสี</button><button type="button" class="calbtn" data-open-rem>${I('bell')}เตือนกะ</button>${window.cpBdayBtn ? cpBdayBtn() : ''}</div>
+    <p class="clh">แตะวันเพื่อดูรายละเอียด แตะค้างเพื่อระบายสี</p>
+    <div class="calbar">${adminNow() ? '' : `<button type="button" class="calbtn" data-stray><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7l-6 6H7a3 3 0 0 1-3-3z"/><path d="M20 14h-3a3 3 0 0 0-3 3v3"/></svg>สติกเกอร์</button>`}<button type="button" class="calbtn" id="openPal">${I('contrast')}แต่งสี</button><button type="button" class="calbtn" data-open-rem>${I('bell')}เตือนกะ</button>${window.cpBdayBtn ? cpBdayBtn() : ''}</div>
   </section>
   ${calNext(p)}
   ${window.cpTiles ? cpTiles(p) : ''}
@@ -5306,7 +5306,7 @@ const PATS = {
 };
 const PAT_LIST = [['dot','ลายจุด'],['stripe','ลายทาง'],['heart','หัวใจ'],['star','ดาว'],['sakura','ซากุระ'],['grid','ตาราง']];
 function poseKind(i){ return ['M','A','N'].includes(i.kind) ? i.kind : (i.kind === 'hol' || i.kind === 'al') ? 'al' : ['trn','ccr','tst'].includes(i.kind) ? 'trn' : 'off'; }
-function face(m, sz){ return mascot(m, sz, undefined, true).replace('viewBox="0 0 84 84"', 'viewBox="12 10 58 52"').replace('class="mascot-bob"', ''); }
+function face(m, sz){ return mascot(m, sz, undefined, true).replace('viewBox="0 0 84 84"', 'viewBox="2 0 76 66"').replace('class="mascot-bob"', ''); }
 function moodOf(d){ if (adminNow()) return ''; return myObj('dutyMood')[dkey(MONTH.y, MONTH.m, d)] || ''; }
 function patOf(d){ if (adminNow()) return ''; return myObj('dutyDayPat')[dkey(MONTH.y, MONTH.m, d)] || ''; }
 function poseHTML(p, d){
@@ -7294,6 +7294,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 </script>
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
+<script src="cal-fun.js"></script>
 <script src="air.js"></script>
 </body>
 </html>

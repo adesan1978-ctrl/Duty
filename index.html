@@ -1454,6 +1454,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .cdon svg{flex:none}.cdon .lg{display:grid;gap:4px;font-size:13px;color:var(--mut,#6C5F6A)}.cdon .lg i{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:6px;vertical-align:-1px}.cdon .lg b{font:700 14px var(--head);color:var(--ink);margin-left:4px}
 :root[data-theme="dark"] .cal .cell{background-image:linear-gradient(172deg,rgba(255,255,255,.16),rgba(255,255,255,0) 50%)}
 :root[data-theme="dark"] .cal .cell.toff{background-color:#2B2433;color:#8F8496;border-color:#3A3242}
+:root[data-xs] .cal .cell.toff{background-color:var(--xS);color:var(--xF);border-color:color-mix(in srgb, var(--xS) 72%, #000 14%)}
 @media (prefers-reduced-motion:reduce){.cal .cell .peek{animation:none}}
 @media (max-width:370px){.cal{column-gap:3px;row-gap:10px}.cal .cell{border-width:2px;border-radius:13px}.cal .cell .c{font-size:8.6px;padding:0 1px;letter-spacing:-.2px}.cal .hname{font-size:7.5px;padding:2px 4px}.cal .cell .peek{width:26px;top:-21px}}
 
@@ -4329,6 +4330,7 @@ function fgFor(bg){ return hexLum(bg) > .38 ? '#2B2230' : '#FFFFFF'; }
 function palColors(){ const g = palGet(), pre = (PALETTES.find(x => x[0] === g.preset) || PALETTES[0])[2], out = {}; PAL_KINDS.forEach(([k]) => { const c = (g.c && g.c[k]) || (pre && pre[k]); if (c) out[k] = c; }); return out; }
 function applyPal(){
   const r = document.documentElement, c = palColors();
+  r.toggleAttribute('data-xs', !!c.X);
   PAL_KINDS.forEach(([k]) => { const v = PAL_VAR[k]; if (c[k]) { r.style.setProperty('--' + v + 'S', c[k]); r.style.setProperty('--' + v + 'F', fgFor(c[k])); } else { r.style.removeProperty('--' + v + 'S'); r.style.removeProperty('--' + v + 'F'); } });
 }
 function dayMode(){ return palGet().dayMode || 'fill'; }

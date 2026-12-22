@@ -2721,12 +2721,13 @@ function viewToday(p){
   ${wxHTML(p, d)}${wxSlot(p, d)}
   ${t && !goalOn() ? goal2(p) : ''}
   ${quick2()}
+  ${window.houseCard ? houseCard() : ''}
   ${holTrain(p, d)}
   ${reel2([ny ? '' : festHTML() || nyHTML(p), vapeCard()])}
   ${team2(p, d)}
   ${lineCard(p, d)}
   ${dqCard()}
-  ${funBox(p, d)}
+  ${window.houseCard && !adminNow() ? '' : funBox(p, d)}
   ${shiftTip(p, d)}${restTip(p, d)}
   <div class="fade"><div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div></div>
   <button class="act fade" id="install" type="button" hidden><span class="ic">${I('phone')}</span>ติดตั้งแอปไว้บนหน้าจอโฮม</button>`;
@@ -7254,6 +7255,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="pets.js"></script>
 <script src="petlife.js"></script>
 <script src="home.js"></script>
+<script src="homelife.js"></script>
 <script src="perf.js"></script>
 <script src="air.js"></script>
 </body>

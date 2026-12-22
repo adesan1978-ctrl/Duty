@@ -6450,7 +6450,9 @@ function openOtPlan(p){
   draw();
 }
 /* ---------- น้องชมพูโตได้ (เลเวลจากสิ่งที่ทำจริงในแอป) ---------- */
-const PET_LV = [[0,'น้องชมพูตัวจิ๋ว'],[40,'นักเรียนน้อย'],[100,'TA ฝึกหัด'],[180,'TA มือใหม่'],[280,'TA ตัวจริง'],[400,'TA ดาวรุ่ง'],[550,'TA ใจดี'],[730,'TA มืออาชีพ'],[950,'ฮีโร่สายสีชมพู'],[1200,'ตำนานสายสีชมพู']];
+const PET_LV = [[0,'น้องชมพูตัวจิ๋ว'],[40,'นักเรียนน้อย'],[100,'TA ฝึกหัด'],[180,'TA มือใหม่'],[280,'TA ตัวจริง'],[400,'TA ดาวรุ่ง'],[800,'TA ใจดี'],[1300,'TA มืออาชีพ'],[2100,'ฮีโร่สายสีชมพู'],[3200,'ตำนานสายสีชมพู']];
+/* 22 ธ.ค. 69 ปรับ Lv.7 ถึง 10 ให้ใช้เวลานานขึ้น คนที่ได้เลเวลไปแล้วตามเกณฑ์เดิมไม่ลด */
+const PET_OLD = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200];
 const PET_ITEM = ['', 'ต้นไม้เล็ก', 'โคมไฟ', 'รูปรถไฟฟ้าติดผนัง', 'ชั้นหนังสือ', 'พรมหัวใจ', 'รถไฟของเล่น', 'ถ้วยรางวัล', 'ไฟประดับดาว', 'มงกุฎทอง'];
 function pet(){ try { return Object.assign({open:0, last:'', lv:0}, JSON.parse(localStorage.getItem('dutyPet') || '{}')); } catch(e) { return {open:0, last:'', lv:0}; } }
 function savePet(x){ try { localStorage.setItem('dutyPet', JSON.stringify(x)); } catch(e){} }
@@ -6467,9 +6469,10 @@ function petXp(){
     ['ผ่านกะดึก', wSum(w, 'N'), 2, 'กะ']
   ];
   const xp = parts.reduce((a, p) => a + p[1] * p[2], 0);
-  let lv = 0; PET_LV.forEach((l, k) => { if (xp >= l[0]) lv = k; });
+  let lv = 0; PET_LV.forEach((l, k) => { if (xp >= l[0]) lv = k; }); if (x.init) lv = Math.max(lv, Math.min(9, x.lv || 0));
+  if (!x.v2) PET_OLD.forEach((v, k) => { if (xp >= v) lv = Math.max(lv, k); });
   const nx = PET_LV[lv + 1];
-  return {xp, lv, parts, title:PET_LV[lv][1], next:nx ? nx[0] : null, base:PET_LV[lv][0]};
+  return {xp, lv, parts, title:PET_LV[lv][1], next:nx ? nx[0] : null, base:xp >= PET_LV[lv][0] ? PET_LV[lv][0] : Math.min(xp, x.fx || 0)};
 }
 function petTick(){
   if (adminNow()) return;
@@ -6477,7 +6480,7 @@ function petTick(){
   if (x.last !== today) { x.open++; x.last = today; }
   const s = petXp();
   if (x.init && s.lv > x.lv) setTimeout(() => petLevelUp(s), 1500);
-  x.lv = Math.max(x.init ? x.lv : 0, s.lv); x.init = 1;
+  x.lv = Math.max(x.init ? x.lv : 0, s.lv); x.init = 1; if (!x.v2) { x.v2 = 1; x.fx = s.xp; }
   savePet(x);
 }
 function petLevelUp(s){

@@ -2759,6 +2759,7 @@ function viewToday(p){
   return `
   ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${ny ? nyHTML(p) : ''}
   <section class="sec fade">${dayStrip(p, d, 'data-day')}</section>
+  ${t && goalOn() ? goal2(p) : ''}
   <section class="hero-wrap fade">
     <button class="navbtn l" id="prev" type="button" aria-label="วันก่อนหน้า" ${d<=1?'disabled':''}>${I('left')}</button>
     ${hero2(p, d)}
@@ -2766,9 +2767,10 @@ function viewToday(p){
   </section>
   ${noteOf(d) && !(upNotes(7).some(x => x.k === dkey(MONTH.y, MONTH.m, d))) ? `<button type="button" class="tnote fade" data-sheet="${d}">${I('book')}<span><small>โน้ตของ${d === todayInMonth() ? 'วันนี้' : 'วันที่ ' + d}</small>${esc(noteOf(d))}</span></button>` : ''}
   ${wxHTML(p, d)}${wxSlot(p, d)}
+  ${t && !goalOn() ? goal2(p) : ''}
   ${quick2()}
   ${holTrain(p, d)}
-  ${reel2([ny ? '' : festHTML() || nyHTML(p), typeof plCard === 'function' && t ? plCard() : '', vapeCard()])}
+  ${reel2([ny ? '' : festHTML() || nyHTML(p), vapeCard()])}
   ${team2(p, d)}
   ${lineCard(p, d)}
   ${dqCard()}

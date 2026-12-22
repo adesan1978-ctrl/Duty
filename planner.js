@@ -84,6 +84,7 @@ function goalPct(g){ if (g.k === 'pct') return (g.v || 0) / 100; if (g.k === 'on
 /* ---------- เปิดหน้า ---------- */
 let root = null;
 function open(){
+  try { const f = JSON.parse(localStorage.getItem(KEY) || 'null'); if (f) { Object.keys(PL).forEach(k => delete PL[k]); Object.assign(PL, f); } } catch(e){} /* อ่านล่าสุดเสมอ เพราะติ๊กนิสัยจากหน้าวันนี้ได้ */
   if (!root) { root = document.createElement('div'); root.id = 'plRoot'; document.body.appendChild(root); }
   document.documentElement.classList.add('pl-lock'); root.className = 'pl th-' + (PL.theme || 'night');
   if (!PL.done) onboard(0); else home();

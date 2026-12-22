@@ -1157,6 +1157,7 @@ h2{font-weight:700}
 
 /* ===== น้องชมพูจาก Canva ===== */
 .maswrap{position:relative;width:122px;height:121px;margin:4px -10px -14px 0!important;filter:drop-shadow(0 10px 10px rgba(150,80,90,.22))!important}
+.dq-kn summary{list-style:none;cursor:pointer}.dq-kn summary::-webkit-details-marker{display:none}.dq-kn summary b{display:block}.dq-kn summary em{font-style:normal;font-size:13px;color:#25648F;text-decoration:underline}.dq-kn[open] summary em{display:none}
 .hmas{display:block;width:122px;height:auto}.hdoll{position:absolute;right:0;bottom:-2px}.hdoll svg{display:block}
 .hbadge{position:absolute;left:-22px;bottom:2px;width:50px;height:50px;display:grid;place-items:center;filter:drop-shadow(0 3px 4px rgba(0,0,0,.12))}
 .hero.gN .maswrap{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))!important}
@@ -2186,7 +2187,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 <div id="layer"></div>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="doll-soul.js"></script><script src="doll.js"></script>
+<script src="doll-soul.js"></script><script src="doll.js"></script><script src="today.js"></script>
 <script>
 /* ย้ายบ้าน: รับข้อมูลที่ส่งมาจากเว็บเดิม (Netlify) ผ่านลิงก์ #mig=... แล้วเก็บลงเครื่อง */
 (function(){
@@ -2584,7 +2585,8 @@ function start(){
   st.focus = t || 1; st.teamDay = st.focus; st.tab = 'today'; st.dir = '';
   render();
 }
-function setTab(t){ const ch = st.tab !== t; st.tab = t; st.dir = ''; if (t === 'team') st.teamDay = st.focus; render(); window.scrollTo({top:0}); if (ch) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } }
+function goLang(){ nwOpen('engpro'); }
+function setTab(t){ const ch = st.tab !== t; if (ch) st.mth = 0; st.tab = t; st.dir = ''; if (t === 'team') st.teamDay = st.focus; render(); window.scrollTo({top:0}); if (ch) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } }
 function render(){
   if (!ALL[st.id]) { renderLogin(); return; }
   const p = byId[st.id] || null;
@@ -2594,7 +2596,7 @@ function render(){
   const nb = newsBadge();
   tabs.querySelectorAll('.tab').forEach(b => { const k = b.dataset.tab; b.innerHTML = `<span class="tb">${I(tdefs[k][0])}</span><span class="tl">${tdefs[k][1]}</span>` + (k === 'news' && nb ? `<span class="nbadge" aria-label="มี ${nb} รายการใหม่">${nb}</span>` : ''); b.setAttribute('aria-selected', st.tab === k); });
   const body = st.tab === 'more' ? viewMore() : st.tab === 'learn' ? viewLearn() : st.tab === 'route' ? viewRoute() : st.tab === 'rules' ? viewRules() : !p && st.tab !== 'news' ? viewNoMonth() : st.tab === 'today' ? viewToday(p) : st.tab === 'cal' ? viewCal(p) : st.tab === 'team' ? viewTeam(p) : viewNews(p);
-  app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? monthSwitch() + prelimNote() : ''}${body}${footer()}</div>`;
+  app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? (st.tab === 'today' && p && todayInMonth() && !st.mth ? `<div class="mthb fade"><b>${MONTH.thFull} 25${MONTH.be}</b><button type="button" id="mthb">เปลี่ยนเดือน</button></div>` : monthSwitch()) + prelimNote() : ''}${body}${footer()}</div>`;
   bind(p);
 }
 function topbar(p){
@@ -2749,38 +2751,27 @@ function viewToday(p){
   const s = monthStats(p), dn = donut(s.c);
   let rest = '';
   if (nx && isWork(mi) && isWork(nx)) { const e = endAt(d, mi), s2 = startAt(d + 1, nx); if (e && s2 && s2 > e) rest = ' ได้พัก ' + fmtDur(s2 - e) + ' ก่อนกะถัดไป'; }
+  const ny = nyOn() && nyShiftNote(p);
   return `
-  ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${wxHTML(p, d)}${nyOn() && nyShiftNote(p) ? nyHTML(p) : festHTML() || nyHTML(p)}${typeof hwaCard === 'function' && t ? hwaCard() : ''}${typeof plCard === 'function' && t ? plCard() : ''}
+  ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${ny ? nyHTML(p) : ''}
   <section class="sec fade">${dayStrip(p, d, 'data-day')}</section>
   <section class="hero-wrap fade">
     <button class="navbtn l" id="prev" type="button" aria-label="วันก่อนหน้า" ${d<=1?'disabled':''}>${I('left')}</button>
-    ${heroHTML(p, d)}
+    ${hero2(p, d)}
     <button class="navbtn r" id="next" type="button" aria-label="วันถัดไป" ${d>=MONTH.days?'disabled':''}>${I('right')}</button>
   </section>
-  ${holTrain(p, d)}
-  ${lineCard(p, d)}
   ${noteOf(d) && !(upNotes(7).some(x => x.k === dkey(MONTH.y, MONTH.m, d))) ? `<button type="button" class="tnote fade" data-sheet="${d}">${I('book')}<span><small>โน้ตของ${d === todayInMonth() ? 'วันนี้' : 'วันที่ ' + d}</small>${esc(noteOf(d))}</span></button>` : ''}
-  ${remCard()}
-  ${storyCard()}
-  ${vapeCard()}
-  ${askCard()}
-  ${quickRow(p, d)}
-  ${funBox(p, d)}
-  ${wxSlot(p, d)}
-  ${nx ? `<div class="nextline fade">${I(KIND_ICON[nx.kind])}<span>วันถัดไป <b>${esc(isRest(nx) ? nx.name : p[2][d] + ' ' + nx.name)}</b>${nx.time ? ' เข้างาน ' + esc(nx.time) : ''}${nx.loc && !isRest(nx) ? ' ที่ ' + esc(nx.loc) : ''}${rest ? '<br>' + esc(rest) : ''}</span></div>` : ''}
-  ${shiftTip(p, d)}${restTip(p, d)}
-  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
-  <section class="card sec fade" aria-label="${mtitle}">
-    <div class="sec-h"><h2>${mtitle} <span class="muted small">${esc(gt.t)}</span></h2>${mm.length ? `<div class="stack">${mm.slice(0,4).map(q=>`<span class="av sm">${esc(initial(q[1]))}</span>`).join('')}</div>` : ''}</div>
-    ${mm.length ? `<div class="mates">${mList}</div>${mm.length > 6 ? `<button class="link" id="allmates" type="button">ดูทั้งหมด ${mm.length} คน ${I('right')}</button>` : ''}` : `<div class="empty">${isWork(mi) ? 'ไม่มีคนอื่นในจุดและกะเดียวกัน' : 'ไม่มีคนอื่นหยุดแบบเดียวกันวันนี้'}</div>`}
-    <button type="button" class="thxbtn" data-open-thx>${I('users')}ส่งการ์ดขอบคุณเพื่อน</button>
-  </section>
-  ${lcCard(p, d)}
+  ${wxHTML(p, d)}${wxSlot(p, d)}
+  ${quick2()}
+  ${holTrain(p, d)}
+  ${reel2([ny ? '' : festHTML() || nyHTML(p), typeof hwaCard === 'function' && t ? hwaCard() : '', typeof plCard === 'function' && t ? plCard() : '', storyCard(), vapeCard()])}
+  ${team2(p, d)}
+  ${lineCard(p, d)}
   ${dqCard()}
-  <section class="sec fade"><div class="sec-h"><h2>สิ่งที่กำลังจะมาถึง</h2></div><div class="ups">${ups}</div></section>
-  <section class="card fade" aria-label="ภาพรวมเดือน">
-    <div class="sec-h"><h2>ภาพรวม${MONTH.thFull}</h2></div>
-    <div class="sum" style="margin-top:10px">
+  <section class="sec fade"><div class="sec-h"><h2>สิ่งที่กำลังจะมาถึง</h2></div><div class="up2">${ups}</div></section>
+  ${funBox(p, d)}
+  ${fold2('sum', 'ภาพรวม' + MONTH.thFull, `ทำงาน ${s.work} วัน หยุด ${s.c.off + s.c.hol + s.c.al} วัน`, `
+    <div class="sum">
       <div class="donut">${dn.svg}<div class="ctr"><b>${s.work}</b><span>วันทำงาน</span></div></div>
       <div class="lg">${dn.lg}</div>
     </div>
@@ -2791,8 +2782,9 @@ function viewToday(p){
     </div>
     <p class="muted small" style="margin:10px 0 0">รวมเวลาตามกะประมาณ ${Math.round(s.hours)} ชั่วโมง (ไม่รวมวันอบรม CCR และ Spare ที่ไม่มีเวลาเลิกในตารางกะ)</p>
     <button type="button" class="sumbtn${(() => { const t = todayInMonth(); return t && (t >= MONTH.days - 3 || t <= 3) ? ' pulse' : ''; })()}" data-open-sum>${I('gift')}ดูสรุปเดือนนี้แบบการ์ดน่ารัก</button>
-    <button type="button" class="sumbtn" data-otplan style="margin-top:8px;background:#FFF1D6;color:#9A5B00">${I('gift')}เงินเก็บจาก OT ${(() => { const v = otpGet(); return v.amt ? Math.min(100, Math.round(v.saved / v.amt * 100)) + '%' : 'ตั้งเป้าเลย'; })()}</button>
-  </section>
+    <button type="button" class="sumbtn" data-otplan style="margin-top:8px;background:#FFF1D6;color:#9A5B00">${I('gift')}เงินเก็บจาก OT ${(() => { const v = otpGet(); return v.amt ? Math.min(100, Math.round(v.saved / v.amt * 100)) + '%' : 'ตั้งเป้าเลย'; })()}</button>`)}
+  ${shiftTip(p, d)}${restTip(p, d)}
+  <div class="fade"><div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div></div>
   <section class="acts fade">
     <button class="act" id="shareImg" type="button"><span class="ic">${I('share')}</span>บันทึกตารางเป็นรูป</button>
     <button class="act" id="ics" type="button"><span class="ic">${I('calplus')}</span>เพิ่มลงปฏิทินมือถือ พร้อมเตือน</button>
@@ -2895,7 +2887,7 @@ function dqCard(){
   const res = done ? `<div class="dq-ex">${S.ok ? '<b style="color:var(--h2)">ถูกต้อง ได้ 20 เหรียญเกมการ์ด</b>' : '<b>ยังไม่ถูก พรุ่งนี้มาลองใหม่นะ</b>'}<br>${esc(q.ex)}<br><span>อ้างอิง ${esc(q.ref)}</span></div>` : '';
   const kn = dqKnow(day), tot = S.tot || 0;
   return `<section class="dq fade" id="dqCard" aria-label="ควิซวันนี้">
-    ${kn ? `<div class="dq-kn"><small>รู้ไว้ 30 วินาที · ${esc(kn.src)}</small><b>${esc(kn.t)}</b><ul>${kn.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${kn ? `<details class="dq-kn"><summary><small>รู้ไว้ 30 วินาที จาก ${esc(kn.src)}</small><b>${esc(kn.t)}</b><em>แตะเพื่ออ่าน</em></summary><ul>${kn.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
     <div class="dq-h"><h2>ควิซวันนี้</h2><small>${streak ? `ตอบถูกติดกัน ${streak} วัน` : 'ตอบถูกได้ 20 เหรียญ'}${tot ? ` · สะสม ${tot} ข้อ` : ''}</small></div>
     <div class="dq-q">${esc(q.q)}</div><div class="dq-o">${opts}</div>${res}
     ${QUIZ.cases && QUIZ.cases.length ? `<div class="dq-f"><button type="button" data-dcase>เคสจำลองประจำสัปดาห์</button></div>` : ''}</section>`;
@@ -5895,6 +5887,7 @@ function bind(p){ app.querySelectorAll('[data-open-lc]').forEach(x => x.onclick 
   document.getElementById('out').onclick = () => { if (adminNow()) { adminExit(); return; } store('dutyId', null); st.id = null; renderLogin(); };
   document.getElementById('theme').onclick = openLook;
   const strip = document.getElementById('strip');
+  { const mb = document.getElementById('mthb'); if (mb) mb.onclick = () => { st.mth = 1; render(); }; }
   if (strip) { const on = strip.querySelector('.on'); if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.clientWidth / 2; }
   const goDay = (d, dir) => { if (d < 1 || d > MONTH.days) return; st.dir = dir || (d > st.focus ? 'inR' : 'inL'); st.focus = d; render(); };
   app.querySelectorAll('[data-day]').forEach(b => b.onclick = () => goDay(+b.dataset.day));
@@ -6326,10 +6319,10 @@ function lineCard(p, d){
       <g id="lnpark">${live ? '' : [0, 1, 2].map(k => `<g transform="translate(${dx - 6 + k * 14} ${dy + 28}) scale(.5)">${lnTrainSvg('#F06CA2')}</g>`).join('')}</g>
       ${pin}
     </svg></div>
-    ${TT ? `<div class="lntm"><span>เลื่อนดูเวลา</span><input type="range" id="lnTm" min="300" max="1530" step="1" value="${Math.round(lnClockM != null ? lnClockM : lnNowM())}" aria-label="เลื่อนดูตำแหน่งรถตามเวลา"><b id="lnTmv">${lnClockM != null ? hhmm(lnClockM) : 'ตอนนี้'}</b></div>` : ''}
+    ${fold2('line', 'ดูเวลารถและเครื่องมือ', 'เลื่อนเวลา ขึ้นเวลานี้ลงกี่โมง รับรถ 1 รอบ ป้ายรถเข้า', `${TT ? `<div class="lntm"><span>เลื่อนดูเวลา</span><input type="range" id="lnTm" min="300" max="1530" step="1" value="${Math.round(lnClockM != null ? lnClockM : lnNowM())}" aria-label="เลื่อนดูตำแหน่งรถตามเวลา"><b id="lnTmv">${lnClockM != null ? hhmm(lnClockM) : 'ตอนนี้'}</b></div>` : ''}
     <div class="lnchips">${chips}</div>
     ${TT ? `<div class="lntools"><button type="button" data-trip>${I('route')}ขึ้นเวลานี้ ลงกี่โมง</button><button type="button" class="alt" data-round>${I('clock')}รับรถ 1 รอบ</button><button type="button" class="dark full" data-board>${I('list')}ป้ายรถเข้า PK16 PK10 PK30 PK01</button></div>${adminNow() ? '' : obChip()}` : ''}
-    <p class="lnfoot">${TT ? 'ตำแหน่งรถคำนวณจาก Time table ไม่ใช่ตำแหน่งจริงแบบสด ถ้ามีเหตุขัดข้องรถอาจไม่ตรงตาราง' : 'ขบวนรถเป็นภาพจำลองให้เห็นภาพการเดินรถ ไม่ใช่ตำแหน่งรถจริง'} จำนวนคนนับจากตาราง ${esc(when)}</p>
+    <p class="lnfoot">${TT ? 'ตำแหน่งรถคำนวณจาก Time table ไม่ใช่ตำแหน่งจริงแบบสด ถ้ามีเหตุขัดข้องรถอาจไม่ตรงตาราง' : 'ขบวนรถเป็นภาพจำลองให้เห็นภาพการเดินรถ ไม่ใช่ตำแหน่งรถจริง'} จำนวนคนนับจากตาราง ${esc(when)}</p>`)}
   </section>`;
 }
 function lnTick(){

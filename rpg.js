@@ -959,7 +959,7 @@ function rTeam(slot){
   const list = HEROES.filter(h => !teamFilter || h.cls === teamFilter).slice().sort((a, b) => (!!R.own[b.id] - !!R.own[a.id]) || b.r - a.r || power(b.id) - power(a.id));
   body.innerHTML = `<section class="rg-team"><h3>ทีมออกรบ 3 ตัว${slot != null ? ' · เลือกตัวมาใส่ช่องที่ ' + (slot + 1) : ''}</h3><div class="rg-slots">${[0, 1, 2].map(i => { const id = R.team[i];
       return `<button type="button" class="rg-slot${slot === i ? ' on' : ''}" data-slot="${i}">${id && R.own[id] ? `${rBust(HMAP[id])}<small>${rEsc(HMAP[id].n)}</small><i class="c-${HMAP[id].cls}">${CLS[HMAP[id].cls].t}</i>${eIc(HEL[id], 22)}` : '<span>+</span><small>ว่าง</small>'}</button>`; }).join('')}</div>
-      <p class="rg-pw">พลังทีม <b>${R.team.reduce((s, id) => s + power(id), 0).toLocaleString()}</b> · ทีมดีควรมีสายรักษาหรือเกราะอย่างน้อย 1 ตัว</p></section>
+      <p class="rg-pwt">พลังทีม <b>${R.team.reduce((s, id) => s + power(id), 0).toLocaleString()}</b> · ทีมดีควรมีสายรักษาหรือเกราะอย่างน้อย 1 ตัว</p></section>
     <div class="rg-filt">${[['', 'ทั้งหมด'], ['atk', 'โจมตี'], ['mag', 'เวท'], ['heal', 'รักษา'], ['tank', 'เกราะ']].map(([k, t]) => `<button type="button" data-f="${k}" class="${teamFilter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="rg-grid">${list.map(h => { const o = R.own[h.id]; return `<button type="button" class="rg-gc${o ? '' : ' no'}${R.team.includes(h.id) ? ' in' : ''}" data-h="${h.id}">${o ? eIc(HEL[h.id], 24) : ''}${o ? rCard(h, {lv:o.lv, cn:o.cn, er:erOf(h.id)}) : `<div class="rg-sil">${rCard(h)}</div><span class="rg-q">?</span>`}</button>`; }).join('')}</div>`;
   body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { teamFilter = b.dataset.f; rSfx('tap'); rTeam(slot); });
@@ -1433,7 +1433,7 @@ function fxUlt(U, tt, noTint){
   if (TC && !noTint) fxAdd('rg-tint', 0, 0, '', 900, {'--c':TC});
   if (t === 'nuke') {
     const q = P[0]; if (!q) return;
-    fxAdd('rg-dash', -80, q.y, a.side ? '' : rBust(a.h), 700, {'--to':(fw + 160) + 'px'});
+    fxAdd('rg-fdash', -80, q.y, a.side ? '' : rBust(a.h), 700, {'--to':(fw + 160) + 'px'});
     fxT(() => { fxShake(2); fxBurst(q, '#FFD23F', 16, true); fxBurst(q, '#FF8A3D', 10, true); fxWord(q.x, q.y, 'ตูม!!', '#F27A1A'); }, 330);
   } else if (t === 'multi') {
     P.forEach((q, i) => fxT(() => { fxAdd('rg-slash', q.x, q.y, '', 400, {'--r':(i % 2 ? 35 : -35) + 'deg'}); fxBurst(q, '#FF8FA8', 5); }, i * 110));
@@ -1441,7 +1441,7 @@ function fxUlt(U, tt, noTint){
   } else if (t === 'aoe' || t === 'boss') {
     const cy = P.length ? P.reduce((s, q) => s + q.y, 0) / P.length : 100;
     fxAdd('rg-wave' + (a.side ? ' dark' : ''), fw / 2, cy, '', 800);
-    P.forEach((q, i) => fxT(() => { fxAdd('rg-drop', q.x, q.y, a.side ? FXI.foe : FXI.star, 600); fxBurst(q, a.side ? '#7A5CD6' : '#FFD23F', 8); }, 120 + i * 90));
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-fdrop', q.x, q.y, a.side ? FXI.foe : FXI.star, 600); fxBurst(q, a.side ? '#7A5CD6' : '#FFD23F', 8); }, 120 + i * 90));
     fxT(() => { fxShake(a.side ? 2 : 1); if (P[1]) fxWord(P[1].x, P[1].y, a.side ? 'ตูมมม!' : 'วู้ม!', a.side ? '#5A3E9E' : '#8A5CD6'); }, 200);
   } else if (t === 'aoeStun' || t === 'stun') {
     F.classList.add('rg-flashf'); fxT(() => F.classList.remove('rg-flashf'), 500);
@@ -1459,11 +1459,11 @@ function fxUlt(U, tt, noTint){
   } else if (t === 'shieldAll') {
     P.forEach((q, i) => fxT(() => fxAdd('rg-bub', q.x, q.y, '', 1200), i * 120)); if (me) fxWord(me.x, me.y, 'เกราะขึ้น!', '#3E7CC9');
   } else if (t === 'healAll' || t === 'healLow') {
-    P.forEach((q, i) => fxT(() => { fxAdd('rg-glow', q.x, q.y, '', 1100); for (let k = 0; k < (t === 'healLow' ? 6 : 4); k++) fxAdd('rg-up', q.x + (Math.random() * 50 - 25), q.y + 10, k % 2 ? FXI.heart : FXI.plus, 1100, {'--d':(k * .1) + 's'}); }, i * 110));
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-fglow', q.x, q.y, '', 1100); for (let k = 0; k < (t === 'healLow' ? 6 : 4); k++) fxAdd('rg-up', q.x + (Math.random() * 50 - 25), q.y + 10, k % 2 ? FXI.heart : FXI.plus, 1100, {'--d':(k * .1) + 's'}); }, i * 110));
     if (t === 'healLow' && P[0]) fxAdd('rg-bigheart', P[0].x, P[0].y, FXI.heart, 1000);
     if (P[0]) fxWord(P[0].x, P[0].y, t === 'healLow' ? 'หายเจ็บแล้ว!' : 'ฟื้นฟู~', '#2EA66B');
   } else if (t === 'revive') {
-    P.forEach((q, i) => fxT(() => { fxAdd('rg-beam', q.x, q.y, '', 1300); for (let k = 0; k < 3; k++) fxAdd('rg-feather', q.x + (k - 1) * 22, q.y - 70, FXI.feather, 1300, {'--d':(k * .18) + 's'}); fxAdd('rg-up', q.x, q.y, FXI.heart, 1100); }, i * 120));
+    P.forEach((q, i) => fxT(() => { fxAdd('rg-fbeam', q.x, q.y, '', 1300); for (let k = 0; k < 3; k++) fxAdd('rg-feather', q.x + (k - 1) * 22, q.y - 70, FXI.feather, 1300, {'--d':(k * .18) + 's'}); fxAdd('rg-up', q.x, q.y, FXI.heart, 1100); }, i * 120));
     if (me) fxWord(me.x, me.y, 'ลุกขึ้นมาเถอะ!', '#E5508C');
   }
 }
@@ -1713,7 +1713,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-slot.on{border:2px solid #E5508C;background:#FFE9F2;animation:rgWob 1s ease-in-out infinite}.rg-slot>span{font-size:30px;color:#E5A3C0}.rg-slot small{font-size:11.5px;font-weight:700;text-align:center;line-height:1.2}
 .rg-slot i{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;color:#fff;padding:1px 6px;border-radius:99px}
 .c-atk{background:#E5486B}.c-mag{background:#8A5CD6}.c-heal{background:#2EA66B}.c-tank{background:#3E7CC9}
-.rg-pw{font-size:12.5px;color:#7B6475;margin:8px 0 0;text-align:center}.rg-pw b{color:#7A1F48}
+.rg-pwt{font-size:12.5px;color:#7B6475;margin:8px 0 0;text-align:center}.rg-pwt b{color:#7A1F48}
 .rg-filt{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;padding-bottom:2px}.rg-filt button{border:0;border-radius:99px;padding:7px 13px;background:#fff;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 1px 4px #C94C841c}.rg-filt .on{background:#7A1F48;color:#fff}
 .rg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.rg-grid.sm{grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
 .rg-gc{position:relative;border:0;background:none;padding:0;border-radius:12px}.rg-gc.in:after{content:"ในทีม";position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:#7A1F48;color:#fff;font-size:10.5px;font-weight:800;padding:1px 8px;border-radius:99px}
@@ -1801,7 +1801,7 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 .rg-drop{position:relative;width:62%;margin:0 auto;animation:rgDrop .9s cubic-bezier(.3,1.4,.5,1) both}
 .rg-capbig{position:relative;width:100%;overflow:visible;filter:drop-shadow(0 0 18px #fff8);animation:rgWob 1s ease-in-out infinite .9s}
 .rg-capbig.r4{filter:drop-shadow(0 0 22px #C9A8FF)}.rg-capbig.r5{filter:drop-shadow(0 0 30px #FFE36E) drop-shadow(0 0 50px #FF8FB8)}
-.rg-beam{position:absolute;left:50%;top:50%;width:260%;height:260%;transform:translate(-50%,-50%);background:conic-gradient(from 0deg,transparent 0 8%,#ffffff33 10% 14%,transparent 16% 33%,#ffffff33 35% 39%,transparent 41% 58%,#ffffff33 60% 64%,transparent 66% 83%,#ffffff33 85% 89%,transparent 91%);border-radius:50%;animation:cmSpin 6s linear infinite}
+.rg-beam{position:absolute;left:-80%;top:50%;width:260%;aspect-ratio:1;margin-top:-130%;background:conic-gradient(from 0deg,transparent 0 8%,#ffffff33 10% 14%,transparent 16% 33%,#ffffff33 35% 39%,transparent 41% 58%,#ffffff33 60% 64%,transparent 66% 83%,#ffffff33 85% 89%,transparent 91%);border-radius:50%;animation:cmSpin 6s linear infinite}
 .rg-drop.r4 .rg-beam{background:conic-gradient(from 0deg,transparent 0 8%,#C9A8FF66 10% 14%,transparent 16% 33%,#C9A8FF66 35% 39%,transparent 41% 58%,#C9A8FF66 60% 64%,transparent 66% 83%,#C9A8FF66 85% 89%,transparent 91%)}
 .rg-drop.r5 .rg-beam{background:conic-gradient(#FFE36E99,#FF8FB899,#B79CF299,#7FE0FF99,#9BE86A99,#FFE36E99);-webkit-mask:repeating-conic-gradient(#000 0 6deg,transparent 6deg 20deg);mask:repeating-conic-gradient(#000 0 6deg,transparent 6deg 20deg);animation-duration:3s}
 .rg-gx.glow4{background:radial-gradient(120% 80% at 50% 40%,#6C4AB8,#1A0E33)}.rg-gx.glow5{background:radial-gradient(120% 80% at 50% 40%,#B2558E,#2A0E30);animation:rgHue 3s linear infinite}
@@ -1855,13 +1855,13 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 @keyframes rgPt{from{transform:translate(-50%,-50%) rotate(var(--a)) translateX(0) scale(1)}to{transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--d)) scale(.2);opacity:0}}
 .rg-word{z-index:6}.rg-word b{display:block;white-space:nowrap;font:900 26px var(--head,inherit);color:#fff;-webkit-text-stroke:5px var(--c);paint-order:stroke fill;animation:rgWord .9s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes rgWord{0%{transform:scale(.2) rotate(-12deg);opacity:0}25%{transform:scale(1.25) rotate(-6deg);opacity:1}70%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:translateY(-16px) scale(1) rotate(-6deg);opacity:0}}
-.rg-dash{width:150px;transform:translate(-50%,-50%) scaleX(1);animation:rgDashX .7s cubic-bezier(.6,0,.4,1) forwards;filter:drop-shadow(-30px 0 0 #ffffff88) drop-shadow(-30px 0 0 #ffffff55);z-index:5}
+.rg-fdash{width:150px;transform:translate(-50%,-50%) scaleX(1);animation:rgDashX .7s cubic-bezier(.6,0,.4,1) forwards;filter:drop-shadow(-30px 0 0 #ffffff88) drop-shadow(-30px 0 0 #ffffff55);z-index:5}
 @keyframes rgDashX{from{transform:translate(-50%,-50%)}to{transform:translate(calc(-50% + var(--to)),-50%)}}
 .rg-slash{width:120px;height:8px;border-radius:9px;background:linear-gradient(90deg,transparent,#fff,#FF8FB8,transparent);box-shadow:0 0 12px #FF8FB8;animation:rgSlash .4s ease-out forwards}
 @keyframes rgSlash{from{transform:translate(-50%,-50%) rotate(var(--r)) scaleX(0)}50%{transform:translate(-50%,-50%) rotate(var(--r)) scaleX(1.1)}to{transform:translate(-50%,-50%) rotate(var(--r)) scaleX(1);opacity:0}}
 .rg-wave{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,#ffffff00 40%,#FFE36Eaa 55%,#C9A8FF88 70%,transparent 72%);animation:rgWaveA .8s ease-out forwards}.rg-wave.dark{background:radial-gradient(circle,transparent 40%,#5A3E9Ecc 55%,#2E2640aa 70%,transparent 72%)}
 @keyframes rgWaveA{to{transform:translate(-50%,-50%) scale(9);opacity:0}}
-.rg-drop{width:46px;animation:rgDropF .6s cubic-bezier(.5,0,1,.5) forwards}.rg-drop svg{width:100%}
+.rg-fdrop{width:46px;animation:rgDropF .6s cubic-bezier(.5,0,1,.5) forwards}.rg-fdrop svg{width:100%}
 @keyframes rgDropF{from{transform:translate(-50%,-260%) rotate(-90deg) scale(.6)}80%{transform:translate(-50%,-50%) rotate(0) scale(1.3);opacity:1}to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
 .rg-bolt{width:52px;height:104px;animation:rgBoltA .5s ease-out forwards;filter:drop-shadow(0 0 10px #FFF36E)}.rg-bolt svg{width:100%;height:100%}
 @keyframes rgBoltA{0%{transform:translate(-50%,-150%) scaleY(.2);opacity:0}25%{transform:translate(-50%,-50%) scaleY(1);opacity:1}60%{opacity:1}100%{opacity:0}}
@@ -1877,13 +1877,13 @@ window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem
 @keyframes rgBub{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}40%{transform:translate(-50%,-50%) scale(.95)}80%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .rg-arrow{width:40px;height:6px;border-radius:6px;background:linear-gradient(90deg,#FF5C7A,transparent);animation:rgArw .9s ease-in forwards}
 @keyframes rgArw{from{transform:translate(-50%,-50%) rotate(var(--r))}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r));opacity:0}}
-.rg-glow{width:90px;height:110px;border-radius:40%;background:radial-gradient(ellipse,#9BF0BBaa,transparent 70%);animation:rgGlowA 1.1s ease-out forwards}
+.rg-fglow{width:90px;height:110px;border-radius:40%;background:radial-gradient(ellipse,#9BF0BBaa,transparent 70%);animation:rgGlowA 1.1s ease-out forwards}
 @keyframes rgGlowA{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}30%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.2)}}
 .rg-up{width:30px;animation:rgUpA 1.1s var(--d,0s) ease-out both}.rg-up svg{width:100%}
 @keyframes rgUpA{0%{transform:translate(-50%,-30%) scale(.3);opacity:0}25%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}100%{transform:translate(-50%,-260%) scale(.8);opacity:0}}
 .rg-bigheart{width:80px;animation:rgBH 1s cubic-bezier(.2,1.6,.4,1) forwards;filter:drop-shadow(0 0 10px #FF8FB8)}.rg-bigheart svg{width:100%}
 @keyframes rgBH{0%{transform:translate(-50%,-50%) scale(0)}35%{transform:translate(-50%,-50%) scale(1.3)}50%{transform:translate(-50%,-50%) scale(1)}65%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
-.rg-beam{width:70px;height:400px;transform-origin:50% 100%;background:linear-gradient(180deg,transparent,#FFF3B0cc 40%,#FFE36Eee);border-radius:40px 40px 0 0;filter:blur(2px);animation:rgBeam 1.3s ease-out forwards;margin-top:-170px}
+.rg-fbeam{width:70px;height:400px;transform-origin:50% 100%;background:linear-gradient(180deg,transparent,#FFF3B0cc 40%,#FFE36Eee);border-radius:40px 40px 0 0;filter:blur(2px);animation:rgBeam 1.3s ease-out forwards;margin-top:-170px}
 @keyframes rgBeam{0%{transform:translate(-50%,-50%) scaleX(0);opacity:0}25%{transform:translate(-50%,-50%) scaleX(1);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-50%) scaleX(.3);opacity:0}}
 .rg-feather{width:16px;animation:rgFeather 1.3s var(--d,0s) ease-in-out both}.rg-feather svg{width:100%}
 @keyframes rgFeather{0%{transform:translate(-50%,-50%) rotate(-30deg);opacity:0}20%{opacity:1}50%{transform:translate(-30%,10px) rotate(25deg)}100%{transform:translate(-70%,70px) rotate(-20deg);opacity:0}}

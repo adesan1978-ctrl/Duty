@@ -6451,7 +6451,12 @@ function openOtPlan(p){
 }
 /* ---------- น้องชมพูโตได้ (เลเวลจากสิ่งที่ทำจริงในแอป) ---------- */
 const PET_LV = [[0,'น้องชมพูตัวจิ๋ว'],[40,'นักเรียนน้อย'],[100,'TA ฝึกหัด'],[180,'TA มือใหม่'],[280,'TA ตัวจริง'],[400,'TA ดาวรุ่ง'],[800,'TA ใจดี'],[1300,'TA มืออาชีพ'],[2100,'ฮีโร่สายสีชมพู'],[3200,'ตำนานสายสีชมพู']];
-/* 22 ธ.ค. 69 ปรับ Lv.7 ถึง 10 ให้ใช้เวลานานขึ้น คนที่ได้เลเวลไปแล้วตามเกณฑ์เดิมไม่ลด */
+/* 22 ธ.ค. 69 ปรับ Lv.7 ถึง 10 ให้ใช้เวลานานขึ้น และให้ทุกคนที่ถึง Lv.7 ขึ้นไปเริ่มใหม่ที่ Lv.7 (800 XP) พร้อมกัน เลเวลเดิมจำไว้ใน was เผื่อต้องคืน */
+function petAdj(x, raw){
+  if (x.v3) return {off:x.off || 0, lo:Math.min(9, x.lv || 0), was:null};
+  let was = x.init ? x.lv || 0 : 0; PET_LV.forEach((l, k) => { if (raw >= l[0]) was = Math.max(was, k); }); if (!x.v2) PET_OLD.forEach((v, k) => { if (raw >= v) was = Math.max(was, k); });
+  return was >= 6 ? {off:raw - PET_LV[6][0], lo:6, was} : {off:0, lo:was, was};
+}
 const PET_OLD = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200];
 const PET_ITEM = ['', 'ต้นไม้เล็ก', 'โคมไฟ', 'รูปรถไฟฟ้าติดผนัง', 'ชั้นหนังสือ', 'พรมหัวใจ', 'รถไฟของเล่น', 'ถ้วยรางวัล', 'ไฟประดับดาว', 'มงกุฎทอง'];
 function pet(){ try { return Object.assign({open:0, last:'', lv:0}, JSON.parse(localStorage.getItem('dutyPet') || '{}')); } catch(e) { return {open:0, last:'', lv:0}; } }
@@ -6468,20 +6473,27 @@ function petXp(){
     ['ชุดในตู้', Math.max(0, w.have.length - 1), 10, 'ชุด'],
     ['ผ่านกะดึก', wSum(w, 'N'), 2, 'กะ']
   ];
-  const xp = parts.reduce((a, p) => a + p[1] * p[2], 0);
-  let lv = 0; PET_LV.forEach((l, k) => { if (xp >= l[0]) lv = k; }); if (x.init) lv = Math.max(lv, Math.min(9, x.lv || 0));
-  if (!x.v2) PET_OLD.forEach((v, k) => { if (xp >= v) lv = Math.max(lv, k); });
+  const raw = parts.reduce((a, p) => a + p[1] * p[2], 0), ad = petAdj(x, raw), xp = Math.max(0, raw - ad.off);
+  let lv = 0; PET_LV.forEach((l, k) => { if (xp >= l[0]) lv = k; }); lv = Math.max(lv, ad.lo);
   const nx = PET_LV[lv + 1];
-  return {xp, lv, parts, title:PET_LV[lv][1], next:nx ? nx[0] : null, base:xp >= PET_LV[lv][0] ? PET_LV[lv][0] : Math.min(xp, x.fx || 0)};
+  return {xp, lv, ad, parts, title:PET_LV[lv][1], next:nx ? nx[0] : null, base:xp >= PET_LV[lv][0] ? PET_LV[lv][0] : Math.min(xp, x.fx || 0)};
 }
 function petTick(){
   if (adminNow()) return;
   const x = pet(), today = ymd(new Date());
   if (x.last !== today) { x.open++; x.last = today; }
   const s = petXp();
-  if (x.init && s.lv > x.lv) setTimeout(() => petLevelUp(s), 1500);
-  x.lv = Math.max(x.init ? x.lv : 0, s.lv); x.init = 1; if (!x.v2) { x.v2 = 1; x.fx = s.xp; }
+  const a = s.ad; if (a.was != null && x.init && a.was > s.lv) x.tell = 1; if (x.tell && !window.__petTell) { window.__petTell = 1; setTimeout(() => petReset(s), 1800); }
+  if (a.was == null && x.init && s.lv > x.lv) setTimeout(() => petLevelUp(s), 1500);
+  x.lv = a.was != null ? s.lv : Math.max(x.lv, s.lv); x.init = 1; if (a.was != null) { x.v2 = x.v3 = 1; x.off = a.off; x.was = a.was; x.fx = s.xp; }
   savePet(x);
+}
+/* บอกครั้งเดียวกับคนที่เลเวลลดจากการปรับเกณฑ์ */
+function petReset(s){
+  if (document.querySelector('.unl,.tr-show')) { setTimeout(() => petReset(s), 2500); return; }
+  const box = document.createElement('div'); box.className = 'unl'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ปรับเลเวลใหม่');
+  box.innerHTML = `<div class="unlc"><div class="unli"><div class="pethop">${dress(ward().wear || 'ta', 140)}</div><h3>ปรับเลเวลใหม่ทั้งแอป</h3><p>คนที่ถึง Lv.7 ขึ้นไปแล้ว เริ่มใหม่ที่ <b>Lv.7</b> พร้อมกันทุกคน บ้านหลังใหญ่จะได้น่าอวดขึ้น ชุด หัวใจ สัตว์เลี้ยง และของแต่งห้องที่แลกไว้ยังอยู่ครบ</p><button type="button" class="primary">ค่อยๆ เก็บกันไป</button></div></div>`;
+  document.body.appendChild(box); box.querySelector('button').onclick = () => { box.remove(); const y = pet(); delete y.tell; savePet(y); try { render(); } catch(e){} };
 }
 function petLevelUp(s){
   if (document.querySelector('.unl')) { setTimeout(() => petLevelUp(s), 2500); return; }

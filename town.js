@@ -32,7 +32,7 @@ const myNick = () => { const n = HS.nick(); if (n) return n; const T = get(); re
 /* เครื่องนี้เป็นบ้านของใคร เก็บในเครื่องเท่านั้น ถ้าคนอื่นมาล็อกอินเครื่องเดียวกัน บ้านจะไม่เปลี่ยนชื่อตาม */
 const other = T => !!(T.in && T.who && T.who !== String(st.id)), setL = T => { uid = other(T) ? '' : T.uid || ''; const old = Date.now() - 75 * 864e5; LIST = (T.c || []).map(d => read(d[0], d[1])).filter(q => q && (q.ts > old || q.id === uid)).sort((a, b) => a.jt - b.jt); err = ''; };
 /* อ่านเต็มเฉพาะครั้งแรกกับทุก 3 วัน นอกนั้นอ่านแค่บ้านที่เปลี่ยนล่าสุด กันโควตาอ่านฟรีต่อวันหมด (ใช้ร่วมกับเกมออนไลน์) */
-async function load(force){ let T = get(); if (!force && T.c && Date.now() - T.at < 30 * 6e4) return setL(T);
+async function load(force){ let T = get(); if (!force && T.c && Date.now() - T.at < 3 * 6e4) return setL(T);
   const f = await ready(), Q = (...a) => TO(f.X.getDocs(f.X.query(f.X.collection(f.db, 'town'), ...a)), 15000), rows = sn => { const o = []; sn.forEach(d => o.push([d.id, d.data()])); return o; }; T = get(); let full = !T.c || Date.now() - (T.full || 0) > 3 * 864e5, raw = T.c || [];
   if (!full) { const N = rows(await Q(f.X.orderBy('ts', 'desc'), f.X.limit(16))); if (N.length === 16 && +N[15][1].ts > T.at - 6e5) full = true; else { const m = new Map(raw); N.forEach(x => m.set(x[0], x[1])); if (T.in) { const d = await TO(f.X.getDoc(f.X.doc(f.db, 'town', f.uid)), 12000); if (d.exists()) m.set(f.uid, d.data()); else m.delete(f.uid); } raw = [...m]; } }
   if (full) raw = rows(await Q(f.X.orderBy('jt'), f.X.limit(200)));

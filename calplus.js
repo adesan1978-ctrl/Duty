@@ -835,6 +835,7 @@ function nwGo(x){
   nwMark(x.id); nwMark(x.id + ':open');
   const [k, v] = String(x.go || '').split(':');
   if (k === 'planner') return window.openPl();
+  if (k === 'ward') return openWard();
   if (k === 'fx') return openFx(v);
   if (k === 'game') return window.openGm && window.openGm();
   if (k === 'lesson') { st.tab = 'learn'; render(); let c = 0; const go = () => { const n = (LESSONS || []).findIndex(l => l.id === v); if (n >= 0) openLesson(n); else if (++c < 25) setTimeout(go, 200); }; go(); return; }

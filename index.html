@@ -6045,7 +6045,7 @@ async function mergeTANick(bust){
   MONTHS.forEach(M => M.people.forEach(p => { if (p.tas || p.nick) return; const nk = NK[String(p[0])]; if (nk) { p.nick = nk; p.base = p[1]; p[1] = p[1] + ' (' + nk + ')'; } }));
 }
 /* คนที่มีตารางตายตัว เช่น มด (Senior TAS) เข้า O100 วันธรรมดา หยุดเสาร์ อาทิตย์ และวันนักขัตฤกษ์ */
-const FIXED = [{id:'491836', name:'อดิสันต์ รักษาพราหมณ์', work:'O100'}];
+const FIXED = [{id:'491836', name:'อดิสันต์ รักษาพราหมณ์', nick:'มด', work:'O100'}];
 function mergeFixed(){
   MONTHS.forEach(M => {
     const hol = new Set((M.tasHol || []).map(Number));
@@ -6054,7 +6054,7 @@ function mergeFixed(){
     FIXED.forEach(f => {
       if (M.byId[f.id]) return;
       const codes = []; for (let d = 1; d <= M.days; d++) { const w = new Date(M.y, M.m, d).getDay(); codes.push(w === 0 || w === 6 || hol.has(d) ? 'X' : f.work); }
-      const p = [f.id, f.name + ' (TAS)', codes]; p.tas = true; M.people.push(p); M.byId[f.id] = p;
+      const p = [f.id, f.name + ' (TAS)', codes]; p.tas = true; if (f.nick) p.nick = f.nick; M.people.push(p); M.byId[f.id] = p;
     });
   });
 }

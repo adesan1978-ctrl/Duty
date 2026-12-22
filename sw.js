@@ -11,7 +11,7 @@ self.addEventListener('fetch', e => {
   const key = url.origin + url.pathname;
   e.respondWith(
     (e.request.headers.has('range') ? fetch(e.request) : fetch(url.href, {cache: 'no-cache', credentials: 'same-origin'})).then(r => {
-      if (r.ok) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(key, c)); }
+      if (r.status === 200) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(key, c)); }
       return r;
     }).catch(() => caches.match(key))
   );

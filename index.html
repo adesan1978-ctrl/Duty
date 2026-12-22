@@ -2743,7 +2743,7 @@ function viewToday(p){
   let rest = '';
   if (nx && isWork(mi) && isWork(nx)) { const e = endAt(d, mi), s2 = startAt(d + 1, nx); if (e && s2 && s2 > e) rest = ' ได้พัก ' + fmtDur(s2 - e) + ' ก่อนกะถัดไป'; }
   return `
-  ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${wxHTML(p, d)}${nyOn() && nyShiftNote(p) ? nyHTML(p) : festHTML() || nyHTML(p)}${typeof plCard === 'function' && t ? plCard() : ''}
+  ${pre}${lastNight(p)}${todayAlerts(p)}${afterNightHTML(p, d)}${noteAlerts()}${wxHTML(p, d)}${nyOn() && nyShiftNote(p) ? nyHTML(p) : festHTML() || nyHTML(p)}${typeof hwaCard === 'function' && t ? hwaCard() : ''}${typeof plCard === 'function' && t ? plCard() : ''}
   <section class="sec fade">${dayStrip(p, d, 'data-day')}</section>
   <section class="hero-wrap fade">
     <button class="navbtn l" id="prev" type="button" aria-label="วันก่อนหน้า" ${d<=1?'disabled':''}>${I('left')}</button>

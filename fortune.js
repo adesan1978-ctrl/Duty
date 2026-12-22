@@ -2804,6 +2804,8 @@ function thaiView(body){
     chips:[`${TH_PN[ds.mp]}เสวยอายุ`, `สีเรียกเงิน ${TK_COL[thRole(C.bp, 3)]}`, `ดวงปี 70 ${Y.sc}`], lines:[['ดวงวันนี้', `${TK_DAYT[T.role][0]} ${T.sc}`], ['พฤหัสบดีจร 2570', 'ภพ' + TH_BH[Y.ju][0]], ['เสาร์จร 2570', 'ภพ' + TH_BH[Y.sa][0]]], file:'ดวงโหราไทยของฉัน'}); };
 }
 
+/* ส่งตัวคำนวณซาจูให้ seer.js (หมอฮวา) */
+window.__sjx = {sjSaved, sjCalc, sjPro, sjForm, sjMod, sjEl, sjTG, sjPairIn, sjJdnOf, sjJ2D, sjDay, sjHourTxt, sjMonths, sjFlow, sjPick, sjMatch, sjCheckIn, sjDaily, SJ_ANI, SJ_EL, SJ_BR, SJ_ST, SJ_DM, SJ_BR_EL, SJ_HAP, SJ_GRP3, SJ_SEASON, SJ_DAY, SJ_WD, SJ_MS, SJ_YR, SJ_ELX, SJ_PURP, SJ_GYEOK, BZ_Q, BZ_CHONG70, BZ_DIR, bzKua, bzYear, bzAnswer, fxGet, fxSet, fxEsc, fxSfx, fxId, fxShiftKind, fxWrap, svgImg, FX_TH_S, sjView, setView: f => { sjView = f; }, get root(){ return fxRoot; }};
 })();
 /* ---------- หน้าตา ---------- */
 (function(){

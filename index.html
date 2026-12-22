@@ -2189,7 +2189,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 <div id="layer"></div>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="doll-soul.js"></script><script src="doll.js"></script><script src="today-life.js"></script><script src="today.js"></script>
+<script src="doll-soul.js"></script><script src="doll.js"></script><script src="doll-acts.js"></script><script src="today-life.js"></script><script src="today.js"></script>
 <script>
 /* ย้ายบ้าน: รับข้อมูลที่ส่งมาจากเว็บเดิม (Netlify) ผ่านลิงก์ #mig=... แล้วเก็บลงเครื่อง */
 (function(){
@@ -4229,6 +4229,7 @@ function openWard(){
       <div class="wstage big">${DOLL.scene(cur)}${DOLL.fx(cur)}<div class="wnm">${o ? esc(o.n) : 'ชุดปกติ'}<small>แตะตัวน้องหรือลากนิ้วดูสิ</small></div><button type="button" class="wsay" aria-label="แตะเพื่อฟังเสียงน้อง"><span aria-live="polite">${esc(DOLL.say(cur)[0])}</span>${VOL}</button><span class="wbig">${DOLL.svg(cur, 206)}</span></div>
       <section class="wsoul"><p><b>นิสัย</b>${esc(so.tr)}</p><p><b>ชอบ</b>${esc(so.lk)}</p></section>
       <div class="wact"><button type="button" id="wsig" class="wd">${esc(so.gn)}</button><button type="button" id="wdance">เต้นให้ดูหน่อย</button><button type="button" id="wpho">ถ่ายรูปน้อง</button></div>
+      ${DOLL.acts ? `<div class="wmini" aria-label="ท่าเล่นของชุดนี้">${DOLL.acts(cur).map((t, i) => `<button type="button" data-play="${i}">${esc(t)}</button>`).join('')}</div>` : ''}
       <div class="wprog"><span>ได้แล้ว ${w.have.length} จาก ${OUTFIT_ORDER.length} ชุด</span><div class="wbar"><i style="width:${Math.round(w.have.length / OUTFIT_ORDER.length * 100)}%"></i></div></div>
       <div class="wgrid"><button type="button" class="wit" data-wear="" aria-pressed="${!cur}"><span class="wpic" style="background:${DOLL.tint('')}">${DOLL.svg('', 84)}</span><b>ชุดปกติ</b></button>${items}</div>
       <section class="wcode"><b>มีรหัสจากการ์ดเพื่อนไหม</b><span class="muted small">ใส่รหัสที่อยู่มุมการ์ดขอบคุณ ได้ชุดมิตรภาพ</span>
@@ -4248,6 +4249,7 @@ function openWard(){
     dl.addEventListener('click', talk);
     document.getElementById('wsig').onclick = () => { DOLL.act(dl, 'sig'); talk(); };
     document.getElementById('wdance').onclick = () => { DOLL.act(dl, 'dance'); try { sfx('win'); } catch(e){} };
+    layer.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { DOLL.play(dl, +b.dataset.play); idle(); try { sfx('pop'); } catch(e){} });
     document.getElementById('wpho').onclick = () => wardPhoto(cur);
     document.getElementById('wgo').onclick = () => {
       const v = document.getElementById('wcode').value.trim().toUpperCase().replace(/\s/g, ''), m = /^(?:PINK-?)?(\d)(\d)(\d)(\d)$/.exec(v);

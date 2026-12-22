@@ -836,6 +836,7 @@ function nwGo(x){
   if (k === 'planner') return window.openPl();
   if (k === 'ward') return openWard();
   if (k === 'home') return window.openPet && openPet();
+  if (k === 'town') return window.TOWN && TOWN.open();
   if (k === 'air') return window.openAir && openAir();
   if (k === 'fx') return openFx(v);
   if (k === 'game') return window.openGm && window.openGm();

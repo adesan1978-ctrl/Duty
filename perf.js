@@ -8,7 +8,7 @@ const io = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggl
 let seen = new Set(), tm = 0;
 const parts = () => { const w = app.querySelector('.wrap') || app; return [...w.children].flatMap(x => x.children.length > 3 && x.offsetHeight > innerHeight * 1.5 ? [...x.children] : [x]); };
 const cover = () => {const c = [...document.querySelectorAll('.fpage,.fx-root')].some(x => { const r = x.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2 && !x.classList.contains('out'); }); root.classList.toggle('covd', c); };
-const scan = () => { tm = 0; const N = new Set(root.classList.contains('covd') ? [...seen].filter(x => app.contains(x)) : parts()); document.querySelectorAll('.hf,.hmpage .hm,.dz-card,.dz-hero,.tr-row,.pt-card').forEach(x => N.add(x)); seen.forEach(x => { if (!N.has(x)) { io.unobserve(x); x.classList.remove('offv'); } }); N.forEach(x => { if (!seen.has(x)) io.observe(x); }); seen = N;
+const scan = () => { tm = 0; const N = new Set(root.classList.contains('covd') ? [...seen].filter(x => app.contains(x)) : parts()); document.querySelectorAll('.hf,.tw-lane,.tw-top,.hmpage .hm,.dz-card,.dz-hero,.tr-row,.pt-card').forEach(x => N.add(x)); seen.forEach(x => { if (!N.has(x)) { io.unobserve(x); x.classList.remove('offv'); } }); N.forEach(x => { if (!seen.has(x)) io.observe(x); }); seen = N;
   cover(); };
 const ask = () => { if (!tm) tm = setTimeout(scan, 120); };
 const now = () => { cover(); ask(); }; new MutationObserver(now).observe(document.body, {childList:true, subtree:false}); new MutationObserver(ask).observe(app, {childList:true, subtree:true}); const ly = document.getElementById('layer'); if (ly) new MutationObserver(now).observe(ly, {childList:true, subtree:true});

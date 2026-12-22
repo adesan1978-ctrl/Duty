@@ -96,5 +96,5 @@ function play(d, n){
 const gap = d => { const p = P[d.dataset.doll] || P['']; return (p[0] + Math.random() * (p[1] - p[0])) * 1000; }, busy = d => d._pl || ['hop', 'spin', 'nod', 'dance', 'sig'].some(c => d.classList.contains(c));
 const a0 = DOLL.act; DOLL.act = (d, k) => { stop(d); if (d) d._nx = Date.now() + 3000 + gap(d); a0(d, k); }; DOLL.play = play; DOLL.acts = id => (A[id || ''] || A['']).map(x => x[0]);
 setInterval(() => { if (document.hidden || calm.matches || document.documentElement.classList.contains('lx-lite')) return; const n = Date.now(), H = innerHeight;
- document.querySelectorAll('.dl.live[data-m="1"]').forEach(d => { if (!d._nx) { d._nx = n + 1500 + Math.random() * 2500; return; } if (n < d._nx || busy(d)) return; const b = d.getBoundingClientRect(); if (!b.width || b.bottom < 40 || b.top > H - 60) return; play(d); }); }, 500);
+ const cv = document.documentElement.classList.contains('covd'); document.querySelectorAll(cv ? '#layer .dl.live[data-m="1"],.fx-root .dl.live[data-m="1"]' : '.dl.live[data-m="1"]').forEach(d => { if (!d._nx) { d._nx = n + 1500 + Math.random() * 2500; return; } if (n < d._nx || busy(d)) return; const b = d.getBoundingClientRect(); if (!b.width || b.bottom < 40 || b.top > H - 60) return; play(d); }); }, 500);
 })();

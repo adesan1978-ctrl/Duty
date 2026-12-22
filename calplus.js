@@ -460,14 +460,11 @@ window.cpTiles = function(p){
     ['pal', 'หยุดตรงกับเพื่อน', sub.pal || '', '#FFE8F1'],
     ...(d0().getDay() === 5 ? [['time', 'เช็คเวลาเข้างาน', 'วันศุกร์ เช็คขาดลามาสาย', '#E6F6EE']] : []),
     ['swap', 'เช็คก่อนแลกกะ', 'ใครแลกได้บ้าง', '#FFF4DA'],
-    ['fx', 'ดูดวง ไพ่ยิปซี', fxPending() ? 'ไพ่วันนี้ยังไม่เปิด' : 'เซียมซี ดวงคู่ วันดี', '#EFE7FF'],
-    ['gm', 'เกมกระดาน', 'หมากฮอส หมากรุก ไพ่ชมพู', '#FFF1DC'],
     ...(otxOn() && !(ALL[st.id] || {}).lc ? [['otx', 'OT ว่าง', sub.otx || '', '#FFEFF6']] : []),
     ['appt', 'นัดของฉัน', sub.appt || '', '#FFEFE4'],
-    ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD'],
-    ['home', 'บอกที่บ้าน', 'รูปตารางให้ครอบครัว', '#E3F0FC']
+    ['year', 'ทั้งปี', 'ทุกเดือนในหน้าเดียว', '#EEE9FD']
   ];
-  return `${alCard()}<section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : k === 'gm' ? GMI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}${k === 'fx' && fxPending() ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>${cpExtras()}`;
+  return `${alCard()}<div class="sec-h fade cp-hd"><h2>วางแผนวันหยุดและกะ</h2></div><section class="cp-tiles fade" aria-label="ตัวช่วยปฏิทิน">${T.map(([k, t, s, bg], n) => `<button type="button" class="cp-tile" data-cp="${k}" style="--bg:${bg};--i:${n}"><span class="cp-ic">${k === 'otx' ? OTI : k === 'time' ? CLK : k === 'fx' ? FXI : k === 'gm' ? GMI : ICO[k]}</span><b>${t}</b><small>${esc(s)}</small>${k === 'appt' && sub.clash ? '<em class="cp-dot"></em>' : ''}${k === 'fx' && fxPending() ? '<em class="cp-dot"></em>' : ''}</button>`).join('')}</section>`;
 };
 window.cpBind = function(p){
   if (!cpOn()) return;
@@ -602,12 +599,14 @@ async function startShake(){
 // Android ไม่ต้องขออนุญาต ฟังการเขย่าได้เลย ส่วน iPhone ต้องกดปุ่มครั้งแรกก่อน
 try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission !== 'function') { window.addEventListener('devicemotion', onMotion); shakeOn = true; } } catch(e){}
 
-function cpExtras(){
+window.cpBdayBtn = function(){
   if (!cpOn()) return '';
-  const b = bday(); let bt = 'ตั้งวันเกิดของฉัน';
-  if (b) { const [m, d] = b.split('-').map(Number); bt = isBday(d0()) ? 'วันนี้วันเกิดเรา' : 'วันเกิด ' + d + ' ' + TH_S[m - 1]; }
-  return `<div class="cp-extra fade"><button type="button" class="cp-pill" data-cpx="bday">${CAKE}<span>${esc(bt)}</span></button><button type="button" class="cp-pill" data-cpx="luck"><span class="cp-shk">${mascot('wink', 26, undefined, true)}</span><span>เขย่าดูดวงประจำกะ</span></button></div>`;
-}
+  const b = bday(); let bt = 'ใส่วันเกิด';
+  if (b) { const [m, d] = b.split('-').map(Number); bt = isBday(d0()) ? 'วันนี้วันเกิดเรา' : 'เกิด ' + d + ' ' + TH_S[m - 1]; }
+  return `<button type="button" class="calbtn" data-cpx="bday">${CAKE}${esc(bt)}</button>`;
+};
+/* เสี่ยงดวงประจำกะ ย้ายไปอยู่มุมน้องชมพูในหน้าวันนี้ */
+window.cpLuck = async function(){ await startShake(); showLuck(); };
 /* ---------- 11. ลาพักร้อนที่อนุมัติแล้ว ---------- */
 const PALM = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 22V11" stroke="#B9803F" stroke-width="2.4" stroke-linecap="round"/><path d="M12 11C9 6 5 7 3 9c3-1 6 0 9 2zM12 11c3-5 7-4 9-2-3-1-6 0-9 2zM12 11c-1-5 1-8 4-9-2 2-3 5-4 9z" fill="#4FBF85"/><circle cx="13.5" cy="12" r="1.6" fill="#B9803F"/><path d="M5 22h14" stroke="#F3C77A" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const BAG = '<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect x="10" y="14" width="28" height="26" rx="7" fill="#FF9CC2"/><rect x="10" y="14" width="28" height="9" rx="4" fill="#FFB6CF"/><path d="M19 14v-4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4" stroke="#B0296F" stroke-width="3" fill="none"/><rect x="16" y="26" width="16" height="3" rx="1.5" fill="#fff" opacity=".7"/><circle cx="16" cy="42" r="3" fill="#7A6C78"/><circle cx="32" cy="42" r="3" fill="#7A6C78"/><circle cx="31" cy="19" r="3" fill="#FFD877"/></svg>';
@@ -791,7 +790,7 @@ function openFx(tab){
   try { toast('กำลังเปิดหอดูดวง...'); } catch(e){}
   fxLoading.then(() => window.openFortune && window.openFortune(tab)).catch(() => { fxLoading = null; try { toast('เปิดไม่ได้ ลองเช็คอินเทอร์เน็ตแล้วลองใหม่'); } catch(e){} });
 }
-window.openFx = openFx;
+window.openFx = openFx; window.fxPending = fxPending;
 
 
 /* ---------- 15. เกมกระดาน (โหลด games.js ตอนเปิด) ---------- */
@@ -1006,6 +1005,7 @@ window.CP = {longPlans, commonDays, swapList, checkPerson, apptState, timeline, 
 
 /* ---------- หน้าตา ---------- */
 const css = `
+.cp-hd{margin-bottom:-8px}.cp-hd h2{margin:0}
 .cp-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cp-tile{position:relative;border:0;border-radius:22px;background:var(--bg);padding:12px 8px 11px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 rgba(60,20,60,.07);transition:transform .15s;animation:cpIn .45s both;animation-delay:calc(var(--i)*.05s)}
 .cp-tile:active{transform:scale(.95)}
@@ -1166,6 +1166,7 @@ const css = `
 @keyframes cpShk{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-14deg)}80%{transform:rotate(12deg)}85%{transform:rotate(-10deg)}90%{transform:rotate(6deg)}}
 .cp-form select{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;font-size:15px;color:var(--ink);width:100%}
 .cp-form .link{background:none;border:0;color:var(--sub);font:600 13px var(--head);padding:4px}
+body:has(.fx-root) .cp-bd{z-index:9600}
 .cp-bd{position:fixed;inset:0;z-index:70;background:rgba(40,20,40,.38);display:grid;place-items:center;padding:24px;animation:cpFadeIn .25s}
 .cp-bdc{width:100%;max-width:340px;background:var(--card);border-radius:30px;padding:22px 20px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;box-shadow:0 20px 50px rgba(60,20,60,.3);animation:cpPop .45s cubic-bezier(.3,1.5,.5,1)}
 .cp-bdc b{font:700 20px var(--head);line-height:1.4}

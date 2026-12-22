@@ -1142,13 +1142,15 @@ function fxHome(body){
   const mo = moonInfo(new Date()), h = new Date().getHours(), hi = h < 11 ? 'อรุณสวัสดิ์' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนค่ำ';
   const dayDone = fxGet('dutyTarotSeed_day', '') === fxDk(fxToday()), dc = dayDone ? seededPick('day')[0] : null;
   const S = b ? fxDayScore(b, fxToday()) : null, T = taksa(fxToday().getDay()), A = fxGet('dutyFxAlbum', []).length, stk = fxStreak();
-  body.innerHTML = `<section class="fx-home"><div class="fx-hello"><div><small>${hi}</small><b>${fxEsc(nm || 'คุณ')}</b><span>${moonSvg(mo)}คืนนี้${mo.txt}${mo.full ? ' จันทร์เต็มดวง' : ''}</span></div>${stk ? `<em class="fx-stk"><b>${stk}</b>วันติด</em>` : ''}</div>
+  body.innerHTML = `<section class="fx-home">${window.hwaCard ? hwaCard() : ''}<div class="fx-hello"><div><small>${hi}</small><b>${fxEsc(nm || 'คุณ')}</b><span>${moonSvg(mo)}คืนนี้${mo.txt}${mo.full ? ' จันทร์เต็มดวง' : ''}</span></div>${stk ? `<em class="fx-stk"><b>${stk}</b>วันติด</em>` : ''}</div>
     <div class="fx-hcards"><button type="button" class="fx-hc tarot" data-go="day"><div class="fx-hcc${dayDone ? ' open' : ''}">${dayDone ? cardFace(dc.c) : cardBack()}</div><div><small>ไพ่ประจำวัน</small><b>${dayDone ? fxEsc(dc.c.th) : 'ยังไม่ได้เปิด'}</b><span>${dayDone ? fxEsc((dc.rev ? dc.c.kr : dc.c.ku).split(' ').slice(0, 3).join(' ')) : 'แตะเพื่อเปิดไพ่ของวันนี้'}</span></div></button>
       ${S ? `<button type="button" class="fx-hc score" data-tab="today"><div class="fx-hring" style="--p:${S.overall}"><b>${S.overall}</b></div><div><small>ดวงวันนี้</small><b>${S.house === 7 ? 'ใจเย็นๆ วันนี้' : 'เด่นเรื่อง' + TAKSA_HM[S.house].split(' ')[0]}</b><span>สีมงคล <i style="background:${FX_COL[T[3]][1]}"></i>${FX_COL[T[3]][0]} · เลี่ยง${FX_COL[T[7]][0]}</span></div></button>`
         : `<button type="button" class="fx-hc score" data-tab="today"><div class="fx-hring" style="--p:0"><b>?</b></div><div><small>ดวงวันนี้</small><b>ใส่วันเกิดก่อนนะ</b><span>จะได้ดูดวงรายวัน วันดี และดวงคู่</span></div></button>`}</div>
     <div class="fx-tiles">${[['tarot', 'ไพ่ยิปซี', '8 แบบการวางไพ่', 't1'], ['siamsi', 'เซียมซี', 'เขย่ามือถือเสี่ยงทาย', 't2'], ['couple', 'ดวงคู่', 'เพื่อน แฟน คู่หูในกะ', 't3'], ['days', 'วันดี', 'ปฏิทินดวงคู่กับกะ', 't4'], ['num', 'เบอร์ ชื่อ', 'มงคลไหม ดูเลย', 't5'], ['book', 'สมุดดวง', `อัลบั้มไพ่ ${A}/78`, 't6']].map(([k, t, s, c]) => `<button type="button" class="fx-tile ${c}" data-tab="${k}"><i></i><b>${t}</b><small>${s}</small></button>`).join('')}</div>
+    ${window.cpLuck ? '<button type="button" class="fx-btn" data-luck>เสี่ยงดวงประจำกะ แตะหรือเขย่ามือถือ</button>' : ''}
     <p class="fx-note">ทุกอย่างทายเพื่อความสนุกและเป็นกำลังใจ เรื่องงานยังยึดตามกฎและขั้นตอนเหมือนเดิมนะ</p></section>`;
   body.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { fxSfx('tap'); openFortune(x.dataset.tab); });
+  { const lk = body.querySelector('[data-luck]'); if (lk) lk.onclick = () => { fxSfx('tap'); cpLuck(); }; }
   body.querySelector('[data-go="day"]').onclick = () => { fxSfx('tap'); fxTab = 'tarot'; openFortune('tarot'); const bd = fxRoot.querySelector('#fxBody'); if (dayDone) reading(bd, 'day', seededPick('day'), true); else shuffleStage(bd, 'day'); };
 }
 /* ---- โครงหน้าใหม่: แท็บ ดวงจันทร์ ดาวตก เสียง ---- */

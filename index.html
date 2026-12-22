@@ -1326,7 +1326,7 @@ details.acol > .go{margin-top:10px}
 .cell .nyi{position:absolute;right:-4px;bottom:-5px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}.cell .nyi svg{display:block}
 .mhd.mhsnow{position:relative}.mhd.mhsnow::before{content:'';position:absolute;left:10px;right:10px;top:-2px;height:12px;z-index:2;background:radial-gradient(ellipse 12px 9px at 12px 0,#fff 98%,transparent) 0 0/26px 12px repeat-x;filter:drop-shadow(0 2px 1px rgba(0,0,0,.08))}
 @media (prefers-reduced-motion:reduce){.nyfw i{animation:none}}
-.toyrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.toyrow{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .toy{position:relative;display:grid;justify-items:center;gap:2px;border:0;border-radius:20px;background:#fff;padding:10px 4px 9px;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #F1E2EA}
 .toy b{font:700 14px var(--head)}.toy small{font-size:11.5px;color:#7A6F79;line-height:1.25;text-align:center}
 .toy .ti{width:46px;height:46px;border-radius:16px;background:#FFF4FA;display:grid;place-items:center}
@@ -1588,6 +1588,10 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .ncs[aria-checked="true"]{outline:2.5px solid var(--pd);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.cell .nmini,.nalert.hot .na-m,.na-it.soon{animation:none}}
 .calbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mhn{display:flex;align-items:center;gap:6px;margin:3px 0 3px -6px}.mhd .mhn h2{margin:0;white-space:nowrap}.mnv{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.28);color:#fff;display:grid;place-items:center;cursor:pointer}.mnv:disabled{opacity:.35}.mnv svg{width:20px;height:20px}
+.calc{padding:14px 12px 14px!important}.calc.cR{animation:hxR .3s ease}.calc.cL{animation:hxL .3s ease}.clg{margin-top:8px;justify-content:center}.clg .chip b{font:800 15px var(--head);margin-left:3px}.clh{margin:8px 4px 2px;text-align:center;font-size:13.500px;line-height:1.5;color:var(--sub)}.calc .calbar{justify-content:center;gap:8px;margin-top:6px}.calc .calbtn{background:var(--ps);color:#A32B63;box-shadow:none;min-height:42px}
+.cnx{display:grid;gap:8px}.cnx button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:18px;background:var(--card);box-shadow:0 2px 0 var(--line);padding:9px 14px 9px 10px;min-height:58px;text-align:left;font:inherit;color:var(--ink);cursor:pointer}.cnx button>span:nth-child(2){flex:1;min-width:0}.cnx b{display:block;font:700 15.500px var(--head)}.cnx small{display:block;font-size:13.500px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cnn{width:40px;height:40px;border-radius:13px;background:#FFF1C7;color:#8A6200;display:grid;place-items:center}
+.csh .act>span:last-child{font:700 15px/1.35 var(--head)}.csh .act small{display:block;font:500 13px/1.4 var(--font);color:var(--sub)}
 .calbtn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px;background:var(--card);color:var(--pd);font:700 13.5px var(--head);box-shadow:var(--shadow);cursor:pointer}
 .calbtn svg{width:17px;height:17px}
 .mine-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.mine-h small{color:var(--sub);font-size:11.5px}
@@ -2597,7 +2601,7 @@ function render(){
   const nb = newsBadge();
   tabs.querySelectorAll('.tab').forEach(b => { const k = b.dataset.tab; b.innerHTML = `<span class="tb">${I(tdefs[k][0])}</span><span class="tl">${tdefs[k][1]}</span>` + (k === 'news' && nb ? `<span class="nbadge" aria-label="มี ${nb} รายการใหม่">${nb}</span>` : ''); b.setAttribute('aria-selected', st.tab === k); });
   const body = st.tab === 'more' ? viewMore() : st.tab === 'learn' ? viewLearn() : st.tab === 'route' ? viewRoute() : st.tab === 'rules' ? viewRules() : !p && st.tab !== 'news' ? viewNoMonth() : st.tab === 'today' ? viewToday(p) : st.tab === 'cal' ? viewCal(p) : st.tab === 'team' ? viewTeam(p) : viewNews(p);
-  app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? (st.tab === 'today' && p && todayInMonth() && !st.mth ? `<div class="mthb fade"><b>${MONTH.thFull} 25${MONTH.be}</b><button type="button" id="mthb">เปลี่ยนเดือน</button></div>` : monthSwitch()) + prelimNote() : ''}${body}${footer()}</div>`;
+  app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? (st.tab === 'cal' && p ? '' : st.tab === 'today' && p && todayInMonth() && !st.mth ? `<div class="mthb fade"><b>${MONTH.thFull} 25${MONTH.be}</b><button type="button" id="mthb">เปลี่ยนเดือน</button></div>` : monthSwitch()) + prelimNote() : ''}${body}${footer()}</div>`;
   bind(p);
   try { const m = st.tab === 'today' && p && cache(p)[st.focus - 1]; LIFE.tone(m ? m.kind : ''); } catch(e){}
 }
@@ -2749,8 +2753,6 @@ function viewToday(p){
   const mtitle = isWork(mi) ? 'เพื่อนร่วมกะ' : 'หยุดพร้อมกัน';
   const mList = mm.slice(0, 6).map(q => `<div class="mate"><span class="av sm">${esc(initial(q[1]))}</span><span class="nm">${esc(q[1])}</span><span class="cd">${esc(q[2][d-1])}</span></div>`).join('');
   const nx = d < MONTH.days ? inf[d] : null;
-  const ups = upcoming(p).map(u => `<button type="button" class="up fade" ${u.d?`data-go="${u.d}"`:'disabled'}><span class="ic3">${emblem(u.col === 'trn' && u.ic === 'monitor' ? 'ccr' : u.col === 'A' && u.ic === 'clock' ? 'A' : u.ic === 'train' ? 'train' : u.col, 46)}</span><span class="lb">${esc(u.lb)}</span><span class="vl">${esc(u.vl)}</span>${u.hint?`<span class="hint">${esc(u.hint)}</span>`:''}</button>`).join('');
-  const s = monthStats(p), dn = donut(s.c);
   let rest = '';
   if (nx && isWork(mi) && isWork(nx)) { const e = endAt(d, mi), s2 = startAt(d + 1, nx); if (e && s2 && s2 > e) rest = ' ได้พัก ' + fmtDur(s2 - e) + ' ก่อนกะถัดไป'; }
   const ny = nyOn() && nyShiftNote(p);
@@ -2766,31 +2768,13 @@ function viewToday(p){
   ${wxHTML(p, d)}${wxSlot(p, d)}
   ${quick2()}
   ${holTrain(p, d)}
-  ${reel2([ny ? '' : festHTML() || nyHTML(p), typeof hwaCard === 'function' && t ? hwaCard() : '', typeof plCard === 'function' && t ? plCard() : '', storyCard(), vapeCard()])}
+  ${reel2([ny ? '' : festHTML() || nyHTML(p), typeof plCard === 'function' && t ? plCard() : '', vapeCard()])}
   ${team2(p, d)}
   ${lineCard(p, d)}
   ${dqCard()}
-  <section class="sec fade"><div class="sec-h"><h2>สิ่งที่กำลังจะมาถึง</h2></div><div class="up2">${ups}</div></section>
   ${funBox(p, d)}
-  ${fold2('sum', 'ภาพรวม' + MONTH.thFull, `ทำงาน ${s.work} วัน หยุด ${s.c.off + s.c.hol + s.c.al} วัน`, `
-    <div class="sum">
-      <div class="donut">${dn.svg}<div class="ctr"><b>${s.work}</b><span>วันทำงาน</span></div></div>
-      <div class="lg">${dn.lg}</div>
-    </div>
-    <div class="facts2">
-      <div><b>${s.c.N}</b><small>กะดึก</small></div>
-      <div><b>${s.sat}</b><small>ทำงานเสาร์ อาทิตย์</small></div>
-      <div><b>${s.best}</b><small>ทำงานติดกันสูงสุด</small></div>
-    </div>
-    <p class="muted small" style="margin:10px 0 0">รวมเวลาตามกะประมาณ ${Math.round(s.hours)} ชั่วโมง (ไม่รวมวันอบรม CCR และ Spare ที่ไม่มีเวลาเลิกในตารางกะ)</p>
-    <button type="button" class="sumbtn${(() => { const t = todayInMonth(); return t && (t >= MONTH.days - 3 || t <= 3) ? ' pulse' : ''; })()}" data-open-sum>${I('gift')}ดูสรุปเดือนนี้แบบการ์ดน่ารัก</button>
-    <button type="button" class="sumbtn" data-otplan style="margin-top:8px;background:#FFF1D6;color:#9A5B00">${I('gift')}เงินเก็บจาก OT ${(() => { const v = otpGet(); return v.amt ? Math.min(100, Math.round(v.saved / v.amt * 100)) + '%' : 'ตั้งเป้าเลย'; })()}</button>`)}
   ${shiftTip(p, d)}${restTip(p, d)}
   <div class="fade"><div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div></div>
-  <section class="acts fade">
-    <button class="act" id="shareImg" type="button"><span class="ic">${I('share')}</span>บันทึกตารางเป็นรูป</button>
-    <button class="act" id="ics" type="button"><span class="ic">${I('calplus')}</span>เพิ่มลงปฏิทินมือถือ พร้อมเตือน</button>
-  </section>
   <button class="act fade" id="install" type="button" hidden><span class="ic">${I('phone')}</span>ติดตั้งแอปไว้บนหน้าจอโฮม</button>`;
 }
 function daysUntilStart(){
@@ -2807,30 +2791,26 @@ function viewCal(p){
     const dc = dayColOf(d), nt = noteOf(d), md = moodOf(d), bg = cellBg(d);
     cells += `<button type="button" class="cell ${tag(i)}${d===t?' today':''}${t&&d<t?' past':''}${dc ? (dayMode() === 'ring' && !bg ? ' dcol' : ' dfill') : ''}${bg ? ' dpat' : ''}${nt ? ' hasnote' : ''}"${dc ? ` style="--dc:${dc};--dcf:${fgFor(dc)}${bg ? ';background:' + bg.replace(/"/g, '&quot;') : ''}"` : ''} data-sheet="${d}" aria-label="${esc(dLabel(d) + ' ' + i.name + ' ' + short(c))}${stkOf(d) ? ' มีสติกเกอร์' + STK[stkOf(d)][0] : ''}${nt ? ' มีโน้ต ' + esc(nt) : ''}">${stkOf(d) ? '<span class="stk">' + stkSvg(stkOf(d), 22) + '</span>' : ''}${(MONTH.m === 11 || MONTH.m === 0) ? nyDayIcon(MONTH.m, d) : ''}${nt ? '<span class="nmini" style="--i:' + d + '">' + noteSvg(noteColOf(d), 18) + '</span>' : ''}${d === t ? PEEK : ''}${holName(d) ? '<span class="hname">' + holName(d) + '</span>' : ''}${window.cpCell ? cpCell(d) : ''}<span class="d">${d}</span><span class="c">${esc(short(c))}</span>${md ? '<span class="mf" style="--i:' + (d * 7 % 11) + '">' + face(md, 18) + '</span>' : ''}</button>`;
   }
-  const s = monthStats(p);
+  const t0 = todayInMonth(), end = t0 && (t0 >= MONTH.days - 3 || t0 <= 3), ot = otpGet(), otp = ot.amt ? 'เก็บได้ ' + Math.min(100, Math.round(ot.saved / ot.amt * 100)) + '%' : 'ตั้งเป้าเก็บเงิน';
   return `
   ${monthHead(p)}
-  ${countdownHTML()}
-  <section class="card sec fade">
+  <section class="card sec fade calc" id="calCard">
     <div class="cal-h">${DN.map(x=>`<span>${x}</span>`).join('')}</div>
     <div class="cal">${cells}</div>
+    ${calCount(p)}
+    <p class="clh">แตะวันที่เพื่อดูเวลา เพื่อนร่วมกะ และเขียนโน้ต แตะค้างเพื่อระบายสี</p>
+    <div class="calbar"><button type="button" class="calbtn" id="openPal">${I('contrast')}แต่งสี</button><button type="button" class="calbtn" data-open-rem>${I('bell')}เตือนกะ</button>${window.cpBdayBtn ? cpBdayBtn() : ''}</div>
   </section>
+  ${calNext(p)}
   ${window.cpTiles ? cpTiles(p) : ''}
-  ${calDonut(p)}
   ${moodSumHTML()}
-  <div class="calbar fade"><button type="button" class="calbtn" id="openPal">${I('contrast')}ปรับสีปฏิทิน</button><button type="button" class="calbtn" data-open-rem>${I('bell')}ตั้งเตือนกะ</button><span class="muted small">แตะค้างที่วัน เพื่อระบายสีวันนั้น</span></div>
-  <div class="legend fade">
-    <span class="chip tM">${I('sun')}เช้า</span><span class="chip tA">${I('sunset')}บ่าย</span><span class="chip tN">${I('moon')}ดึก</span>
-    <span class="chip toff">${I('coffee')}หยุด X</span><span class="chip thol">${I('gift')}หยุดประจำปี / ลา</span><span class="chip ttrn">${I('book')}อบรม / OJT / CCR</span>
-  </div>
-  <div class="fade">${`<div class="warn" role="note">${I('shield')}<span>${(ALL[st.id] || {}).lc ? CHECK_NOTE.replace('แจ้ง TAS ทันที', 'แจ้งหัวหน้างานทันที') : CHECK_NOTE}</span></div>`}</div>
-  <p class="muted small fade" style="margin:0">แตะวันที่เพื่อดูเวลาเข้างาน จุดรับรถ เพื่อนร่วมกะ ติดสติกเกอร์ และเขียนโน้ต</p>
-  <button type="button" class="sumbtn fade${(() => { const t = todayInMonth(); return t && (t >= MONTH.days - 3 || t <= 3) ? ' pulse' : ''; })()}" data-open-sum style="margin-top:0">${I('gift')}สรุป${MONTH.thFull}ของฉัน</button>
-  <button type="button" class="sumbtn fade" data-otplan style="margin-top:0;background:#FFF1D6;color:#9A5B00">${I('gift')}เงินเก็บจาก OT ${(() => { const v = otpGet(); return v.amt ? Math.min(100, Math.round(v.saved / v.amt * 100)) + '%' : 'ตั้งเป้าเลย'; })()}</button>
-  <section class="acts fade">
-    <button class="act" id="shareImg" type="button"><span class="ic">${I('share')}</span>บันทึกตารางเป็นรูป</button>
-    <button class="act" id="ics" type="button"><span class="ic">${I('calplus')}</span>เพิ่มลงปฏิทินมือถือ พร้อมเตือน</button>
-  </section>`;
+  ${monthFold(p)}
+  <section class="sec fade"><div class="sec-h"><h2>เก็บและแชร์</h2></div><div class="acts csh">
+    <button class="act" id="shareImg" type="button"><span class="ic">${I('share')}</span><span>รูปตาราง<small>เก็บไว้ในมือถือ</small></span></button>
+    <button class="act" data-cp="home" type="button"><span class="ic">${I('home')}</span><span>บอกที่บ้าน<small>ส่งให้ครอบครัว</small></span></button>
+    <button class="act${end ? ' pulse' : ''}" data-open-sum type="button"><span class="ic">${I('gift')}</span><span>สรุปเดือน<small>การ์ดน่ารัก</small></span></button>
+    <button class="act" data-otplan type="button"><span class="ic">${I('calplus')}</span><span>เงินจาก OT<small>${otp}</small></span></button>
+  </div></section>${adminNow() ? `<section class="acts fade"><button class="act" id="ics" type="button"><span class="ic">${I('calplus')}</span>ไฟล์ปฏิทิน</button></section>` : ''}`;
 }
 
 function viewTeam(p){
@@ -4687,7 +4667,6 @@ function toyRow(p, d){
   if (adminNow()) return '';
   const drew = load('dutySiam') === ymdK(new Date()), brk = brkGet();
   return `<section class="toyrow fade" aria-label="ของเล่นน้องชมพู">
-    <button type="button" class="toy${drew ? '' : ' hot'}" data-toy="siam"><span class="ti">${siamIcon()}</span><b>เซียมซี</b><small>${drew ? 'ดูใบวันนี้' : 'เขย่าวันนี้'}</small></button>
     <button type="button" class="toy" data-toy="sleep"><span class="ti">${sleepIcon()}</span><b>เสียงช่วยหลับ</b><small>${SLP.on ? 'กำลังเล่น' : 'ฝน คลื่น พัดลม'}</small></button>
     <button type="button" class="toy${brk ? ' run' : ''}" data-toy="brk"><span class="ti">${brkIcon()}</span><b>พักเบรก</b><small>${brk ? 'เหลือ ' + Math.max(0, Math.ceil((brk.end - Date.now()) / 60000)) + ' นาที' : 'จับเวลาพัก'}</small></button>
   </section>`;
@@ -5362,10 +5341,21 @@ const MONTH_ART = [
   ['umbrella','#3F6FB0','#9ED4F5','ฝนแรกของปี'],['umbrella','#2F7F95','#7FD3D8','หน้าฝน พกร่มด้วยนะ'],['yellow','#B8860B','#FFD23F','เดือนกรกฎา สีเหลืองสดใส'],['jasmine','#3A7BD5','#A0C4FF','เดือนแห่งแม่'],
   ['cap','#5D4E8C','#B39DDB','เปิดเทอมเรียนรู้เรื่องใหม่'],['orange','#C2571A','#FFB86B','ปลายฝนต้นหนาว'],['krathong','#2E2A6B','#8E78E0','เดือนลอยกระทง'],['santa','#B0293A','#FF8A80','ส่งท้ายปี สุขสันต์']
 ];
+function monthNear(k){ const MS = ALL[st.id] && ALL[st.id].lc ? MONTHS.filter(m => m.byId[st.id]) : MONTHS; return MS[MS.indexOf(MONTH) + k]; }
+function monthNav(){ const a = monthNear(-1), b = monthNear(1), bt = (M, ic, t) => `<button type="button" class="mnv" ${M ? `data-month="${M.key}" aria-label="${t} ${M.thFull}"` : 'disabled aria-label="ไม่มีข้อมูลเดือนนี้"'}>${I(ic)}</button>`;
+  return `<div class="mhn">${bt(a, 'left', 'เดือนก่อน')}<h2>${MONTH.thFull} 25${MONTH.be}</h2>${bt(b, 'right', 'เดือนถัดไป')}</div>`; }
+/* จำนวนวันแต่ละแบบ ใช้แทนคำอธิบายสีไปในตัว */
+function calCount(p){ const c = monthStats(p).c, L = [['tM','sun','เช้า',c.M],['tA','sunset','บ่าย',c.A],['tN','moon','ดึก',c.N],['toff','coffee','หยุด',c.off],['thol','gift','หยุดประจำปี ลา',c.hol + c.al],['ttrn','book','อบรม',c.trn]].filter(x => x[3]); return `<div class="legend clg" aria-label="จำนวนวันแต่ละแบบในเดือนนี้">${L.map(x => `<span class="chip ${x[0]}">${I(x[1])}${x[2]} <b>${x[3]}</b></span>`).join('')}</div>`; }
+function calNext(p){ const L = upcoming(p).filter(u => u.d && u.col !== 'off' && u.lb !== 'วันทำงานถัดไป'); const t = todayInMonth() || 1, nt = []; for (let d = t; d <= MONTH.days && nt.length < 3; d++) if (noteOf(d)) nt.push(d);
+  if (!L.length && !nt.length) return ''; return `<section class="sec fade"><div class="sec-h"><h2>กำลังจะมาถึง</h2></div><div class="cnx">${L.map(u => `<button type="button" data-sheet="${u.d}"><span>${emblem(u.col === 'trn' && u.ic === 'monitor' ? 'ccr' : u.col, 40)}</span><span><b>${esc(u.lb.replace('ถัดไป', ''))} ${esc(u.vl)}</b><small>${esc(u.hint)}</small></span>${I('right')}</button>`).join('')}${nt.map(d => `<button type="button" data-sheet="${d}"><span class="cnn">${I('book')}</span><span><b>โน้ต ${esc(dShort(d))}</b><small>${esc(noteOf(d))}</small></span>${I('right')}</button>`).join('')}</div></section>`; }
+function monthFold(p){ const s = monthStats(p), dn = donut(s.c); return fold2('sum', 'สถิติเดือนนี้', `ทำงานติดกันสูงสุด ${s.best} วัน เสาร์อาทิตย์ ${s.sat} วัน`, `
+    <div class="sum"><div class="donut">${dn.svg}<div class="ctr"><b>${s.work}</b><span>วันทำงาน</span></div></div><div class="lg">${dn.lg}</div></div>
+    <div class="facts2"><div><b>${s.c.N}</b><small>กะดึก</small></div><div><b>${s.sat}</b><small>ทำงานเสาร์ อาทิตย์</small></div><div><b>${s.best}</b><small>ทำงานติดกันสูงสุด</small></div></div>
+    <p class="muted small" style="margin:10px 0 0">รวมเวลาตามกะประมาณ ${Math.round(s.hours)} ชั่วโมง (ไม่รวมวันอบรม CCR และ Spare ที่ไม่มีเวลาเลิกในตารางกะ)</p>`); }
 function monthHead(p){
   const a = MONTH_ART[MONTH.m], s = monthStats(p);
   return `<div class="mhd fade${MONTH.m === 11 || MONTH.m === 0 ? ' mhsnow' : ''}" style="--h1:${a[1]};--h2:${a[2]}"><span class="mst"><i style="left:44%;top:12px">✦</i><i style="left:56%;top:44px">✧</i><i style="left:66%;top:14px">✦</i></span>
-    <div><small>ปฏิทินของฉัน ${esc(a[3])}</small><h2>${MONTH.thFull} 25${MONTH.be}</h2><small>ทำงาน ${s.work} วัน หยุด ${s.c.off + s.c.hol + s.c.al} วัน</small></div><span class="mdood">${mascot('happy', 84, a[0], true)}</span></div>`;
+    <div><small>ปฏิทินของฉัน ${esc(a[3])}</small>${monthNav()}<small>ทำงาน ${s.work} วัน หยุด ${s.c.off + s.c.hol + s.c.al} วัน</small></div><span class="mdood">${window.DOLL && DOLL.W[ward().wear] ? DOLL.svg(ward().wear, 94) : mascot('happy', 84, a[0], true)}</span></div>`;
 }
 function countdownHTML(){
   if (!todayInMonth()) return '';
@@ -5869,8 +5859,8 @@ function viewMore(){
   </div>
   <div class="mlist fade">
     <button type="button" id="mTheme"><span class="ri" style="background:#ECE6FD;color:#5440A8">${I('contrast')}</span><span class="t">สลับโหมดสว่าง มืด</span>${I('arrow')}</button>
-    <button type="button" data-go-tab="today" data-act="ics"><span class="ri" style="background:#FFE4D6;color:#9A4A24">${I('calplus')}</span><span class="t">เพิ่มตารางลงปฏิทินมือถือ</span>${I('arrow')}</button>
-    <button type="button" data-go-tab="today" data-act="shareImg"><span class="ri" style="background:#DFF0FC;color:#25648F">${I('share')}</span><span class="t">บันทึกตารางเป็นรูป</span>${I('arrow')}</button>
+    <button type="button" data-go-tab="today" data-act="qkrem"><span class="ri" style="background:#FFE4D6;color:#9A4A24">${I('calplus')}</span><span class="t">เพิ่มตารางลงปฏิทินมือถือ</span>${I('arrow')}</button>
+    <button type="button" data-go-tab="cal" data-act="shareImg"><span class="ri" style="background:#DFF0FC;color:#25648F">${I('share')}</span><span class="t">บันทึกตารางเป็นรูป</span>${I('arrow')}</button>
   </div>
   ${mbub('happy', 'มีอะไรใหม่ในเมนูนี้', 'บทเรียน ชั้นหนังสือ นำทาง และระเบียบ ย้ายมารวมไว้ตรงนี้แล้ว แตะการ์ดเพื่อเปิดได้เลย')}`;
 }
@@ -5900,6 +5890,7 @@ function bind(p){ app.querySelectorAll('[data-open-lc]').forEach(x => x.onclick 
   app.querySelectorAll('[data-tday]').forEach(b => b.onclick = () => { st.teamDay = +b.dataset.tday; render(); });
   app.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { const y = scrollY; st.teamK = b.dataset.tk; render(); scrollTo(0, y); });
   app.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openSheet(p, +b.dataset.sheet));
+  { const cc = document.getElementById('calCard'); if (cc) { let x0 = null, y0 = 0; cc.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true}); cc.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return; const b = app.querySelectorAll('.mnv')[dx < 0 ? 1 : 0]; if (b && !b.disabled) { b.click(); const n = document.getElementById('calCard'); if (n) n.classList.add(dx < 0 ? 'cR' : 'cL'); } }); } }
   bindLongPress(); { const op = document.getElementById('openPal'); if (op) op.onclick = openPalette; }
   app.querySelectorAll('[data-news]').forEach(b => b.onclick = () => setTab('news'));
   app.querySelectorAll('[data-brief]').forEach(b => b.onclick = () => { b.classList.add('pull'); setTimeout(() => { b.classList.remove('pull'); openFlip(+b.dataset.brief); }, 260); });
@@ -7259,10 +7250,10 @@ function obTimeline(list){
 /* ---------- มุมน้องชมพู: รวมเกม ห้องน้องชมพู ของเล่น และวิวหน้าต่าง ไว้ในกล่องพับได้ ---------- */
 function funBox(p, d){
   if (adminNow()) return winView(p, d);
-  const inner = gameCard() + petCard() + toyRow(p, d) + winView(p, d); if (!inner.trim()) return '';
+  const inner = petCard() + toyRow(p, d); if (!inner.trim()) return '';
   let open = false; try { open = localStorage.getItem('dutyFun') === '1'; } catch(e){}
-  const g = gameStatus(), hot = g && ((g.total && g.done < g.total) || g.spin), sx = petXp();
-  return `<details class="funbox fade"${open ? ' open' : ''}><summary><span class="fbm">${dress(ward().wear || 'ta', 40)}</span><span class="fbt"><b>มุมน้องชมพู</b><small>เกม ห้องน้องชมพู Lv.${sx.lv + 1} เซียมซี เสียงช่วยหลับ พักเบรก</small></span>${hot ? '<span class="gdot" aria-label="มีเกมวันนี้"></span>' : ''}<span class="fbchev">${I('right')}</span></summary><div class="fbin">${inner}</div></details>`;
+  const sx = petXp();
+  return `<details class="funbox fade"${open ? ' open' : ''}><summary><span class="fbm">${dress(ward().wear || 'ta', 40)}</span><span class="fbt"><b>มุมพักของน้องชมพู</b><small>ห้องน้องชมพู Lv.${sx.lv + 1} เสียงช่วยหลับ จับเวลาพัก</small></span><span class="fbchev">${I('right')}</span></summary><div class="fbin">${inner}</div></details>`;
 }
 /* ---------- ป้ายเล็ก มีอะไรใหม่ (ไม่เด้งเต็มจอ) ---------- */
 const WN2 = '2026-11-27';

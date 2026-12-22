@@ -3142,11 +3142,11 @@ function viewNews(p){
   ${spots.map(a => spotHTML(a, true)).join('')}
   ${pend.length ? `<section class="alert red fade"><div class="alert-h"><span class="ic">${I('doc')}</span>เอกสารที่คุณยังไม่ได้รับทราบ ${pend.length} ฉบับ</div><div class="doclist">${pendRows(pend)}</div><div class="small">อ่านเอกสารให้เข้าใจ แล้วลงชื่อรับทราบตามช่องทางที่ TAS กำหนดให้ทันเวลา รายการนี้จะหายไปเมื่อ TAS อัปเดตว่าคุณรับทราบแล้ว</div></section>`
     : `<section class="alert fade" style="border-color:#9FD8B8;background:var(--hS);color:var(--hF)"><div class="alert-h"><span class="ic" style="color:#1E6B43">${I('doc')}</span>ไม่มีเอกสารค้างรับทราบ</div></section>`}
-  ${typeof nwList === 'function' ? nwList() : ''}
   ${shelfHTML(pend)}
   ${boardHTML(fresh)}
   <div class="sec-h fade"><h2>ประกาศ</h2><span class="muted small">${list.length - spots.length} เรื่อง</span></div>
-  <section class="news">${cards || `<div class="card empty-news">${spots.length ? 'ไม่มีประกาศอื่นเพิ่มเติม' : 'ยังไม่มีประกาศในตอนนี้'}</div>`}</section>`;
+  <section class="news">${cards || `<div class="card empty-news">${spots.length ? 'ไม่มีประกาศอื่นเพิ่มเติม' : 'ยังไม่มีประกาศในตอนนี้'}</div>`}</section>
+  ${typeof nwList === 'function' ? nwList() : ''}`;
 }
 /* ---------- ชั้นหนังสือ Brief ---------- */
 function briefPending(b){ return myPend().some(x => String(x.no).replace(/\s+/g,'') === ('Brief' + b.no)); }

@@ -2187,7 +2187,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 <div id="layer"></div>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="doll-soul.js"></script><script src="doll.js"></script><script src="today.js"></script>
+<script src="doll-soul.js"></script><script src="doll.js"></script><script src="today-life.js"></script><script src="today.js"></script>
 <script>
 /* ย้ายบ้าน: รับข้อมูลที่ส่งมาจากเว็บเดิม (Netlify) ผ่านลิงก์ #mig=... แล้วเก็บลงเครื่อง */
 (function(){
@@ -2598,6 +2598,7 @@ function render(){
   const body = st.tab === 'more' ? viewMore() : st.tab === 'learn' ? viewLearn() : st.tab === 'route' ? viewRoute() : st.tab === 'rules' ? viewRules() : !p && st.tab !== 'news' ? viewNoMonth() : st.tab === 'today' ? viewToday(p) : st.tab === 'cal' ? viewCal(p) : st.tab === 'team' ? viewTeam(p) : viewNews(p);
   app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? (st.tab === 'today' && p && todayInMonth() && !st.mth ? `<div class="mthb fade"><b>${MONTH.thFull} 25${MONTH.be}</b><button type="button" id="mthb">เปลี่ยนเดือน</button></div>` : monthSwitch()) + prelimNote() : ''}${body}${footer()}</div>`;
   bind(p);
+  try { const m = st.tab === 'today' && p && cache(p)[st.focus - 1]; LIFE.tone(m ? m.kind : ''); } catch(e){}
 }
 function topbar(p){
   return `<header class="top fade">

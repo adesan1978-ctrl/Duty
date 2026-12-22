@@ -843,6 +843,8 @@ function nwGo(x){
 }
 window.nwOpen = id => { const x = NW.find(y => y.id === id); if (x) nwGo(x); };
 /* รายการของใหม่ในหน้าข่าวสาร ย้อนดูได้แม้ปิดหน้าต่างไปแล้ว */
+(function(){ const c = document.createElement('style'); c.textContent = `.plc-new{font-style:normal;background:#FF5C93;color:#fff;border-radius:99px;padding:1px 9px;margin-right:6px;font-size:11.5px}
+.nwl{display:grid;gap:8px}.nwl button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:10px 12px;font:inherit;cursor:pointer;box-shadow:0 3px 10px rgba(60,20,60,.06)}.nwm{flex:none;width:46px}.nwt{flex:1;min-width:0}.nwt b{display:block;font-family:var(--head);font-size:16px}.nwt b .plc-new{margin:0 0 0 6px}.nwt small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--sub);line-height:1.5}.nwg{flex:none;background:#FFE8F1;color:#B8336A;font-weight:700;font-size:13px;border-radius:99px;padding:6px 14px}`; document.head.appendChild(c); })();
 window.nwList = function(){
   try { if (adminNow()) return ''; } catch(e){}
   const t = nwDay(), L = NW.filter(x => x.on <= t && (!x.until || x.until >= t)); if (!L.length) return '';

@@ -1110,7 +1110,8 @@ h2{font-weight:700}
 .wstage::before{content:'';position:absolute;left:-10%;right:-10%;bottom:-40px;height:86px;border-radius:50%;background:var(--pss)}
 .wstage.big{height:342px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}.wstage.big::before{display:none}.wstage.big .wbig{margin-bottom:10px}.wstage.big .wnm{background:rgba(255,255,255,.9);border-radius:16px;padding:6px 14px 7px;top:12px;left:12px}.wstage.big .wnm small{color:#6D5A68}
 .wsay{position:absolute;z-index:2;top:16px;right:12px;max-width:46%;background:#fff;color:#4A2A3E;border-radius:18px 18px 4px 18px;padding:8px 13px;font:600 14px/1.45 var(--head);box-shadow:0 4px 12px #0002}.wsay.po{animation:pop .3s}
-.wact{display:grid;grid-template-columns:1fr 1fr;gap:9px}.wact button{border:0;border-radius:16px;min-height:48px;font:700 15px var(--head);background:var(--p);color:#fff;box-shadow:0 3px 0 var(--pdd);cursor:pointer}.wact button+button{background:var(--card);color:var(--pd);box-shadow:0 3px 0 var(--line)}
+.wsay{border:0;text-align:left;cursor:pointer;min-height:44px}.wsay svg{display:inline-block;vertical-align:-3px;margin-left:6px;color:var(--p)}.wsoul{display:grid;gap:3px;background:var(--card);border-radius:18px;padding:11px 15px;box-shadow:0 2px 0 var(--line)}.wsoul p{margin:0;font-size:14.5px;line-height:1.55}.wsoul b{display:inline-block;min-width:46px;margin-right:8px;font:700 14px var(--head);color:var(--pd)}:root[data-theme="dark"] .wsoul b{color:var(--accent)}.wact .wd{grid-column:1/-1}
+.wact{display:grid;grid-template-columns:1fr 1fr;gap:9px}.wact button{border:0;border-radius:16px;min-height:48px;font:700 15px var(--head);background:var(--p);color:#fff;box-shadow:0 3px 0 var(--pdd);cursor:pointer}.wact button:not(.wd){background:var(--card);color:var(--pd);box-shadow:0 3px 0 var(--line)}
 .wpic{display:grid;place-items:end center;width:100%;height:98px;border-radius:14px;overflow:hidden;padding-bottom:3px;box-sizing:border-box}.wpg{width:78%;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px}.wpg i{display:block;height:100%;background:var(--p)}
 .wbig{position:relative;z-index:1;margin-bottom:4px}
 .wnm{position:absolute;top:12px;left:16px;z-index:1;font:700 18px var(--head);color:var(--pd)}
@@ -2185,7 +2186,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 <div id="layer"></div>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="doll.js"></script>
+<script src="doll-soul.js"></script><script src="doll.js"></script>
 <script>
 /* ย้ายบ้าน: รับข้อมูลที่ส่งมาจากเว็บเดิม (Netlify) ผ่านลิงก์ #mig=... แล้วเก็บลงเครื่อง */
 (function(){
@@ -4237,6 +4238,7 @@ function confettiBurst(){
   document.body.appendChild(box); setTimeout(() => box.remove(), 4000);
 }
 function wardNew(){ const w = ward(); return w.have.some(id => !w.seen.includes(id) && id !== 'ta'); }
+const VOL = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9q2 3 0 6M19 6.500q4 5.500 0 11"/></svg>';
 function openWard(){
   const draw = () => {
     const w = ward(), cur = w.wear;
@@ -4245,10 +4247,11 @@ function openWard(){
         ${fresh ? '<span class="wnew">ใหม่</span>' : ''}${on ? '' : '<span class="wlk">ล็อก</span>'}
         <span class="wpic"${on ? ` style="background:${DOLL.tint(id)}"` : ''}>${o.secret && !on ? '<span class="wq">?</span>' : dress(id, 84)}</span>
         <b>${on ? esc(o.n) : (o.secret ? 'ชุดลับ' : esc(o.n))}</b>${on ? '' : `<small>${esc(o.how)}</small>${(g => g ? `<span class="wpg"><i style="width:${g[0] / g[1] * 100}%"></i></span><small>${g[0]}/${g[1]}</small>` : '')(wardProg(w, id))}`}</button>`; }).join('');
-    const o = OUTFITS[cur];
+    const o = OUTFITS[cur], so = DOLL.soul(cur);
     layer.querySelector('.fpbody').innerHTML = `
-      <div class="wstage big">${DOLL.scene(cur)}${DOLL.fx(cur)}<div class="wnm">${o ? esc(o.n) : 'ชุดปกติ'}<small>แตะตัวน้องหรือลากนิ้วดูสิ</small></div><div class="wsay" aria-live="polite">${esc(DOLL.say(cur)[0])}</div><span class="wbig">${DOLL.svg(cur, 206)}</span></div>
-      <div class="wact"><button type="button" id="wdance">เต้นให้ดูหน่อย</button><button type="button" id="wpho">ถ่ายรูปน้อง</button></div>
+      <div class="wstage big">${DOLL.scene(cur)}${DOLL.fx(cur)}<div class="wnm">${o ? esc(o.n) : 'ชุดปกติ'}<small>แตะตัวน้องหรือลากนิ้วดูสิ</small></div><button type="button" class="wsay" aria-label="แตะเพื่อฟังเสียงน้อง"><span aria-live="polite">${esc(DOLL.say(cur)[0])}</span>${VOL}</button><span class="wbig">${DOLL.svg(cur, 206)}</span></div>
+      <section class="wsoul"><p><b>นิสัย</b>${esc(so.tr)}</p><p><b>ชอบ</b>${esc(so.lk)}</p></section>
+      <div class="wact"><button type="button" id="wsig" class="wd">${esc(so.gn)}</button><button type="button" id="wdance">เต้นให้ดูหน่อย</button><button type="button" id="wpho">ถ่ายรูปน้อง</button></div>
       <div class="wprog"><span>ได้แล้ว ${w.have.length} จาก ${OUTFIT_ORDER.length} ชุด</span><div class="wbar"><i style="width:${Math.round(w.have.length / OUTFIT_ORDER.length * 100)}%"></i></div></div>
       <div class="wgrid"><button type="button" class="wit" data-wear="" aria-pressed="${!cur}"><span class="wpic" style="background:${DOLL.tint('')}">${DOLL.svg('', 84)}</span><b>ชุดปกติ</b></button>${items}</div>
       <section class="wcode"><b>มีรหัสจากการ์ดเพื่อนไหม</b><span class="muted small">ใส่รหัสที่อยู่มุมการ์ดขอบคุณ ได้ชุดมิตรภาพ</span>
@@ -4258,11 +4261,15 @@ function openWard(){
       const id = b.dataset.wear, x = ward();
       if (id && !x.have.includes(id)) { toast(OUTFITS[id].secret ? 'ชุดลับต้องหาวิธีเองนะ' : 'ยังล็อกอยู่: ' + OUTFITS[id].how); return; }
       x.wear = id; if (id && !x.seen.includes(id)) x.seen.push(id); saveWard(x); draw(); try { sfx('tap'); } catch(e){}
-      const pg = layer.querySelector('.fpbody'); (pg.scrollTo ? pg : window).scrollTo({top:0, behavior:'smooth'}); layer.querySelector('.wstage').scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(() => DOLL.act(layer.querySelector('.wbig .dl'), 'spin'), 260);
+      const pg = layer.querySelector('.fpbody'); (pg.scrollTo ? pg : window).scrollTo({top:0, behavior:'smooth'}); layer.querySelector('.wstage').scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(() => DOLL.act(layer.querySelector('.wbig .dl'), 'sig'), 420);
     });
-    const sg = layer.querySelector('.wstage'), dl = sg.querySelector('.wbig .dl'), sy = sg.querySelector('.wsay'), S = DOLL.say(cur); let si = 0;
+    const sg = layer.querySelector('.wstage'), dl = sg.querySelector('.wbig .dl'), sy = sg.querySelector('.wsay'), talk = () => { sy.firstChild.textContent = DOLL.pick(cur); sy.classList.remove('po'); void sy.offsetWidth; sy.classList.add('po'); idle(); };
+    /* ปล่อยไว้เฉยๆ น้องจะทำท่าประจำตัวเอง */
+    function idle(){ clearTimeout(openWard.t); openWard.t = setTimeout(() => { if (!dl.isConnected) return; if (!document.hidden) { DOLL.act(dl, 'sig'); talk(); } else idle(); }, 9000); }
+    idle(); sy.onclick = e => { e.stopPropagation(); try { const v = speechSynthesis, u = new SpeechSynthesisUtterance(sy.firstChild.textContent), th = v.getVoices().find(z => /^th/i.test(z.lang)); v.cancel(); u.lang = 'th-TH'; if (th) u.voice = th; u.pitch = so.v[0]; u.rate = so.v[1]; v.speak(u); } catch(er){} };
     sg.onpointermove = e => { const b = dl.getBoundingClientRect(), f = v => Math.max(-1, Math.min(1, v)); dl.style.setProperty('--ex', f((e.clientX - b.left - b.width / 2) / 110) * 2 + 'px'); dl.style.setProperty('--ey', f((e.clientY - b.top - b.height * .55) / 110) * 2 + 'px'); };
-    dl.addEventListener('click', () => { si++; sy.textContent = S[si % S.length]; sy.classList.remove('po'); void sy.offsetWidth; sy.classList.add('po'); });
+    dl.addEventListener('click', talk);
+    document.getElementById('wsig').onclick = () => { DOLL.act(dl, 'sig'); talk(); };
     document.getElementById('wdance').onclick = () => { DOLL.act(dl, 'dance'); try { sfx('win'); } catch(e){} };
     document.getElementById('wpho').onclick = () => wardPhoto(cur);
     document.getElementById('wgo').onclick = () => {

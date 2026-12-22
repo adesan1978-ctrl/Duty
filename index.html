@@ -6494,7 +6494,7 @@ function petCard(){
   const md = medals(), got = md.filter(m => m.tier > 0).length;
   return `<button type="button" class="petcard fade" data-open-pet aria-label="บ้านน้องชมพู เลเวล ${s.lv + 1}">
     <span class="pcm">${dress(ward().wear || 'ta', 54)}<em>Lv.${s.lv + 1}</em></span>
-    <span class="pct"><b>${esc(s.title)}</b><span class="pcbar"><i style="width:${pc}%"></i></span><small>${s.next ? 'อีก ' + (s.next - s.xp) + ' XP เลเวลถัดไป' : 'เลเวลสูงสุดแล้ว'} เหรียญ ${got}/${md.length}</small></span>
+    <span class="pct"><b>${esc(s.title)}</b><span class="pcbar"><i style="width:${pc}%"></i></span><small>${s.next ? 'อีก ' + (s.next - s.xp) + ' XP เลเวลถัดไป' : 'เลเวลสูงสุดแล้ว'} ถ้วย ${got}/${md.length}</small></span>
     <span class="go">${I('right')}</span></button>`;
 }
 function petRoom(lv, wear){
@@ -7251,6 +7251,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="today-fun.js"></script>
 <script src="cal-fun.js"></script>
 <script src="team-fun.js"></script>
+<script src="home.js"></script>
 <script src="air.js"></script>
 </body>
 </html>

@@ -835,6 +835,7 @@ function nwGo(x){
   const [k, v] = String(x.go || '').split(':');
   if (k === 'planner') return window.openPl();
   if (k === 'ward') return openWard();
+  if (k === 'home') return window.openPet && openPet();
   if (k === 'air') return window.openAir && openAir();
   if (k === 'fx') return openFx(v);
   if (k === 'game') return window.openGm && window.openGm();

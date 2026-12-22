@@ -192,7 +192,7 @@ function spCard(){ const due = spDue().length;
 const SC = window.ENG_SCENES || [];
 const ACC = {'en-IN':'อินเดีย','en-GB':'อังกฤษ','en-AU':'ออสเตรเลีย','en-US':'อเมริกัน','en-ZA':'แอฟริกาใต้','en-IE':'ไอร์แลนด์','en-NZ':'นิวซีแลนด์','en-SG':'สิงคโปร์','en-CA':'แคนาดา','en-PH':'ฟิลิปปินส์','en-NG':'ไนจีเรีย','en-HK':'ฮ่องกง','en-KE':'เคนยา','en-TZ':'แทนซาเนีย'};
 function accVoices(){ const by = {}; try { vList('en-US').forEach(v => { const l = (v.lang || '').replace('_', '-'); if (!by[l]) by[l] = v; }); } catch(e){} return Object.entries(by).map(([l, v]) => ({l, v, n: ACC[l] || l})); }
-function passSay(t, o = {}){ return new Promise(res => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), A = accVoices(), a = o.acc || (A.length ? A[Math.floor(Math.random() * A.length)] : null);
+function passSay(t, o = {}){ return new Promise(res => { try { if (window.FV) FV.stop(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), A = accVoices(), a = o.acc || (A.length ? A[Math.floor(Math.random() * A.length)] : null);
   if (a) { u.voice = a.v; u.lang = a.v.lang; } else u.lang = 'en-US'; u.rate = o.fast ? 1.12 : o.slow ? .72 : .95; u.onend = () => res(a); u.onerror = () => res(a); speechSynthesis.speak(u); setTimeout(() => res(a), 12000); } catch(e){ res(null); } }); }
 /* ---------- โค้ชออกเสียง: ดูคำที่แอปได้ยินไม่ตรง แล้วบอกวิธีแก้เป็นภาษาไทย ---------- */
 function lev(a, b){ const d = Array.from({length: a.length + 1}, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;

@@ -24,12 +24,13 @@ let kTok = 0;
 function kSay(el, t, o = {}){ const tok = ++kTok; return new Promise(res => {
   const W = el ? [...el.querySelectorAll('.k-w')] : [], on = i => { if (tok !== kTok) return; W.forEach((w, j) => w.classList.toggle('on', j === i)); };
   let done = false, tm = []; const end = () => { if (done) return; done = true; tm.forEach(clearTimeout); W.forEach(w => w.classList.remove('on')); res(); };
-  if (!('speechSynthesis' in window)) return end();
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = o.v || voice(); u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = o.slow ? .7 : .92;
+  const dev = () => { if (!('speechSynthesis' in window)) return end();
+  try { if (window.FV) FV.stop(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = o.v || voice(); u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = o.slow ? .7 : .92;
     let bd = false; const st = []; let n = 0; t.split(' ').forEach(w => { st.push(n); n += w.length + 1; });
     u.onboundary = e => { if (e.name && e.name !== 'word') return; if (!bd) { bd = true; tm.forEach(clearTimeout); tm = []; } let i = 0; while (i + 1 < st.length && st[i + 1] <= e.charIndex) i++; on(i); };
     u.onstart = () => { const ms = 68 / u.rate; st.forEach((s, i) => tm.push(setTimeout(() => { if (!bd) on(i); }, 60 + s * ms))); };
-    u.onend = u.onerror = end; speechSynthesis.speak(u); setTimeout(end, 2500 + t.length * 130); } catch(e){ end(); } }); }
+    u.onend = u.onerror = end; speechSynthesis.speak(u); setTimeout(end, 2500 + t.length * 130); } catch(e){ end(); } };
+  if (window.FV && FV.has(t)) { try { speechSynthesis.cancel(); } catch(e){} FV.play(t, {rate:o.slow ? .74 : 1, start:d => { const L = t.split(' ').map(w => w.length + 1.500), S = L.reduce((a, b) => a + b, 0), ms = Math.max(200, d * 1000 - 120) / S; let a = 50; L.forEach((n, i) => { tm.push(setTimeout(() => on(i), a)); a += n * ms; }); }}).then(ok => ok || tok !== kTok ? end() : dev()); } else dev(); }); }
 document.addEventListener('click', e => { const w = e.target.closest('.k-w'); qa('.k-tip').forEach(x => x.remove()); if (!w || w.closest('button')) return;
   const t = w.dataset.kw.replace(/[^A-Za-z'0-9]/g, ''); if (!t) return; say(t, {slow:1}); const th = wordTh(t), d = document.createElement('span'); d.className = 'k-tip'; d.innerHTML = `<b>${esc(t)}</b>${th ? ' ' + esc(th) : ''}`; w.appendChild(d);
   const r = d.getBoundingClientRect(); if (r.left < 8) d.style.marginLeft = (8 - r.left) + 'px'; else if (r.right > innerWidth - 8) d.style.marginLeft = (innerWidth - 8 - r.right) + 'px'; setTimeout(() => d.remove(), 2600); });

@@ -127,7 +127,7 @@ h1{font-size:21px;margin:4px 0 2px}
 </head>
 <body>
 <div id="app"></div>
-<script src="english-units.js"></script>
+<script src="audio/en.js"></script><script src="audio/player.js" data-lang="en"></script><script src="english-units.js"></script>
 <script src="english-pics.js"></script>
 <script src="english-life.js"></script>
 <script src="english-talk.js"></script>
@@ -210,19 +210,22 @@ function vList(code){ return (VO || []).map(v => [vScore(v, code), v]).filter(x 
 function vPick(code, alt){ const L0 = vList(code); if (!L0.length) return null; let saved = null; try { saved = localStorage.getItem('dutyVoice_' + code.slice(0, 2)); } catch(e){}
   const s = saved && L0.find(v => v.voiceURI === saved || v.name === saved); const main = s || L0[0]; if (!alt) return main; return L0.find(v => v !== main) || main; }
 function vSheet(code, sample, onPick){ const L0 = vList(code).slice(0, 10), cur = vPick(code); const d = document.createElement('div'); d.className = 'vsheet';
-  d.innerHTML = `<div class="vin"><b>เลือกเสียงอ่าน</b><small>ลองกดฟังทีละเสียง แล้วเลือกเสียงที่ชัดที่สุดในเครื่องนี้ เสียงที่ขึ้นก่อนคือเสียงที่แอปคิดว่าชัดสุด</small>
-    ${L0.length ? L0.map((v, i) => `<div class="vrow${v === cur ? ' on' : ''}"><button type="button" class="vplay" data-i="${i}">ฟัง</button><span>${(v.name || 'เสียง ' + (i + 1)).replace(/[<>&]/g, '')}<em>${v.lang}${i === 0 ? ' แนะนำ' : ''}</em></span><button type="button" class="vuse" data-i="${i}">${v === cur ? 'ใช้อยู่' : 'ใช้เสียงนี้'}</button></div>`).join('') : '<p>เครื่องนี้ไม่มีเสียงอ่านภาษานี้ ลองติดตั้งเสียงในการตั้งค่าของเครื่อง</p>'}
+  d.innerHTML = `<div class="vin"><b>เลือกเสียงอ่าน</b>${window.FV && window.AUD ? `<div class="vrow${FV.on() ? ' on' : ''}"><button type="button" class="vplay" data-fv="1">ฟัง</button><span>เสียงในแอป<em>ชัดและเหมือนกันทุกเครื่อง</em></span><button type="button" class="vuse" data-fv="1">${FV.on() ? 'ใช้อยู่' : 'ใช้เสียงนี้'}</button></div>` : ''}<small>ลองกดฟังทีละเสียง แล้วเลือกเสียงที่ชัดที่สุดในเครื่องนี้ เสียงที่ขึ้นก่อนคือเสียงที่แอปคิดว่าชัดสุด</small>
+    ${L0.length ? L0.map((v, i) => `<div class="vrow${v === cur && !(window.FV && FV.on()) ? ' on' : ''}"><button type="button" class="vplay" data-i="${i}">ฟัง</button><span>${(v.name || 'เสียง ' + (i + 1)).replace(/[<>&]/g, '')}<em>${v.lang}${i === 0 ? ' แนะนำ' : ''}</em></span><button type="button" class="vuse" data-i="${i}">${v === cur && !(window.FV && FV.on()) ? 'ใช้อยู่' : 'ใช้เสียงนี้'}</button></div>`).join('') : '<p>เครื่องนี้ไม่มีเสียงอ่านภาษานี้ ลองติดตั้งเสียงในการตั้งค่าของเครื่อง</p>'}
     <p class="vnote">ถ้ายังไม่ชัด ลองเพิ่มเสียงในเครื่อง Android ไปที่ การตั้งค่า แล้วค้นคำว่า "แปลงข้อความเป็นเสียง" เลือก Google แล้วดาวน์โหลดเสียงคุณภาพสูง iPhone ไปที่ การตั้งค่า การช่วยการเข้าถึง เนื้อหาที่พูด เสียง แล้วโหลดเสียงแบบ "คุณภาพสูง"</p>
     <button type="button" class="vclose">ปิด</button></div>`;
   document.body.appendChild(d);
   d.onclick = e => { const p = e.target.closest('.vplay'), u = e.target.closest('.vuse');
-    if (p) { const v = L0[+p.dataset.i]; try { speechSynthesis.cancel(); const t = new SpeechSynthesisUtterance(sample); t.voice = v; t.lang = v.lang; t.rate = .9; speechSynthesis.speak(t); } catch(_){} return; }
-    if (u) { const v = L0[+u.dataset.i]; try { localStorage.setItem('dutyVoice_' + code.slice(0, 2), v.voiceURI || v.name); } catch(_){} d.remove(); onPick && onPick(); return; }
+    if (p && p.dataset.fv) { try { speechSynthesis.cancel(); } catch(_){} FV.play(AUD[0]); return; } if (u && u.dataset.fv) { FV.use(true); d.remove(); onPick && onPick(); return; }
+    if (p) { if (window.FV) FV.stop(); const v = L0[+p.dataset.i]; try { speechSynthesis.cancel(); const t = new SpeechSynthesisUtterance(sample); t.voice = v; t.lang = v.lang; t.rate = .9; speechSynthesis.speak(t); } catch(_){} return; }
+    if (u) { if (window.FV) FV.use(false); const v = L0[+u.dataset.i]; try { localStorage.setItem('dutyVoice_' + code.slice(0, 2), v.voiceURI || v.name); } catch(_){} d.remove(); onPick && onPick(); return; }
     if (e.target === d || e.target.closest('.vclose')) d.remove(); }; }
 function voice(alt){ return vPick('en-US', alt); }
-function say(t, o = {}){ return new Promise(res => { if (!('speechSynthesis' in window)) return res();
+/* ใช้ไฟล์เสียงในแอปก่อน ถ้าไม่มีประโยคนั้นหรือโหลดไม่ได้ค่อยใช้เสียงของเครื่อง */
+function say(t, o = {}){ if (!window.FV || !FV.has(t)) return sayDev(t, o); try { speechSynthesis.cancel(); } catch(e){} return FV.play(t, {rate:o.slow ? .74 : 1}).then(ok => { if (!ok) return sayDev(t, o); }); }
+function sayDev(t, o = {}){ if (window.FV) FV.stop(); return new Promise(res => { if (!('speechSynthesis' in window)) return res();
   speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = o.slow ? .72 : .9; u.pitch = 1; const v = voice(o.alt); if (v) { u.voice = v; u.lang = v.lang; } u.onend = u.onerror = () => res(); speechSynthesis.speak(u); }); }
-const stopSay = () => { try { speechSynthesis.cancel(); } catch(e){} };
+const stopSay = () => { if (window.FV) FV.stop(); try { speechSynthesis.cancel(); } catch(e){} };
 
 /* ---------- ฟังเสียงพูด ---------- */
 const SR0 = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -233,7 +236,7 @@ let SR = SR0 && !(IOS && STANDALONE) ? SR0 : null;
 const norm = s => s.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
 /* iPhone/iPad: หน้าแอปหลักตั้งโหมดเสียงเป็น playback (เล่นอย่างเดียว) ไว้ ต้องสลับเป็น play-and-record ก่อนเปิดไมค์ แล้วสลับกลับ */
 function micSess(on){ [window, (() => { try { return window.top.document ? window.top : null; } catch(e){ return null; } })()].forEach(w => { if (!w) return; try { if (w.navigator.audioSession) w.navigator.audioSession.type = on ? 'play-and-record' : 'playback'; } catch(e){} try { if (w.__silentEl) { if (on) w.__silentEl.pause(); else { const q = w.__silentEl.play(); if (q && q.catch) q.catch(() => {}); } } } catch(e){} }); }
-function listenOnce(){ try { speechSynthesis.cancel(); } catch(e){} micSess(true); return listenRaw().finally(() => micSess(false)); }
+function listenOnce(){ if (window.FV) FV.stop(); try { speechSynthesis.cancel(); } catch(e){} micSess(true); return listenRaw().finally(() => micSess(false)); }
 function listenRaw(){ return new Promise((res, rej) => { try { const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 3; let got = false; const to = setTimeout(() => { if (!got) { try { r.abort(); } catch(_){} rej('timeout'); } }, 9000);
   r.onresult = e => { got = true; clearTimeout(to); const alts = [...e.results[0]].map(a => a.transcript); res(alts); }; r.onerror = e => rej(e.error || 'err'); r.onend = () => { if (!got) rej('nospeech'); }; r.start(); } catch(e){ rej('nosr'); } }); }
 function scoreSpeech(target, alts){ const tw = norm(target).split(' '); let best = null;

@@ -1128,7 +1128,7 @@ function bookView(body){
   body.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { bookTab = b.dataset.b; fxSfx('tap'); bookView(body); });
   body.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const e = L[+b.dataset.l]; fxSfx('tap');
     if (e.t === 'tarot' && SPREADS[e.k]) { fxQ = e.q || ''; reading(body, e.k, e.cards.map(c => ({c:DECK[c[0]], rev:!!c[1]})), true, true); }
-    else if (e.t === 'ss') siamsiSlip(body, e.n); });
+    else if (e.t === 'ss') (window.SIAM2 ? SIAM2.slip : siamsiSlip)(body, e.n, e.q); });
   body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = DECK[+b.dataset.c]; if (!A.has(c.id)) { fxSfx('no'); return; } zoom({c, rev:false}); });
 }
 /* ---- กราฟดวง 7 วัน ---- */
@@ -1173,7 +1173,7 @@ function openFortune4(tab){
   const on = fxRoot.querySelector('.fx-tabs .on'); if (on) { const nv = on.parentNode; nv.scrollLeft = on.offsetLeft - nv.clientWidth / 2 + on.clientWidth / 2; }
   const body = fxRoot.querySelector('#fxBody'); fxRoot.scrollTop = 0;
   const needB = ['today', 'couple', 'days', 'num', 'base'];
-  if (fxTab === 'home') fxHome(body); else if (fxTab === 'tarot') tarotHome(body); else if (fxTab === 'siamsi') siamsiView(body); else if (fxTab === 'book') bookView(body);
+  if (fxTab === 'home') fxHome(body); else if (fxTab === 'tarot') tarotHome(body); else if (fxTab === 'siamsi') (window.SIAM2 || siamsiView)(body); else if (fxTab === 'book') bookView(body);
   else if (needB.includes(fxTab) && !fxBirth()) birthForm(body, fxTab); else if (fxTab === 'today') todayView(body); else if (fxTab === 'couple') coupleView(body); else if (fxTab === 'days') goodDays(body); else if (fxTab === 'num') numberView(body); else baseView(body);
 }
 /* ---------- ซาจู (사주) ผังดวงสี่เสาแบบเกาหลี คำนวณในเครื่องทั้งหมด ---------- */
@@ -1564,7 +1564,7 @@ function openFortune(tab){
     fxTab = 'home'; openFortune4('home'); fxTab = k;
     const body = fxRoot.querySelector('#fxBody'); body.innerHTML = ''; fxRoot.scrollTop = 0;
     fxRoot.querySelectorAll('.fx-tabs button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
-    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') (window.DREAM || dreamView)(body); else if (k === 'bazi') baziView(body); else if (k === 'thai') thaiView(body); else y70View(body); return;
+    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') (window.DREAM || dreamView)(body); else if (k === 'bazi') (window.BAZI2 || baziView)(body); else if (k === 'thai') (window.THAI2 || thaiView)(body); else y70View(body); return;
   }
   openFortune4(tab); sjHook();
 }
@@ -2820,7 +2820,7 @@ function thaiView(body){
 
 /* ส่งตัวคำนวณซาจูให้ seer.js (หมอฮวา) */
 window.__sjx = {DECK, SPREADS, QCHIPS, TAROT_SUITS, FX_BACK_URI, cardFace, cardHTML, zoom, seededPick, seedKey, fxLog, fxAlbumAdd, fxStreakHit, fxStreak, fxBirth, fxRnd, fxDk, fxToday, library, sparkle, shareCard, shuffleStage, get q(){ return fxQ; }, set q(v){ fxQ = v; }, setTarot: o => { if (o.home) tarotHome = o.home; if (o.ask) askQ = o.ask; if (o.reading) reading = o.reading; if (o.teller) tellerSvg = o.teller; },
-  sjSaved, sjCalc, sjPro, sjForm, sjMod, sjEl, sjTG, sjPairIn, sjJdnOf, sjJ2D, sjDay, sjHourTxt, sjMonths, sjFlow, sjPick, sjMatch, sjCheckIn, sjDaily, SJ_ANI, SJ_EL, SJ_BR, SJ_ST, SJ_DM, SJ_BR_EL, SJ_HAP, SJ_GRP3, SJ_SEASON, SJ_DAY, SJ_WD, SJ_MS, SJ_YR, SJ_ELX, SJ_PURP, SJ_GYEOK, BZ_Q, BZ_CHONG70, BZ_DIR, bzKua, bzYear, bzAnswer, fxGet, fxSet, fxEsc, fxSfx, fxId, fxShiftKind, fxWrap, svgImg, FX_TH_S, sjView, setView: f => { sjView = f; }, get root(){ return fxRoot; }};
+  sjSaved, sjCalc, sjPro, sjForm, sjMod, sjEl, sjTG, sjPairIn, sjJdnOf, sjJ2D, sjDay, sjHourTxt, sjMonths, sjFlow, sjPick, sjMatch, sjCheckIn, sjDaily, SJ_ANI, SJ_EL, SJ_BR, SJ_ST, SJ_DM, SJ_BR_EL, SJ_HAP, SJ_GRP3, SJ_SEASON, SJ_DAY, SJ_WD, SJ_MS, SJ_YR, SJ_ELX, SJ_PURP, SJ_GYEOK, BZ_Q, BZ_CHONG70, BZ_DIR, bzKua, bzYear, bzAnswer, fxGet, fxSet, fxEsc, fxSfx, fxId, fxShiftKind, fxWrap, svgImg, FX_TH_S, SIAMSI, FX_TH_M, fxShareCard, TH: {thChart, thYear, thToday, thDasa, thRole, thRoleOf, thLordQ, thLordOf, thIn, TH_PLS, TH_PN, TH_PF, TH_RS, TH_BH, TH_LAGT, TH_JU, TH_SA, TH_RA, TH_PDAS, TK_DAYT, TK_DAST, TK_COL, TK_HEX, TK_ORD, TK_YR, TK_LET, TH_N, thaiView, baziView, fxShareCard, FX_TH_M}, sjView, setView: f => { sjView = f; }, get root(){ return fxRoot; }};
 })();
 /* ---------- หน้าตา ---------- */
 (function(){

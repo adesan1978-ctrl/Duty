@@ -90,10 +90,11 @@ function answer(M, k, q){ const {R, X, s} = M, {hb, j} = nowYam(), today = sjJdn
   if (k === 'x') return {h: 'เรื่องนี้หมอยังดูจากดวงให้ไม่ได้', p: ['ลองถามเรื่องงาน เงิน ความรัก สุขภาพ ฤกษ์วันดี หรือระบุปี เช่น ปี 2572 หมอจะเปิดผังดูให้'], c: []};
   const yb = R.P[0][1], kua = bzKua(bzYear(R, s.y - 543), X.male), A = bzAnswer(k, R, X, mkBZ(R, X, s), {G: SJ_GYEOK[X.gyeok].map(String), D: SJ_DM[R.dm], strong: ['', '', ''], ch: BZ_CHONG70[yb], kua, dirs: BZ_DIR[kua]});
   let p = A.p.flat().map(plain).filter(t => t && t.length > 8 && !/ซึ่งอยู่ที่กิ่ง|^บ้านคู่ครองของเรา/.test(t)).map(t => t.replace(/^ก้านปี .*? เป็น (.*?) ของตัวเรา /, 'ปีนี้ดาว$1เข้ามา ').replace(/^ถ้าจะเลือกวันโอน.*/, 'ถ้าจะเลือกวันโอนหรือวันรับรถ พิมพ์ถามหมอว่า ซื้อรถวันไหนดี หมอจะไล่ดูให้'));
-  if (k === 'match') { const bad = AN((R.P[2][1] + 6) % 12), cut = t => t.replace(new RegExp(' ' + bad + '(?= )|(?<=ปี)' + bad + ' '), ''); A.h = cut(A.h); p = p.map(t => /^ส่วน/.test(t) ? t : cut(t)); }
+  if (k === 'match') { const bad = AN((R.P[2][1] + 6) % 12), cut = t => t.replace(new RegExp(' ' + bad + '(?= )'), '').replace('ปี' + bad + ' ', 'ปี'); A.h = cut(A.h); p = p.map(t => /^ส่วน/.test(t) ? t : cut(t)); }
   return {h: plain(A.h), p: p.slice(0, 4), c: (A.c || []).map(String)}; }
 function route(q){ if (/ตาย|อายุขัย|อายุยืน/.test(q)) return 'die'; if (/หวย|ลอตเตอรี่|ล็อตเตอรี่|ล๊อตเตอรี่/.test(q)) return 'lot'; if (/25\d\d/.test(q) && +/25\d\d/.exec(q)[0] >= 2500) return 'year'; if (/วันไหน|ฤกษ์|เมื่อไหร่ดี|วันดี/.test(q)) return 'pick'; const m = KW.find(([, r]) => new RegExp(r, 'i').test(q)); return m ? m[0] : 'x'; }
 
+window.SEERX = {me, you, plain, yam, nowYam, answer, route, mkBZ, Qtx, NEXT, HELP, AN, colOf, say: t => say(t)};
 /* ---------- หน้าจอ ---------- */
 const TABS = [['home','หมอฮวา'],['ask','ถามหมอ'],['day','รายวัน'],['pic','ภาพดวง'],['gang','แก๊งเรา'],['back','ย้อนดู'],['full','ผังดวง']];
 const say = t => { try { const v = speechSynthesis; if (v.speaking) { v.cancel(); return; } const u = new SpeechSynthesisUtterance(t), th = v.getVoices().find(x => /^th/i.test(x.lang)); u.lang = 'th-TH'; if (th) u.voice = th; u.rate = .98; u.pitch = 1.1; v.speak(u); } catch(e){} };

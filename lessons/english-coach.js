@@ -70,8 +70,8 @@ function skillNow(){ const t = ((document.querySelector('.bar0 .ttl') || {}).tex
   if (/ฟัง/.test(t)) return 'l'; if (/พูด|ออกเสียง|เงา|ประกาศ|สำเนียง/.test(t)) return 's'; if (/เขียน|เรียง|สะกด|เติม/.test(t)) return 'w';
   if (/อ่าน/.test(t)) return 'r'; if (/สนทนา|บทบาท|คุย/.test(t)) return 'c'; return 'v'; }
 function findTh(x){ for (const u of (window.ENG || [])) { const v = u.v.find(v => v[0] === x); if (v) return {th: v[1], v}; const p = u.p.find(p => p[0] === x); if (p) return {th: p[1], p, u}; } return null; }
-function note(ok, ans){
-  const k = skillNow(), s = C.sk[k] = C.sk[k] || [0, 0]; s[1]++; if (ok) s[0]++;
+function note(ok, ans, k0){
+  const k = k0 || skillNow(), s = C.sk[k] = C.sk[k] || [0, 0]; s[1]++; if (ok) s[0]++;
   if (s[1] > 200) { s[0] = Math.round(s[0] / 2); s[1] = Math.round(s[1] / 2); }
   if (ans && ans.length < 90 && /[a-z]/i.test(ans)) { const m = C.miss[ans];
     if (!ok) { const f = findTh(ans); C.miss[ans] = {n: (m ? m.n : 0) + 1, k, t: Date.now(), th: f ? f.th : ''}; }
@@ -137,7 +137,9 @@ function spPool(){ const seen = new Set(), out = [];
   pool().forEach(u => { u.p.forEach(p => { if (p[0] && p[1] && !seen.has(p[0])) { seen.add(p[0]); out.push([p[0], p[1]]); } });
     u.d.filter(d => d[0] === 'T').forEach(d => { if (d[1] && d[2] && !seen.has(d[1])) { seen.add(d[1]); out.push([d[1], d[2]]); } }); });
   return out.filter(x => x[0].split(' ').length >= 2 && x[0].split(' ').length <= 14); }
-function spDue(){ C.sp = C.sp || {}; const d = dayNo(); return spPool().filter(x => C.sp[x[0]] && C.sp[x[0]].due <= d); }
+let SPALL = null; /* ประโยคที่เคยฝึกทุกแหล่ง ทั้งฉาก บทเรียน และบทสนทนา ต้องกลับมาทวนได้ */
+const spAll = () => { if (!SPALL) { SPALL = {}; (window.ENG || []).forEach(u => { u.d.forEach(d => { if (d[1] && d[2]) SPALL[d[1]] = d[2]; }); u.p.forEach(p => { if (p[0] && p[1]) SPALL[p[0]] = p[1]; }); }); (window.ENG_SCENES || []).forEach(S => S.s.forEach(s => SPALL[s[0]] = s[1])); } return SPALL; };
+function spDue(){ C.sp = C.sp || {}; const d = dayNo(), A = spAll(); return Object.keys(C.sp).filter(k => A[k] && C.sp[k].due <= d).sort((a, b) => C.sp[a].b - C.sp[b].b).map(k => [k, A[k]]); }
 function spSet(){ C.sp = C.sp || {}; const due = shuf(spDue()), fresh = shuf(spPool().filter(x => !C.sp[x[0]])); return due.concat(fresh).slice(0, 5); }
 const spGot = () => Object.values(C.sp || {}).filter(x => x.b >= 3).length;
 function spMark(en, ok){ C.sp = C.sp || {}; const it = C.sp[en] || {b: 0, due: 0}; it.b = ok ? Math.min(SGAP.length - 1, it.b + 1) : 0; it.due = dayNo() + (ok ? SGAP[it.b] : 1); C.sp[en] = it; csave(); }
@@ -383,6 +385,7 @@ function welcome(){
   document.getElementById('cw1').onclick = () => { C.onb = 1; csave(); place(); };
   document.getElementById('cw2').onclick = () => { C.onb = 1; csave(); home(); };
 }
+window.ECO = {C, csave, note, micCheck, chomp, spDue, spMark, spGot, hintOf, tipsHtml, wordsHtml, scBest, teachScene, accVoices, pick, greet, hideDock, speakIt};
 const css = document.createElement('style');
 css.textContent = `
 .mascot-bob{animation:cbob 3.2s ease-in-out infinite;transform-origin:50% 100%}@keyframes cbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}

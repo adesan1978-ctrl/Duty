@@ -71,6 +71,38 @@
   ]
  },
  {
+  "id": "cityflo650-play",
+  "file": "lessons/cityflo650-play.html",
+  "title": "ภารกิจ CityFlo-650 เล่นแล้วเข้าใจ",
+  "desc": "ลงมือสั่งรถในฉาก 3 มิติ 8 ภารกิจ ตั้งแต่ส่งคำสั่งจากศูนย์ควบคุมไปถึงรถ แก้ประแจ VATC ขัดข้อง ไปจนถึงวันที่ต้องอพยพ เล่นก่อนแล้วค่อยเฉลยว่าเรียกว่าอะไร ไม่ต้องมีพื้นฐาน",
+  "words": [
+   "CityFlo",
+   "CityFlo-650",
+   "CBTC",
+   "Moving Block",
+   "MA",
+   "SVO",
+   "Conflict Point",
+   "Norming Point",
+   "Footprint",
+   "VATC",
+   "RATC",
+   "UTO",
+   "MCS",
+   "NRM",
+   "TSR",
+   "ไฟรางดับ",
+   "อพยพ"
+  ],
+  "pages": 8,
+  "mins": 15,
+  "src": "สไลด์ CityFlo650 for TA และคู่มือ PK-VATC Hardwares",
+  "thumb": [
+   "ภารกิจ",
+   "CityFlo-650"
+  ]
+ },
+ {
   "id": "cityflo650-book",
   "file": "lessons/cityflo650-book.html",
   "title": "หนังสือ 3 มิติ CityFlo-650",

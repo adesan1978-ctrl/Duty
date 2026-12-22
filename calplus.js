@@ -829,7 +829,7 @@ let NW = [], nwTm = 0;
 const nwDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const nwSeen = () => getJ('dutyNwSeen', []);
 const nwMark = id => { const L = nwSeen(); if (!L.includes(id)) setJ('dutyNwSeen', [...L, id].slice(-60)); };
-const nwUsed = x => nwSeen().includes(x.id + ':open') || !!(x.used && localStorage.getItem(x.used)) || (x.go === 'planner' && plUsed(!!(getJ('dutyPlan70', {}) || {}).done));
+const nwUsed = x => nwSeen().includes(x.id + ':open') || !!(x.used && localStorage.getItem(x.used)) || (x.id === 'planner70' && plUsed(!!(getJ('dutyPlan70', {}) || {}).done));
 function nwGo(x){
   nwMark(x.id); nwMark(x.id + ':open');
   const [k, v] = String(x.go || '').split(':');

@@ -2490,54 +2490,7 @@ function renderLogin(msg){
   tabs.hidden = true; layer.innerHTML = '';
   app.innerHTML = `
   <section class="login">
-    <div class="lhero">
-      <img class="logo-img" src="icon-180.png" alt="" width="64" height="64">
-      <div class="lmas">${liveMascot(150)}</div>
-      <h1>Duty ของฉัน</h1>
-      <p>ตาราง Duty TA สายสีชมพู เดือน ${MONTH.thFull} 25${MONTH.be} ดูกะ เวลาเข้างาน จุดรับรถ และเพื่อนร่วมกะได้ในที่เดียว</p>
-      <div class="scene" aria-hidden="true">
-        <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice">
-          <defs>
-            <linearGradient id="bTop" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFE9F3"/><stop offset="1" stop-color="#F6CBDE"/></linearGradient>
-            <linearGradient id="bSide" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#E9B3CC"/><stop offset="1" stop-color="#B9648E"/></linearGradient>
-            <linearGradient id="pil" x1="0" x2="1"><stop offset="0" stop-color="#C77AA0"/><stop offset=".45" stop-color="#F7DCE9"/><stop offset="1" stop-color="#A65581"/></linearGradient>
-            <linearGradient id="body" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#F1EAF4"/><stop offset="1" stop-color="#D8CCE0"/></linearGradient>
-            <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4A3E6E"/><stop offset="1" stop-color="#1C1630"/></linearGradient>
-            <linearGradient id="skirt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9C2463"/><stop offset="1" stop-color="#5A0F36"/></linearGradient>
-            <radialGradient id="glow"><stop offset="0" stop-color="#FFF7C8"/><stop offset="1" stop-color="#FFF7C8" stop-opacity="0"/></radialGradient>
-          </defs>
-          <g fill="#fff" opacity=".13">
-            <path d="M232 132V58h30v74z"/><path d="M262 58l12-8v74l-12 8z" opacity=".6"/><path d="M232 58l12-8h30l-12 8z" opacity=".8"/>
-            <path d="M284 132V30h38v102z"/><path d="M322 30l12-8v102l-12 8z" opacity=".6"/><path d="M284 30l12-8h38l-12 8z" opacity=".8"/>
-            <path d="M344 132V76h34v56z"/><path d="M378 76l12-8v56l-12 8z" opacity=".6"/>
-            <path d="M8 132V88h40v44z"/><path d="M48 88l12-8v44l-12 8z" opacity=".6"/>
-          </g>
-          <g fill="#fff" opacity=".22"><ellipse cx="110" cy="34" rx="34" ry="9"/><ellipse cx="132" cy="28" rx="22" ry="10"/><ellipse cx="360" cy="18" rx="24" ry="7"/></g>
-          <g><rect x="61" y="148" width="20" height="60" fill="url(#pil)"/><ellipse cx="71" cy="148" rx="10" ry="3" fill="#F7DCE9"/>
-             <rect x="221" y="148" width="20" height="60" fill="url(#pil)"/><ellipse cx="231" cy="148" rx="10" ry="3" fill="#F7DCE9"/>
-             <rect x="361" y="148" width="20" height="60" fill="url(#pil)"/><ellipse cx="371" cy="148" rx="10" ry="3" fill="#F7DCE9"/></g>
-          <path d="M-10 134l16-10h410l-16 10z" fill="url(#bTop)"/>
-          <rect x="-10" y="134" width="420" height="16" fill="url(#bSide)"/>
-          <rect x="-10" y="150" width="420" height="3" fill="#7D1650" opacity=".35"/>
-          <g class="train3d">
-            <ellipse cx="150" cy="130" rx="130" ry="4" fill="#6A0F3E" opacity=".35"/>
-            <path d="M24 74l14-10h214l-6 10z" fill="#FFFFFF"/>
-            <path d="M24 74h222c18 0 30 14 34 30l2 12v8H24z" fill="url(#body)"/>
-            <path d="M246 74l6-10c16 2 30 18 36 36l-6 4c-4-16-16-30-36-30z" fill="#E5DCEB"/>
-            <g fill="url(#glass)">
-              <rect x="36" y="82" width="30" height="18" rx="4"/><rect x="74" y="82" width="30" height="18" rx="4"/><rect x="112" y="82" width="30" height="18" rx="4"/><rect x="150" y="82" width="30" height="18" rx="4"/><rect x="188" y="82" width="30" height="18" rx="4"/>
-              <path d="M228 82h18c12 0 22 8 28 20h-46z"/>
-            </g>
-            <g fill="#fff" opacity=".28"><path d="M38 84h12l-8 14h-4z"/><path d="M76 84h12l-8 14h-4z"/><path d="M114 84h12l-8 14h-4z"/><path d="M152 84h12l-8 14h-4z"/><path d="M190 84h12l-8 14h-4z"/><path d="M232 84h10l-8 16h-2z"/></g>
-            <rect x="24" y="106" width="258" height="7" fill="#B0296F"/><rect x="24" y="113" width="258" height="2" fill="#F7A8CC"/>
-            <g stroke="#CDBFD8" stroke-width="1.5"><path d="M70 104v20"/><path d="M146 104v20"/><path d="M222 104v20"/></g>
-            <rect x="24" y="122" width="258" height="24" rx="5" fill="url(#skirt)"/>
-            <rect x="24" y="122" width="258" height="3" fill="#C23A7E"/>
-            <circle class="lamp" cx="276" cy="118" r="14" fill="url(#glow)"/><circle cx="276" cy="118" r="3.5" fill="#FFF7C8"/>
-          </g>
-        </svg>
-      </div>
-    </div>
+    <div class="lhero">${loginHero()}</div>
     <div class="lbody">
       <form id="f" class="lcard" novalidate autocomplete="off">
         <label for="emp">รหัสพนักงาน หรือชื่อ</label>
@@ -7295,6 +7248,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
 <script src="cal-fun.js"></script>
+<script src="team-fun.js"></script>
 <script src="air.js"></script>
 </body>
 </html>

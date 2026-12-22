@@ -1554,7 +1554,7 @@ function sjHook(){
         : `<span class="sj-pz">四柱</span><span><small>ใหม่ · 한국 사주</small><b>ซาจู ดวงสี่เสาแบบเกาหลี</b><em>ธาตุประจำตัว สิบเทพ ดวงรายวัน</em></span>`;
       p.onclick = () => { fxSfx('tap'); openFortune('saju'); }; t.parentNode.insertBefore(p, t);
       const p2 = document.createElement('div'); p2.className = 'xp-row';
-      p2.innerHTML = `<button type="button" data-go="y70" class="xp y"><span>丁未</span><b>ดวงปี 2570</b><small>ปีมะแมไฟ 12 เดือน</small></button><button type="button" data-go="dream" class="xp d"><span>꿈</span><b>ทำนายฝัน</b><small>ตำราไทยคู่เกาหลี</small></button><button type="button" data-go="bazi" class="xp z"><span>八字</span><b>ปาจื้อแบบจีน</b><small>ปีชง 2570 ธาตุเสริมดวง ฮวงจุ้ยประจำตัว</small></button><button type="button" data-go="thai" class="xp t"><span>ลัคน์</span><b>โหราศาสตร์ไทย</b><small>ลัคนา ทักษา ดาวเสวยอายุ</small></button>`;
+      p2.innerHTML = `<button type="button" data-go="y70" class="xp y"><span>丁未</span><b>ดวงปี 2570</b><small>ปีมะแมไฟ 12 เดือน</small></button><button type="button" data-go="dream" class="xp d"><span>꿈</span><b>หมอฝันชมพู</b><small>เล่าฝันให้ฟัง แล้วรับคำทำนายพร้อมเลข</small></button><button type="button" data-go="bazi" class="xp z"><span>八字</span><b>ปาจื้อแบบจีน</b><small>ปีชง 2570 ธาตุเสริมดวง ฮวงจุ้ยประจำตัว</small></button><button type="button" data-go="thai" class="xp t"><span>ลัคน์</span><b>โหราศาสตร์ไทย</b><small>ลัคนา ทักษา ดาวเสวยอายุ</small></button>`;
       p2.querySelectorAll('[data-go]').forEach(x => x.onclick = () => { fxSfx('tap'); openFortune(x.dataset.go); }); t.parentNode.insertBefore(p2, t); }
   }
 }
@@ -1564,7 +1564,7 @@ function openFortune(tab){
     fxTab = 'home'; openFortune4('home'); fxTab = k;
     const body = fxRoot.querySelector('#fxBody'); body.innerHTML = ''; fxRoot.scrollTop = 0;
     fxRoot.querySelectorAll('.fx-tabs button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
-    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') dreamView(body); else if (k === 'bazi') baziView(body); else if (k === 'thai') thaiView(body); else y70View(body); return;
+    sjHook(); if (k === 'saju') sjView(body); else if (k === 'dream') (window.DREAM || dreamView)(body); else if (k === 'bazi') baziView(body); else if (k === 'thai') thaiView(body); else y70View(body); return;
   }
   openFortune4(tab); sjHook();
 }

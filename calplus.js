@@ -835,6 +835,7 @@ function nwGo(x){
   const [k, v] = String(x.go || '').split(':');
   if (k === 'planner') return window.openPl();
   if (k === 'ward') return openWard();
+  if (k === 'air') return window.openAir && openAir();
   if (k === 'fx') return openFx(v);
   if (k === 'game') return window.openGm && window.openGm();
   if (k === 'lesson') { st.tab = 'learn'; render(); let c = 0; const go = () => { const n = (LESSONS || []).findIndex(l => l.id === v); if (n >= 0) openLesson(n); else if (++c < 25) setTimeout(go, 200); }; go(); return; }
@@ -888,6 +889,7 @@ setInterval(() => { const e = document.querySelector('.hwc'); if (!e || document
 .hwa-e{animation:hwae 4.6s infinite;transform-origin:80px 76px}@keyframes hwae{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}.hwa-b{animation:hwab 4s ease-in-out infinite;transform-origin:80px 220px}@keyframes hwab{50%{transform:scale(1.01,.988)}}.hwa-f{animation:hwaf 3.4s ease-in-out infinite;transform-origin:112px 168px}@keyframes hwaf{50%{transform:rotate(7deg)}}@media (prefers-reduced-motion:reduce){.hwa-e,.hwa-b,.hwa-f{animation:none}}`; document.head.appendChild(c); })();
 /* ---------- ให้ถามน้องชมพูรู้จักตัวช่วยใหม่ ---------- */
 function cpOpen(k, arg){
+  if (k === 'air') { layer.innerHTML = ''; openAir(); return; }
   layer.innerHTML = ''; st.tab = 'cal'; render(); window.scrollTo({top:0});
   const p = MONTH && MONTH.byId[st.id];
   if (k === 'long') openLong(); else if (k === 'pal') openPals(); else if (k === 'swap') openSwap(arg ? fromDk(arg) : null); else if (k === 'appt') openAppt(); else if (k === 'year') openYear(); else if (k === 'home' && p) openHome(p); else if (k === 'bday') openBday(); else if (k === 'luck') showLuck(); else if (k === 'al') openAL(); else if (k === 'otx') openOTX(); else if (k === 'time') openTimeChk(); else if (k === 'fx') openFx(); else if (k === 'gm') openGm();
@@ -899,6 +901,7 @@ function askDate(s){
 function cpAsk(q){
   if (!cpOn() || !st.id) return null;
   const s = q.trim();
+  if (/ของลอย|หิมะ|ลูกโป่ง|หิ่งห้อย|ฟองสบู่|โคมลอย|โดดร่ม/.test(s)) return {t:'ของลอยในจอมี 10 แบบ หิมะ ลูกโป่ง ฟองสบู่ กลีบดอกไม้ หัวใจ ดาว หิ่งห้อย โคมลอย เครื่องบินกระดาษ แล้วก็เราโดดร่ม', sub:'เลือกเอง ให้เราเลือกให้ หรือปิดก็ได้', mood:'happy', go:{t:'cp', k:'air', label:'เลือกของลอย'}};
   if (/หยุดยาว|ลาวันไหน|ลา.*คุ้ม|ลา.*หยุด.*ติด|อยากหยุดยาว|ลาเพิ่ม/.test(s)) {
     const L = longPlans();
     if (!L.length) return {t:'ตอนนี้ยังไม่เจอช่วงที่ลาแล้วได้หยุดยาวคุ้มๆ เลย ลองถามใหม่ตอนตารางเดือนหน้าออกนะ', mood:'wow', go:{t:'cp', k:'long', label:'เปิดหยุดยาว'}};

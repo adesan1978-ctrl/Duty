@@ -1311,9 +1311,6 @@ details.acol > .go{margin-top:10px}
 .askcard .ak-t{min-width:0}.askcard b{display:block;font:700 18px var(--head)}
 .askcard small{font-size:13px;color:#6C5F6A}
 .askcard .go{margin-left:auto;flex:none;color:var(--pd)}
-#snow{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
-#snow i{position:absolute;top:-16px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(150,190,230,.9);animation:snowfall linear infinite,snowsway ease-in-out infinite alternate}
-@keyframes snowfall{to{top:104%}}@keyframes snowsway{from{margin-left:-14px}to{margin-left:14px}}
 .nyc{position:relative;display:flex;gap:12px;align-items:center;border-radius:24px;padding:16px 14px 12px;background:linear-gradient(135deg,#2F3C7E,#5B6CC9 60%,#8EA2F0);color:#fff;overflow:hidden;box-shadow:0 5px 0 #24306A}
 .nyc::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:radial-gradient(circle at 8px 0,#fff 7px,transparent 7.5px) 0 0/22px 10px repeat-x;opacity:.95}
 .nyc .nym{flex:none;width:70px;height:70px;border-radius:20px;background:rgba(255,255,255,.16);display:grid;place-items:center;position:relative;z-index:1}
@@ -2459,6 +2456,7 @@ function openLook(){
     <div class="lacc">${ACCENTS.map(([k, t, c]) => `<button type="button" data-acc="${k}" aria-pressed="${acc === k}" style="color:${c}"><i style="background:${c}"></i><span style="color:var(--ink)">${t}</span></button>`).join('')}</div>
     <h3>ฉากด้านบน</h3>
     <button type="button" class="lsw" id="skyT" aria-pressed="${skyOn()}"><span><b>ท้องฟ้าตามเวลาจริง</b><small>เช้าฟ้าส้มอ่อน กลางวันฟ้าใส เย็นสีชมพู กลางคืนมีดาว</small></span><span class="tg"></span></button>
+    <button type="button" class="lsw" data-air style="margin-top:8px"><span><b>ของลอยในจอ</b><small>หิมะ ลูกโป่ง ฟองสบู่ หิ่งห้อย มี 10 แบบ เลือกเองหรือให้น้องชมพูเลือกให้</small></span>${I('right')}</button>
     <h3>เสียงน้องชมพู</h3>
     <button type="button" class="lsw" id="sndT" aria-pressed="${load('dutySnd') !== 'off'}"><span><b>เปิดเสียงน้องชมพู</b><small>เสียงทักตอนเปิดแอป เสียงตอนแตะน้องชมพู ตอบคำถาม และหมุนตู้กาชา ถ้ามือถือเปิดโหมดเงียบอยู่ จะไม่มีเสียง</small></span><i></i></button>
     <button type="button" class="lsw" id="voiceT" aria-pressed="${load('dutyVoice') !== 'off'}" style="margin-top:8px"><span><b>ให้น้องชมพูพูดทักทาย</b><small>เปิดแอปครั้งแรกของวัน น้องชมพูจะพูดทักชื่อเรา และบอกกะวันนี้ ใช้เสียงอ่านภาษาไทยที่มีในมือถือ</small></span><i></i></button>
@@ -2601,7 +2599,7 @@ function render(){
   const nb = newsBadge();
   tabs.querySelectorAll('.tab').forEach(b => { const k = b.dataset.tab; b.innerHTML = `<span class="tb">${I(tdefs[k][0])}</span><span class="tl">${tdefs[k][1]}</span>` + (k === 'news' && nb ? `<span class="nbadge" aria-label="มี ${nb} รายการใหม่">${nb}</span>` : ''); b.setAttribute('aria-selected', st.tab === k); });
   const body = st.tab === 'more' ? viewMore() : st.tab === 'learn' ? viewLearn() : st.tab === 'route' ? viewRoute() : st.tab === 'rules' ? viewRules() : !p && st.tab !== 'news' ? viewNoMonth() : st.tab === 'today' ? viewToday(p) : st.tab === 'cal' ? viewCal(p) : st.tab === 'team' ? viewTeam(p) : viewNews(p);
-  app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? (st.tab === 'cal' && p ? '' : st.tab === 'today' && p && todayInMonth() && !st.mth ? `<div class="mthb fade"><b>${MONTH.thFull} 25${MONTH.be}</b><button type="button" id="mthb">เปลี่ยนเดือน</button></div>` : monthSwitch()) + prelimNote() : ''}${body}${footer()}</div>`;
+  app.innerHTML = `<div class="wrap">${adminBar()}${topbar(p || ALL[st.id])}${offlinePill()}${!['news','route','rules','more','learn'].includes(st.tab) ? (st.tab === 'cal' && p ? '' : st.tab === 'today' && p && todayInMonth() && !st.mth ? `<div class="mthb fade"><b>${MONTH.thFull} 25${MONTH.be}</b>${window.airBtn && !adminNow() ? airBtn() : ''}<button type="button" id="mthb">เปลี่ยนเดือน</button></div>` : monthSwitch()) + prelimNote() : ''}${body}${footer()}</div>`;
   bind(p);
   try { const m = st.tab === 'today' && p && cache(p)[st.focus - 1]; LIFE.tone(m ? m.kind : ''); } catch(e){}
 }
@@ -4568,15 +4566,7 @@ OUTFITS.winter = {n:'ชุดหนาวปีใหม่', how:'เปิด
 OUTFIT_ORDER.push('winter');
 function nyOn(d){ d = d || new Date(); const m = d.getMonth(), x = d.getDate(); return (m === 11 && x >= 20) || (m === 0 && x <= 5); }
 function nyYear(){ const n = new Date(); return n.getMonth() === 11 ? n.getFullYear() + 1 : n.getFullYear(); }
-function snowOn(){ return nyOn() && load('nySnow') !== 'off' && !festOff() && !adminNow(); }
-function nySnow(){
-  let s = document.getElementById('snow');
-  if (!snowOn() || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (s) s.remove(); return; }
-  if (s) return;
-  s = document.createElement('div'); s.id = 'snow'; s.setAttribute('aria-hidden', 'true');
-  let h = ''; for (let i = 0; i < 24; i++) { const z = 5 + (i * 7) % 10; h += `<i style="left:${(i * 41) % 100}%;width:${z}px;height:${z}px;animation-duration:${9 + (i * 5) % 8}s,${3 + i % 3}s;animation-delay:${-((i * 1.7) % 12)}s,${-(i % 4)}s;opacity:${.45 + (i % 4) * .12}"></i>`; }
-  s.innerHTML = h; document.body.appendChild(s);
-}
+function nySnow(){ if (window.airDraw) airDraw(); } /* ของลอย 10 แบบอยู่ใน air.js */
 function nyShiftNote(p){
   const t = todayInMonth(); if (!t) return '';
   const i = cache(p)[t - 1], n = new Date(), m = n.getMonth(), d = n.getDate();
@@ -4595,12 +4585,10 @@ function nyHTML(p){
     <span class="nyfw" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="nym" aria-hidden="true">${w.have.includes('winter') ? dress('winter', 64) : mascot('happy', 64, 'santa', true)}</span>
     <div class="nyt"><b>${esc(title)}</b><span>${esc(sub)}</span>
-      <button type="button" class="nysw" id="nySnowBtn">${load('nySnow') === 'off' ? 'เปิดหิมะ' : 'ปิดหิมะ'}</button></div>
+      <button type="button" class="nysw" data-air>เลือกของลอยในจอ</button></div>
   </section>`;
 }
 function bindNy(){
-  const b = document.getElementById('nySnowBtn');
-  if (b) b.onclick = () => { store('nySnow', load('nySnow') === 'off' ? null : 'off'); nySnow(); render(); };
   nySnow();
 }
 const NY_DAY = {'11-24':'tree', '11-25':'tree', '11-31':'fw', '0-1':'fw'};
@@ -7305,5 +7293,6 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 </script>
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
+<script src="air.js"></script>
 </body>
 </html>

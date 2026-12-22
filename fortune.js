@@ -552,12 +552,14 @@ function sparkle(el){
 }
 function zoom(x){
   const z = document.createElement('div'); z.className = 'fx-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', x.c.th);
-  z.innerHTML = `<div class="fx-zc${x.rev ? ' rev' : ''}"><div class="fx-zf">${cardFace(x.c)}</div><i class="fx-glare"></i></div><p>${fxEsc(x.c.th)}${x.rev ? ' (กลับหัว)' : ''}</p><small>แตะที่ว่างเพื่อปิด</small>`;
+  z.innerHTML = `<div class="fx-zc${x.rev ? ' rev' : ''}"><div class="fx-zf">${cardFace(x.c)}</div><i class="fx-glare"></i></div><p>${fxEsc(x.c.th)}${x.rev ? ' (กลับหัว)' : ''}</p><small>แตะที่ไพ่ให้ขยับ แตะที่ว่างเพื่อปิด</small>`;
   document.body.appendChild(z); fxSfx('pop');
   const c = z.querySelector('.fx-zc');
   const tilt = (px, py) => { c.style.setProperty('--rx', ((.5 - py) * 18).toFixed(1) + 'deg'); c.style.setProperty('--ry', ((px - .5) * 22).toFixed(1) + 'deg'); c.style.setProperty('--gx', (px * 100).toFixed(0) + '%'); c.style.setProperty('--gy', (py * 100).toFixed(0) + '%'); };
   c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); tilt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   c.addEventListener('pointerleave', () => tilt(.5, .5));
+  { let n = 0, t0 = 0; const f = t => { if (!z.isConnected || document.hidden) return; t0 = t0 || t; n++; if (t - t0 < 1500) requestAnimationFrame(f); else if (n / (t - t0) * 1000 < 24) document.documentElement.classList.add('ta-lite'); }; setTimeout(() => requestAnimationFrame(f), 500); }
+  let hey = 0; c.addEventListener('click', () => { fxSfx('pop'); sparkle(c); c.classList.remove('ta-hey'); void c.offsetWidth; c.classList.add('ta-hey'); clearTimeout(hey); hey = setTimeout(() => c.classList.remove('ta-hey'), 1300); });
   const ori = e => { if (e.gamma == null) return; tilt(Math.min(1, Math.max(0, .5 + e.gamma / 60)), Math.min(1, Math.max(0, .5 + (e.beta - 40) / 80))); };
   window.addEventListener('deviceorientation', ori);
   z.onclick = e => { if (e.target === z || e.target.tagName === 'SMALL' || e.target.tagName === 'P') { window.removeEventListener('deviceorientation', ori); z.classList.add('out'); setTimeout(() => z.remove(), 220); } };
@@ -2923,7 +2925,7 @@ html.fx-lock,html.fx-lock body{overflow:hidden}
 .fx-zc{--rx:0deg;--ry:0deg;--gx:50%;--gy:50%;position:relative;width:min(74vw,300px);aspect-ratio:200/340;border-radius:14px;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .12s;box-shadow:0 0 0 1px #E9C77B,0 0 50px #C8A7FF55,0 30px 60px #000c;touch-action:none}
 .fx-zf,.fx-zf .tc-svg{width:100%;height:100%;display:block;border-radius:14px}
 .fx-zc{position:relative}
-.fx-glare{position:absolute;inset:0;border-radius:14px;background:radial-gradient(circle at var(--gx) var(--gy),#ffffff55,transparent 45%),linear-gradient(125deg,#ff8fb822,#8fd3ff22,#e9c77b22);mix-blend-mode:screen;pointer-events:none}
+.fx-glare{position:absolute;inset:0;border-radius:14px;background:radial-gradient(circle at var(--gx) var(--gy),#ffffff2e,transparent 42%),linear-gradient(125deg,#ff8fb822,#8fd3ff22,#e9c77b22);mix-blend-mode:screen;pointer-events:none}
 .fx-li{max-width:320px;text-align:center;font-size:13.5px;color:#ECE6FA;line-height:1.6}.fx-li b{color:#E9C77B}
 .fx-libv h3{margin-top:18px}.fx-back{background:none;border:1px solid #E9C77B66;color:#F7E3AE;border-radius:12px;padding:8px 14px;font:600 14px var(--head,inherit);cursor:pointer}
 .fx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}

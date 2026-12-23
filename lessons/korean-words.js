@@ -1,0 +1,70 @@
+/* คลังคำพร้อมภาพ ห้องเรียนเกาหลี เรียบเรียงโดยทีมสายสีชมพู
+   แต่ละคำ: ชื่อรูป|เกาหลี|ไทย|เสียงอ่านจริง (ถ้ากฎทั่วไปอ่านไม่ตรง) รูปใช้คลังวาดเองของแอป เพิ่มรูปเฉพาะเกาหลีท้ายไฟล์ */
+(function(){
+const W = [
+['food1','อาหารเกาหลี','bibimbap','kimchi|김치|กิมจิ;bibimbap|비빔밥|ข้าวยำบิบิมบับ|비빔빱;gimbap|김밥|คิมบับ;tteokbokki|떡볶이|ต๊อกบกกี;samgyeopsal|삼겹살|หมูสามชั้นย่าง;ramyeon|라면|รามยอน;bulgogi|불고기|เนื้อย่างบุลโกกิ;naengmyeon|냉면|บะหมี่เย็น;jjigae|찌개|แกงหม้อร้อน;chickenbeer|치킨|ไก่ทอด;hotteok|호떡|ขนมโฮต็อก;bingsu|빙수|น้ำแข็งไสบิงซู'],
+['food2','ของกินทั่วไป','rice','rice|밥|ข้าว;noodles|국수|ก๋วยเตี๋ยว;bread|빵|ขนมปัง;egg|계란|ไข่;pork|돼지고기|หมู;beef|소고기|เนื้อวัว;chicken|닭고기|ไก่;fish|생선|ปลา;shrimp|새우|กุ้ง;vegetable|채소|ผัก;soup|국|ซุป;salad|샐러드|สลัด'],
+['drink','ของหวาน ผลไม้ เครื่องดื่ม','coffee','water|물|น้ำ;coffee|커피|กาแฟ;tea|차|ชา;milk|우유|นม;juice|주스|น้ำผลไม้;ice|얼음|น้ำแข็ง;apple|사과|แอปเปิล;banana|바나나|กล้วย;fruit|과일|ผลไม้;cake|케이크|เค้ก;sugar|설탕|น้ำตาล;salt|소금|เกลือ'],
+['table','บนโต๊ะอาหาร','chopsticks','chopsticks|젓가락|ตะเกียบ|저까락;spoon|숟가락|ช้อน;fork|포크|ส้อม;knife|칼|มีด;bowl|그릇|ชาม;plate|접시|จาน;cup|컵|ถ้วย;bottle|병|ขวด;glass|유리컵|แก้วใส;menu|메뉴|เมนู;bill|계산서|ใบเรียกเก็บเงิน;delicious|맛있어요|อร่อย'],
+['body','ร่างกาย','body','head|머리|หัว ผม;face|얼굴|หน้า;eye|눈|ตา;ear|귀|หู;nose|코|จมูก;mouth|입|ปาก;tooth|이|ฟัน;neck|목|คอ;shoulder|어깨|ไหล่;arm|팔|แขน;finger|손가락|นิ้ว|손까락;back|등|หลัง;stomach|배|ท้อง;leg|다리|ขา;knee|무릎|เข่า;foot|발|เท้า'],
+['sick2','ไม่สบาย','fever','headache|두통|ปวดหัว;fever|열|ไข้;cough|기침|ไอ;stomachache|복통|ปวดท้อง;dizzy|어지러워요|เวียนหัว;medicine|약|ยา;pharmacy|약국|ร้านยา;hospital|병원|โรงพยาบาล;blood|피|เลือด;hurt|다쳤어요|บาดเจ็บ;allergic|알레르기|ภูมิแพ้;appointment|예약|นัดหมาย จอง'],
+['people','คนรอบตัว','family','mother|어머니|แม่;father|아버지|พ่อ;family|가족|ครอบครัว;sister|여동생|น้องสาว;brother|남동생|น้องชาย;son|아들|ลูกชาย;daughter|딸|ลูกสาว;friend|친구|เพื่อน;married|결혼|แต่งงาน;elderly|어르신|ผู้สูงอายุ;pregnant|임산부|คนท้อง;staff|직원|พนักงาน'],
+['house1','บ้าน','house','house|집|บ้าน;room|방|ห้อง;door|문|ประตู;window|창문|หน้าต่าง;kitchen|부엌|ครัว;bathroom|욕실|ห้องอาบน้ำ|욕씰;toilet|화장실|ห้องน้ำ;living room|거실|ห้องนั่งเล่น;stairs|계단|บันได;garden|정원|สวน;wall|벽|กำแพง;roof|지붕|หลังคา'],
+['house2','ของในบ้าน','sofa','bed|침대|เตียง;chair|의자|เก้าอี้;table|식탁|โต๊ะกินข้าว;sofa|소파|โซฟา;lamp|스탠드|โคมไฟ;clock|시계|นาฬิกา;key|열쇠|กุญแจ;mirror|거울|กระจกเงา;soap|비누|สบู่;towel|수건|ผ้าขนหนู;fridge|냉장고|ตู้เย็น;umbrella|우산|ร่ม'],
+['wear','เสื้อผ้า','shirt','shirt|셔츠|เสื้อเชิ้ต;T-shirt|티셔츠|เสื้อยืด;pants|바지|กางเกง;skirt|치마|กระโปรง;dress|원피스|เดรส;jacket|재킷|แจ็กเก็ต;shoes|신발|รองเท้า;socks|양말|ถุงเท้า;hat|모자|หมวก;glasses|안경|แว่น;watch|손목시계|นาฬิกาข้อมือ;hanbok|한복|ชุดฮันบก'],
+['shop1','ซื้อของ','price','price|가격|ราคา;size|사이즈|ไซซ์;color|색|สี;cash|현금|เงินสด;card|카드|บัตร;receipt|영수증|ใบเสร็จ;wallet|지갑|กระเป๋าเงิน;shop|가게|ร้าน;market|시장|ตลาด;mall|쇼핑몰|ห้าง;cheaper|할인|ลดราคา;try on|입어 봐요|ลองใส่'],
+['station1','ในสถานี','station','station|역|สถานี;platform|승강장|ชานชาลา;train|열차|ขบวนรถ;ticket|표|ตั๋ว;machine|발매기|ตู้ขายตั๋ว;gate|개찰구|ประตูกั้น;elevator|엘리베이터|ลิฟต์;escalator|에스컬레이터|บันไดเลื่อน;exit|출구|ทางออก;map|지도|แผนที่;yellow line|노란 선|เส้นเหลือง;handrail|손잡이|ราวจับ;seat|자리|ที่นั่ง;announcement|안내 방송|ประกาศ'],
+['dir','ทิศทางและตำแหน่ง','left','left|왼쪽|ซ้าย;right|오른쪽|ขวา;straight|직진|ตรงไป|직찐;upstairs|위층|ชั้นบน;downstairs|아래층|ชั้นล่าง;next to|옆|ข้างๆ;opposite|맞은편|ฝั่งตรงข้าม;between|사이|ระหว่าง;inside|안|ข้างใน;near|가까워요|ใกล้;far|멀어요|ไกล;corner|모퉁이|หัวมุม'],
+['ride1','ยานพาหนะ','bus','bus|버스|รถเมล์;taxi|택시|แท็กซี่|택씨;car|자동차|รถยนต์;motorbike|오토바이|มอเตอร์ไซค์;bicycle|자전거|จักรยาน;plane|비행기|เครื่องบิน;boat|배|เรือ;monorail|모노레일|โมโนเรล;wheelchair|휠체어|วีลแชร์;stroller|유모차|รถเข็นเด็ก;traffic|교통|การจราจร;driver|기사|คนขับ'],
+['place','สถานที่ในเมือง','city','bank|은행|ธนาคาร;school|학교|โรงเรียน|학꾜;office|사무실|ออฟฟิศ;restaurant|식당|ร้านอาหาร|식땅;supermarket|마트|ซูเปอร์มาร์เก็ต;hotel|호텔|โรงแรม;park|공원|สวนสาธารณะ;police station|경찰서|สถานีตำรวจ|경찰써;post office|우체국|ไปรษณีย์;museum|박물관|พิพิธภัณฑ์;temple|절|วัด;palace|궁|พระราชวัง;bridge|다리|สะพาน;street|거리|ถนน'],
+['travel','ไปเที่ยว','passport','passport|여권|พาสปอร์ต|여꿘;luggage|짐|สัมภาระ;boarding pass|탑승권|บัตรขึ้นเครื่อง|탑씅꿘;airport|공항|สนามบิน;reservation|예약|การจอง;key card|카드 키|คีย์การ์ด;photo|사진|รูปถ่าย;trip|여행|ท่องเที่ยว;beach|해변|ชายหาด;mountain|산|ภูเขา;island|섬|เกาะ;tower|타워|หอคอย'],
+['nature','ธรรมชาติและอากาศ','flower','sky|하늘|ท้องฟ้า;sun|해|พระอาทิตย์;moon|달|พระจันทร์;star|별|ดาว;tree|나무|ต้นไม้;flower|꽃|ดอกไม้;sea|바다|ทะเล;river|강|แม่น้ำ;rain|비|ฝน;snow|눈|หิมะ;windy|바람|ลม;cloudy|구름|เมฆ;lightning|번개|ฟ้าแลบ;fog|안개|หมอก'],
+['animal','สัตว์','cat','dog|개|หมา;cat|고양이|แมว;bird|새|นก;rabbit|토끼|กระต่าย;elephant|코끼리|ช้าง;monkey|원숭이|ลิง;snake|뱀|งู;cow|소|วัว;horse|말|ม้า;chick|병아리|ลูกเจี๊ยบ;pig|돼지|หมู;tiger|호랑이|เสือ'],
+['verb1','กริยาที่ใช้ทุกวัน 1','walk','walk|걸어요|เดิน;run|뛰어요|วิ่ง;wait|기다려요|รอ;stop|멈춰요|หยุด;meet|만나요|เจอ;work|일해요|ทำงาน;wake up|일어나요|ตื่น;leave|나가요|ออกไป;arrive|도착해요|มาถึง;call back|전화해요|โทร;help|도와요|ช่วย;follow|따라와요|ตามมา'],
+['verb2','กริยาที่ใช้ทุกวัน 2','cut','cut|잘라요|ตัด;boil|끓여요|ต้ม;fry|튀겨요|ทอด;pay|내요|จ่าย;write down|써요|เขียน;looking|찾아요|หา;change|바꿔요|เปลี่ยน;enjoy|즐겨요|สนุกกับ;hold on|잡아요|จับไว้;tap|찍어요|แตะบัตร;cancel|취소해요|ยกเลิก;confirm|확인해요|ตรวจสอบ'],
+['adj','คำบอกลักษณะ','spicy','spicy|매워요|เผ็ด;hungry|배고파요|หิว;thirsty|목말라요|กระหายน้ำ|몽말라요;crowded|붐벼요|คนแน่น;beautiful|예뻐요|สวย;late|늦었어요|สาย;wet|젖었어요|เปียก;dry|건조해요|แห้ง;safe|안전해요|ปลอดภัย;hurry|급해요|รีบ;first time|처음|ครั้งแรก;frustrated|답답해요|อึดอัดใจ'],
+['time1','เวลา','clock','morning|아침|เช้า;lunch|점심|เที่ยง มื้อเที่ยง;evening|저녁|เย็น มื้อเย็น;minute|분|นาที;hour|시간|ชั่วโมง;yesterday|어제|เมื่อวาน;weekend|주말|สุดสัปดาห์;summer|여름|ฤดูร้อน;winter|겨울|ฤดูหนาว;schedule|일정|กำหนดการ|일쩡;soon|곧|เร็วๆ นี้;break|쉬는 시간|เวลาพัก'],
+['work1','ที่ทำงาน','office','company|회사|บริษัท;job|직업|อาชีพ;meeting|회의|ประชุม;uniform|유니폼|ยูนิฟอร์ม;training|교육|อบรม;salary|월급|เงินเดือน;overtime|야근|ทำงานล่วงเวลา;report|보고서|รายงาน;supervisor|팀장|หัวหน้าทีม;colleague|동료|เพื่อนร่วมงาน|동뇨;contract|계약|สัญญา;deadline|마감|กำหนดส่ง;badge|명찰|ป้ายชื่อ;phone|전화|โทรศัพท์'],
+['safe1','ความปลอดภัย','emergency','emergency|비상|ฉุกเฉิน;smoke|연기|ควัน;fire|불|ไฟ;exting|소화기|ถังดับเพลิง;instruction|안내|คำแนะนำ;careful|조심|ระวัง;stay|대기|รออยู่กับที่;gap|틈|ช่องว่าง;door|문|ประตู;signal|신호|สัญญาณ;delay|지연|ล่าช้า;safety|안전|ความปลอดภัย'],
+['kpop','โลกเค-ป็อป','concert','concert|콘서트|คอนเสิร์ต;lightstick|응원봉|แท่งไฟเชียร์;heart|하트|หัวใจ;music|노래|เพลง;star|스타|ดารา;photo|포토카드|โฟโต้การ์ด;ticket|티켓|ตั๋วงาน;dance|춤|เต้น;album|앨범|อัลบั้ม;drama|드라마|ซีรีส์;friend|팬|แฟนคลับ;voice|목소리|เสียงพูด|목쏘리']
+];
+window.KO_WORDS = W.map(([id, t, pic, s]) => ({id, t, pic, w: s.split(';').map(x => { const [p, j, m, r] = x.split('|'); return {j, m, r: r || j, p, th: KO.th(r || j), ro: KO.ro(r || j), g: id}; })}));
+/* รูปเฉพาะเกาหลี วาดเอง ใช้สีชุดเดียวกับคลังรูปเดิม */
+const bowl = '<path class="f" d="M8 30h48c0 14-10 22-24 22S8 44 8 30z"/><path d="M6 30h52M24 54h16"/>';
+window.KO_PIC = {
+ kimchi:'<path class="f" d="M12 34h40v14a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z"/><path class="a" d="M14 34c0-10 6-12 8-20 6 4 6 10 4 14 4-8 10-12 16-12-1 6-3 8-5 10 5-2 10 0 13 2-3 2-6 4-8 6z"/><path d="M22 40h20"/>',
+ bibimbap:bowl + '<path class="a" d="M12 30a10 10 0 0 1 12-9v9z"/><path class="y" d="M40 30v-9a10 10 0 0 1 12 9z"/><path class="b" d="M24 30v-9q8-4 16 0v9z"/><circle class="f" cx="32" cy="22" r="7"/><circle class="y" cx="32" cy="22" r="3"/>',
+ gimbap:'<circle class="f" cx="22" cy="36" r="15"/><circle cx="22" cy="36" r="11"/><path class="a" d="M17 32h6v5h-6z"/><path class="y" d="M23 37h5v5h-5z"/><path d="M38 23a15 15 0 0 1 10 26M46 24a15 15 0 0 1 8 22"/>',
+ tteokbokki:bowl + '<rect class="a" x="14" y="21" width="20" height="8" rx="4" transform="rotate(-18 24 25)"/><rect class="a" x="28" y="20" width="20" height="8" rx="4" transform="rotate(16 38 24)"/><path class="y" d="M26 16l8-3 2 7z"/>',
+ samgyeopsal:'<ellipse class="f" cx="32" cy="42" rx="26" ry="10"/><path class="a" d="M10 30q8-6 16 0t16 0 12-2v8q-6 4-12 2t-16 0-16 0z"/><path d="M12 34q8-5 15 0t15 0 11-2M22 16q-4 4 0 8M34 14q-4 4 0 8M46 16q-4 4 0 8"/>',
+ ramyeon:bowl + '<path class="y" d="M14 30q2-10 8-4t8-2 8 2 10 6z"/><path d="M40 8L30 26M48 10L36 27"/>',
+ bulgogi:'<path class="f" d="M8 34h48l-6 14H14z"/><path class="a" d="M14 34q2-10 12-8 8-6 14 1 9 0 9 7z"/><path class="y" d="M26 28l6 4M38 29l5 3"/><path d="M24 14q-4 4 0 8M36 12q-4 4 0 8"/>',
+ naengmyeon:bowl + '<path class="y" d="M16 30q4-12 16-12t16 12z"/><circle class="f" cx="38" cy="22" r="5"/><circle class="a" cx="38" cy="22" r="2"/><path class="b" d="M14 22l6-6 4 6zM22 14l5-4 4 6z"/>',
+ jjigae:'<path class="f" d="M12 28h40l-3 20a6 6 0 0 1-6 5H21a6 6 0 0 1-6-5z"/><path d="M6 32h6M52 32h6"/><path class="a" d="M12 28q4-7 12-6 8-5 16 0 9-1 12 6z"/><path d="M24 8q-4 5 0 9M34 6q-4 5 0 9M44 8q-4 5 0 9"/>',
+ chickenbeer:'<path class="y" d="M12 24c0-10 16-12 20-2 3 8-3 14-10 15l-5 9-5-3 4-8c-3-2-4-6-4-11z"/><path d="M12 43l-4 2 1 4 4 1 3-4"/><path class="f" d="M38 26h14v28H38z"/><path class="y" d="M38 34h14v20H38z"/><path d="M52 32h4a4 4 0 0 1 0 14h-4"/>',
+ hotteok:'<circle class="y" cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="14"/><path class="a" d="M26 30q6-6 12 0t-6 9q-8 0-6-9z"/>',
+ bingsu:bowl + '<path class="b" d="M12 30Q14 10 32 10t20 20z"/><circle class="a" cx="26" cy="18" r="4"/><circle class="a" cx="38" cy="20" r="4"/><path class="y" d="M29 10l3-6 3 6z"/>',
+ hanbok:'<path class="a" d="M20 30h24l12 26H8z"/><path class="y" d="M18 12l9-3 5 6 5-6 9 3 8 16-8 4-3-6v5H21v-5l-3 6-8-4z"/><path d="M27 9l7 14M37 9l-8 10"/><path class="b" d="M32 22l-3 14h4zM34 22l5 12h-4z"/>',
+ snow:'<path d="M32 8v48M11 20l42 24M53 20L11 44M26 12l6 6 6-6M26 52l6-6 6 6M12 28l8-2-2-8M52 36l-8 2 2 8M46 18l-2 8 8 2M18 46l2-8-8-2"/>',
+ monorail:'<rect class="a" x="8" y="14" width="48" height="24" rx="9"/><rect class="b" x="14" y="19" width="10" height="9" rx="2"/><rect class="b" x="27" y="19" width="10" height="9" rx="2"/><rect class="b" x="40" y="19" width="10" height="9" rx="2"/><path class="f" d="M4 40h56v6H4z"/><path d="M20 46v12M44 46v12"/>',
+ palace:'<path class="a" d="M4 28q10-2 16-12h24q6 10 16 12-4 4-10 3H14q-6 1-10-3z"/><path class="f" d="M14 31h36v17H14z"/><path d="M22 31v17M32 31v17M42 31v17M8 48h48M6 54h52M20 14h24"/>',
+ tower:'<path class="f" d="M29 28h6l3 28H26z"/><rect class="b" x="21" y="20" width="22" height="9" rx="4"/><path class="a" d="M26 20l3-7h6l3 7z"/><path d="M32 13V4M14 56h36"/>',
+ rabbit:'<path class="f" d="M24 26C18 10 22 4 26 6s4 12 4 18h4c0-6 0-16 4-18s8 4 2 20c6 4 8 9 8 14 0 9-7 14-16 14s-16-5-16-14c0-5 2-10 8-14z"/><circle cx="26" cy="38" r="1.500"/><circle cx="38" cy="38" r="1.500"/><path class="a" d="M30 43h4l-2 3z"/>',
+ chick:'<circle class="y" cx="32" cy="34" r="19"/><circle cx="25" cy="30" r="1.500"/><circle cx="39" cy="30" r="1.500"/><path class="a" d="M28 35h8l-4 5z"/><path d="M26 53v5M38 53v5M30 15q2-6 5-1"/>',
+ pig:'<circle class="a" cx="32" cy="34" r="20"/><path class="a" d="M14 22l-2-10 10 4zM50 22l2-10-10 4z"/><ellipse class="f" cx="32" cy="39" rx="8" ry="6"/><path d="M29 38v2M35 38v2M23 29v1M41 29v1"/>',
+ tiger:'<circle class="y" cx="32" cy="34" r="20"/><circle class="y" cx="16" cy="16" r="6"/><circle class="y" cx="48" cy="16" r="6"/><path d="M32 15v8M26 17v5M38 17v5M13 32h7M13 38h7M44 32h7M44 38h7M25 31v2M39 31v2M28 42q4 4 8 0"/><path class="a" d="M29 37h6l-3 4z"/>',
+ fire:'<path class="a" d="M32 6c2 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-11 7-18 4 3 5 6 5 9 4-6 5-12 4-21z"/><path class="y" d="M32 34c5 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z"/>',
+ exting:'<rect class="a" x="22" y="20" width="20" height="36" rx="7"/><path d="M28 20v-6h8v6M36 12h10M28 14L16 20v8"/><rect class="f" x="26" y="30" width="12" height="12" rx="2"/>',
+ lightstick:'<circle class="a" cx="32" cy="20" r="14"/><path class="f" d="M28 34h8v22h-8z"/><path class="y" d="M32 27l-6-6a4 4 0 0 1 6-5 4 4 0 0 1 6 5z"/><path d="M10 10l4 4M54 10l-4 4M8 24h5M56 24h-5"/>',
+ music:'<path d="M24 46V14l26-6v32"/><path d="M24 22l26-6"/><ellipse class="a" cx="17" cy="47" rx="7" ry="6"/><ellipse class="b" cx="43" cy="41" rx="7" ry="6"/>',
+ dance:'<circle class="a" cx="34" cy="12" r="6"/><path d="M34 18l-4 16 10 8-2 14M30 34l-10 8-8-2M33 22l12 4 8-8M33 22l-12-2-6-8"/>',
+ album:'<rect class="b" x="8" y="12" width="34" height="40" rx="3"/><circle class="f" cx="42" cy="32" r="16"/><circle class="a" cx="42" cy="32" r="5"/><path class="y" d="M16 20h14v4H16z"/>',
+ drama:'<rect class="f" x="6" y="12" width="52" height="34" rx="4"/><path class="a" d="M26 21l14 8-14 8z"/><path d="M22 54h20M32 46v8"/>',
+ question:'<circle class="f" cx="32" cy="32" r="24"/><path class="a" d="M24 25a8 8 0 1 1 11 8c-3 1-3 3-3 6"/><circle cx="32" cy="46" r="1.800"/>',
+ stress:'<circle class="f" cx="32" cy="34" r="20"/><path d="M22 32q3-3 6 0M36 32q3-3 6 0M26 45q6-5 12 0"/><path class="b" d="M50 14c4 5 4 8 0 9-4-1-4-4 0-9z"/>',
+ promise:'<path class="f" d="M10 54V38l12-10 6 4v10l-8 12zM54 54V38L42 28l-6 4v10l8 12z"/><path class="a" d="M28 34q0-14 6-10 3 4-2 10M36 34q0-14-6-10"/>',
+ health:'<path class="a" d="M32 54L12 34C2 20 20 8 32 20 44 8 62 20 52 34z"/><path d="M14 34h10l4-8 7 16 4-8h11" stroke="#fff"/>',
+ idea:'<path class="y" d="M32 6a17 17 0 0 1 9 31c-2 2-2 4-2 7H25c0-3 0-5-2-7a17 17 0 0 1 9-31z"/><path d="M26 50h12M28 56h8M32 44V30l-5-5M32 30l5-5"/>',
+ check:'<circle class="b" cx="32" cy="32" r="23"/><path d="M20 33l9 9 16-19" stroke="#fff"/>'
+};
+})();

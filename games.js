@@ -2121,6 +2121,24 @@ function pcChibi(C, M, o){
 const pcMascot = (st, i, sz, look) => { const M = pcMood(st, i), LK = pcLookOf(st, i), C = LK.C, E = st.ev || {};
   const r = M.c ? M.c : M.cry ? 'r-cry' : M.ang ? 'r-ang' : (E.k === 'catch' && E.who === i) || (E.k === 'play' && E.rot) ? 'r-shock' : M.e === 'wink' ? 'r-hop' : M.sweat ? 'r-nerv' : (st.turn === i && st.phase === 'play' && st.winner == null) ? 'r-turn' : '';
   return pcChibi(C, M, Object.assign({sz, cls:r, bd:-(i * 1.37) % 4, bl:4 + (i % 3) * .7, fit:LK.fit}, look || {})); };
+/* ---------- ไพ่ชมพู 3 มิติ: น้องจิ๋วขยับได้บนการ์ดทุกใบ (ภาพใน w3/u แผ่นละ 12 จังหวะ) ---------- */
+const UV = '?v=1', UCAP = {S:'ข้ามตา', T:'กลับทาง', D2:'จั่ว 2', W:'เลือกสี', W4:'จั่ว 4 เลือกสี', P:'ส่องไพ่', X:'สลับมือ', R:'สุ่มจั่ว'}, UCOR = {S:'หยุด', T:'กลับ', D2:'+2', W:'สี', W4:'+4', P:'ส่อง', X:'สลับ', R:'+?'};
+const UDK = ['#C9356F', '#1E63B4', '#B06A00', '#157A49', '#3B2090'], ULT = ['#F0709F', '#4FA0E8', '#F7B520', '#3FBF7E', '#6B43C8'];
+const ucT0 = Date.now(), ucSync = off => `-${(((Date.now() - ucT0) / 1000 + off) % 13.2).toFixed(2)}s`;
+function svgCard(card){
+  if (!card) return svgCardBack();
+  const wild = card.v === 'W' || card.v === 'W4', c = wild ? 4 : card.c, sp = typeof card.v !== 'number', cor = sp ? UCOR[card.v] : card.v, fs = String(cor).length > 3 ? 8.4 : String(cor).length > 2 ? 9.6 : 13, dot = wild && card.c >= 0 ? `<circle cx="50" cy="13" r="5.5" fill="${ULT[card.c]}" stroke="#fff" stroke-width="2"/>` : '';
+  const pill = (x, y, r) => `<g transform="rotate(${r} ${x} ${y})"><rect x="${x - (sp ? 13 : 9.5)}" y="${y - 9.5}" width="${sp ? 26 : 19}" height="19" rx="9.5" fill="#fff"/><text x="${x}" y="${y + fs * .36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${UDK[c]}">${cor}</text></g>`;
+  return `<span class="uc c${c}${sp ? ' sp' : ''}${wild ? ' wd' : ''}" style="--fd:${ucSync((card.id || 0) * .37 % 3)}"><img class="uc-b" src="w3/u/bg${c}.webp${UV}" alt="" draggable="false" decoding="async"><b class="uc-t">${sp ? '' : card.v}</b><span class="uc-f"><img class="uc-s" src="w3/u/${c}_${card.v}.webp${UV}" alt="" draggable="false" decoding="async" onload="this.closest('.uc').classList.add('rd')"></span><i class="uc-g"></i><svg class="uc-o" viewBox="0 0 100 146" aria-hidden="true">${pill(sp ? 18 : 15.5, 15, 0)}${pill(sp ? 82 : 84.5, 131, 180)}${dot}${sp ? `<rect x="14" y="${113.500}" width="${card.v === 'W4' ? 72 : 54}" height="17" rx="8.500" fill="#fffffff2"/><text x="${card.v === 'W4' ? 50 : 41}" y="126" text-anchor="middle" font-size="${card.v === 'W4' ? 9.6 : 10.8}" font-weight="700" fill="${UDK[c]}">${UCAP[card.v]}</text>` : ''}</svg></span>`;
+}
+function svgCardBack(bk){
+  const B = bk || pcBack();
+  return `<span class="uc bk k-${B.k}" style="--a:${B.a};--b:${B.b}"><i class="uc-p"></i><img class="uc-em" src="w3/u/em.webp${UV}" alt="" draggable="false" decoding="async"><svg class="uc-o" viewBox="0 0 100 146" aria-hidden="true"><rect x="22" y="112" width="56" height="17" rx="8.500" fill="#fffffff2"/><text x="50" y="124.500" text-anchor="middle" font-size="11" font-weight="800" fill="${B.k === 'gold' ? '#8A5A00' : B.b}">ไพ่ชมพู</text></svg></span>`;
+}
+/* ทยอยโหลดภาพทั้งสำรับตอนเริ่มเกม ใบที่จั่วทีหลังจะขึ้นทันที */
+let ucPre = 0; function ucPreload(){ if (ucPre) return; ucPre = 1; const L = []; for (const v of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 'S', 'T', 'D2', 'P', 'X', 'R']) for (let c = 0; c < 4; c++) L.push(c + '_' + v); L.push('4_W', '4_W4'); let i = 0; const nx = () => { if (i >= L.length || !gRoot) { ucPre = i >= L.length ? 1 : 0; return; } const m = new Image(); m.onload = m.onerror = () => setTimeout(nx, 30); m.src = `w3/u/${L[i++]}.webp${UV}`; }; setTimeout(() => { nx(); nx(); }, 1200); }
+/* ไพ่ลงกลางโต๊ะแล้วมีของปลิวตามสี ซากุระ ฟองน้ำ แดด ใบไม้ ดาว */
+function ucBurst(pile, card){ if (!pile || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = card.v === 'W' || card.v === 'W4', c = w ? 4 : card.c, big = typeof card.v !== 'number', b = document.createElement('div'); b.className = 'uc-bu b' + c; b.innerHTML = Array.from({length: big ? 16 : 9}, (_, i) => { const a = i / (big ? 16 : 9) * Math.PI * 2 + Math.random() * .5, r = (big ? 105 : 78) + Math.random() * 30; return `<i style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r * .9).toFixed(0)}px;--z:${(.7 + Math.random() * .8).toFixed(2)};--w:${Math.round(Math.random() * 540 - 270)}deg;animation-delay:${(Math.random() * .09).toFixed(2)}s"></i>`; }).join('') + '<u></u>'; b.style.left = pile.offsetLeft + pile.offsetWidth / 2 + 'px'; b.style.top = pile.offsetTop + pile.offsetHeight / 2 + 'px'; pile.parentNode.appendChild(b); setTimeout(() => b.remove(), 1200); }
 function pcFanBacks(n){ const k = Math.min(n, 7); return `<span class="pcx-fan">${Array.from({length:k}, (_, j) => `<i style="--r:${(j - (k - 1) / 2) * 9}deg">${svgCardBack()}</i>`).join('')}</span>`; }
 
 function cardsView(){
@@ -2155,7 +2173,7 @@ function cardsView(){
       const el = document.createElement('div'); el.className = 'pcx-top' + (E.k === 'play' && E.seq === st_.seq ? ' drop' : ''); el.dataset.cid = top.id; el.style.setProperty('--r', ((top.id * 37) % 24 - 12) + 'deg'); el.innerHTML = svgCard(top);
       pile.appendChild(el); while (pile.children.length > 4) pile.firstElementChild.remove(); }
     pile.dataset.seq = st_.seq; }
-  const cc = CARD_COL[st_.color];
+  const cc = CARD_COL[st_.color]; body.querySelector('.pcx-mid').style.setProperty('--cc', cc ? cc.bg : '#F7A1C4');
   body.querySelector('#pxRing').innerHTML = `<span class="pcx-rg${st_.dir < 0 ? ' ccw' : ''}" style="--c:${cc ? cc.bg : '#ccc'};--d:${cc ? cc.dk : '#999'}"><svg viewBox="0 0 40 40"><path d="M8 20a12 12 0 0 1 22-7" stroke="currentColor" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M32 20a12 12 0 0 1-22 7" stroke="currentColor" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M27 8l4 5-6 1M13 32l-4-5 6-1" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small>สี${cc ? cc.n : ''}</small>`;
   body.querySelector('#pxPend').innerHTML = st_.pend ? `<b>+${st_.pend.n}</b><small>สะสม</small>` : '';
   body.querySelector('#pxDeckN').textContent = st_.deck.length;
@@ -2165,8 +2183,10 @@ function cardsView(){
   if (S.pcSel != null && !hand.some(c => c.id === S.pcSel)) S.pcSel = null;
   const canP = c => myTurn ? PC.canPlay(st_, c, me) : PC.canJump(st_, c, me);
   const had = S.handIds; let ni = 0; const myIdx = order.length;
+  const keepU = new Map([...hd.children].map(b => [b.dataset.cid, b.querySelector('.uc')])); hd.classList.toggle('calm', hand.length > 11);
   hd.innerHTML = hand.map((c, i) => { const ok = canP(c), nw = !had.has(c.id), d = dealing ? (i * st_.n + ((me - st_.turn + st_.n) % st_.n)) * 45 : (nw ? (ni++) * 90 : 0);
-    return `<button type="button" class="pcx-c${ok ? ' ok' : ''}${!myTurn && ok ? ' jump' : ''}${nw ? ' pnew' : ''}${S.pcSel === c.id ? ' sel' : ''}${st_.drew === c.id ? ' drawn' : ''}" data-cid="${c.id}" style="--d:${d}ms" aria-label="${c.c >= 0 ? 'สี' + CARD_COL[c.c].n + ' ' : ''}${cardLabel(c.v)}">${svgCard(c)}</button>`; }).join('');
+    return `<button type="button" class="pcx-c${ok ? ' ok' : ''}${!myTurn && ok ? ' jump' : ''}${nw ? ' pnew' : ''}${S.pcSel === c.id ? ' sel' : ''}${st_.drew === c.id ? ' drawn' : ''}" data-cid="${c.id}" style="--d:${d}ms;--ix:${i}" aria-label="${c.c >= 0 ? 'สี' + CARD_COL[c.c].n + ' ' : ''}${cardLabel(c.v)}">${svgCard(c)}</button>`; }).join('');
+  hd.querySelectorAll('.pcx-c').forEach(b => { const u = keepU.get(b.dataset.cid); if (u) { u.style.setProperty('--fd', ucSync(+b.dataset.cid * .37 % 3)); b.firstElementChild.replaceWith(u); } }); ucPreload();
   const got = hand.filter(c => !had.has(c.id));
   S.handIds = new Set(hand.map(c => c.id));
   pcFan(hd);
@@ -2189,8 +2209,8 @@ function cardsView(){
   hd.querySelectorAll('[data-cid]').forEach(b => {
     const c = hand.find(x => x.id === +b.dataset.cid); let y0 = null, x0 = 0, moved = false;
     b.onpointerdown = e => { y0 = e.clientY; x0 = e.clientX; moved = false; try { b.setPointerCapture(e.pointerId); } catch(x){} };
-    b.onpointermove = e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 8 || Math.abs(e.clientX - x0) > 8) moved = true; if (dy < 0) { b.style.setProperty('--dy', dy + 'px'); b.classList.add('drag'); b.classList.toggle('arm', dy < -60 && canP(c)); } };
-    b.onpointerup = e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; b.classList.remove('drag', 'arm'); b.style.removeProperty('--dy');
+    b.onpointermove = e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 8 || Math.abs(e.clientX - x0) > 8) moved = true; if (dy < 0) { const u = b.firstElementChild; if (u) { u.style.setProperty('--ty', Math.max(-32, Math.min(32, (e.clientX - x0) * .45)) + 'deg'); u.style.setProperty('--tx', Math.max(-26, dy * .16) + 'deg'); } b.style.setProperty('--dy', dy + 'px'); b.classList.add('drag'); b.classList.toggle('arm', dy < -60 && canP(c)); } };
+    b.onpointerup = e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; b.classList.remove('drag', 'arm'); b.style.removeProperty('--dy'); { const u = b.firstElementChild; if (u) { u.style.removeProperty('--tx'); u.style.removeProperty('--ty'); } }
       if (moved && dy < -60) { if (canP(c)) doPlay(c, b); else { b.classList.add('pno'); setTimeout(() => b.classList.remove('pno'), 400); showInfo(c); } return; }
       if (moved) return;
       if (S.pcSel === c.id && canP(c)) { doPlay(c, b); return; }
@@ -2253,7 +2273,7 @@ function pcReveal(cards, E, st){
 /* จัดไพ่เป็นพัดตามความกว้างจอ */
 function pcFan(hd){
   const L = [...hd.children], n = L.length; if (!n) return; const W = (hd.clientWidth || 340) - 16, cw = Math.min(96, W / (n <= 5 ? 3.9 : n <= 8 ? 4.4 : n <= 12 ? 5 : 5.6));
-  const step = n > 1 ? Math.min(cw * .78, (W - cw - 8) / (n - 1)) : 0, total = cw + step * (n - 1), x0 = 8 + (W - total) / 2, a = Math.min(4, 22 / n);
+  const step = n > 1 ? Math.min(cw * .78, (W - cw - 24) / (n - 1)) : 0, total = cw + step * (n - 1), x0 = 8 + (W - total) / 2, a = Math.min(4, 22 / n);
   L.forEach((b, i) => { const k = i - (n - 1) / 2; b.style.width = cw + 'px'; b.style.left = (x0 + i * step) + 'px'; b.style.setProperty('--rot', (k * a) + 'deg'); b.style.setProperty('--cy', (Math.abs(k) * Math.abs(k) * a * .35) + 'px'); b.style.zIndex = i + 1; });
   hd.style.height = (cw * 1.46 + 36) + 'px';
 }
@@ -2277,7 +2297,7 @@ function pcFx(body, st, E){
       if (from) { const f = document.createElement('i'); f.className = 'pcx-fly2'; f.innerHTML = svgCard(E.card); f.style.left = (from.left - R0.left + from.width / 2 - 30) + 'px'; f.style.top = (from.top - R0.top + gRoot.scrollTop + from.height / 2 - 44) + 'px'; f.style.setProperty('--dx', (to.left + to.width / 2 - from.left - from.width / 2) + 'px'); f.style.setProperty('--dy', (to.top + to.height / 2 - from.top - from.height / 2) + 'px'); gRoot.appendChild(f); setTimeout(() => f.remove(), 420);
         const tp = body.querySelector('.pcx-top:last-child'); if (tp) { tp.style.opacity = 0; setTimeout(() => { tp.style.opacity = ''; }, 380); } } }
     S.pxFrom = null;
-    const v = E.card.v;
+    const v = E.card.v; setTimeout(() => { if (S && S.k === 'pc') ucBurst(body.querySelector('#pxPile'), E.card); }, 390);
     if (v === 'W4') { root.classList.remove('quake'); void root.offsetWidth; root.classList.add('quake'); const L = document.createElement('i'); L.className = 'pcx-bolt'; root.appendChild(L); setTimeout(() => L.remove(), 900); gVib([60, 30, 90]); gSfx('no'); }
     if (v === 'W' || v === 'W4') { const r = document.createElement('i'); r.className = 'pcx-ripple'; r.style.setProperty('--c', CARD_COL[E.card.c].bg); body.querySelector('.pcx-mid').appendChild(r); setTimeout(() => r.remove(), 1100); }
     if (v === 'S' && E.vic != null) stamp(E.vic, 'หยุด!', 'stop');
@@ -9557,6 +9577,36 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-tmr i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#E5484D,#FFB547,#5DBB8A);animation:pcxTmr linear both}
 @keyframes pcxTmr{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .pcx-tmr span{position:relative;display:block;text-align:center;font:800 11px/18px inherit;color:#3B2340}
+/* ไพ่ชมพู 3 มิติ */
+.uc{position:relative;display:block;width:100%;aspect-ratio:100/146;border-radius:11%/7.500%;background:#fff;box-shadow:0 .5px 0 1px #0000000f,0 3px 7px #3b10282e;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--head,system-ui)}
+.uc img{pointer-events:none;max-width:none}.uc-b{position:absolute;left:4%;top:2.700%;width:92%;height:94.600%;border-radius:8.500%/5.800%;object-fit:cover}
+.uc-t{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;color:#fff;font-weight:800;text-shadow:0 2px 0 #0003}.uc.rd .uc-t{display:none}
+.uc-f{position:absolute;left:5%;width:90%;top:10.500%;aspect-ratio:5/6;overflow:hidden;display:block}.uc.sp .uc-f{top:8.500%;left:8%;width:84%}.uc-s{position:absolute;left:0;top:0;width:1200%;height:100%;animation:ucS 1.320s steps(12) infinite;animation-delay:var(--fd,0s);will-change:transform}@keyframes ucS{to{transform:translate3d(-100%,0,0)}}
+.uc .uc-o{position:absolute;inset:0;width:100%!important;height:100%!important;filter:none!important;animation:none!important;transform:none!important;font-family:inherit}
+.uc-g{position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#ffffff8c 49%,#ffffff26 54%,transparent 62%);transform:translateX(-110%);pointer-events:none}
+.uc.wd{background:linear-gradient(135deg,#F0709F,#F7B520 35%,#3FBF7E 62%,#4FA0E8)}.uc.wd .uc-g{background:linear-gradient(105deg,transparent 30%,#ff8fc466 40%,#ffe08a80 47%,#8fffd066 54%,#8fc8ff66 61%,transparent 72%);animation:ucG 3.400s ease-in-out infinite}@keyframes ucG{0%,30%{transform:translateX(-110%)}75%,100%{transform:translateX(110%)}}
+.uc.bk{background:#fff}.uc-p{position:absolute;left:4%;top:2.700%;width:92%;height:94.600%;border-radius:8.500%/5.800%;background:radial-gradient(circle at 50% 42%,#ffffffd9 0 30%,#ffffff59 31% 33%,transparent 34%),radial-gradient(#ffffff59 1.700px,transparent 2.200px) 0 0/11px 11px,linear-gradient(155deg,var(--a),var(--b))}.uc-em{position:absolute;left:16%;top:20%;width:68%;height:auto}
+.k-line .uc-p{background:radial-gradient(circle at 50% 42%,#ffffffd9 0 30%,#ffffff59 31% 33%,transparent 34%),repeating-linear-gradient(115deg,#ffffff30 0 5px,transparent 5px 13px),linear-gradient(155deg,var(--a),var(--b))}.k-night .uc-p{background:radial-gradient(circle at 50% 42%,#ffffffc7 0 30%,#ffffff40 31% 33%,transparent 34%),radial-gradient(#FFF3B0 1px,transparent 1.600px) 3px 5px/17px 19px,linear-gradient(155deg,var(--a),var(--b))}.k-gold .uc-p{background:radial-gradient(circle at 50% 42%,#ffffffe6 0 30%,#ffffff80 31% 33%,transparent 34%),repeating-conic-gradient(from 0deg at 50% 42%,#ffffff47 0 7deg,transparent 7deg 15deg),linear-gradient(155deg,var(--a),var(--b))}
+.gh-fan .uc,.pcx-bks .uc{box-shadow:0 2px 5px #0002}.pcx-bks .uc{width:54px}.gh-fan .uc-s,.pcx-pkr .uc-s{animation:none}.pcx-fan .uc{border-radius:3px;box-shadow:0 0 0 .5px #0002}.pcx-fan .uc-o{display:none}.pcx-im{width:70px}
+.pcx-fly .uc,.pcx-fly2 .uc{box-shadow:0 8px 14px #0003}.pcx-fly2,.pcx-top,.pcx-deck,.pcx-revs span,.pcx-bsw i{filter:none!important}
+.pcx .pcx-c,.pcx .pcx-c.ok,.pcx .pcx-c.jump,.pcx .pcx-c.arm{filter:none!important}.pcx-c .uc{transition:transform .22s,box-shadow .2s;transform:perspective(500px) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg))}
+.pcx-c.ok .uc{box-shadow:0 0 0 2.500px #FFD84D,0 0 14px #ffc93cb3,0 5px 9px #3b10282e;animation:ucHop 1.700s calc(var(--ix,0) * .11s) ease-in-out infinite}.pcx-c.jump .uc{box-shadow:0 0 0 2.500px #5FDB9B,0 0 14px #3dd68cb3}.pcx-c.arm .uc{box-shadow:0 0 0 3.500px #3DB46D,0 0 22px #3DB46Dcc;animation:none}.pcx-c.drag .uc{transition:none;animation:none}
+@keyframes ucHop{0%,55%,100%{transform:none}68%{transform:translateY(-5px) rotate(-1.200deg) scale(1.015,1.02)}80%{transform:translateY(0) scale(1.02,.98)}88%{transform:none}}
+.pcx-c.ok .uc:not(.wd) .uc-g{animation:ucG 4.200s calc(var(--ix,0) * .25s) ease-in-out infinite}.pcx-c.sel .uc{animation:ucTilt 2.400s ease-in-out infinite}@keyframes ucTilt{0%,100%{transform:perspective(420px) rotateY(-11deg) rotateX(4deg)}50%{transform:perspective(420px) rotateY(11deg) rotateX(-3deg)}}
+.pcx-hand.calm .pcx-c:not(.ok):not(.sel) .uc-s{animation-play-state:paused}
+.pcx-c.pnew .uc::after,.pcx-revs .uc::after{content:'';position:absolute;inset:0;border-radius:inherit;border:3px solid #fff;box-sizing:border-box;background:radial-gradient(#ffffff59 1.700px,transparent 2.200px) 0 0/11px 11px,linear-gradient(155deg,#F9A8C9,#D9558E);animation:ucHide .01s var(--fl,.36s) forwards;z-index:3}@keyframes ucHide{to{opacity:0;visibility:hidden}}
+.pcx-c.pnew .uc{--fl:calc(var(--d,0ms) + .3s);animation:ucFlip .62s var(--d,0ms) cubic-bezier(.3,.9,.4,1.15) backwards}@keyframes ucFlip{0%,18%{transform:perspective(600px) rotateY(180deg)}48%{transform:perspective(600px) rotateY(90deg) scale(1.12)}100%{transform:perspective(600px)}}
+.pcx-c.pnew{animation:ucIn .5s var(--d,0ms) cubic-bezier(.25,.9,.35,1) backwards}@keyframes ucIn{0%{opacity:0;transform:translate(-60px,-260px) rotate(-28deg) scale(.7)}25%{opacity:1}}
+.pcx-revs .uc{--fl:calc(var(--i) * .12s + .3s)}
+.pcx-top.drop{animation:none}.pcx-top.drop .uc{animation:ucLand .5s cubic-bezier(.3,1.3,.5,1)}@keyframes ucLand{0%{transform:scale(1.32) rotate(9deg)}38%{transform:scale(1.07,.9)}66%{transform:scale(.97,1.03)}100%{transform:none}}.pcx-top:not(:last-of-type) .uc-s{animation-play-state:paused}
+.pcx-top .uc{box-shadow:0 1px 0 #0001,0 7px 14px #3b102838}.pcx-deck .uc{box-shadow:0 0 0 .5px #0002,0 3px 0 #fff,0 4px 0 #e6b9cd,0 7px 0 #fff,0 8px 0 #e6b9cd,0 14px 16px #3b102833}.pcx-deck .uc{position:relative;left:auto;bottom:auto;padding:0;transform:none;border-radius:11%/7.500%}.pcx-deck:active .uc{transform:translateY(3px)}
+.pcx-mid{margin-top:12px}.pcx-op em,.pcx-op i{z-index:3}.pcx-mid::before{content:'';position:absolute;left:3%;right:3%;top:8%;bottom:-5%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--cc,#F7A1C4) 62%,#fff),color-mix(in srgb,var(--cc,#F7A1C4) 34%,#fff) 72%,#ffffffb3 73% 78%,transparent 79%);transition:background .4s;z-index:-1}.th-night .pcx-mid::before{opacity:.42}
+.uc-bu{position:absolute;z-index:6;pointer-events:none}.uc-bu i{position:absolute;width:13px;height:13px;margin:-6px;animation:ucBu .95s cubic-bezier(.15,.7,.4,1) both;background:#FF8FB8;border-radius:80% 0 80% 0}.uc-bu.b1 i{border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 16%,#bfe6ff66 30%,#5fb2f0 95%)}.uc-bu.b2 i{border-radius:50%;background:#FFC928;box-shadow:0 0 0 2px #FFF1B0}.uc-bu.b3 i{background:#4CC47F}.uc-bu.b4 i{border-radius:0;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%);width:17px;height:17px;background:#FFD54A}.uc-bu.b4 i:nth-child(3n){background:#FF7FB0}.uc-bu.b4 i:nth-child(3n+1){background:#6FC2FF}
+@keyframes ucBu{0%{opacity:0;transform:scale(.2)}14%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--w)) scale(var(--z))}}.uc-bu u{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:7px solid #fffc;animation:ucRi .6s ease-out both;box-sizing:border-box}@keyframes ucRi{from{transform:scale(.4);opacity:1}to{transform:scale(1.900);opacity:0;border-width:1px}}
+/* ป้ายชื่อผู้เล่นไม่บังหน้าน้อง */
+.pcx-op{padding-top:12px}.pcx-op>b{font-size:13px;max-width:92px}.pcx-op .pcx-per{top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 12px/18px var(--head,system-ui);padding:0 9px}.pcx-op .pcx-cnt{margin-top:7px;height:30px}.pcx-op .pcx-cnt em{font:800 13px/21px var(--head,system-ui);top:-2px;right:-13px;min-width:21px;height:21px}.pcx-op .pcx-cmb{top:12px;right:-7px}.pcx-cmb{font:800 12px/1.500 var(--head,system-ui)}.pcx-opps{gap:8px;padding-top:8px}
+.pcx-deck span:not(.uc):not(.uc-f){font:700 13px/19px var(--head,system-ui)}.pcx-deck.ok::after,.pcx-c.drawn::after,.pcx-myturn,.pcx-pk{font-family:var(--head,system-ui);font-size:12.5px;font-weight:700}.pcx-tools{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:4px -8px 0;padding:0 10px 2px}.pcx-tools::-webkit-scrollbar{display:none}.pcx-tools button{flex:none;font:600 13.5px var(--head,system-ui);min-height:38px}.pcx-log span{font-size:13px}.pcx-ih{font-size:13px}.pcx-side small{font-size:13px}
+@media (prefers-reduced-motion:reduce){.uc-s,.uc-g,.pcx-c .uc{animation:none!important}}
 /* ภารกิจ ตัวละคร */
 .pcq-pop .gm-endc{max-height:88vh;overflow:auto}
 .pcq,.pcme{display:flex;flex-direction:column;gap:8px;width:min(92vw,400px)}

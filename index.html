@@ -6020,8 +6020,8 @@ async function mergeTAS(bust){
 /* ลาพักร้อนที่ TAS อนุมัติผ่าน K2 แล้ว (al.json บอมแปลงจากไฟล์ AL ของมด) เปลี่ยน Duty วันนั้นเป็น AL และจำ Duty เดิมไว้ */
 /* ชื่อเล่น TA (ta-nick.json อ้างด้วยรหัสพนักงาน ใส่หลังจับคู่ชื่อ OT/AL เสร็จแล้ว ชื่อเต็มเดิมเก็บไว้ที่ p.base) */
 async function mergeTANick(bust){
-  const NK = await fetch('ta-nick.json' + bust).then(r => r.ok ? r.json() : null).catch(() => null).then(x => (x && x.nick) || {});
-  MONTHS.forEach(M => M.people.forEach(p => { if (p.tas || p.nick) return; const nk = NK[String(p[0])]; if (nk) { p.nick = nk; p.base = p[1]; p[1] = p[1] + ' (' + nk + ')'; } }));
+  const X = await fetch('ta-nick.json' + bust).then(r => r.ok ? r.json() : null).catch(() => null), NK = (X && X.nick) || {}, NT = (X && X.tas) || {};
+  MONTHS.forEach(M => M.people.forEach(p => { if (p.tas && !p.nick && NT[String(p[0])]) p.nick = NT[String(p[0])]; if (p.tas || p.nick) return; const nk = NK[String(p[0])]; if (nk) { p.nick = nk; p.base = p[1]; p[1] = p[1] + ' (' + nk + ')'; } }));
 }
 /* คนที่มีตารางตายตัว เช่น มด (Senior TAS) เข้า O100 วันธรรมดา หยุดเสาร์ อาทิตย์ และวันนักขัตฤกษ์ */
 const FIXED = [{id:'491836', name:'อดิสันต์ รักษาพราหมณ์', nick:'มด', work:'O100'}];

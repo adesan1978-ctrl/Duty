@@ -33,7 +33,7 @@ function petIn(H, x, y, sd){ const p = H.p, n = nightNow(); if (!p || p.stay) re
   return obj((X.B[p.id].k === 'dog' ? 't_d' : 't_c') + Math.min(4, p.tray || 0), x, y - 22, 16, n) + obj('b_f' + (p.food > 3 ? 1 : 0), x + sd * 64, y + 6, 14.500, n) + obj('b_w' + (p.water > 3 ? 1 : 0), x + sd * 95, y + 6, 14.500, n); }
 /* ความหรูของบ้านตามเลเวล */
 /* ขั้น 0 คือกระท่อม ขั้นถัดไปใช้ภาพเดิม จึงต้องลบหนึ่งก่อนส่งให้ตัววาดห้อง */
-const LUX = [['กระท่อมน้อย',0],['บ้านเล็กอบอุ่น',1],['คอนโดน่ารัก',2],['คอนโดหรู',4],['เพนต์เฮาส์',6],['คฤหาสน์',8],['พระราชวัง',9]], luxOf = lv => { let t = 0; LUX.forEach((x, i) => { if (lv >= x[1]) t = i; }); return t; };
+const LUX = [['กระท่อมน้อย',0],['บ้านสวนมีชาน',1],['บ้านลอฟต์โมเดิร์น',2],['บ้านจั่วคู่นอร์ดิก',4],['บ้านหรูสองชั้น',6],['พูลวิลล่า',8],['พระราชวัง',9]], luxOf = lv => { let t = 0; LUX.forEach((x, i) => { if (lv >= x[1]) t = i; }); return t; };
 const GOLD = 'url(#hmG)', dia = (x, y, r, d = 0) => `<path class="hcup-s" style="animation-delay:${d}s" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z" fill="#FFF7D0"/>`;
 const crown = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${P('M-16 8L-19 -9L-9 -1L0 -14L9 -1L19 -9L16 8z', GOLD, 'stroke="#D9922A" stroke-width="1" stroke-linejoin="round"')}${C(-19, -10, 2.400, '#F06CA2')}${C(0, -15, 2.800, '#F06CA2')}${C(19, -10, 2.400, '#F06CA2')}${R(-16, 6, 32, 5, 2, GOLD)}${C(0, 8.500, 1.800, '#8FC7F2')}${C(-9, 8.500, 1.400, '#fff')}${C(9, 8.500, 1.400, '#fff')}</g>`;
 /* ถ้วยรางวัล t: 0 ยังไม่ได้ 1 ทองแดง 2 เงิน 3 ทอง */

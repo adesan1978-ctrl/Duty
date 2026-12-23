@@ -2546,6 +2546,7 @@ function start(){
 function goLang(){ sheetShell('เรียนภาษาอะไรดี', `<div class="gpk"><button type="button" data-lg="english-ta"><span>${DOLL.svg('ta', 74)}</span><b>อังกฤษ</b><small>เริ่มต้นถึงโปร พูดกับผู้โดยสาร</small></button><button type="button" data-lg="japanese-ta"><span>${DOLL.svg('', 74)}</span><b>ญี่ปุ่น</b><small>เริ่มจากศูนย์ มีคำอ่านไทยทุกคำ</small></button><button type="button" data-lg="chinese-ta"><span>${DOLL.svg('cny', 74)}</span><b>จีน</b><small>เริ่มจากศูนย์ ฝึกหูแยก 4 โทน</small></button></div>`); document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { layer.innerHTML = ''; nwOpen({'english-ta':'engpro', 'japanese-ta':'japan', 'chinese-ta':'china'}[b.dataset.lg]); }); }
 function setTab(t){ const ch = st.tab !== t; if (ch) st.mth = 0; st.tab = t; st.dir = ''; if (t === 'team') st.teamDay = st.focus; render(); window.scrollTo({top:0}); if (ch) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } }
 function render(){
+  if (window.PINX && PINX.busy) return;
   if (!ALL[st.id]) { renderLogin(); return; }
   const p = byId[st.id] || null;
   tabs.hidden = false;

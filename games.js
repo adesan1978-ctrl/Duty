@@ -134,7 +134,7 @@ const CK = {
 const MK = {
   init(){
     const b = Array(64).fill(null); let id = 0;
-    const back0 = ['R','N','B','Q','K','B','N','R'], back1 = ['R','N','B','K','Q','B','N','R'];
+    const back0 = ['R','N','B','K','Q','B','N','R'], back1 = ['R','N','B','Q','K','B','N','R'];   // ขุนอยู่ซ้ายมือของเจ้าของเสมอ
     for (let c = 0; c < 8; c++) {
       b[7 * 8 + c] = {id:id++, s:0, t:back0[c]}; b[5 * 8 + c] = {id:id++, s:0, t:'P'};
       b[0 * 8 + c] = {id:id++, s:1, t:back1[c]}; b[2 * 8 + c] = {id:id++, s:1, t:'P'};
@@ -173,9 +173,26 @@ const MK = {
     const cap = !!st.b[t], pawn = st.b[f].t === 'P', b = MK.doMove(st.b, f, t);
     const n = {b, turn:1 - st.turn, quiet:cap || pawn ? 0 : st.quiet + 1, last:{from:f, to:t, caps:cap ? [t] : []}, winner:null, check:false};
     n.check = MK.attacked(b, MK.kingAt(b, n.turn), st.turn);
-    if (!MK.moves(n).length) n.winner = n.check ? st.turn : 'draw';
-    else if (b.filter(Boolean).length === 2 || n.quiet >= 128) n.winner = 'draw';
+    /* ซ้ำรูปเดิมสามครั้งเสมอ เก็บเฉพาะตั้งแต่กินหรือเดินเบี้ยครั้งล่าสุด */
+    let k = n.turn; b.forEach((p, i) => { if (p) k = (Math.imul(k, 31) + i * 13 + p.t.charCodeAt(0) * 7 + p.s) | 0; }); n.rp = (n.quiet ? st.rp || [] : []).concat(k);
+    n.cn = MK.count(b, st);
+    if (!MK.moves(n).length) { n.winner = n.check ? st.turn : 'draw'; if (!n.check) n.why = 'stale'; }
+    else if (b.filter(Boolean).length === 2) { n.winner = 'draw'; n.why = 'bare'; }
+    else if (n.cn && n.cn.n >= n.cn.max && n.cn.by === st.turn) { n.winner = 'draw'; n.why = 'count'; }
+    else if (n.rp.filter(x => x === k).length >= 3) { n.winner = 'draw'; n.why = 'rep'; }
+    else if (n.quiet >= 200) { n.winner = 'draw'; n.why = 'quiet'; }
     return n;
+  },
+  /* นับศักดิ์ เริ่มเมื่อไม่เหลือเบี้ยคว่ำทั้งสองฝ่าย ฝ่ายที่เป็นรองเป็นคนนับ
+     เหลือขุนตัวเดียว: นับต่อจากจำนวนตัวหมากบนกระดาน จนถึงศักดิ์ของหมากอีกฝ่าย  ยังมีหมากอื่น: นับ 1 ถึง 64 */
+  count(b, st){
+    if (b.some(p => p && p.t === 'P')) return null;
+    const v = [0, 0], c = [{}, {}]; b.forEach(p => { if (p) { v[p.s] += MK.VAL[p.t]; c[p.s][p.t] = (c[p.s][p.t] || 0) + 1; } });
+    if (Math.abs(v[0] - v[1]) < .01) return null;
+    const w = v[0] < v[1] ? 0 : 1, bare = v[w] === 0, o = c[1 - w], old = st.cn && st.cn.by === w && !!st.cn.bare === bare ? st.cn : null;
+    const cn = old ? Object.assign({}, old) : {by:w, bare:bare ? 1 : 0, n:bare ? b.filter(Boolean).length : 0, max:!bare ? 64 : o.R > 1 ? 8 : o.R ? 16 : o.B > 1 ? 22 : o.N > 1 ? 32 : o.B ? 44 : 64};
+    if (old && st.turn === w || !old && st.turn === w && !bare) cn.n++;
+    return cn;
   },
   VAL:{K:0, Q:1.8, M:1.8, B:2.6, N:3.2, R:5, P:1},
   score(st, s){
@@ -1746,7 +1763,7 @@ const gVib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){
 function myName(){ try { const nk = (localStorage.getItem('dutyGameName') || '').trim(); if (nk) return nk.slice(0, 20); } catch(e){} try { const p = ALL[st.id]; return String(p ? p[1] : 'ฉัน').replace(/\s*\(TAS\)$/, '').trim().split(/\s+/)[0] || 'ฉัน'; } catch(e) { return 'ฉัน'; } }
 const GAMES = {
   ck:{t:'หมากฮอส', s:'กติกาไทย กินได้ต้องกิน', n:2, icon:() => svgChecker(0, true)},
-  mk:{t:'หมากรุกไทย', s:'ตัวหมากน่ารักทุกตัว', n:2, icon:() => svgMakruk('K', 1)},
+  mk:{t:'หมากรุกไทย', s:'กระดานไม้ 3 มิติ มีคู่ซ้อม 6 ระดับ', n:2, icon:() => '<img src="w3/mk/icon.webp?v=1" alt="" draggable="false">'},
   bm:{t:'ขบวนป่วน', s:'2 ถึง 5 คน จั่วให้รอด อย่าเจอขบวนป่วน!', n:5, icon:() => `<div class="gh-fan">${[{k:'fix'},{k:'boom'},{k:'see'}].map((c, i) => `<i style="--i:${i}">${svgBm(c)}</i>`).join('')}</div>`},
   ms:{t:'เศรษฐีรอบโลก', s:'2 ถึง 4 คน ทอยเต๋า ซื้อเมืองดังทั่วโลก', n:4, icon:() => msIcon()},
   dc:{t:'ดวลการ์ด', s:'อัญเชิญมอนสเตอร์ ดวลล้มบอส สะสมการ์ด', n:2, icon:() => `<div class="gh-fan">${['t13','m09','s03'].map((id, i) => `<i style="--i:${i}">${dcCard(id)}</i>`).join('')}</div>`},
@@ -1756,7 +1773,7 @@ let G = null, gRoot = null, S = null, botTimer = null, unsub = null;
 function gClose(){ clearTimeout(botTimer); if (unsub) { unsub(); unsub = null; } if (gRoot) { gRoot.remove(); gRoot = null; } document.documentElement.classList.remove('gm-lock'); S = null; }
 function gShell(title, sub, back){
   if (!gRoot) { gRoot = document.createElement('div'); gRoot.className = 'gm-root'; gRoot.setAttribute('role', 'dialog'); gRoot.setAttribute('aria-modal', 'true'); document.body.appendChild(gRoot); document.documentElement.classList.add('gm-lock'); }
-  gRoot.setAttribute('aria-label', title); gRoot.classList.remove('ms-fs', 'ms-dark', 'dc-fs');
+  gRoot.setAttribute('aria-label', title); gRoot.classList.remove('ms-fs', 'ms-dark', 'dc-fs', 'mkx');
   gRoot.innerHTML = `<header class="gm-top"><button type="button" class="gm-x" aria-label="กลับ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><b>${gEsc(title)}</b>${sub ? `<small>${gEsc(sub)}</small>` : ''}</div></header><main class="gm-body"></main>`;
   gRoot.querySelector('.gm-x').onclick = () => { gSfx('tap'); back ? back() : gClose(); };
   return gRoot.querySelector('.gm-body');
@@ -1779,7 +1796,13 @@ function openRpgGame(){
   if (window.openRpg) { go(); return; }
   const s = document.createElement('script'); s.src = 'rpg.js?v=' + Math.floor(Date.now() / 36e5); s.onload = go; s.onerror = () => gToast('โหลดเกมไม่สำเร็จ ลองใหม่อีกครั้ง'); document.head.appendChild(s);
 }
+/* หมากรุก 3 มิติ โหลดไฟล์เมื่อเปิดครั้งแรก ถ้าเครื่องเปิดภาพ 3 มิติไม่ได้จะใช้กระดานแบบเดิม */
+let MKP = null, mkFlat = 0;
+function mkLoad(){ if (window.MKX) return Promise.resolve(); if (MKP) return MKP; const add = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + Math.floor(Date.now() / 36e5); s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  window.MKG = {get S(){ return S; }, get root(){ return gRoot; }, get botTimer(){ return botTimer; }, stopBot(){ clearTimeout(botTimer); }, MK, gShell, commit, hub, gToast, gSfx, gEsc, sayMenu, canControl, isBotTurn, scheduleBot, hostRoom, joinForm, restartOnline, myName, reward:winReward, flat(){ mkFlat = 1; boardView(); }, start(mode, names, level, first){ S = {k:'mk', mode, me:0, names, level, first, st:MK.init(), sel:null}; if (first) S.st.turn = 1; play(); }};
+  return MKP = dc3Load().then(() => add('mk-puzzles.js')).then(() => add('makruk.js')).catch(e => { MKP = null; throw e; }); }
 function menu(k){
+  if (k === 'mk' && !mkFlat) { const body = gShell(GAMES.mk.t, 'กำลังจัดกระดาน', hub); body.innerHTML = '<p class="gm-note" role="status">กำลังยกกระดานมาวาง</p>'; mkLoad().then(() => { if (!gRoot || !body.isConnected) return; if (!window.MKX.ok()) { mkFlat = 1; menu(k); } else window.MKX.menu(); }).catch(() => { mkFlat = 1; if (body.isConnected) menu(k); }); return; }
   const g = GAMES[k], body = gShell(g.t, g.s, hub);
   const multi = k === 'pc' || k === 'bm' || k === 'ms';
   const lv = multi ? '' : `<div class="gm-lv" role="group" aria-label="ความเก่งของบอท">${['ง่าย','กลาง','เก่ง'].map((t, i) => `<button type="button" data-lv="${i}" class="${i === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -1814,7 +1837,7 @@ function startLocal(k, mode, o){
   play();
 }
 function newState(k, n){ if (k === 'dc') return dcNew(pcBuildMode ? {mode:pcBuildMode, fresh:1} : {mode:S && S.mode}); return k === 'ck' ? CK.init() : k === 'mk' ? MK.init() : k === 'bm' ? BM.init(n) : k === 'ms' ? MS.init(n, msRoundsPref()) : pcDecorate(PC.init(n, {goal:pcGoal(), rules:pcRules()})); }
-function play(){ if (!S) return; if (S.k === 'dc') dcView(); else if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else if (S.k === 'ms') msView(); else boardView(); if (S && S.k === 'pc' && S.mode === 'online') pcOnlineWatch(); }
+function play(){ if (!S) return; if (S.k === 'dc') dcView(); else if (S.k === 'pc') cardsView(); else if (S.k === 'bm') bmView(); else if (S.k === 'ms') msView(); else if (S.k === 'mk' && !mkFlat) { if (window.MKX) window.MKX.view(); else { const s0 = S; mkLoad().then(() => { if (S === s0) play(); }).catch(() => { mkFlat = 1; if (S === s0) play(); }); } } else boardView(); if (S && S.k === 'pc' && S.mode === 'online') pcOnlineWatch(); }
 /* ---------- ไพ่ชมพูออนไลน์: เพื่อนหลุดหรือไม่เล่นนาน ให้บอทเล่นแทน (คนถัดไปเป็นคนสั่งบอท) ---------- */
 const PC_AFK = 45000;
 function pcProxyOf(st, w){ const n = st.hands.length; for (let k = 1; k < n; k++) { const j = (w + k) % n; if (!(st.auto && st.auto[j])) return j; } return -1; }
@@ -1854,7 +1877,8 @@ function scheduleBot(){
       const w = st.turn, b = PC.bot(st, w); if (b.a === 'wait') return;
       const ns = b.a === 'play' ? PC.play(st, w, b.id, b.color) : b.a === 'draw' ? PC.drawOne(st, w) : b.a === 'take' ? PC.take(st, w) : b.a === 'chal' ? PC.challenge(st, w) : b.a === 'call' ? PC.call(st, w) : PC.pass(st, w);
       if (ns) commit(ns); else { const n2 = PC.drawOne(st, w) || PC.take(st, w) || PC.pass(st, w); if (n2) commit(n2); } return; }
-    const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][S.level];
+    if (S.k === 'mk' && window.MKX && !mkFlat) { const s0 = S, st0 = S.st; window.MKX.bot(st0, S.level).then(m => { if (S !== s0 || S.st !== st0) return; if (!m) m = MK.moves(st0)[0]; if (m) commit(MK.apply(st0, m)); }).catch(() => { if (S === s0 && S.st === st0) commit(MK.apply(st0, botPick(MK, st0, 2))); }); return; }
+    const E = S.k === 'ck' ? CK : MK, d = S.k === 'ck' ? [3, 5, 7][S.level] : [1, 2, 3][Math.min(2, S.level)];
     let m = botPick(E, S.st, d); if (S.level === 0 && Math.random() < .35) { const ms = E.moves(S.st); m = ms[Math.floor(Math.random() * ms.length)]; }
     commit(E.apply(S.st, m));
   }, S.k === 'dc' ? 750 : S.k === 'ms' ? Math.max(900, (S.msDelay || 0) + 700) : S.k === 'pc' ? (S.st.rules && S.st.rules.fast ? .6 : 1) * (S.st.risk === 0 ? 1900 : S.st.risk != null ? 2600 : (S.st.ev && S.st.ev.k === 'deal' ? 2200 : S.st.ev && S.st.ev.k === 'play' && S.st.ev.card && typeof S.st.ev.card.v !== 'number' && S.st.ev.card.v !== 'W' ? (S.st.ev.card.v === 'P' && S.st.ev.who === S.me ? 3900 : S.st.ev.card.v === 'R' ? 2700 : 1900) : 1100)) : S.k === 'bm' ? 1000 : 550);
@@ -1948,6 +1972,7 @@ function tapSq(q){
   if (st_.b[q] && st_.b[q].s === st_.turn) { gToast(k === 'ck' ? 'ต้องเดินตัวที่กินได้ก่อนนะ' : 'ตัวนี้ยังเดินไม่ได้'); const el = gRoot.querySelector(`.gb-pc[data-sq="${q}"]`); if (el) { el.classList.add('no'); setTimeout(() => el.classList.remove('no'), 400); } }
   S.sel = null; boardView();
 }
+function winReward(){ try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), w = JSON.parse(localStorage.getItem('dutyRpgWin') || 'null'); localStorage.setItem('dutyRpgWin', JSON.stringify({d:k, n:(w && w.d === k ? w.n : 0) + 1})); } catch(e){} }
 function endPop(){
   if (!gRoot || gRoot.querySelector('.gm-end')) return;
   const w = S.st.winner, iWin = S.mode === 'local' ? null : ((S.k === 'pc' || S.k === 'bm' || S.k === 'ms') ? w === S.me : w === (S.mode === 'online' ? S.me : 0));

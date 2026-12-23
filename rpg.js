@@ -636,7 +636,7 @@ function newSave(){
 }
 let R = null;
 function rLoad(){ try { R = JSON.parse(localStorage.getItem(SKEY)); } catch(e) { R = null; } if (!R || R.v !== 1) R = newSave(); fixSave(); return R; }
-function fixSave(){ if (R.sh == null) R.sh = 0; if (R.tw == null) R.tw = 0; if (!R.twd) R.twd = {d:'', n:0}; if (!R.bag) R.bag = {}; if (!R.story) R.story = {}; if (!R.db) R.db = {d:'', n:3, w:0}; }
+function fixSave(){ if (R.sh == null) R.sh = 0; if (R.tw == null) R.tw = 0; if (!R.twd) R.twd = {d:'', n:0}; if (!R.bag) R.bag = {}; if (!R.story) R.story = {}; if (!R.db) R.db = {d:'', n:3, w:0}; if (!R.tr) R.tr = {}; if (!R.stk) R.stk = {}; if (!R.hc) R.hc = {}; if (R.ink == null) R.ink = 0; }
 function rSave(){ R.ts = Date.now(); try { localStorage.setItem(SKEY, JSON.stringify(R)); } catch(e){} cloudPushSoon(); }
 /* พลังเล่นด่าน ฟื้น 1 แต้มทุก 6 นาที */
 function energy(){
@@ -650,8 +650,8 @@ const erOf = id => { const o = R.own[id]; return Math.min(5, HMAP[id].r + ((o &&
 const capOf = id => LVCAP[erOf(id)];
 function stat(id, lv, cn, pr){
   const h = HMAP[id], B = BASE[h.cls], r = Math.min(5, h.r + (pr || 0)), m = RMUL[r] * (1 + .055 * (lv - 1)) * (1 + .08 * (cn || 0));
-  const q = eqOf(id), a = 1 + eqv(q, 'b') / 100, p = 1 + eqv(q, 'p') / 100;
-  return {hp:Math.round(B.hp * m * p), at:Math.round(B.at * m * a), df:Math.round(B.df * m * p), sp:B.sp + (r - 3) * 3 + (cn || 0) + eqv(q, 'w')};
+  const q = eqOf(id), M = modOf(id), a = 1 + eqv(q, 'b') / 100 + (M.at || 0), p = 1 + eqv(q, 'p') / 100;
+  return {hp:Math.round(B.hp * m * (p + (M.hp || 0))), at:Math.round(B.at * m * a), df:Math.round(B.df * m * (p + (M.df || 0))), sp:B.sp + (r - 3) * 3 + (cn || 0) + eqv(q, 'w') + (M.sp || 0)};
 }
 const power = (id) => { const o = R.own[id]; if (!o) return 0; const s = stat(id, o.lv, o.cn, o.pr); return Math.round(s.hp * .2 + s.at * 3 + s.df * 2 + s.sp); };
 const xpNeed = lv => 60 + lv * 30;
@@ -694,7 +694,7 @@ const dbOf = () => { const d = dayKey(); if (R.db.d !== d) R.db = {d, n:3, w:0};
 function dailyInfo(){ let k = 0; CHAPTERS.forEach((_, i) => { if (cleared(i, STAGES_PER - 1)) k = i + 1; }); const n = Math.min(CHAPTERS.length, Math.max(1, k + 1)), day = Math.floor(new Date(dayKey() + 'T00:00').getTime() / 864e5), c = day % n, C = CHAPTERS[c], cap = CHAPTERS[Math.max(0, k - 1)].lv + 8, L = k ? Math.max(C.lv + 9, Math.min(cap, C.lv + 15)) : 6; return {daily:1, c, s:9, L, boss:true, foes:[C.pool[0], C.boss, C.pool[1]], name:'บอสประจำวัน'}; }
 function rDaily(){ const D = dbOf(), I = dailyInfo(), F = FOES[CHAPTERS[I.c].boss], p = rPop(`<div class="rg-ss rg-db"><div class="rg-dbs">${scene(I.c)}<div>${pupF(CHAPTERS[I.c].boss)}</div></div><h3>${eIc(F.el)} ${F.n}</h3><p>บอสเปลี่ยนตัวทุกวัน ไม่ใช้พลัง วันนี้ท้าได้อีก <b>${D.n}</b> ครั้ง<br>เลเวล ${I.L} แพ้ธาตุ${EL[weakOf(F.el)].t}</p><p class="rg-rw">${D.w ? 'วันนี้ชนะแล้ว ชนะซ้ำได้ของสวมใส่' : 'ชนะครั้งแรกของวัน ได้ตั๋ว 1 ใบ เพชร 40 และของสวมใส่ 2 ชิ้น'}</p><button type="button" class="rg-btn main" data-go ${D.n ? '' : 'disabled'}>${D.n ? 'ท้าเลย' : 'พรุ่งนี้มาใหม่นะ'}</button><button type="button" class="rg-btn ghost" data-close>ยังก่อน</button></div>`);
   p.querySelector('[data-go]').onclick = () => { if (!R.team.filter(id => R.own[id]).length) { rToast('จัดทีมก่อนนะ'); return; } D.n--; rSave(); p.remove(); rBattle(I); }; }
-function dailyEnd(win){ const I = BB.info, D = dbOf(); BB = null; let rw = [], ups = []; if (win) { if (!D.w) { D.w = 1; R.tik++; R.gem += 40; rw.push('ตั๋ว +1', 'เพชร +40'); } rw = rw.concat(gearRw(gearDrop(I.c, true))); const xp = 30 + I.L * 7; ups = teamXp(xp); rw.push('ค่าประสบการณ์ +' + xp); misAdd('stage'); try { confettiBurst(); } catch(e){} rSfx('win'); } else rSfx('no'); rSave();
+function dailyEnd(win){ const I = BB.info, D = dbOf(); BB = null; let rw = [], ups = []; if (win) { if (!D.w) { D.w = 1; R.tik++; R.gem += 40; rw.push('ตั๋ว +1', 'เพชร +40'); } rw = rw.concat(gearRw(gearDrop(I.c, true)), lootX(I, 1)); const xp = 30 + I.L * 7; ups = teamXp(xp); rw.push('ค่าประสบการณ์ +' + xp); misAdd('stage'); try { confettiBurst(); } catch(e){} rSfx('win'); } else rSfx('no'); rSave();
   const p = rPop(`<div class="rg-end ${win ? 'win' : 'lose'}"><b>${win ? 'ชนะบอสแล้ว!' : 'บอสยังไม่ยอม'}</b>${win ? '' : `<p>วันนี้ท้าได้อีก ${D.n} ครั้ง ลองพาตัวที่ธาตุชนะทางมาดูนะ</p>`}<div class="rg-rws">${rw.concat(ups).map(t => `<span>${rEsc(t)}</span>`).join('')}</div>${D.n ? '<button type="button" class="rg-btn main" data-r>ท้าอีกครั้ง</button>' : ''}<button type="button" class="rg-btn ghost" data-m>กลับหน้าแรก</button></div>`, 'end'); const r = p.querySelector('[data-r]'); if (r) r.onclick = () => { p.remove(); rHome(); rDaily(); }; p.querySelector('[data-m]').onclick = () => { p.remove(); rHome(); }; }
 /* ---------- แพ้ทางธาตุ แถบคิว แถบบอส ---------- */
 const weakOf = e => Object.keys(EL).find(k => EL[k].w === e);
@@ -764,34 +764,250 @@ function towerInfo(f){
   return {tower:1, f, c:Math.floor((f - 1) / 5) % CHAPTERS.length, s:0, L, boss, foes, name:'หอคอย ชั้น ' + f};
 }
 function towerReward(f){ return f % 10 === 0 ? {tik:1, sh:10, gem:50} : f % 5 === 0 ? {sh:5, gem:40} : {sh:1, gem:20}; }
+/*RGX>*/
+/* ================= สายอาชีพ แต้มสกิล ชุดตรา สมุดสติกเกอร์ ทีมเข้าขา =================
+   ทุกอย่างรวมเป็น "ค่าเสริม" ก้อนเดียวต่อตัว (modOf) แล้วระบบต่อสู้อ่านจากก้อนนั้น */
+const RI = k => `w3/r/${k}.webp`, rPin = (k, z) => `<img src="${RI(k)}" alt="" width="${z || 48}" height="${z || 48}" loading="lazy" decoding="async">`;
+const pc = v => Math.round(v * 100) + '%';
+/* ชื่อค่าเสริม: [ข้อความ, เป็นเปอร์เซ็นต์ไหม] */
+const MT = {at:['โจมตี', 1], hp:['เลือด', 1], df:['ป้องกัน', 1], sp:['ความเร็ว', 0], cr:['โอกาสคริ', 1], cd:['ดาเมจตอนคริ', 1], s1:['ตีธรรมดาแรงขึ้น', 1], s2:['สกิล 2 แรงขึ้น', 1], ult:['ท่าไม้ตายแรงขึ้น', 1], aoe:['ตีหลายตัวแรงขึ้น', 1], low:['ตีตัวที่เลือดเหลือไม่ถึงครึ่งแรงขึ้น', 1], aff:['ตีตัวที่ติดไฟ ช้า มึน หรือเกราะบาง แรงขึ้น', 1], heal:['พลังฮีล', 1], shp:['พลังเกราะ', 1], ls:['ดูดเลือด', 1], th:['สะท้อนดาเมจ', 1], dr:['โดนตีเบาลง', 1], gs:['เริ่มสู้ เกจ', 0], gr:['เกจขึ้นเร็วขึ้น', 1], ss:['เริ่มสู้ได้เกราะ', 1], rg:['ถึงตาตัวเอง ฟื้นเลือด', 1]};
+const mTxt = m => Object.entries(m).filter(([k]) => MT[k]).map(([k, v]) => `${MT[k][0]} ${k === 'rg' || k === 'ss' || k === 'ls' || k === 'th' ? '' : '+'}${MT[k][1] ? pc(v) : v}`).join(' ');
+/* สายอาชีพ คลาสละ 3 สาย  m = ค่าเสริมตามแต้ม 0 ถึง 10, x = ของแถมตอนแต้มเต็ม */
+const BRN = {
+  atk:[
+    {n:'ด่วนพิเศษ', t:'เน้นคริ ตัวเลขเด้งสะใจ', c:'#E5486B', m:l => ({cr:.08 + l * .012, cd:.1 + l * .03}), d:m => `โอกาสคริ +${pc(m.cr)} และดาเมจตอนคริ +${pc(m.cd)}`, x:{d:'ตีติดคริแล้วเกจ +10', m:{cg:10}}},
+    {n:'ปิดเกม', t:'เก็บตัวใกล้ล้มให้จบไว', c:'#8E2F4A', m:l => ({ult:.1 + l * .025, low:.08 + l * .022}), d:m => `ท่าไม้ตาย +${pc(m.ult)} และตีตัวที่เลือดไม่ถึงครึ่งแรงขึ้น ${pc(m.low)}`, x:{d:'ล้มศัตรูในตาตัวเอง ได้เล่นต่ออีกตาทันที', m:{again:1}}},
+    {n:'หม้อไอน้ำเดือด', t:'จุดไฟแล้วรุมซ้ำ', c:'#F2703A', m:l => ({bc:.25 + l * .03, aff:.1 + l * .022}), d:m => `ตีธรรมดามีโอกาส ${pc(m.bc)} ทำให้ติดไฟ และตีตัวที่มีอาการแรงขึ้น ${pc(m.aff)}`, x:{d:'ไฟที่เราจุดแรงขึ้นครึ่งเท่า', m:{bd:.5}}}],
+  mag:[
+    {n:'สายฟ้าแรงสูง', t:'กวาดทั้งแถว', c:'#6A46C8', m:l => ({aoe:.1 + l * .025}), d:m => `ตีหลายตัวแรงขึ้น ${pc(m.aoe)}`, x:{d:'ทะลุป้องกันศัตรู 25%', m:{pen:.25}}},
+    {n:'นายเวลา', t:'หน่วงให้ช้า แล้วทำให้มึน', c:'#3E7CC9', m:l => ({sc:.25 + l * .04, aff:.08 + l * .022}), d:m => `ตีธรรมดามีโอกาส ${pc(m.sc)} ทำให้ช้า และตีตัวที่มีอาการแรงขึ้น ${pc(m.aff)}`, x:{d:'ตีธรรมดามีโอกาส 18% ทำให้มึน กับบอสเหลือครึ่งเดียว', m:{tc:.18}}},
+    {n:'สถานีส่งพลัง', t:'เติมเกจให้เพื่อนปล่อยท่า', c:'#2E9FB0', m:l => ({gA:6 + l, gr:.05 + l * .01}), d:m => `ใช้สกิล 2 แล้วเกจเพื่อน +${m.gA} และเกจตัวเองขึ้นเร็วขึ้น ${pc(m.gr)}`, x:{d:'ปล่อยท่าไม้ตายแล้ว ทั้งทีมแรงขึ้น 2 ตา', m:{uu:1}}}],
+  heal:[
+    {n:'หมอประจำขบวน', t:'ฮีลหนักๆ ให้ลุกไหว', c:'#2EA66B', m:l => ({heal:.12 + l * .035}), d:m => `พลังฮีล +${pc(m.heal)}`, x:{d:'ฮีลใครแล้วล้างอาการให้ด้วย', m:{clr:1}}},
+    {n:'กองเชียร์ข้างราง', t:'ฮีลไป เชียร์ไป ทีมตีแรงขึ้น', c:'#F29A2E', m:l => ({tat:.03 + l * .006}), d:m => `ทั้งทีมโจมตี +${pc(m.tat)}`, x:{d:'ปล่อยท่าไม้ตายแล้ว ทั้งทีมแรงขึ้น 2 ตา', m:{uu:1}}},
+    {n:'เบาะกันกระแทก', t:'ฮีลที่ล้นไม่เสียเปล่า', c:'#F27AA8', m:l => ({over:.3 + l * .05, heal:.04 + l * .008}), d:m => `ฮีลส่วนที่เกินกลายเป็นเกราะ ${pc(m.over)} และพลังฮีล +${pc(m.heal)}`, x:{d:'เพื่อนเลือดเหลือไม่ถึง 30% ฮีลแรงขึ้น 40%', m:{hlow:.4}}}],
+  tank:[
+    {n:'กำแพงเหล็ก', t:'ยืนนิ่งๆ ก็ไม่ล้ม', c:'#3E7CC9', m:l => ({hp:.08 + l * .02, df:.1 + l * .022}), d:m => `เลือด +${pc(m.hp)} และป้องกัน +${pc(m.df)}`, x:{d:'ตอนล่อศัตรูอยู่ โดนตีเบาลง 20%', m:{tdn:.2}}},
+    {n:'หัวลากสายบู๊', t:'เกราะก็ตีเจ็บเป็น', c:'#B8432F', m:l => ({at:.12 + l * .035, th:.06 + l * .008}), d:m => `โจมตี +${pc(m.at)} และสะท้อนดาเมจ ${pc(m.th)}`, x:{d:'ปล่อยท่าไม้ตายแล้ว ชนศัตรูทุกตัวด้วย', m:{ua:.7}}},
+    {n:'หัวหน้าขบวน', t:'กันแทนทั้งทีม', c:'#5A6BC8', m:l => ({tdr:.05 + l * .01}), d:m => `ทั้งทีมโดนตีเบาลง ${pc(m.tdr)}`, x:{d:'เริ่มสู้ ทั้งทีมได้เกราะ 10%', m:{tss:.1}}}]};
+const BR_LV = 10, NODE = ['s1', 's2', 'ult', 'ps', 'br'];
+const NX10 = {s1:['ตีธรรมดาแล้วเกจขึ้นเพิ่มอีก 8', {g1:8}], s2:['สกิล 2 รอน้อยลง 1 ตา', {cdr:1}], ult:['ปล่อยท่าแล้วได้เกจคืน 20', {gb:20}], ps:['เริ่มสู้ได้เกราะ 10%', {ss:.1}]};
+const NSTEP = {s1:l => ({s1:l * .04}), s2:l => ({s2:l * .04}), ult:l => ({ult:l * .03}), ps:l => ({hp:l * .01, at:l * .01, df:l * .01})};
+/* แต้มสกิล: เลเวลละ 0.8 แต้ม Lv.30 ได้ 24 Lv.50 ได้ 40 เต็มได้ 4 จาก 5 ช่อง */
+const ptAll = id => Math.floor(R.own[id].lv * .8), skOf = id => R.own[id].sk || [0, 0, 0, 0, 0], ptUsed = id => skOf(id).reduce((a, b) => a + b, 0), ptLeft = id => ptAll(id) - ptUsed(id);
+/* ชุดตรา บทละชุด ชุดละ 6 ช่อง ใส่ครบ 2 4 6 ได้โบนัส */
+const TSLOT = ['หน้าขบวน', 'ประตู', 'หน้าต่าง', 'ล้อ', 'ที่นั่ง', 'ท้ายขบวน'];
+const TSET = {
+  a:{n:'ชานชาลาบ้านเรา', c:'#F27AA8', w:'ตัวรับดาเมจ', b:[{hp:.08}, {df:.15}, {ss:.15}]},
+  b:{n:'ฝนกลางเมือง', c:'#4A9FE8', w:'ตัวที่อยากปล่อยท่าไวๆ', b:[{gs:15}, {gr:.2}, {gb:20}], x:'ปล่อยท่าไม้ตายแล้วได้เกจคืน 20'},
+  c:{n:'ไฟสำรอง', c:'#4B3FA0', w:'ตัวปิดเกม', b:[{at:.08}, {low:.25}, {kg:50}], x:'ล้มศัตรูได้ เกจ +50'},
+  d:{n:'ริมคลอง', c:'#27A39A', w:'ตัวที่ยืนตีนานๆ', b:[{hp:.08}, {ls:.12}, {rg:.05}]},
+  e:{n:'คอนเสิร์ต', c:'#E5508C', w:'ตัวที่ใช้สกิล 2 บ่อย', b:[{s2:.12}, {aoe:.15}, {cdr:1}], x:'สกิล 2 รอน้อยลง 1 ตา'},
+  f:{n:'ป่าเถาวัลย์', c:'#4BA85A', w:'สายรักษา', b:[{heal:.1}, {rg:.04}, {over:.4}], x:'ฮีลส่วนที่เกินกลายเป็นเกราะ 40%'},
+  g:{n:'โรงซ่อม', c:'#6B7A94', w:'ตัวล่อเป้า', b:[{df:.12}, {dr:.06}, {th:.15}]},
+  h:{n:'หิมะกลางกรุง', c:'#4FB0DC', w:'ตัวที่ใส่อาการให้ศัตรู', b:[{sp:5}, {sc:.25}, {aff:.3}], x4:'ตีธรรมดามีโอกาส 25% ทำให้ช้า'},
+  i:{n:'ห้างของเล่น', c:'#F2893E', w:'สายคริ', b:[{cr:.08}, {cd:.3}, {cg:10}], x:'ตีติดคริแล้วเกจ +10'},
+  j:{n:'ปลายสาย', c:'#D6453A', w:'ตัวที่ท่าไม้ตายแรง', b:[{ult:.12}, {sp:9}, {ult:.2, at:.1}]}};
+const TPC = {hp:.02, at:.02}, INK_COST = 4;
+const setCnt = id => { const n = {}; (R.own[id].tr || []).forEach(k => { if (k) n[k[0]] = (n[k[0]] || 0) + 1; }); return n; };
+const setB = (k, i) => i === 2 && TSET[k].x || i === 1 && TSET[k].x4 || mTxt(TSET[k].b[i]);
+const trAdd = (k, n) => { R.tr[k] = (R.tr[k] || 0) + (n || 1); if (R.tr[k] <= 0) delete R.tr[k]; };
+/* สมุดสติกเกอร์ตัวป่วน สะสมครบขั้น ทุกตัวละครได้โบนัส */
+const STK = [[4, {at:.03}], [8, {hp:.04}], [12, {df:.06}], [16, {gs:8}], [20, {at:.04}], [25, {hp:.05}], [Object.keys(FOES).length, {ult:.1}]];
+/* ทีมเข้าขา */
+const EURO = ['FR', 'DE', 'GB', 'CH', 'AT', 'PT'], cntIn = (T, L) => T.filter(id => L.includes(id)).length;
+const SYN = [
+  {n:'ครบเครื่อง', d:'สามตัวคนละคลาส', ok:T => new Set(T.map(id => HMAP[id].cls)).size === 3, m:{df:.08}},
+  {n:'ครอบครัวรถไฟไทย', d:'ตัวละครจากไทยทั้งสามตัว', ok:T => T.length === 3 && T.every(id => HMAP[id].from === 'TH'), m:{at:.08, hp:.08}},
+  {n:'ทัวร์ยุโรป', d:'ตัวละครจากยุโรปทั้งสามตัว', ok:T => T.length === 3 && T.every(id => EURO.includes(HMAP[id].from)), m:{ult:.15}},
+  {n:'สามธาตุประสาน', d:'มีไฟ น้ำ และใบไม้', ok:T => ['fire', 'water', 'leaf'].every(e => T.some(id => HEL[id] === e)), m:{at:.08}},
+  {n:'แสงกับเงา', d:'มีทั้งแสงและมืด', ok:T => ['light', 'dark'].every(e => T.some(id => HEL[id] === e)), m:{cr:.06}},
+  {n:'คู่หูความเร็วสูง', d:'หัวกระสุน แม็กเลฟ ปารีส หรือโซล รวมกัน 2 ตัว', ok:T => cntIn(T, ['shin', 'mag', 'paris', 'seoul']) >= 2, m:{sp:5, at:.04}},
+  {n:'แก๊งหม้อไอน้ำ', d:'ไอน้ำโบราณ ของเล่นภูเขา หรือสวนสนุก รวมกัน 2 ตัว', ok:T => cntIn(T, ['steam', 'darj', 'toy']) >= 2, m:{aff:.15}},
+  {n:'รถรางสามเมือง', d:'ลิสบอน เนินเขา และบางกอก', ok:T => cntIn(T, ['lis', 'sf', 'bkk']) === 3, m:{s2:.2, gs:10}},
+  {n:'ลากหนักไม่หวั่น', d:'หน้าตัด ไซบีเรีย ทะเลทราย หรือรถซ่อมบำรุง รวมกัน 2 ตัว', ok:T => cntIn(T, ['hood', 'sib', 'outb', 'mtn']) >= 2, m:{hp:.08}},
+  {n:'สายกรุงเทพ', d:'โมโนเรลชมพู ยกระดับ ใต้ดินกรุงเทพ หรือเชื่อมสนามบิน รวมกัน 3 ตัว', ok:T => cntIn(T, ['pink', 'sky', 'mrt', 'apt']) === 3, m:{sp:6, heal:.1}}];
+const synOf = T => SYN.filter(s => T.length && s.ok(T));
+/* การ์ดแนะนำ  b สายที่เหมาะ, o ลำดับอัป, set ชุดตรา, g จุดเด่น, w จุดอ่อน, cb คอมโบ, tm เพื่อนร่วมทีม [ตัว, เหตุผล] */
+const GD = {
+  shin:{t:'เร็วที่สุด และจบเกมในท่าเดียว', b:1, o:['ult', 'br', 's2', 'ps', 's1'], set:[['j', 6]], g:['ทั้งทีมเร็วขึ้น 20% ได้ตีบ่อยกว่า', 'ท่าไม้ตายตีตัวเดียวแรงที่สุดในเกม', 'สกิล 2 ทำให้เกราะศัตรูบาง'], w:['ตัวบาง โดนรุมแล้วล้มง่าย', 'เจอศัตรูเยอะต้องเก็บทีละตัว'], cb:'พุ่งสองรางให้เกราะบางก่อน แล้วค่อยปล่อยท่าไม้ตายใส่ตัวเดิม', tm:[['berlin', 'กางเกราะให้ ไม่ต้องห่วงตัวบาง'], ['pink', 'ฮีลทั้งทีม ใครล้มก็ปลุกได้']]},
+  mag:{t:'ลอยอยู่เหนือทุกคน คุมจังหวะทั้งสนาม', b:1, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['h', 6]], g:['เริ่มสู้ เกจทั้งทีม +30', 'สกิล 2 หน่วงศัตรูทุกตัวให้ช้า', 'ท่าไม้ตายมีลุ้นทำให้มึนทั้งแถว'], w:['เลือดน้อย', 'บอสมึนยากกว่าตัวธรรมดา'], cb:'เปิดด้วยสกิล 2 ให้ช้าทั้งแถว พอติดอาการแล้วทุกท่าของเราแรงขึ้น', tm:[['tube', 'ล่อเป้าให้ยืนร่ายสบายๆ'], ['lis', 'ฮีลทุกตา และทำให้ทีมแรงขึ้น']]},
+  pink:{t:'มีน้องอยู่ ไม่มีใครถูกทิ้งไว้กลางทาง', b:0, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['f', 6]], g:['ปลุกเพื่อนที่ล้มให้ลุกได้ ตัวเดียวในเกม', 'ฮีลทั้งทีมพร้อมล้างอาการ', 'ตีธรรมดาก็ยังฮีล'], w:['ตีเบา ต้องพึ่งเพื่อน', 'ถ้าล้มก่อนจะไม่มีคนปลุก'], cb:'เก็บเกจให้เต็มไว้ รอจังหวะเพื่อนล้มแล้วค่อยปล่อย', tm:[['shin', 'ตัวจบเกม เร็วทั้งทีม'], ['berlin', 'กันให้ทั้งขบวน']]},
+  paris:{t:'ฟันสวย ฟันไว ฟันแล้วเลขเด้ง', b:0, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['i', 6]], g:['โอกาสคริสูงสุดในเกม', 'สกิล 2 แทง 3 ที ลุ้นคริ 3 รอบ', 'เกจเต็มไวเพราะคริบ่อย'], w:['ท่าไม้ตายสุ่มเป้า เลือกตัวไม่ได้', 'ตัวบาง'], cb:'กดสกิล 2 ทุกครั้งที่พร้อม ยิ่งคริยิ่งได้เกจ', tm:[['seoul', 'เพิ่มพลังโจมตีทั้งทีม'], ['swiss', 'เปิดเกมมีเกราะให้']]},
+  berlin:{t:'เป๊ะทุกน็อต กันได้ทั้งขบวน', b:2, o:['s2', 'br', 'ps', 'ult', 's1'], set:[['a', 6]], g:['ทั้งทีมป้องกัน +15%', 'กางเกราะให้เพื่อนได้ทั้งสองท่า', 'ล่อศัตรูแทนตัวบาง'], w:['ตีเบามาก', 'ออกตัวช้า'], cb:'ใช้สกิล 2 ก่อนบอสปล่อยท่าใหญ่ เกราะจะรับแทนเลือด', tm:[['shin', 'ให้ตัวตีได้ลุยเต็มที่'], ['pink', 'ฮีลเสริม ทีมนี้ล้มยากสุดๆ']]},
+  seoul:{t:'เปิดไฟสปอตไลต์ แล้วทั้งทีมก็ดังไปด้วย', b:0, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['e', 6]], g:['ทั้งทีมโจมตี +10%', 'สกิล 2 ตีทั้งแถว แถมทีมแรงขึ้น', 'เคลียร์ตัวเล็กไว'], w:['ตีบอสตัวเดียวไม่คุ้มเท่าสายโจมตี', 'ไม่มีท่าทำให้ศัตรูติดอาการ'], cb:'กดสกิล 2 ให้ทีมแรงขึ้นก่อน แล้วให้เพื่อนปล่อยท่าไม้ตายตาม', tm:[['paris', 'คู่หูความเร็วสูง ฟันตามตอนทีมแรง'], ['lis', 'ช่วยเติมบัฟอีกแรง']]},
+  steam:{t:'ปู่ยังไฟแรง ใครเข้าใกล้มีร้อน', b:2, o:['br', 's2', 'ult', 's1', 'ps'], set:[['h', 6]], g:['จุดไฟได้ทั้งตีธรรมดา สกิล 2 และท่าไม้ตาย', 'ยิ่งศัตรูติดอาการยิ่งตีแรง', 'ไฟกินเลือดบอสเรื่อยๆ'], w:['ช่วงแรกยังไม่แรง ต้องรอไฟติด', 'เจอตัวที่ล้มไวไฟยังไม่ทันทำงาน'], cb:'โยนถ่านแดงให้ติดไฟก่อน แล้วตีซ้ำตัวเดิม', tm:[['darj', 'แก๊งหม้อไอน้ำ ช่วยจุดไฟทั้งแถว'], ['tube', 'ยืนรับแทนระหว่างรอไฟทำงาน']]},
+  tube:{t:'ใครตีก็เจ็บเอง ระวังช่องว่างด้วย', b:1, o:['br', 's2', 'ps', 'ult', 's1'], set:[['g', 6]], g:['โดนตีแล้วสะท้อนกลับทุกครั้ง', 'ล่อศัตรูได้ทั้งสองท่า', 'ยิ่งศัตรูเยอะยิ่งคุ้ม'], w:['ช่วยเพื่อนไม่ได้ กันได้แต่ตัวเอง', 'แพ้พิษกับไฟเพราะสะท้อนไม่ได้'], cb:'กดล่อศัตรูแล้วปล่อยให้เขาตี เดี๋ยวเขาก็ล้มเอง', tm:[['swiss', 'เลี้ยงเลือดให้ยืนได้นาน'], ['steam', 'จุดไฟระหว่างที่ศัตรูมารุมเรา']]},
+  swiss:{t:'ช็อกโกแลตร้อนหนึ่งแก้ว แล้วลุยต่อ', b:2, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['f', 6]], g:['เริ่มสู้ทั้งทีมมีเกราะ 15%', 'ฮีลตัวที่เจ็บสุดได้หนัก', 'ฮีลเกินก็กลายเป็นเกราะ'], w:['ล้างอาการติดไฟหรือช้าไม่ได้', 'ออกตัวช้า'], cb:'ฮีลก่อนเพื่อนจะเจ็บหนัก ส่วนที่ล้นจะเป็นเกราะรอไว้', tm:[['tube', 'ตัวรับที่ได้เกราะแล้วคุ้มสุด'], ['paris', 'ทัวร์ยุโรปครบสาม ท่าไม้ตายแรงขึ้น']]},
+  gond:{t:'วิวสวยจนศัตรูลืมตี', b:1, o:['s2', 'br', 'ult', 's1', 'ps'], set:[['e', 6]], g:['สกิล 2 กลับมาไวที่สุดในเกม', 'ทำให้มึนได้สองท่า', 'หยุดตัวอันตรายไว้ก่อนได้'], w:['บอสมึนยากขึ้นครึ่งหนึ่ง', 'ตีหลายตัวไม่แรง'], cb:'เล็งตัวที่ใกล้ถึงคิวบนแถบด้านบน แล้วเหวี่ยงกระเช้าใส่', tm:[['berlin', 'กันระหว่างที่ศัตรูยังไม่มึน'], ['lis', 'ทัวร์ยุโรปครบสาม ฮีลทุกตาด้วย']]},
+  lis:{t:'แดดอุ่น ทาร์ตไข่ และทีมที่แรงขึ้นเรื่อยๆ', b:1, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['b', 6]], g:['ฮีลทั้งทีมทุกครั้งที่ถึงตา', 'สกิล 2 ทั้งฮีลทั้งทำให้แรงขึ้น', 'ท่าไม้ตายฮีลหนักที่สุดในเกม'], w:['ฮีลต่อครั้งไม่เยอะ ถ้าไม่ใช้ท่าไม้ตาย', 'โดนรุมแล้วเอาตัวไม่ค่อยรอด'], cb:'กดสกิล 2 ตอนเพื่อนใกล้ถึงคิว เขาจะได้ตีแรงพอดี', tm:[['sf', 'รถรางสามเมือง ตัวเก็บศัตรู'], ['bkk', 'รถรางสามเมือง ตัวทำให้เกราะบาง']]},
+  sf:{t:'ไถลลงเนินแล้วเบรกไม่อยู่', b:1, o:['ult', 'br', 's2', 'ps', 's1'], set:[['c', 6]], g:['ล้มศัตรูแล้วเกจพุ่ง ปล่อยท่าต่อได้เลย', 'สกิล 2 ช่วยเติมเกจเพื่อน', 'เก่งมากในด่านที่ศัตรูเยอะ'], w:['เจอบอสเลือดหนาจะเงียบ', 'ตัวบาง'], cb:'เก็บตัวเลือดน้อยก่อน ล้มได้หนึ่งตัวแล้วจะไหลยาว', tm:[['lis', 'รถรางสามเมือง ฮีลและเพิ่มแรง'], ['bkk', 'รถรางสามเมือง ทำให้เกราะบางรอไว้']]},
+  nyc:{t:'ด่วนพิเศษ ไม่จอด ไม่รอใคร', b:0, o:['s2', 'br', 's1', 'ult', 'ps'], set:[['i', 6]], g:['โจมตีตัวเอง +15% ตลอดเวลา', 'สกิล 2 ตีเดียวหนักที่สุดในเกม', 'เล่นง่าย กดตีอย่างเดียวก็แรง'], w:['ไม่มีอะไรช่วยทีมเลย', 'ต้องมีคนคอยกันให้'], cb:'ใช้แซงเลนด่วนใส่ตัวเดิมซ้ำๆ จนกว่าจะล้ม', tm:[['mrt', 'กำแพงอุโมงค์กันให้ และช่วยเติมเกจ'], ['mklong', 'ฮีลพร้อมเกราะ']]},
+  outb:{t:'วิ่งข้ามทะเลทราย ตีไปฟื้นไป', b:0, o:['ult', 'br', 's2', 'ps', 's1'], set:[['d', 6]], g:['ดูดเลือดจากทุกครั้งที่ตี', 'สกิล 2 ทำให้เกราะบางทั้งแถว', 'อยู่ได้นานกว่าสายโจมตีตัวอื่น'], w:['โดนทีเดียวหนักๆ ก่อนได้ตี ก็ล้มได้', 'ท่าไม้ตายสุ่มเป้า'], cb:'เปิดด้วยถีบฝุ่นให้เกราะบาง แล้วปล่อยพายุฝุ่นแดงตาม', tm:[['hood', 'ลากหนักไม่หวั่น เลือดเพิ่มทั้งทีม'], ['dmu', 'ฮีลเสริมตอนดูดเลือดไม่ทัน']]},
+  sky:{t:'รถติดข้างล่าง ข้างบนวิ่งฉิว', b:0, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['i', 4], ['h', 2]], g:['ทั้งทีมเร็วขึ้น 10%', 'สกิล 2 ทำให้ตัวเองแรงขึ้นต่อ', 'มีตั้งแต่วันแรก ปั้นได้เลย'], w:['ท่าไม้ตายไม่แรงเท่าตัว 5 ดาว', 'ตัวบาง'], cb:'สกิล 2 ก่อน แล้วค่อยท่าไม้ตาย จะได้โบนัสแรงขึ้นพอดี', tm:[['hood', 'ครอบครัวรถไฟไทย ตัวรับประจำบ้าน'], ['dmu', 'ครอบครัวรถไฟไทย ข้าวต้มพร้อมเสิร์ฟ']]},
+  bkk:{t:'มนต์เมืองเก่า ทำให้ใครก็เดินช้าลง', b:1, o:['s2', 'br', 's1', 'ult', 'ps'], set:[['h', 6]], g:['ศัตรูทุกตัวช้าลงตั้งแต่เริ่ม', 'สกิล 2 ทั้งช้าทั้งเกราะบาง', 'เปิดทางให้เพื่อนตีแรง'], w:['ตีเองไม่แรงมาก', 'สกิล 2 โดนทีละตัว'], cb:'แปะยันต์ใส่บอสไว้ตลอด อย่าให้หลุด', tm:[['sf', 'รถรางสามเมือง มาเก็บตัวที่เกราะบาง'], ['lis', 'รถรางสามเมือง ฮีลและเพิ่มแรง']]},
+  darj:{t:'ตัวเล็กขึ้นเขาเก่ง หมอกมาแล้วระวังร้อน', b:0, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['b', 6]], g:['เกจขึ้นไวกว่าคนอื่น 25%', 'จุดไฟทั้งแถวด้วยสกิล 2', 'ท่าไม้ตายทำให้ช้าทุกตัว'], w:['ดาเมจต่อครั้งเบา ต้องสะสม', 'เลือดน้อย'], cb:'ชาร้อนให้ติดไฟ แล้วม่านหมอกให้ช้า ไฟจะกินได้คุ้ม', tm:[['steam', 'แก๊งหม้อไอน้ำ ตีตัวที่ติดไฟแรงขึ้น'], ['mtn', 'ฮีลและเพิ่มแรงให้ทั้งทีม']]},
+  toy:{t:'ม้าหมุนเติมเกจ สนุกกันทั้งขบวน', b:2, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['e', 6]], g:['เริ่มสู้ เกจทั้งทีม +15', 'เติมเกจเพื่อนทุกครั้งที่ใช้สกิล 2', 'มีลุ้นทำให้มึนทั้งแถว'], w:['เป็นตัวช่วย ตีเองไม่แรงมาก', 'ต้องมีเพื่อนที่ท่าไม้ตายแรงถึงจะคุ้ม'], cb:'กดสกิล 2 ทุกครั้งที่พร้อม แล้วดูเพื่อนปล่อยท่ารัวๆ', tm:[['shin', 'ท่าไม้ตายแรงสุด ยิ่งเติมเกจยิ่งคุ้ม'], ['dmu', 'ฮีลหาง่าย มีตั้งแต่วันแรก']]},
+  dmu:{t:'ข้าวต้มรอบดึก กินแล้วมีแรงกลับบ้าน', b:0, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['f', 6]], g:['พลังฮีลแรงขึ้น 30%', 'สกิล 2 ฮีลทั้งทีมพร้อมล้างอาการ', 'มีตั้งแต่วันแรก ใช้ได้ยันบทท้ายๆ'], w:['ปลุกคนที่ล้มไม่ได้', 'ตีเบามาก'], cb:'เจอบอสพิษหรือบอสที่ทำให้ช้า เก็บสกิล 2 ไว้ล้างอาการ', tm:[['sky', 'ครอบครัวรถไฟไทย ตัวตี'], ['hood', 'ครอบครัวรถไฟไทย ตัวรับ']]},
+  mklong:{t:'หุบร่มทัน เก็บแผงทัน หลบก็ทัน', b:2, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['a', 4], ['f', 2]], g:['หลบการโจมตีได้ 15%', 'สกิล 2 ให้ทั้งเลือดและเกราะ', 'ท่าไม้ตายล้างอาการให้ตัวที่เจ็บสุด'], w:['ฮีลทั้งทีมไม่หนัก', 'บางทีหลบไม่ติดก็เจ็บเหมือนกัน'], cb:'ใช้สกิล 2 ตั้งแต่ตาแรก เกราะช่วยได้เยอะกว่ารอฮีล', tm:[['nyc', 'ตัวตีเดี่ยวที่ต้องการคนดูแล'], ['mrt', 'กำแพงหน้า ช่วยเติมเกจ']]},
+  mtn:{t:'พังตรงไหน เดี๋ยวซ่อมให้ แถมจูนให้แรงขึ้น', b:1, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['b', 6]], g:['ฟื้นเลือดตัวเองทุกตา อยู่ทน', 'สกิล 2 ฮีลแล้วทีมแรงขึ้น', 'สายเชียร์ทำให้ทีมตีแรงตลอด'], w:['ท่าไม้ตายฮีลเบากว่าสายรักษาตัวอื่น', 'ล้างอาการไม่ได้'], cb:'ขันน็อตให้แน่นก่อนเพื่อนปล่อยท่าไม้ตาย', tm:[['sib', 'ลากหนักไม่หวั่น เลือดเพิ่มทั้งทีม'], ['darj', 'ตัวตีทั้งแถว ได้แรงเพิ่มคุ้มสุด']]},
+  hood:{t:'ลากมาทั้งขบวน ยังไม่บ่นสักคำ', b:0, o:['br', 's2', 'ps', 'ult', 's1'], set:[['g', 6]], g:['ป้องกันตัวเอง +25%', 'สกิล 2 ได้ตี ได้เกราะ และล่อศัตรู', 'มีตั้งแต่วันแรก ปั้นแล้วยืนยาว'], w:['ช่วยเพื่อนได้แค่ล่อเป้า', 'ช้า'], cb:'สลับสกิล 2 กับท่าไม้ตาย ศัตรูจะตีแต่เราตลอด', tm:[['sky', 'ครอบครัวรถไฟไทย ตัวตี'], ['dmu', 'ครอบครัวรถไฟไทย ฮีลให้ยืนนาน']]},
+  sib:{t:'กอดหมีหนึ่งที อุ่นทั้งขบวน', b:2, o:['s2', 'br', 'ult', 'ps', 's1'], set:[['a', 6]], g:['เลือดตัวเอง +20%', 'ให้เกราะทั้งทีมได้ทั้งสองท่า', 'กอดหมีแล้วทีมฟื้นเลือดด้วย'], w:['ล่อศัตรูไม่ได้ ตัวบางยังโดนตี', 'ตีเบา'], cb:'กอดหมีทุกครั้งที่พร้อม ไม่ต้องรอใครเจ็บ', tm:[['outb', 'ลากหนักไม่หวั่น ตัวตีที่ดูดเลือดเอง'], ['mtn', 'ฮีลและเพิ่มแรง']]},
+  mrt:{t:'ปิดประตูกั้นชานชาลาแล้ว ข้างหลังปลอดภัย', b:0, o:['br', 's2', 'ps', 'ult', 's1'], set:[['g', 6]], g:['ทั้งทีมป้องกัน +10%', 'สกิล 2 ล่อศัตรูและเติมเกจทีม', 'เหมาะกับทีมที่รอปล่อยท่า'], w:['แทบไม่มีดาเมจ', 'กันได้ แต่ฮีลไม่ได้'], cb:'ปิดประตูให้ทันก่อนบอสถึงคิว เกจทีมจะได้ขึ้นด้วย', tm:[['pink', 'สายกรุงเทพ ฮีลและปลุกเพื่อน'], ['sky', 'สายกรุงเทพ เร็วทั้งทีม']]},
+  apt:{t:'กระเป๋าใบยักษ์ โหลดใส่หน้าศัตรู', b:1, o:['br', 's2', 'ult', 'ps', 's1'], set:[['d', 6]], g:['เริ่มสู้ทั้งทีมมีเกราะ 10%', 'สกิล 2 ทำให้ช้าและล่อศัตรู', 'สายบู๊แล้วตีเจ็บเกินคลาส'], w:['ป้องกันไม่หนาเท่าตัวรับแท้', 'เจอศัตรูเยอะจะรับไม่ไหวนาน'], cb:'โหลดกระเป๋าใส่ตัวที่เร็วที่สุดก่อน ให้เขาช้าลง', tm:[['sky', 'ครอบครัวรถไฟไทย ตัวตี'], ['dmu', 'ครอบครัวรถไฟไทย ตัวฮีล']]}};
+/* รวมค่าเสริมของตัวละคร */
+function modAdd(M, m){ for (const k in m) M[k] = (M[k] || 0) + m[k]; return M; }
+function modOf(id){
+  const o = R && R.own[id], M = {}; if (!o) return M;
+  skOf(id).forEach((l, i) => { const k = NODE[i]; if (k === 'br' || !l) return; modAdd(M, NSTEP[k](l)); if (l >= 10) modAdd(M, NX10[k][1]); });
+  if (o.br != null) { const b = BRN[HMAP[id].cls][o.br], l = skOf(id)[4]; modAdd(M, b.m(l)); if (l >= 10) modAdd(M, b.x.m); }
+  (o.tr || []).forEach(k => { if (k) modAdd(M, TPC); });
+  Object.entries(setCnt(id)).forEach(([k, n]) => TSET[k].b.forEach((b, i) => { if (n >= (i + 1) * 2) modAdd(M, b); }));
+  const s = stkN(); STK.forEach(([n, m]) => { if (s >= n) modAdd(M, m); });
+  return M;
+}
+const stkN = () => Object.keys((R && R.stk) || {}).length;
+/* แผนอัปตามการ์ดแนะนำ */
+function planOf(id, pts){ const s = [0, 0, 0, 0, 0]; GD[id].o.forEach(k => { const n = Math.min(10, pts); s[NODE.indexOf(k)] = n; pts -= n; }); return s; }
+const wantTr = id => { const L = GD[id].set, o = []; L.forEach(([k, n]) => { for (let i = 0; i < n; i++) o.push(k); }); return o.map((k, i) => k + (i + 1)); };
+/* ของรางวัลเพิ่ม: ตรา สติกเกอร์ หมึก */
+function lootX(I, win){
+  if (!win) return []; const L = [], K = 'abcdefghij'[I.c % 10], n = I.tower ? (I.f % 5 ? 0 : 1) : I.h ? (I.boss ? 3 : 2) : I.boss ? 2 : Math.random() < .6 ? 1 : 0;
+  for (let i = 0; i < n; i++) { const k = K + (1 + Math.random() * 6 | 0); trAdd(k); L.push(`ตรา${TSET[K].n} (${TSLOT[k[1] - 1]})`); }
+  if (I.h) { R.ink++; L.push('หมึก +1'); }
+  const B = I.foes.find(f => FOES[f].boss && !R.stk[f]), nw = [...new Set(I.foes)].filter(f => !R.stk[f]), f = B && Math.random() < .7 ? B : nw[Math.random() * nw.length | 0];
+  if (f && (f === B || Math.random() < .45)) { R.stk[f] = 1; const c = stkN(), g = STK.find(x => x[0] === c); L.push(`สติกเกอร์ใหม่ ${FOES[f].n}`); if (g) L.push(`สะสมครบ ${c} แผ่น ทุกตัว${mTxt(g[1])}`); }
+  return L;
+}
+/* ใส่ตรา: ช่องที่ i รับได้เฉพาะตราช่องเดียวกัน */
+function trPut(id, i, k){ const o = R.own[id]; o.tr = o.tr || [null, null, null, null, null, null]; if (o.tr[i]) trAdd(o.tr[i]); if (k) { trAdd(k, -1); o.tr[i] = k; } else o.tr[i] = null; }
+function trGuide(id){ let n = 0; wantTr(id).forEach((k, i) => { const o = R.own[id]; if ((o.tr || [])[i] !== k && R.tr[k]) { trPut(id, i, k); n++; } }); return n; }
+/* เลือกชุดที่ให้โบนัสมากสุดจากของที่มี แล้วเติมช่องว่างด้วยอะไรก็ได้ */
+function trBest(id){
+  const o = R.own[id], cur = (o.tr || []).slice(), av = k => (R.tr[k] || 0) + (cur.includes(k) ? 1 : 0), old = JSON.stringify(cur), W = GD[id].set.map(x => x[0]), P = [null, null, null, null, null, null];
+  const free = () => [0, 1, 2, 3, 4, 5].filter(i => !P[i]);
+  for (let r = 0; r < 3; r++) { let b = null; for (const k in TSET) { if (P.some(x => x && x[0] === k)) continue; const s = free().filter(i => av(k + (i + 1))), n = s.length - s.length % 2, v = n * 10 + (W.includes(k) ? 5 : 0); if (n && (!b || v > b.v)) b = {k, s:s.slice(0, n), v}; } if (!b) break; b.s.forEach(i => { P[i] = b.k + (i + 1); }); }
+  free().forEach(i => { for (const k of [...W, ...Object.keys(TSET)]) if (av(k + (i + 1))) { P[i] = k + (i + 1); break; } });
+  P.forEach((k, i) => { if ((R.own[id].tr || [])[i] && R.own[id].tr[i] !== k) trPut(id, i, null); }); P.forEach((k, i) => { if (k && (R.own[id].tr || [])[i] !== k) trPut(id, i, k); });
+  return JSON.stringify(R.own[id].tr) !== old;
+}
+/* ---------- หน้าจอ ---------- */
+const gCol = h => { const c = h.c, L = [c.s, c.a, c.b, c.d].filter(x => /^#/.test(x || '')).map(x => { const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b); return {x, s:mx ? (mx - mn) / mx : 0, l:.3 * r + .59 * g + .11 * b}; }); const G = L.filter(q => q.l < .56 && q.s > .35).sort((a, b) => b.s * (1 - Math.abs(b.l - .38)) - a.s * (1 - Math.abs(a.l - .38))); return (G[0] || {x:'#7A5CC8'}).x; };
+const backTo = id => () => { rTeam(); rDetail(id); };
+const rgxTabs = id => { const o = R.own[id], p = ptLeft(id), can = p > 0 && ptUsed(id) < 50, n = (o.tr || []).filter(Boolean).length; return `<div class="rx-tabs"><button type="button" data-x="g"><img src="${RI('sa')}" alt=""><b>การ์ดแนะนำ</b><small>เล่นยังไง ใส่อะไร</small></button><button type="button" data-x="p"><img src="${RI(HMAP[id].cls + (o.br == null ? 0 : o.br))}" alt="" ${o.br == null ? 'class="dm"' : ''}><b>สายและสกิล</b><small>${o.lv < BR_LV ? `เลือกสายได้ตอน Lv.${BR_LV}` : o.br == null ? 'ยังไม่ได้เลือกสาย' : BRN[HMAP[id].cls][o.br].n}</small>${can || (o.br == null && o.lv >= BR_LV) ? `<em>${can ? p : '!'}</em>` : ''}</button><button type="button" data-x="t"><img src="${RI('s' + (Object.keys(setCnt(id))[0] || GD[id].set[0][0]))}" alt="" ${n ? '' : 'class="dm"'}><b>ชุดตรา</b><small>ใส่แล้ว ${n} จาก 6</small></button></div>`; };
+function rgxBind(p, id){ p.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { rSfx('tap'); p.remove(); ({g:rGuide, p:rPath, t:rStamp})[b.dataset.x](id); }); }
+/* สายและสกิล */
+function rPath(id){
+  const h = HMAP[id], o = R.own[id], body = rShell('สายและสกิล', backTo(id), 'rx'), S = skOf(id), L = ptLeft(id), B = BRN[h.cls], col = gCol(h), ok = o.lv >= BR_LV, plan = planOf(id, ptAll(id));
+  const NM = {s1:['สกิล 1', S1[h.cls].n], s2:['สกิล 2', SK2[id].n], ult:['ท่าไม้ตาย', h.u.n], ps:['ร่างกาย', 'เลือด โจมตี ป้องกัน'], br:['สายอาชีพ', o.br == null ? 'เลือกสายก่อน' : B[o.br].n]};
+  const eff = (k, l) => k === 'br' ? (o.br == null ? '' : B[o.br].d(B[o.br].m(l))) : l ? mTxt(NSTEP[k](l)) : {s1:'แต้มละ 4%', s2:'แต้มละ 4%', ult:'แต้มละ 3%', ps:'แต้มละ 1% ทั้งสามค่า'}[k], x10 = k => k === 'br' ? (o.br == null ? '' : B[o.br].x.d) : NX10[k][0];
+  body.innerHTML = `<div style="--c:${col}"><section class="rx-hd">${pupH(h)}<div><b>${rEsc(h.n)}</b><span>Lv.${o.lv} แต้มทั้งหมด ${ptAll(id)}</span><strong>${L}<small>แต้มเหลือ</small></strong></div></section>
+    <h3 class="rx-h">เลือกสายอาชีพ</h3>${ok ? '' : `<p class="rg-small">ถึง Lv.${BR_LV} แล้วค่อยเลือก ดูไว้ก่อนได้</p>`}<div class="rx-brs">${B.map((b, i) => `<button type="button" data-b="${i}" class="${o.br === i ? 'on' : ''}" style="--c:${b.c}" ${ok ? '' : 'disabled'}>${rPin(h.cls + i, 62)}<div><b>${b.n}${GD[id].b === i ? '<i>เหมาะกับน้อง</i>' : ''}</b><span>${b.t}</span><small>${b.d(b.m(o.br === i ? S[4] : 0))}</small></div></button>`).join('')}</div>
+    <h3 class="rx-h">อัปสกิล</h3><div class="rx-nodes">${NODE.map((k, i) => { const l = S[i], lock = k === 'br' && o.br == null; return `<div class="${l >= 10 ? 'mx' : ''}"><header><i>${NM[k][0]}</i><b>${rEsc(NM[k][1])}</b><span>${l}/10</span></header><div class="rx-bar">${Array.from({length:10}, (_, q) => `<i class="${q < l ? 'y' : q < plan[i] ? 'p' : ''}"></i>`).join('')}</div><p>${eff(k, l)}</p>${x10(k) ? `<small>ครบ 10 แต้ม: ${x10(k)}</small>` : ''}<div class="rx-pm"><button type="button" data-d="${i}" aria-label="ลดแต้ม${NM[k][0]}" ${l ? '' : 'disabled'}>−</button><button type="button" data-u="${i}" aria-label="เพิ่มแต้ม${NM[k][0]}" ${L > 0 && l < 10 && !lock ? '' : 'disabled'}>+</button></div></div>`; }).join('')}</div>
+    <p class="rg-small">ช่องสีจางคือจุดที่การ์ดแนะนำให้อัปถึง ย้ายแต้มและเปลี่ยนสายได้ตลอด ไม่เสียอะไรเลย</p></div>
+    <div class="rx-foot"><button type="button" class="rg-btn" data-rs ${ptUsed(id) ? '' : 'disabled'}>ล้างแต้ม</button><button type="button" class="rg-btn main" data-au>จัดให้ตามการ์ด</button></div>`;
+  const set = s => { o.sk = s; rSave(); const y = RR.scrollTop; rPath(id); RR.scrollTop = y; };
+  body.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const s = S.slice(); s[b.dataset.u]++; rSfx(s[b.dataset.u] === 10 ? 'win' : 'pop'); if (s[b.dataset.u] === 10) rToast('ครบ 10 แต้ม ปลดของแถมแล้ว'); set(s); });
+  body.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const s = S.slice(); s[b.dataset.d]--; rSfx('tap'); set(s); });
+  body.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (o.br === +b.dataset.b) return; o.br = +b.dataset.b; rSfx('ok'); rToast('เข้าสาย' + B[o.br].n + 'แล้ว'); set(S); });
+  body.querySelector('[data-rs]').onclick = () => { rSfx('tap'); set([0, 0, 0, 0, 0]); };
+  body.querySelector('[data-au]').onclick = () => { if (ok) o.br = GD[id].b; const s = planOf(id, ptAll(id)); if (o.br == null) { const r = s[4]; s[4] = 0; let q = r; for (const k of GD[id].o) { const i = NODE.indexOf(k); if (i === 4) continue; const a = Math.min(10 - s[i], q); s[i] += a; q -= a; } } rSfx('win'); rToast('จัดให้เรียบร้อย'); set(s); };
+}
+/* ชุดตรา */
+const tSlot = (k, i, o) => `<${o ? 'span' : 'button type="button"'} class="rx-sl${k ? ' on' : ''}" ${o ? '' : `data-i="${i}"`} style="--c:${k ? TSET[k[0]].c : '#D9C3D0'}">${k ? rPin('s' + k[0], 58) : '<u>+</u>'}<small>${TSLOT[i]}</small></${o ? 'span' : 'button'}>`;
+const setRows = (C, rec) => Object.entries(C).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="rx-set" style="--c:${TSET[k].c}">${rPin('s' + k, 46)}<div><b>${TSET[k].n} <i>${rec ? `ใส่ ${n} ชิ้น` : `${n}/6`}</i></b>${[0, 1, 2].map(i => `<span class="${n >= (i + 1) * 2 ? 'y' : ''}"><em>${(i + 1) * 2} ชิ้น</em>${setB(k, i)}</span>`).join('')}</div></div>`).join('');
+function rStamp(id){
+  const h = HMAP[id], o = R.own[id], T = o.tr || [], C = setCnt(id), body = rShell('ชุดตรา', backTo(id), 'rx'), col = gCol(h), want = wantTr(id), hv = want.filter((k, i) => T[i] === k || R.tr[k]).length;
+  body.innerHTML = `<div style="--c:${col}"><section class="rx-ring">${[0, 1, 2, 3, 4, 5].map(i => tSlot(T[i], i)).join('')}<div class="rx-mid">${pupH(h)}<b>${rEsc(h.n)}</b></div></section>
+    <div class="rx-act"><button type="button" class="rg-btn main" data-gd>ใส่ตามการ์ด</button><button type="button" class="rg-btn" data-bs>จัดชุดดีสุดที่มี</button><button type="button" class="rg-btn ghost" data-of ${T.some(Boolean) ? '' : 'disabled'}>ถอดหมด</button></div>
+    <h3 class="rx-h">โบนัสตอนนี้</h3>${Object.keys(C).length ? setRows(C) : '<p class="rg-small">ยังไม่ได้ใส่ ตราทุกชิ้นให้เลือดและโจมตีชิ้นละ 2% ใส่ชุดเดียวกันครบ 2 4 6 ชิ้นได้โบนัสเพิ่ม</p>'}
+    <h3 class="rx-h">ชุดที่การ์ดแนะนำ</h3>${setRows(Object.fromEntries(GD[id].set), 1)}<p class="rg-small">มีแล้ว ${hv} จาก 6 ชิ้น หาได้จากผจญภัยบทที่ ${GD[id].set.map(([k]) => 'abcdefghij'.indexOf(k) + 1).join(' กับบทที่ ')}</p></div>`;
+  const re = () => { rSave(); const y = RR.scrollTop; rStamp(id); RR.scrollTop = y; };
+  body.querySelector('[data-gd]').onclick = () => { const n = trGuide(id); rSfx(n ? 'win' : 'no'); rToast(n ? `ใส่ให้แล้ว ${n} ชิ้น` : hv ? 'ที่มีใส่ครบแล้ว ขาดชิ้นไหนทำเองด้วยหมึกได้' : `ยังไม่มีชุดนี้ ไปเก็บที่บทที่ ${'abcdefghij'.indexOf(GD[id].set[0][0]) + 1}`); re(); };
+  body.querySelector('[data-bs]').onclick = () => { const y = trBest(id); rSfx(y ? 'win' : 'tap'); rToast(y ? 'จัดให้แล้ว' : 'ที่ใส่อยู่ดีสุดแล้ว'); re(); };
+  body.querySelector('[data-of]').onclick = () => { T.forEach((k, i) => { if (k) trPut(id, i, null); }); rSfx('tap'); re(); };
+  body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { rSfx('tap'); trPick(+b.dataset.i, T[+b.dataset.i], k => { trPut(id, +b.dataset.i, k); re(); }); });
+}
+function trPick(i, cur, done){
+  const p = rPop(`<div class="rg-ss"><h3>ตรา${TSLOT[i]}</h3><p>หมึก ${R.ink} ขวด ทำตราที่ยังไม่มีใช้ ${INK_COST} ขวด</p><div class="rx-pk">${Object.keys(TSET).map(k => { const n = R.tr[k + (i + 1)] || 0, on = cur === k + (i + 1); return `<div class="${n || on ? '' : 'no'}">${rPin('s' + k, 54)}<b>${TSET[k].n}</b><small>${TSET[k].w}</small>${on ? '<button type="button" class="rg-btn" disabled>ใส่อยู่</button>' : n ? `<button type="button" class="rg-btn main" data-k="${k}">ใส่ (มี ${n})</button>` : `<button type="button" class="rg-btn" data-mk="${k}" ${R.ink >= INK_COST ? '' : 'disabled'}>ทำเลย</button>`}</div>`; }).join('')}</div>${cur ? '<button type="button" class="rg-btn" data-un>ถอดออก</button>' : ''}<button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
+  p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { rSfx('ok'); p.remove(); done(b.dataset.k + (i + 1)); });
+  p.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { if (R.ink < INK_COST) return; R.ink -= INK_COST; trAdd(b.dataset.mk + (i + 1)); rSfx('win'); p.remove(); done(b.dataset.mk + (i + 1)); });
+  const u = p.querySelector('[data-un]'); if (u) u.onclick = () => { rSfx('tap'); p.remove(); done(null); };
+}
+/* การ์ดแนะนำตัวละคร */
+function rGuide(id, back){
+  const h = HMAP[id], g = GD[id], own = !!R.own[id], body = rShell('การ์ดแนะนำ', back || (own ? backTo(id) : rTeam), 'rx gd'), col = gCol(h), b = BRN[h.cls][g.b], mx = [24, 32, 40][Math.min(2, h.r - 3)], s = planOf(id, 40), s1 = planOf(id, 24), NM = {s1:S1[h.cls].n, s2:SK2[id].n, ult:h.u.n, ps:'ร่างกาย', br:'สาย' + b.n}, T = [id, ...g.tm.map(x => x[0])], sy = synOf(T);
+  const all = HEROES.map(x => x.id), ix = all.indexOf(id);
+  body.innerHTML = `<article class="rx-g" style="--c:${col}">
+    <header><div class="rx-gt"><small>${CLS[h.cls].t} สาย${b.n}</small><b>${rEsc(h.n)}</b><p>${g.t}</p><span>${eIc(HEL[id], 24)} ธาตุ${EL[HEL[id]].t}<i>${'★'.repeat(h.r)}</i></span></div><div class="rx-ga">${pupH(h)}</div>${rPin(h.cls + g.b, 74)}</header>
+    <section><h3><i>1</i>อัปสกิลแบบนี้</h3><div class="rx-pl">${g.o.map((k, i) => { const q = NODE.indexOf(k); return s[q] ? `<div class="${i < 2 ? 'top' : ''}"><em>${i + 1}</em><b>${rEsc(NM[k])}</b><span>${s1[q] ? `Lv.30 ได้ ${s1[q]}` : 'ค่อยอัปหลัง Lv.30'}</span><strong>${s[q]}</strong></div>` : ''; }).join('')}</div><p class="rx-cb"><b>คอมโบ</b>${g.cb}</p><p class="rx-xt"><b>ของแถมสายนี้</b>${b.x.d} เมื่ออัปสายครบ 10</p></section>
+    <div class="rx-gw"><section class="y"><h4>จุดเด่น</h4><ul>${g.g.map(x => `<li>${x}</li>`).join('')}</ul></section><section class="n"><h4>จุดอ่อน</h4><ul>${g.w.map(x => `<li>${x}</li>`).join('')}</ul></section></div>
+    <section><h3><i>2</i>ชุดตราที่เข้ากับน้อง</h3><div class="rx-6">${wantTr(id).map((k, i) => tSlot(k, i, 1)).join('')}</div>${setRows(Object.fromEntries(g.set), 1)}<p class="rx-xt"><b>หาที่ไหน</b>${g.set.map(([k]) => `บทที่ ${'abcdefghij'.indexOf(k) + 1} ${CHAPTERS['abcdefghij'.indexOf(k)].t}`).join(' และ ')}</p></section>
+    <section><h3><i>3</i>ของสวมใส่</h3><div class="rx-eq">${(h.cls === 'tank' ? ['p', 'w', 'b'] : h.cls === 'heal' ? ['w', 'p', 'b'] : ['b', 'w', 'p']).map((k, i) => `<div>${gIc(k + 5)}<b>${GEAR[k].n}</b><small>${['อัปก่อนเลย', 'ชิ้นที่สอง', 'ทำทีหลังได้'][i]}</small></div>`).join('')}</div></section>
+    <section><h3><i>4</i>ทีมแนะนำ</h3><div class="rx-tm">${T.map((t, i) => `<button type="button" data-t="${t}" class="${R.own[t] ? '' : 'no'}">${rBust(HMAP[t])}<b>${rEsc(HMAP[t].n)}</b><i class="c-${HMAP[t].cls}">${CLS[HMAP[t].cls].t}</i><small>${i ? g.tm[i - 1][1] : 'ตัวหลักของทีม'}</small>${R.own[t] ? '' : '<u>ยังไม่มี</u>'}</button>`).join('')}</div>${sy.map(x => `<p class="rx-sy"><b>${x.n}</b>${mTxt(x.m)}</p>`).join('')}</section>
+    <footer>ทีมสายสีชมพู ศึกรถไฟน้อย</footer></article>
+    <div class="rx-nav"><button type="button" class="rg-btn" data-go="${all[(ix + all.length - 1) % all.length]}">ตัวก่อนหน้า</button>${own ? '<button type="button" class="rg-btn main" data-use>ใช้ตามการ์ดนี้</button>' : ''}<button type="button" class="rg-btn" data-go="${all[(ix + 1) % all.length]}">ตัวถัดไป</button></div>`;
+  RR.scrollTop = 0;
+  body.querySelectorAll('.rx-nav [data-go]').forEach(q => q.onclick = () => { rSfx('tap'); rGuide(q.dataset.go, back || rTeam); });
+  body.querySelectorAll('[data-t]').forEach(q => q.onclick = () => { if (q.dataset.t !== id) { rSfx('tap'); rGuide(q.dataset.t, back || rTeam); } });
+  const u = body.querySelector('[data-use]'); if (u) u.onclick = () => {
+    const o = R.own[id], L = []; if (o.lv >= BR_LV) { o.br = g.b; o.sk = planOf(id, ptAll(id)); L.push('เข้าสาย' + b.n + ' และอัปสกิลให้แล้ว'); } else L.push(`เลือกสายได้ตอน Lv.${BR_LV}`);
+    const n = trGuide(id); if (n) L.push(`ใส่ตราให้ ${n} ชิ้น`); const e = gearBest(id); if (e) L.push(`เปลี่ยนของสวมใส่ ${e} ช่อง`);
+    const tm = T.every(t => R.own[t]); rSave(); rSfx('win'); const p = rPop(`<div class="rg-ss"><h3>จัดให้แล้ว</h3>${L.map(x => `<p>${x}</p>`).join('')}${tm ? '<button type="button" class="rg-btn main" data-tm>ใช้ทีมนี้ออกรบเลย</button>' : `<p class="rg-small">ทีมแนะนำยังขาด ${T.filter(t => !R.own[t]).map(t => HMAP[t].n).join(' และ ')}</p>`}<button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
+    const q = p.querySelector('[data-tm]'); if (q) q.onclick = () => { R.team = [...T].sort((a, c) => ['tank', 'atk', 'mag', 'heal'].indexOf(HMAP[a].cls) - ['tank', 'atk', 'mag', 'heal'].indexOf(HMAP[c].cls)); rSave(); rSfx('ok'); p.remove(); rToast('ทีมพร้อมลุย'); }; };
+}
+/* สมุดสะสม */
+let bookT = 's';
+function rBook(){
+  const body = rShell('สมุดสะสม', rHome, 'rx'), n = stkN(), F = Object.keys(FOES), next = STK.find(x => n < x[0]), T = Object.keys(TSET), sum = Object.values(R.tr).reduce((a, b) => a + b, 0);
+  body.innerHTML = `<div class="rg-filt">${[['s', 'สติกเกอร์'], ['t', 'ตรา'], ['c', 'การ์ดแนะนำ']].map(([k, t]) => `<button type="button" data-tb="${k}" class="${bookT === k ? 'on' : ''}">${t}</button>`).join('')}</div>` + (bookT === 's' ? `<section class="rg-box"><h3>สติกเกอร์ตัวป่วน ${n}/${F.length}</h3><p class="rg-small">ชนะแล้วมีโอกาสได้สติกเกอร์ของตัวที่เพิ่งสู้ ${next ? `อีก ${next[0] - n} แผ่น ทุกตัวละครได้${mTxt(next[1])}` : 'ครบทั้งเล่มแล้ว เก่งมาก'}</p><div class="rx-mile">${STK.map(([c, m]) => `<span class="${n >= c ? 'y' : ''}"><b>${c}</b>${mTxt(m)}</span>`).join('')}</div><div class="rx-stk">${F.map((f, i) => `<div class="${R.stk[f] ? 'y' : ''}${FOES[f].boss ? ' bs' : ''}" style="--r:${(i * 37 % 7) - 3}deg">${rFoeBust(f)}<small>${R.stk[f] ? FOES[f].n : '???'}</small></div>`).join('')}</div></section>`
+    : bookT === 't' ? `<section class="rg-box"><h3>ตราในสมุด ${sum} ชิ้น หมึก ${R.ink} ขวด</h3><p class="rg-small">บทละชุด บอสได้ 2 ชิ้น โหมดชั่วโมงเร่งด่วนได้ 2 ถึง 3 ชิ้น ตราซ้ำเปลี่ยนเป็นหมึกได้ชิ้นละ 1 ขวด</p><button type="button" class="rg-btn${sum ? ' main' : ''}" data-ex>เปลี่ยนตราที่ซ้ำเป็นหมึก</button></section>${T.map((k, i) => `<div class="rx-set" style="--c:${TSET[k].c}">${rPin('s' + k, 54)}<div><b>${TSET[k].n} <i>บทที่ ${i + 1}</i></b><small>เหมาะกับ${TSET[k].w}</small>${[0, 1, 2].map(q => `<span class="y"><em>${(q + 1) * 2} ชิ้น</em>${setB(k, q)}</span>`).join('')}<div class="rx-own">${TSLOT.map((t, q) => `<u class="${R.tr[k + (q + 1)] ? 'y' : ''}">${t}${R.tr[k + (q + 1)] ? ' ' + R.tr[k + (q + 1)] : ''}</u>`).join('')}</div></div></div>`).join('')}`
+    : `<section class="rg-box"><h3>การ์ดแนะนำครบ ${HEROES.length} ตัว</h3><p class="rg-small">แต่ละใบบอกว่าอัปอะไรก่อน ใส่ตราชุดไหน และเข้าทีมกับใคร ตัวที่ยังไม่มีก็ดูได้</p></section><div class="rx-cl">${HEROES.map(h => `<button type="button" data-g="${h.id}" style="--c:${gCol(h)}" class="${R.own[h.id] ? '' : 'no'}">${rBust(h)}<div><b>${rEsc(h.n)}</b><small>${GD[h.id].t}</small></div>${rPin(h.cls + GD[h.id].b, 40)}</button>`).join('')}</div>`);
+  body.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { bookT = b.dataset.tb; rSfx('tap'); rBook(); });
+  body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { rSfx('tap'); rGuide(b.dataset.g, rBook); });
+  const x = body.querySelector('[data-ex]'); if (x) x.onclick = () => { let c = 0; Object.keys(R.tr).forEach(k => { const v = R.tr[k]; if (v > 1) { c += v - 1; R.tr[k] = 1; } }); if (!c) { rToast('ยังไม่มีตราซ้ำ เก็บไว้ชิ้นละหนึ่งเสมอ'); rSfx('no'); return; } R.ink += c; rSave(); rSfx('win'); rToast(`ได้หมึก ${c} ขวด`); rBook(); };
+}
+/* ทีมเข้าขา แสดงในหน้าทีม */
+const synHtml = () => { const T = R.team.filter(id => R.own[id]), S = synOf(T); return `<div class="rx-syn">${S.map(s => `<span><b>${s.n}</b>${mTxt(s.m)}</span>`).join('') || '<span class="n">ทีมนี้ยังไม่มีโบนัสเข้าขา</span>'}<button type="button" data-sy>ดูทั้งหมด</button></div>`; };
+function rSyn(){ const T = R.team.filter(id => R.own[id]), on = synOf(T); rPop(`<div class="rg-ss"><h3>ทีมเข้าขา</h3><p>จัดทีมตรงเงื่อนไข ทั้งทีมได้โบนัส ได้พร้อมกันหลายข้อ</p>${SYN.map(s => `<p class="rx-sy${on.includes(s) ? ' y' : ''}"><b>${s.n}</b><span>${s.d}</span><em>${mTxt(s.m)}</em></p>`).join('')}<button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`); }
+/* ของขวัญเปิดระบบ: ตราครบชุดให้ตัวแรกในทีม */
+function gift5(){ if (R.x5) return; R.x5 = 1; const id = R.team.find(i => R.own[i]) || Object.keys(R.own)[0]; wantTr(id).forEach(k => trAdd(k)); R.ink += 8; rSave();
+  const p = rPop(`<div class="rg-ss"><h3>ระบบใหม่มาแล้ว</h3><div class="rx-6">${wantTr(id).map((k, i) => tSlot(k, i, 1)).join('')}</div><p>ตอนนี้น้องรถไฟทุกตัวมีสายอาชีพให้เลือก มีแต้มสกิลให้อัป และใส่ชุดตราได้ เลเวลที่เก็บไว้แล้วได้แต้มย้อนหลังครบทุกแต้ม</p><p>รับชุดตราครบ 6 ชิ้นสำหรับ<b>${rEsc(HMAP[id].n)}</b> และหมึก 8 ขวด</p><button type="button" class="rg-btn main" data-gg>เปิดการ์ดแนะนำ</button><button type="button" class="rg-btn ghost" data-close>ดูทีหลัง</button></div>`);
+  p.querySelector('[data-gg]').onclick = () => { rSfx('ok'); p.remove(); RR.querySelectorAll('.rg-pop').forEach(x => x.remove()); rGuide(id); }; }
+/*<RGX*/
 /* ---------- ระบบต่อสู้ 3 ต่อ 3 เดินตามความเร็ว ---------- */
-function stageInfo(c, s){
-  const C = CHAPTERS[c], L = C.lv + s, boss = s === STAGES_PER - 1;
+function stageInfo(c, s, h){
+  const C = CHAPTERS[c], L = C.lv + s + (h ? HARD(c) : 0), boss = s === STAGES_PER - 1;
   let seed = (c + 1) * 97 + s * 13; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const foes = boss ? [C.pool[Math.floor(rnd() * C.pool.length)], C.boss, C.pool[Math.floor(rnd() * C.pool.length)]] : [0, 1, 2].map(() => C.pool[Math.floor(rnd() * C.pool.length)]);
-  return {c, s, L, boss, foes, name:`${c + 1}-${s + 1}`};
+  return {c, s, h:h ? 1 : 0, L, boss, foes, name:`${h ? 'เร่งด่วน ' : ''}${c + 1}-${s + 1}`};
 }
+/* โหมดชั่วโมงเร่งด่วน: ศัตรูเลเวลบวกเพิ่มเท่านี้ */
+const HARD = c => 36 + c * 4;
 function mkHero(id, i){
   const o = R.own[id], h = HMAP[id], s = stat(id, o.lv, o.cn, o.pr);
-  const P = PASSIVE[id] || {}, u = {side:0, i, id, h, P, el:HEL[id], ulv:ulOf(id), name:h.n, cls:h.cls, mhp:s.hp, hp:s.hp, at:s.at, df:s.df, sp:s.sp, g:0, sh:0, st:{}, cd:0, lv:o.lv};
+  const P = PASSIVE[id] || {}, u = {side:0, i, id, h, P, m:modOf(id), el:HEL[id], ulv:ulOf(id), name:h.n, cls:h.cls, mhp:s.hp, hp:s.hp, at:s.at, df:s.df, sp:s.sp, g:0, sh:0, st:{}, cd:0, lv:o.lv};
   if (P.t === 'selfAtk') u.at = Math.round(u.at * (1 + P.v)); if (P.t === 'selfDef') u.df = Math.round(u.df * (1 + P.v)); if (P.t === 'selfHp') { u.mhp = Math.round(u.mhp * (1 + P.v)); u.hp = u.mhp; }
   return u;
 }
 function mkFoe(k, i, L){
   const F = FOES[k], B = BASE[F.cls], m = (1 + .095 * (L - 1)) * (.8 + Math.min(.48, (L - 1) * .06));
-  const u = {side:1, i, foe:k, F, P:{}, el:F.el, name:F.n, cls:F.cls, boss:!!F.boss, mhp:Math.round(B.hp * m * F.hp), at:Math.round(B.at * m * F.at), df:Math.round(B.df * m * F.df), sp:F.sp, g:0, sh:0, st:{}, cd:0, lv:L};
+  const u = {side:1, i, foe:k, F, P:{}, m:{}, el:F.el, name:F.n, cls:F.cls, boss:!!F.boss, mhp:Math.round(B.hp * m * F.hp), at:Math.round(B.at * m * F.at), df:Math.round(B.df * m * F.df), sp:F.sp, g:0, sh:0, st:{}, cd:0, lv:L};
   u.hp = u.mhp; return u;
 }
 function newBattle(info){
   const H = R.team.filter(id => R.own[id]).map((id, i) => mkHero(id, i)), F = info.foes.map((k, i) => mkFoe(k, i, info.L));
+  synOf(H.map(u => u.id)).forEach(s => H.forEach(u => { modAdd(u.m, s.m); if (s.m.hp) u.hp = u.mhp = Math.round(u.mhp * (1 + s.m.hp)); if (s.m.at) u.at = Math.round(u.at * (1 + s.m.at)); if (s.m.df) u.df = Math.round(u.df * (1 + s.m.df)); if (s.m.sp) u.sp += s.m.sp; }));
+  const TM = k => H.reduce((a, u) => a + (u.m[k] || 0), 0), tdr = TM('tdr'), tat = TM('tat'), tss = TM('tss'); H.forEach(u => { u.dr = Math.min(.5, tdr + (u.m.dr || 0)); u.at = Math.round(u.at * (1 + tat)); });
   const aura = t => H.filter(u => u.P.t === t).reduce((s, u) => s + u.P.v, 0);
-  H.forEach(u => { u.sp = Math.round(u.sp * (1 + aura('teamSpd'))); u.at = Math.round(u.at * (1 + aura('teamAtk'))); u.df = Math.round(u.df * (1 + aura('teamDef'))); u.g = Math.min(99, aura('gaugeStart')); const sh = aura('startShield'); if (sh) u.sh = Math.round(u.mhp * sh); });
+  H.forEach(u => { u.sp = Math.round(u.sp * (1 + aura('teamSpd'))); u.at = Math.round(u.at * (1 + aura('teamAtk'))); u.df = Math.round(u.df * (1 + aura('teamDef'))); u.g = Math.min(99, aura('gaugeStart') + (u.m.gs || 0)); const sh = aura('startShield') + tss + (u.m.ss || 0); if (sh) u.sh = Math.round(u.mhp * sh); });
   const es = aura('enemySlow'); F.forEach(u => { u.sp = Math.round(u.sp * (1 - es)); });
   const U = H.concat(F); U.forEach(u => u.av = 1000 / u.sp);
   return {info, U, t:0, q:[], over:0, ults:0, turn:0, pend:null, tgt:null};
 }
 /* กันการสู้ยืดเยื้อ: ครบ 70 จังหวะแล้วทุกฝ่ายเริ่มล้า ตีแรงขึ้น ฮีลและเกราะเบาลง */
-let bTurn = 0; const heat = () => 1 + Math.max(0, bTurn - 70) / 32, tired = () => 1 / heat();
+let bTurn = 0, KD = '', KA = null, KO = 0; /* ท่าที่กำลังใช้ ใครใช้ และตีหลายตัวไหม */
+const heat = () => 1 + Math.max(0, bTurn - 70) / 32, tired = () => 1 / heat();
 const alive = (B, side) => B.U.filter(u => u.side === side && u.hp > 0);
 function pickTarget(B, a, kind){
   const E = alive(B, 1 - a.side); if (!E.length) return null;
@@ -805,17 +1021,21 @@ function hit(B, a, d, mult, ev, tag){
   if (!d || d.hp <= 0) return 0;
   if (d.P.t === 'dodge' && tag !== 'burn' && Math.random() < d.P.v) { ev.push({k:'st', d, s:'หลบได้!'}); return 0; }
   const em = tag === 'thorn' ? 1 : elMul(a.el, d.el);
-  let n = a.at * (a.st.up > 0 ? 1.3 : 1) * em * heat() * mult * 100 / (100 + d.df * (d.st.brk > 0 ? .55 : 1)) * (.92 + Math.random() * .16);
-  const crit = Math.random() < (a.cls === 'atk' ? .22 : .1) + (a.P.t === 'crit' ? a.P.v : 0); if (crit) n *= 1.6; n = Math.max(1, Math.round(n));
+  const m = a.m, sk = a === KA && tag !== 'thorn' && tag !== 'burn'; let k = 1;
+  if (sk) { k += (m[KD] || 0) + (KO || tag === 'splash' ? m.aoe || 0 : 0) + (m.low && d.hp < d.mhp / 2 ? m.low : 0) + (m.aff && (d.st.burn || d.st.slow > 0 || d.st.brk > 0 || d.st.stun > 0) ? m.aff : 0); }
+  k *= 1 - (d.dr || 0); if (d.m.tdn && d.st.taunt > 0) k *= 1 - d.m.tdn;
+  let n = a.at * k * (a.st.up > 0 ? 1.3 : 1) * em * heat() * mult * 100 / (100 + d.df * (d.st.brk > 0 ? .55 : 1) * (1 - (m.pen || 0))) * (.92 + Math.random() * .16);
+  const crit = Math.random() < (a.cls === 'atk' ? .22 : .1) + (a.P.t === 'crit' ? a.P.v : 0) + (m.cr || 0); if (crit) { n *= 1.6 + (m.cd || 0); if (sk && m.cg) a.g = Math.min(100, a.g + m.cg); } n = Math.max(1, Math.round(n));
   let s = 0; if (d.sh > 0) { s = Math.min(d.sh, n); d.sh -= s; }
-  d.hp = Math.max(0, d.hp - (n - s)); d.g = Math.min(100, d.g + 10 * (d.P.t === 'gaugeRate' ? 1 + d.P.v : 1));
-  ev.push({k:'hit', a, d, n, crit, tag, em}); if (d.boss && !d.rage && d.hp > 0 && d.hp < d.mhp / 2) { d.rage = 1; d.at = Math.round(d.at * 1.18); d.sp = Math.round(d.sp * 1.1); d.g = Math.min(100, d.g + 35); ev.push({k:'rage', d}); } if (d.hp <= 0) { d.st = {}; d.sh = 0; ev.push({k:'dead', d}); if (a.P.t === 'killGauge') a.g = Math.min(100, a.g + a.P.v); }
-  if (a.P.t === 'lifesteal' && a !== d && a.hp > 0) heal(a, n * a.P.v, ev);
-  if (d.P.t === 'thorns' && a !== d && d.hp > 0 && a.hp > 0 && tag !== 'thorn') { const t = Math.max(1, Math.round(n * d.P.v)); a.hp = Math.max(0, a.hp - t); ev.push({k:'hit', a:d, d:a, n:t, tag:'thorn'}); if (a.hp <= 0) { a.st = {}; a.sh = 0; ev.push({k:'dead', d:a}); } }
+  d.hp = Math.max(0, d.hp - (n - s)); d.g = Math.min(100, d.g + 10 * ((d.P.t === 'gaugeRate' ? 1 + d.P.v : 1) + (d.m.gr || 0)));
+  ev.push({k:'hit', a, d, n, crit, tag, em}); if (d.boss && !d.rage && d.hp > 0 && d.hp < d.mhp / 2) { d.rage = 1; d.at = Math.round(d.at * 1.18); d.sp = Math.round(d.sp * 1.1); d.g = Math.min(100, d.g + 35); ev.push({k:'rage', d}); } if (d.hp <= 0) { d.st = {}; d.sh = 0; ev.push({k:'dead', d}); if (a.P.t === 'killGauge') a.g = Math.min(100, a.g + a.P.v); if (m.kg && sk) a.g = Math.min(100, a.g + m.kg); if (m.again && sk && alive(B, 1).length) { a.av = B.t + .001; ev.push({k:'st', d:a, s:'ไปต่อเลย!'}); } }
+  const ls = (a.P.t === 'lifesteal' ? a.P.v : 0) + (m.ls || 0), th = (d.P.t === 'thorns' ? d.P.v : 0) + (d.m.th || 0);
+  if (ls && a !== d && a.hp > 0) heal(a, n * ls, ev);
+  if (th && a !== d && d.hp > 0 && a.hp > 0 && tag !== 'thorn') { const t = Math.max(1, Math.round(n * th)); a.hp = Math.max(0, a.hp - t); ev.push({k:'hit', a:d, d:a, n:t, tag:'thorn'}); if (a.hp <= 0) { a.st = {}; a.sh = 0; ev.push({k:'dead', d:a}); } }
   return n;
 }
-const heal = (u, n, ev, by) => { if (u.hp <= 0) return; if (by && by.P.t === 'healPow') n *= 1 + by.P.v; n = Math.round(Math.min(n * (u.side ? .4 : 1) * tired(), u.mhp - u.hp)); u.hp += n; ev.push({k:'heal', d:u, n}); };
-const shield = (u, n, ev) => { if (u.hp <= 0) return; n *= (u.side && !u.boss ? .35 : 1) * tired(); u.sh = Math.round(Math.min(u.mhp * .5, u.sh + n)); ev.push({k:'shield', d:u, n:Math.round(n)}); };
+const heal = (u, n, ev, by) => { if (u.hp <= 0) return; if (by) { if (by.P.t === 'healPow') n *= 1 + by.P.v; n *= 1 + (by.m.heal || 0) + (by === KA ? by.m[KD] || 0 : 0) + (by.m.hlow && u.hp < u.mhp * .3 ? by.m.hlow : 0); if (by.m.clr) ['burn', 'slow', 'brk'].forEach(k => delete u.st[k]); } n = Math.round(n * (u.side ? .4 : 1) * tired()); const g = Math.min(n, u.mhp - u.hp), x = n - g; u.hp += g; if (g || !by) ev.push({k:'heal', d:u, n:g}); if (by && by.m.over && x > 0) { const s = Math.round(Math.min(u.mhp * .5, u.sh + x * by.m.over)), q = s - u.sh; if (q > 0) { u.sh = s; ev.push({k:'shield', d:u, n:q}); } } };
+const shield = (u, n, ev) => { if (u.hp <= 0) return; n *= (u.side && !u.boss ? .35 : 1) * tired(); if (KA && !KA.side) n *= 1 + (KA.m[KD] || 0) + (KA.m.shp || 0); u.sh = Math.round(Math.min(u.mhp * .5, u.sh + n)); ev.push({k:'shield', d:u, n:Math.round(n)}); };
 function doUlt(B, a, ev){
   const u = a.side === 0 ? a.h.u : {n:a.F.u || 'อาละวาด', t:'b_' + a.foe, v:1.4};
   a.g = 0; ev.push({k:'ult', a, n:u.n}); if (a.side === 0) { B.ults++; }
@@ -846,7 +1066,7 @@ function doUlt(B, a, ev){
   }
 }
 function lowest(B, side){ const A = alive(B, side); return A.length ? A.reduce((m, y) => y.hp / y.mhp < m.hp / m.mhp ? y : m) : null; }
-function gainG(a, n){ a.g = Math.min(100, a.g + n * (a.P.t === 'gaugeRate' ? 1 + a.P.v : 1)); }
+function gainG(a, n){ a.g = Math.min(100, a.g + n * ((a.P.t === 'gaugeRate' ? 1 + a.P.v : 1) + (a.m.gr || 0))); }
 function doNormal(B, a, ev){
   const d = pickTarget(B, a); if (!d) return; ev.push({k:'sk', a, n:a.side ? '' : S1[a.cls].n});
   if (a.cls === 'atk') hit(B, a, d, 1, ev);
@@ -855,17 +1075,19 @@ function doNormal(B, a, ev){
   else { hit(B, a, d, .75, ev); shield(a, a.at * .8, ev); }
   if (a.P.t === 'healOnBasic') { const x = lowest(B, a.side); if (x && x.hp < x.mhp) heal(x, x.mhp * a.P.v, ev, a); }
   if (a.P.t === 'burnChance' && d.hp > 0 && Math.random() < a.P.v) { d.st.burn = {t:2, d:Math.round(a.at * .3)}; ev.push({k:'st', d, s:'ติดไฟ!'}); }
-  gainG(a, 28);
+  if (!a.side && d.hp > 0) { const m = a.m, z = d.boss ? .5 : 1; if (m.bc && Math.random() < m.bc) { d.st.burn = {t:2, d:Math.round(a.at * .3)}; ev.push({k:'st', d, s:'ติดไฟ!'}); } if (m.sc && Math.random() < m.sc) { d.st.slow = 2; ev.push({k:'st', d, s:'ช้าลง'}); } if (m.tc && Math.random() < m.tc * z) { d.st.stun = 1; ev.push({k:'st', d, s:'มึน'}); } }
+  gainG(a, 28 + (a.m.g1 || 0));
 }
 function doS2(B, a, ev){
   const K = SK2[a.id], E = () => alive(B, 1 - a.side), A = () => alive(B, a.side), aff = d => { if (!d || d.hp <= 0) return; if (K.burn) { d.st.burn = {t:2, d:Math.round(a.at * (K.all ? .22 : .35))}; ev.push({k:'st', d, s:'ติดไฟ!'}); } if (K.slow) { d.st.slow = 2; ev.push({k:'st', d, s:'ช้าลง'}); } if (K.brk) { d.st.brk = 2; ev.push({k:'st', d, s:'เกราะบาง'}); } if (K.stun && Math.random() < K.stun * (d.boss ? .5 : 1)) { d.st.stun = 1; ev.push({k:'st', d, s:'มึน'}); } };
-  ev.push({k:'sk', a, n:K.n, s2:1}); a.cd = 3 - (a.P.t === 'cdr' ? a.P.v : 0) + 1;
+  ev.push({k:'sk', a, n:K.n, s2:1}); a.cd = Math.max(1, 3 - (a.P.t === 'cdr' ? a.P.v : 0) - (a.m.cdr || 0)) + 1;
   if (K.hit) { const d = pickTarget(B, a); for (let i = 0; i < K.hit[0]; i++) if (d && d.hp > 0) hit(B, a, d, K.hit[1], ev, 's2'); aff(d); }
   if (K.all) E().forEach(d => { hit(B, a, d, K.all, ev, 's2'); aff(d); });
   if (K.heal) A().forEach(x => heal(x, x.mhp * K.heal, ev, a)); if (K.low) { const x = lowest(B, a.side); if (x) heal(x, x.mhp * K.low, ev, a); }
   if (K.cl) A().forEach(x => { delete x.st.burn; delete x.st.slow; delete x.st.brk; });
   if (K.sh) shield(a, a.mhp * K.sh, ev); if (K.shA) A().forEach(x => shield(x, a.mhp * K.shA, ev)); if (K.tau) { a.st.taunt = K.tau; ev.push({k:'st', d:a, s:'มาตีนี่!'}); }
   if (K.g) A().forEach(x => { if (x !== a) gainG(x, K.g); }); if (K.up) { A().forEach(x => { x.st.up = Math.max(x.st.up || 0, K.up); }); ev.push({k:'st', d:a, s:'ทีมแรงขึ้น'}); } if (K.me) { a.st.up = 3; ev.push({k:'st', d:a, s:'แรงขึ้น'}); }
+  if (a.m.gA) A().forEach(x => { if (x !== a) gainG(x, a.m.gA); });
   gainG(a, 22);
 }
 /* บอทเลือกสกิลให้ (โหมดอัตโนมัติ) */
@@ -875,7 +1097,11 @@ function aiPick(B, a){
   return 's1';
 }
 function runAction(B, a, ch, ev){
+  KA = a; KD = ch; KO = ch === 'ult' ? /^(aoe|burnAll)/.test(a.h.u.t) : ch === 's2' ? !!SK2[a.id].all : a.cls === 'mag'; const b0 = a.m.bd ? new Map(alive(B, 1).map(d => [d, d.st.burn])) : null;
   if (ch === 'ult') doUlt(B, a, ev); else if (ch === 's2') doS2(B, a, ev); else doNormal(B, a, ev);
+  if (b0) b0.forEach((o, d) => { if (d.st.burn && d.st.burn !== o) d.st.burn.d = Math.round(d.st.burn.d * (1 + a.m.bd)); });
+  if (ch === 'ult') { if (a.m.ua) { KO = 1; alive(B, 1).forEach(d => hit(B, a, d, a.m.ua, ev)); } if (a.m.gb && a.hp > 0) a.g = Math.min(100, a.g + a.m.gb); if (a.m.uu) { alive(B, 0).forEach(x => { x.st.up = Math.max(x.st.up || 0, x === a ? 3 : 2); }); ev.push({k:'st', d:a, s:'ทีมแรงขึ้น'}); } }
+  KA = null; KD = ''; KO = 0;
   ['taunt', 'slow', 'up', 'brk'].forEach(k => { if (a.st[k] > 0 && --a.st[k] <= 0) delete a.st[k]; });
   B.tgt = null;
 }
@@ -886,7 +1112,7 @@ function step(B, auto){
   const L = B.U.filter(u => u.hp > 0); if (!L.length) return finish(B, ev);
   const a = L.reduce((m, u) => u.av < m.av ? u : m); B.t = a.av; a.av += 1000 / (a.sp * (a.st.slow > 0 ? .7 : 1)); B.turn++; bTurn = B.turn; if (B.turn === 71) ev.push({k:'heat', a});
   ev.push({k:'turn', a}); if (a.cd > 0) a.cd--;
-  if (a.P.t === 'regen' && a.hp < a.mhp) heal(a, a.mhp * a.P.v, ev);
+  { const rg = (a.P.t === 'regen' ? a.P.v : 0) + (a.m.rg || 0); if (rg && a.hp < a.mhp) heal(a, a.mhp * rg, ev); }
   if (a.P.t === 'teamRegen') alive(B, a.side).forEach(x => { if (x.hp < x.mhp) heal(x, x.mhp * a.P.v, ev, a); });
   if (a.st.burn) { const n = Math.min(a.st.burn.d, a.hp); a.hp -= n; ev.push({k:'hit', a, d:a, n, tag:'burn'}); if (--a.st.burn.t <= 0) delete a.st.burn; if (a.hp <= 0) { ev.push({k:'dead', d:a}); return finish(B, ev); } }
   if (a.st.stun > 0) { a.st.stun--; ev.push({k:'st', d:a, s:'มึนอยู่'}); return finish(B, ev); }
@@ -945,12 +1171,13 @@ function rHome(){
       <button type="button" class="rg-mb wide tower" data-go="tower"><span>${ICN.tower}</span><div><b>หอคอยท้าทาย</b><small>ปีนแล้ว ${R.tw} ชั้น · ไม่ใช้พลัง แข่งกับเพื่อนว่าใครปีนได้สูงสุด</small></div></button>
       <button type="button" class="rg-mb" data-go="team"><b>ตัวละคร</b><small>มีแล้ว ${own}/${HEROES.length} ตัว · เศษดาว ${R.sh}</small></button>
       <button type="button" class="rg-mb" data-go="mis"><b>ภารกิจรายวัน</b><small>${ready ? `มีรางวัลรอรับ ${ready} อย่าง` : 'ทำครบรับตั๋วเพิ่ม'}</small>${ready ? '<em class="rg-dot"></em>' : ''}</button>
+      <button type="button" class="rg-mb wide rx-bk" data-go="book"><span>${['sa', 'se', 'sj'].map(k => rPin(k, 44)).join('')}</span><div><b>สมุดสะสมและการ์ดแนะนำ</b><small>สติกเกอร์ ${stkN()}/${Object.keys(FOES).length} ตรา ${Object.values(R.tr).reduce((a, b) => a + b, 0)} ชิ้น การ์ดครบ ${HEROES.length} ตัว</small></div></button>
       <button type="button" class="rg-mb" data-go="bag"><b>กระเป๋าของ</b><small>ของสวมใส่ ${bagN()} ชิ้น</small></button>
       <button type="button" class="rg-mb" data-go="cloud"><b>เซฟข้ามเครื่อง</b><small>${R.cloud ? 'ผูกเซฟแล้ว' : 'ยังไม่ได้ผูก กันตัวละครหาย'}</small>${R.cloud ? '' : '<em class="rg-dot"></em>'}</button>
       <button type="button" class="rg-mb wide" data-go="help"><b>วิธีเล่น</b><small>อ่าน 1 นาทีเข้าใจ</small></button>
     </div>
     <p class="rg-note">พลังฟื้นเต็มใน 6 ชั่วโมง ด่านละ ${E_COST} พลัง เข้ามาเล่นแป๊บๆ ตอนพักได้ทุกวัน ระหว่างปฏิบัติงานบนขบวน ตั้งใจดูแลผู้โดยสารก่อนนะ</p>`;
-  body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { rSfx('tap'); ({map:rMap, gacha:rGacha, team:rTeam, mis:rMis, cloud:rCloud, help:rHelp, tower:rTower, daily:rDaily, bag:rBag})[b.dataset.go](); });
+  body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { rSfx('tap'); ({map:rMap, gacha:rGacha, team:rTeam, mis:rMis, cloud:rCloud, help:rHelp, tower:rTower, daily:rDaily, bag:rBag, book:rBook})[b.dataset.go](); });
 }
 /* ---- ทีมและตัวละคร ---- */
 let teamFilter = '';
@@ -959,14 +1186,15 @@ function rTeam(slot){
   const list = HEROES.filter(h => !teamFilter || h.cls === teamFilter).slice().sort((a, b) => (!!R.own[b.id] - !!R.own[a.id]) || b.r - a.r || power(b.id) - power(a.id));
   body.innerHTML = `<section class="rg-team"><h3>ทีมออกรบ 3 ตัว${slot != null ? ' · เลือกตัวมาใส่ช่องที่ ' + (slot + 1) : ''}</h3><div class="rg-slots">${[0, 1, 2].map(i => { const id = R.team[i];
       return `<button type="button" class="rg-slot${slot === i ? ' on' : ''}" data-slot="${i}">${id && R.own[id] ? `${rBust(HMAP[id])}<small>${rEsc(HMAP[id].n)}</small><i class="c-${HMAP[id].cls}">${CLS[HMAP[id].cls].t}</i>${eIc(HEL[id], 22)}` : '<span>+</span><small>ว่าง</small>'}</button>`; }).join('')}</div>
-      <p class="rg-pwt">พลังทีม <b>${R.team.reduce((s, id) => s + power(id), 0).toLocaleString()}</b> · ทีมดีควรมีสายรักษาหรือเกราะอย่างน้อย 1 ตัว</p></section>
+      <p class="rg-pwt">พลังทีม <b>${R.team.reduce((s, id) => s + power(id), 0).toLocaleString()}</b> · ทีมดีควรมีคลาสรักษาหรือเกราะอย่างน้อย 1 ตัว</p>${synHtml()}</section>
     <div class="rg-filt">${[['', 'ทั้งหมด'], ['atk', 'โจมตี'], ['mag', 'เวท'], ['heal', 'รักษา'], ['tank', 'เกราะ']].map(([k, t]) => `<button type="button" data-f="${k}" class="${teamFilter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="rg-grid">${list.map(h => { const o = R.own[h.id]; return `<button type="button" class="rg-gc${o ? '' : ' no'}${R.team.includes(h.id) ? ' in' : ''}" data-h="${h.id}">${o ? eIc(HEL[h.id], 24) : ''}${o ? rCard(h, {lv:o.lv, cn:o.cn, er:erOf(h.id)}) : `<div class="rg-sil">${rCard(h)}</div><span class="rg-q">?</span>`}</button>`; }).join('')}</div>`;
+  body.querySelector('[data-sy]').onclick = () => { rSfx('tap'); rSyn(); };
   body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { teamFilter = b.dataset.f; rSfx('tap'); rTeam(slot); });
   body.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { rSfx('tap'); rTeam(+b.dataset.slot === slot ? null : +b.dataset.slot); });
   body.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
     const id = b.dataset.h; rSfx('tap');
-    if (!R.own[id]) { const h = HMAP[id], q = rPop(`<div class="rg-ss"><div class="rg-dcard" style="width:46%">${rCard(h)}</div><h3>${rEsc(h.n)}</h3><p>ยังไม่มีตัวนี้ สุ่มได้จากตู้กาชา<br>สกิลประจำตัว ${rEsc(SK2[id].n)}<br>ท่าไม้ตาย ${rEsc(h.u.n)}</p><button type="button" class="rg-btn main" data-see>แอบดูท่าไม้ตาย</button><button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`); q.querySelector('[data-see]').onclick = () => seeUlt(id); return; }
+    if (!R.own[id]) { const h = HMAP[id], q = rPop(`<div class="rg-ss"><div class="rg-dcard" style="width:46%">${rCard(h)}</div><h3>${rEsc(h.n)}</h3><p>ยังไม่มีตัวนี้ สุ่มได้จากตู้กาชา<br>สกิลประจำตัว ${rEsc(SK2[id].n)}<br>ท่าไม้ตาย ${rEsc(h.u.n)}</p><button type="button" class="rg-btn main" data-see>แอบดูท่าไม้ตาย</button><button type="button" class="rg-btn" data-gc>ดูการ์ดแนะนำ</button><button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`); q.querySelector('[data-see]').onclick = () => seeUlt(id); q.querySelector('[data-gc]').onclick = () => { rSfx('tap'); q.remove(); rGuide(id); }; return; }
     if (slot != null) { setTeam(slot, id); rTeam(); return; }
     rDetail(id);
   });
@@ -984,17 +1212,17 @@ function rDetail(id){
     <p class="rg-elr">${eIc(HEL[id])} ธาตุ${EL[HEL[id]].t} ตีแรงใส่ธาตุ${EL[EL[HEL[id]].w].t}</p><p class="rg-quote">“${rEsc(h.q)}”</p>
     <div class="rg-xp"><span>Lv.${o.lv}/${cap}</span><i><b style="width:${o.lv >= cap ? 100 : Math.round(o.xp / xpNeed(o.lv) * 100)}%"></b></i></div>
     <div class="rg-stats"><span>เลือด<b>${s.hp}</b></span><span>โจมตี<b>${s.at}</b></span><span>ป้องกัน<b>${s.df}</b></span><span>ความเร็ว<b>${s.sp}</b></span></div>
-    ${gearHtml(id)}
+    ${rgxTabs(id)}${gearHtml(id)}
     <div class="rg-skill"><b class="ps">ติดตัว: ${rEsc((PASSIVE[id] || {}).d || '-')}</b>
       <span><i class="t1">สกิล 1</i><b>${rEsc(S1[h.cls].n)}</b><small>${rEsc(S1[h.cls].d)}</small></span>
-      <span><i class="t2">สกิล 2</i><b>${rEsc(SK2[id].n)}</b><small>${rEsc(SK2[id].d)} ใช้แล้วรอ ${3 - ((PASSIVE[id] || {}).t === 'cdr' ? 1 : 0)} ตา</small></span>
+      <span><i class="t2">สกิล 2</i><b>${rEsc(SK2[id].n)}</b><small>${rEsc(SK2[id].d)} ใช้แล้วรอ ${Math.max(1, 3 - ((PASSIVE[id] || {}).t === 'cdr' ? 1 : 0) - (modOf(id).cdr || 0))} ตา</small></span>
       <span><i class="t3">ท่าไม้ตาย</i><b style="color:${K.c}">${rEsc(h.u.n)}</b><small>${ULT_TXT[h.u.t]} ใช้ได้เมื่อเกจเต็ม</small></span>
       <span class="rg-ulv"><b>ชำนาญท่าไม้ตาย ขั้น ${ulOf(id)}</b>${[1, 2, 3, 4, 5].map(i => `<i class="${i <= ulOf(id) ? 'y' : ''}"></i>`).join('')}<small>${ulNext(id) ? `ปล่อยอีก ${ulNext(id)} ครั้งเลื่อนขั้น แรงขึ้นขั้นละ 6%` : 'ชำนาญสูงสุดแล้ว'}</small></span><button type="button" class="rg-btn main" data-see>ดูท่าไม้ตาย</button>
       <small>ดาวขั้น ★${o.cn}/5 · ได้ตัวซ้ำจากตู้ จะแรงขึ้นขั้นละ 8%</small></div>
     ${promo}
     <div class="rg-row">${[0, 1, 2].map(i => `<button type="button" class="rg-btn${R.team[i] === id ? ' on' : ''}" data-put="${i}">ใส่ช่อง ${i + 1}</button>`).join('')}</div>
     <button type="button" class="rg-btn ghost" data-close>ปิด</button></div>`);
-  gearBind(p, id); p.querySelector('[data-see]').onclick = () => seeUlt(id); { let k = 0; const lv = p.querySelector('.rg-live'); lv.onclick = () => { pupAct(lv, ['joy', 'atk', 'cast', 'hurt'][k++ % 4]); rSfx(k % 4 ? 'pop' : 'no'); }; }
+  rgxBind(p, id); gearBind(p, id); p.querySelector('[data-see]').onclick = () => seeUlt(id); { let k = 0; const lv = p.querySelector('.rg-live'); lv.onclick = () => { pupAct(lv, ['joy', 'atk', 'cast', 'hurt'][k++ % 4]); rSfx(k % 4 ? 'pop' : 'no'); }; }
   p.querySelectorAll('[data-put]').forEach(b => b.onclick = () => { setTeam(+b.dataset.put, id); rSfx('ok'); p.remove(); rTeam(); });
   const pb = p.querySelector('[data-pro]'); if (pb) pb.onclick = () => {
     if (!promote(id)) return; rSave(); p.remove(); rSfx('win'); try { confettiBurst(); } catch(e){}
@@ -1005,32 +1233,35 @@ function rDetail(id){
 /* ---- แผนที่ด่าน ---- */
 let mapCh = -1;
 const cleared = (c, s) => !!R.clear[c + '-' + s];
-const unlocked = (c, s) => s === 0 ? (c === 0 || cleared(c - 1, STAGES_PER - 1)) : cleared(c, s - 1);
+let mapH = 0; const CL = h => h ? R.hc : R.clear;
+const unlocked = (c, s, h) => h == null ? unlocked(c, s, mapH) : s === 0 ? (h && !cleared(c, STAGES_PER - 1) ? false : c === 0 || !!CL(h)[(c - 1) + '-' + (STAGES_PER - 1)]) : !!CL(h)[c + '-' + (s - 1)];
 function rMap(){
   if (mapCh < 0) { mapCh = 0; CHAPTERS.forEach((_, i) => { if (unlocked(i, 0)) mapCh = i; }); }
-  const body = rShell('ผจญภัย', rHome), C = CHAPTERS[mapCh], done = c => Array.from({length:STAGES_PER}, (_, s) => R.clear[c + '-' + s] || 0).reduce((a, b) => a + b, 0); let now = -1; for (let s = 0; s < STAGES_PER; s++) if (unlocked(mapCh, s) && !cleared(mapCh, s)) { now = s; break; }
-  body.innerHTML = `<div class="rg-chs">${CHAPTERS.map((c, i) => `<button type="button" data-ch="${i}" class="${i === mapCh ? 'on' : ''}${unlocked(i, 0) ? '' : ' lock'}"><span>${rFoeBust(c.boss)}</span><b>บท ${i + 1}</b><small>${unlocked(i, 0) ? `★ ${done(i)}/30` : 'ล็อกอยู่'}</small></button>`).join('')}</div>
-    <section class="rg-map2"><div class="rg-mhd">${scene(mapCh)}<div class="rg-mbs">${pupF(C.boss)}</div><div class="rg-mt"><small>บทที่ ${mapCh + 1}</small><b>${rEsc(C.t)}</b><span>${eIc(FOES[C.boss].el, 20)} บอส ${FOES[C.boss].n}</span></div>${R.story[mapCh + '0'] ? '<button type="button" class="rg-btn" data-re>อ่านเรื่องย่อ</button>' : ''}</div>
-    <div class="rg-path2">${mapSvg(mapCh)}${Array.from({length:STAGES_PER}, (_, s) => { const st = R.clear[mapCh + '-' + s] || 0, open = unlocked(mapCh, s), boss = s === STAGES_PER - 1;
+  const RC = CL(mapH), hOk = cleared(0, STAGES_PER - 1);
+  const body = rShell('ผจญภัย', rHome), C = CHAPTERS[mapCh], done = c => Array.from({length:STAGES_PER}, (_, s) => RC[c + '-' + s] || 0).reduce((a, b) => a + b, 0); let now = -1; for (let s = 0; s < STAGES_PER; s++) if (unlocked(mapCh, s) && !RC[mapCh + '-' + s]) { now = s; break; }
+  body.innerHTML = `<div class="rx-hm"><button type="button" data-hm="0" class="${mapH ? '' : 'on'}">ปกติ</button><button type="button" data-hm="1" class="h${mapH ? ' on' : ''}">ชั่วโมงเร่งด่วน${hOk ? '' : ' (ล็อก)'}</button></div><div class="rg-chs">${CHAPTERS.map((c, i) => `<button type="button" data-ch="${i}" class="${i === mapCh ? 'on' : ''}${unlocked(i, 0) ? '' : ' lock'}"><span>${rFoeBust(c.boss)}</span><b>บท ${i + 1}</b><small>${unlocked(i, 0) ? `★ ${done(i)}/30` : 'ล็อกอยู่'}</small></button>`).join('')}</div>
+    <section class="rg-map2"><div class="rg-mhd${mapH ? ' rxh' : ''}">${scene(mapCh)}<div class="rg-mbs">${pupF(C.boss)}</div><div class="rg-mt"><small>บทที่ ${mapCh + 1}</small><b>${rEsc(C.t)}</b><span>${eIc(FOES[C.boss].el, 20)} บอส ${FOES[C.boss].n}</span></div>${R.story[mapCh + '0'] ? '<button type="button" class="rg-btn" data-re>อ่านเรื่องย่อ</button>' : ''}</div>
+    <div class="rg-path2">${mapSvg(mapCh)}${Array.from({length:STAGES_PER}, (_, s) => { const st = RC[mapCh + '-' + s] || 0, open = unlocked(mapCh, s), boss = s === STAGES_PER - 1;
       return `<button type="button" class="rg-nd${open ? '' : ' lock'}${boss ? ' boss' : ''}${st ? ' done' : ''}${s === now ? ' now' : ''}" data-s="${s}" style="left:${NX[s]}%;top:${NY(s)}px" aria-label="ด่าน ${s + 1}${boss ? ' บอส' : ''}${st ? ` ได้ ${st} ดาว` : open ? '' : ' ล็อกอยู่'}">${boss ? rFoeBust(C.boss) : `<b>${s + 1}</b>`}<span>${[0, 1, 2].map(i => `<i class="${i < st ? 'y' : ''}">★</i>`).join('')}</span>${s === now ? `<em>${pupH(HMAP[R.team.find(id => R.own[id])] || HMAP.hood)}</em>` : ''}</button>`; }).join('')}</div></section>`;
-  body.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { if (!unlocked(+b.dataset.ch, 0)) { rToast('ผ่านบทก่อนหน้าให้ครบก่อนนะ'); return; } mapCh = +b.dataset.ch; rSfx('tap'); rMap(); });
+  body.querySelectorAll('[data-hm]').forEach(b => b.onclick = () => { const n = +b.dataset.hm; if (n === mapH) return; if (n && !hOk) { rToast('ชนะบอสบทที่ 1 แล้วจะเปิดให้เล่น'); rSfx('no'); return; } mapH = n; mapCh = -1; rSfx('tap'); rMap(); if (n) rToast('ศัตรูเก่งขึ้นมาก แต่ได้ตราเยอะกว่า'); });
+  body.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { if (!unlocked(+b.dataset.ch, 0)) { rToast(mapH ? 'ต้องชนะบอสบทนี้ในโหมดปกติ และผ่านบทก่อนหน้าในโหมดนี้ก่อน' : 'ผ่านบทก่อนหน้าให้ครบก่อนนะ'); return; } mapCh = +b.dataset.ch; rSfx('tap'); rMap(); });
   body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (!unlocked(mapCh, s)) { rToast('ผ่านด่านก่อนหน้าก่อนนะ'); return; } rSfx('tap'); story1(mapCh, 0, () => stageSheet(mapCh, s)); });
   const rb = body.querySelector('[data-re]'); if (rb) rb.onclick = () => { rSfx('tap'); rStory(mapCh, 0); };
   const on = body.querySelector('.rg-chs .on'); on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.clientWidth / 2 + 40; const nw = body.querySelector('.rg-nd.now'); if (nw && now > 2) RR.scrollTop = nw.getBoundingClientRect().top + RR.scrollTop - RR.clientHeight / 2;
 }
 function stageSheet(c, s){
-  const I = stageInfo(c, s), foes = I.foes.map((k, i) => mkFoe(k, i, I.L)), fp = foes.reduce((t, u) => t + Math.round(u.mhp * .2 + u.at * 3 + u.df * 2 + u.sp), 0);
-  const tp = R.team.reduce((t, id) => t + power(id), 0), st = R.clear[c + '-' + s] || 0;
+  const I = stageInfo(c, s, mapH), foes = I.foes.map((k, i) => mkFoe(k, i, I.L)), fp = foes.reduce((t, u) => t + Math.round(u.mhp * .2 + u.at * 3 + u.df * 2 + u.sp), 0);
+  const tp = R.team.reduce((t, id) => t + power(id), 0), st = CL(I.h)[c + '-' + s] || 0;
   const p = rPop(`<div class="rg-ss"><h3>ด่าน ${I.name}${I.boss ? ' บอส' : ''}</h3><div class="rg-foes">${I.foes.map(k => `<div>${eIc(FOES[k].el, 22)}${rFoeBust(k)}<small>${rEsc(FOES[k].n)}</small><small class="wk">แพ้${EL[weakOf(FOES[k].el)].t}</small></div>`).join('')}</div>${I.boss ? `<p class="rg-bd">${FOES[CHAPTERS[c].boss].d}</p>` : ''}
     <p>เลเวลศัตรู ${I.L} พลังราว <b>${fp.toLocaleString()}</b> ทีมเรา <b class="${tp >= fp ? 'ok' : 'bad'}">${tp.toLocaleString()}</b></p>
-    <p class="rg-rw">${st ? 'เล่นซ้ำได้ค่าประสบการณ์และของสวมใส่' : `ผ่านครั้งแรกได้ ${I.boss ? '1 ตั๋ว + 80' : '30'} เพชร และของสวมใส่`} ได้ 3 ดาวถ้าไม่มีใครล้ม</p>
+    <p class="rg-rw">${st ? 'เล่นซ้ำได้ค่าประสบการณ์ ของสวมใส่ และตรา' : `ผ่านครั้งแรกได้ ${I.boss ? `${I.h ? 2 : 1} ตั๋ว + 80` : '30'} เพชร ของสวมใส่ และตรา`} ได้ 3 ดาวถ้าไม่มีใครล้ม</p>
     <button type="button" class="rg-btn main" data-go>${ICN.en} เริ่มสู้ (ใช้ ${E_COST})</button>${st === 3 ? `<button type="button" class="rg-btn" data-qk>เก็บของเลย ไม่ต้องสู้ (ใช้ ${E_COST})</button>` : ''}<button type="button" class="rg-btn ghost" data-close>ยังก่อน</button></div>`);
   p.querySelector('[data-go]').onclick = () => {
     if (!R.team.filter(id => R.own[id]).length) { rToast('จัดทีมก่อนนะ'); return; }
     if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); return; }
     R.en -= E_COST; rSave(); p.remove(); I.boss ? story1(c, 1, () => rBattle(I)) : rBattle(I);
   };
-  const qk = p.querySelector('[data-qk]'); if (qk) qk.onclick = () => { if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); return; } R.en -= E_COST; const xp = 30 + I.L * 9, L = gearRw(gearDrop(c, I.boss)), ups = teamXp(xp); misAdd('stage'); rSave(); rCur(); rSfx('ok'); rToast(`ค่าประสบการณ์ +${xp} ได้ ${L.join(' ')}${ups.length ? ' ' + ups.join(' ') : ''}`); };
+  const qk = p.querySelector('[data-qk]'); if (qk) qk.onclick = () => { if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); return; } R.en -= E_COST; const xp = 30 + I.L * 9, L = gearRw(gearDrop(c, I.boss)), ups = teamXp(xp); L.push(...lootX(I, 1)); misAdd('stage'); rSave(); rCur(); rSfx('ok'); rToast(`ค่าประสบการณ์ +${xp} ได้ ${L.join(' ')}${ups.length ? ' ' + ups.join(' ') : ''}`); };
 }
 /* ---- ภารกิจรายวัน ---- */
 function rMis(){
@@ -1049,11 +1280,15 @@ function rHelp(){
   const body = rShell('วิธีเล่น', rHome);
   body.innerHTML = `<section class="rg-box help">
     <h3>1. สุ่มตัวละครจากตู้กาชา</h3><p>ใช้ตั๋ว 1 ใบหรือเพชร ${PULL_GEM} เม็ดต่อการสุ่ม 1 ครั้ง สุ่ม 10 ครั้งรับรองได้ 4 ดาวอย่างน้อย 1 ตัว ตัว 5 ดาวออกยากมาก แต่ถ้าสุ่มครบ ${RATE.hard} ครั้งยังไม่ได้ ครั้งถัดไปได้แน่นอน</p>
-    <h3>2. จัดทีม 3 ตัว</h3><p>มี 4 สาย สายโจมตีตีแรง สายเวทตีโดนหลายตัว สายรักษาฟื้นเลือดเพื่อน สายเกราะยืนรับดาเมจแทน ทีมที่ดีควรมีครบหลายสาย</p>
+    <h3>2. จัดทีม 3 ตัว</h3><p>มี 4 คลาส โจมตีตีแรง เวทตีโดนหลายตัว รักษาฟื้นเลือดเพื่อน เกราะยืนรับดาเมจแทน ทีมที่ดีควรมีหลายคลาสปนกัน</p>
     <h3>3. ผจญภัย</h3><p>โหมดเล่นเอง ถึงตาตัวไหนให้เลือกสกิล 1 สกิล 2 หรือท่าไม้ตาย แล้วแตะศัตรูที่จะตี สกิล 2 ใช้แล้วต้องรอ 3 ตา ท่าไม้ตายใช้ได้เมื่อเกจเต็ม มีคัตซีนเต็มจอ แตะเพื่อข้ามได้ และเลือกแบบสั้นหรือปิดได้ในฉากสู้ ใช้บ่อยๆ จะชำนาญ แรงขึ้นสูงสุด 24% แตะศัตรูค้างไว้ก่อนเพื่อล็อกเป้า ทีมจะรุมตัวนั้นก่อน ถ้าไม่อยากกดเอง เปลี่ยนเป็นโหมดอัตโนมัติได้ทุกเมื่อ</p><p>ทุกตัวมีความสามารถติดตัว เช่น ทั้งทีมเร็วขึ้น ฮีลเพื่อน สะท้อนดาเมจ ลองจับคู่ให้เข้ากัน ชนะแล้วตัวละครได้ค่าประสบการณ์ เลเวลขึ้นจะแรงขึ้น</p>
     <h3>ธาตุแพ้ทาง</h3><p class="rg-elt">${['fire', 'leaf', 'water'].map(k => `${eIc(k, 24)} ${EL[k].t} ชนะ${EL[EL[k].w].t}`).join('<br>')}<br>${eIc('light', 24)} แสงกับ ${eIc('dark', 24)} มืด ตีกันแรงทั้งคู่</p><p>ชนะทางตีแรงขึ้น 30% แพ้ทางเบาลง 20% แถบบนสุดของฉากสู้บอกว่าใครจะได้ตีต่อ</p>
     <h3>บอส</h3><p>มี 10 ตัว ท่าใหญ่ไม่เหมือนกัน พอเลือดเหลือครึ่งจะโกรธ ตีแรงและเร็วขึ้น ดูแถบเหลืองใต้เลือดบอส ถ้าใกล้เต็มให้เตรียมเกราะหรือฮีลไว้</p>
     <h3>ของสวมใส่</h3><p>ชนะด่านแล้วได้กระดิ่ง (โจมตี) กันชน (เลือดและป้องกัน) หรือล้อ (ความเร็ว) ใส่ได้ตัวละ 3 ช่อง ของเหมือนกัน 3 ชิ้นรวมเป็นระดับถัดไป</p>
+    <h3>สายอาชีพและแต้มสกิล</h3><p>ถึง Lv.${BR_LV} เลือกสายได้ 1 ใน 3 เปลี่ยนใจได้ตลอด ได้แต้มเพิ่มตามเลเวล Lv.50 มี 40 แต้ม ช่องละไม่เกิน 10 ครบ 10 แล้วได้ของแถม ไม่อยากคิดเองกด จัดให้ตามการ์ด ได้เลย</p>
+    <h3>ชุดตรา</h3><p>ใส่ได้ตัวละ 6 ช่อง ใส่ชุดเดียวกันครบ 2 4 6 ชิ้นได้โบนัส แต่ละบทให้คนละชุด ตราซ้ำเปลี่ยนเป็นหมึกในสมุดสะสม หมึก ${INK_COST} ขวดทำตราที่ขาดได้ 1 ชิ้น</p>
+    <h3>ทีมเข้าขา</h3><p>จัดทีมให้ตรงเงื่อนไข เช่น ตัวละครไทยครบสามตัว ทั้งทีมจะเก่งขึ้น ดูทั้งหมดได้ที่หน้าทีม</p>
+    <h3>ชั่วโมงเร่งด่วน</h3><p>โหมดยาก เปิดหลังชนะบอสบทที่ 1 ศัตรูเก่งขึ้นมาก แต่ได้ตราครั้งละ 2 ถึง 3 ชิ้นและหมึก</p>
     <h3>เลื่อนดาว</h3><p>ตัว 3 ดาวและ 4 ดาวเลื่อนขึ้นจนถึง 5 ดาวได้ ต้องอัปเลเวลให้ตันก่อน แล้วใช้เศษดาว 3 ไป 4 ใช้ ${PROMO[3]} เม็ด 4 ไป 5 ใช้ ${PROMO[4]} เม็ด เศษดาวได้จากบอส หอคอย ภารกิจรายวันครบ และตัวซ้ำเกินขั้น 5</p>
     <h3>หอคอยท้าทาย</h3><p>ปีนขึ้นทีละชั้น ยิ่งสูงยิ่งยาก ไม่ใช้พลัง แต่แพ้ได้วันละ ${TW_TRY} ครั้ง ผ่านชั้นใหม่ได้เพชรกับเศษดาว ทุก 10 ชั้นได้ตั๋ว ชั้นสูงสุดของเราขึ้นตารางอันดับให้เพื่อนเห็น</p>
     <h3>4. ได้ตั๋วจากไหน</h3><p>เข้าเกมทุกวัน ทำภารกิจรายวัน ผ่านด่านบอส เช็กเวลาเข้างานวันศุกร์ และชนะเกมอื่นในห้องเกม ไม่ต้องใช้เงินจริงเลย</p>
@@ -1177,18 +1412,18 @@ function bEnd(){
   const dead = BB.U.filter(u => u.side === 0 && u.hp <= 0).length, stars = win ? (dead === 0 ? 3 : dead === 1 ? 2 : 1) : 0;
   let rw = [], ups = [];
   if (win) {
-    const first = !R.clear[key]; R.clear[key] = Math.max(R.clear[key] || 0, stars); misAdd('stage');
+    const RC = CL(I.h), first = !RC[key]; RC[key] = Math.max(RC[key] || 0, stars); misAdd('stage');
     const xp = 30 + I.L * 9; ups = teamXp(xp); rw.push(`ค่าประสบการณ์ +${xp}`);
-    if (first) { if (I.boss) { R.tik += 1; R.gem += 80; R.sh += 10; rw.push('ตั๋ว +1', 'เพชร +80', 'เศษดาว +10'); } else { R.gem += 30; rw.push('เพชร +30'); } }
-    rw = rw.concat(gearRw(gearDrop(I.c, I.boss)));
+    if (first) { if (I.boss) { R.tik += I.h ? 2 : 1; R.gem += 80; R.sh += 10; rw.push(I.h ? 'ตั๋ว +2' : 'ตั๋ว +1', 'เพชร +80', 'เศษดาว +10'); } else { R.gem += 30; rw.push('เพชร +30'); } }
+    rw = rw.concat(gearRw(gearDrop(I.c, I.boss)), lootX(I, 1));
     try { confettiBurst(); } catch(e){} rSfx('win');
   } else { R.en = Math.min(E_MAX, R.en + Math.floor(E_COST / 2)); rw.push(`คืนพลัง ${Math.floor(E_COST / 2)}`); rSfx('no'); }
   rSave(); BB = null; const aft = f => win && I.boss ? story1(I.c, 2, f) : f(); aft(() => {
-  const next = win && I.s < STAGES_PER - 1 ? [I.c, I.s + 1] : win && CHAPTERS[I.c + 1] ? [I.c + 1, 0] : null;
+  const next = win && I.s < STAGES_PER - 1 ? [I.c, I.s + 1] : win && CHAPTERS[I.c + 1] && unlocked(I.c + 1, 0, I.h) ? [I.c + 1, 0] : null;
   const p = rPop(`<div class="rg-end ${win ? 'win' : 'lose'}"><b>${win ? 'ชนะแล้ว!' : 'แพ้ซะแล้ว'}</b>${win ? `<div class="rg-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : '<p>ลองอัปเลเวล เลื่อนดาว หรือเปลี่ยนตัวในทีมดูนะ</p>'}
     <div class="rg-rws">${rw.concat(ups).map(t => `<span>${rEsc(t)}</span>`).join('')}</div>
     ${next ? '<button type="button" class="rg-btn main" data-n>ด่านถัดไป</button>' : ''}<button type="button" class="rg-btn${next ? '' : ' main'}" data-r>${win ? 'เล่นด่านนี้อีกครั้ง' : 'ลองอีกครั้ง'}</button><button type="button" class="rg-btn ghost" data-m>กลับแผนที่</button></div>`, 'end');
-  const go = (c, s) => { p.remove(); if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); rMap(); return; } R.en -= E_COST; rSave(); const N = stageInfo(c, s); s === 0 ? story1(c, 0, () => rBattle(N)) : N.boss ? story1(c, 1, () => rBattle(N)) : rBattle(N); };
+  const go = (c, s) => { p.remove(); if (energy() < E_COST) { rToast('พลังไม่พอ รออีก ' + energyNext()); rMap(); return; } R.en -= E_COST; rSave(); const N = stageInfo(c, s, I.h); s === 0 ? story1(c, 0, () => rBattle(N)) : N.boss ? story1(c, 1, () => rBattle(N)) : rBattle(N); };
   const nb = p.querySelector('[data-n]'); if (nb) nb.onclick = () => { mapCh = next[0]; go(next[0], next[1]); };
   p.querySelector('[data-r]').onclick = () => go(I.c, I.s);
   p.querySelector('[data-m]').onclick = () => { p.remove(); if (next && next[0] !== I.c) mapCh = next[0]; rMap(); };
@@ -1499,7 +1734,7 @@ function rTower(){
 function twEnd(win){
   const I = BB.info; BB = null; let rw = [], ups = [];
   if (win) { const f = I.f; if (f > R.tw) { R.tw = f; const r = towerReward(f); R.gem += r.gem; R.sh += r.sh; if (r.tik) R.tik += r.tik;
-      rw.push('เพชร +' + r.gem, 'เศษดาว +' + r.sh); if (r.tik) rw.push('ตั๋ว +' + r.tik); pushRank(); }
+      rw.push('เพชร +' + r.gem, 'เศษดาว +' + r.sh); if (r.tik) rw.push('ตั๋ว +' + r.tik); rw.push(...lootX(I, 1)); pushRank(); }
     ups = teamXp(20 + I.L * 5); rw.push('ค่าประสบการณ์ +' + (20 + I.L * 5)); try { confettiBurst(); } catch(e){} rSfx('win'); }
   else { twLeft(); R.twd.n++; rSfx('no'); }
   rSave();
@@ -1674,6 +1909,7 @@ window.openRpg = async function(){
   if (fr) msg.push(`<div class="rg-day"><b>เช็กเวลาเข้างานครบ ขอบคุณนะ</b><span>${ICN.tik} +${fr}</span></div>`);
   if (gw) msg.push(`<div class="rg-day"><b>ชนะเกมในห้องเกม</b><span>${ICN.gem} +${gw}</span></div>`);
   if (msg.length) { rSfx('ok'); rPop(`<div class="rg-ss"><h3>รางวัลวันนี้</h3>${msg.join('')}<button type="button" class="rg-btn main" data-close>เยี่ยม!</button></div>`); }
+  gift5();
 };
 window.rpgTodayPending = () => { try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); return !s || s.last !== dayKey(); } catch(e) { return true; } };
 })();
@@ -2033,5 +2269,24 @@ html.rg-on #app,html.rg-on #tabs,html.rg-on .skyb,html.rg-on #air,html.rg-on #la
 .rg-pw{position:relative;display:block;width:100%;aspect-ratio:120/110;animation:none!important}.rg-pw.f{aspect-ratio:120/96}.rg-pw canvas{position:absolute;left:-25%;top:-40%;width:150%;height:145.450%;opacity:0;transition:opacity .15s;pointer-events:none}.rg-pw.f canvas{top:-45.830%;height:166.670%}
 .rg-u.locked .rg-ua,.rg-u.pick .rg-ua{filter:none!important}.rg-u.pick .rg-shd{background:radial-gradient(closest-side,#FFF3B0,#FFC93Ccc 60%,transparent);left:-6%;right:-6%;height:26px;bottom:26px}.rg-u.locked .rg-shd{background:radial-gradient(closest-side,#FFD0D8,#FF3B5Ccc 60%,transparent)}.rg-u.s0.rg-act .rg-ua{animation:none}.rg-u.turn{transform:none!important}
 .rg-bwho>span{width:60px;height:54px}.rg-lv2{display:grid;grid-template-columns:44% 1fr;gap:12px;align-items:stretch}.rg-lv2 .rg-dcard{width:100%}.rg-live{position:relative;border:0;border-radius:22px;overflow:hidden;padding:0;background:#CFE6FA;min-height:200px}.rg-live .rg-sc{height:150%;top:-46%}.rg-live .rg-pw{position:absolute;left:10%;width:80%;bottom:34px}.rg-live i{position:absolute;left:50%;transform:translateX(-50%);bottom:7px;font-style:normal;font-size:13px;font-weight:700;background:#ffffffe6;color:#7A1F48;border-radius:99px;padding:2px 12px;white-space:nowrap}
+/* สายอาชีพ ชุดตรา การ์ดแนะนำ */
+.rx-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}.rx-tabs button{position:relative;border:0;border-radius:18px;background:#fff;box-shadow:0 3px 10px #7A1F481f;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:104px}.rx-tabs img{width:50px;height:50px}.rx-tabs img.dm{filter:grayscale(1);opacity:.45}.rx-tabs b{font-size:14px;color:#7A1F48}.rx-tabs small{font-size:12px;color:#6E5767;line-height:1.300}.rx-tabs em{position:absolute;right:6px;top:6px;min-width:24px;height:24px;border-radius:99px;background:#E5305E;color:#fff;font:800 13px/24px system-ui;font-style:normal;padding:0 5px;box-sizing:border-box}
+.rx-h{font:800 17px var(--head,inherit);color:#5B2042;margin:18px 2px 8px}.rx-hd{display:flex;align-items:center;gap:14px;border-radius:24px;padding:8px 18px;background:linear-gradient(110deg,color-mix(in srgb,var(--c) 26%,#fff),#fff);box-shadow:0 4px 14px #7A1F4818}.rx-hd .rg-pw{width:118px;flex:none}.rx-hd b{display:block;font:800 18px var(--head,inherit);color:#3B2340}.rx-hd span{font-size:13.500px;color:#6E5767}.rx-hd strong{display:flex;align-items:baseline;gap:6px;font:800 34px/1.100 var(--head,inherit);color:var(--c)}.rx-hd small{font:600 13.500px system-ui;color:#6E5767}
+.rx-brs{display:grid;gap:8px}.rx-brs button{display:flex;gap:11px;align-items:center;text-align:left;border:0;border-radius:20px;background:#fff;padding:10px 12px;box-shadow:inset 0 0 0 2px #F0DFE8;color:#3B2340}.rx-brs button[disabled]{opacity:.75}.rx-brs .on{box-shadow:inset 0 0 0 3px var(--c),0 5px 14px color-mix(in srgb,var(--c) 30%,transparent);background:color-mix(in srgb,var(--c) 9%,#fff)}.rx-brs img{flex:none}.rx-brs b{display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center;font:800 16px var(--head,inherit);color:var(--c)}.rx-brs b i{font:700 12px system-ui;background:#FFE36E;color:#5E4300;border-radius:99px;padding:2px 8px}.rx-brs span{display:block;font-size:13.500px}.rx-brs small{display:block;font-size:13px;color:#6E5767;line-height:1.400;margin-top:2px}
+.rx-nodes{display:grid;gap:8px}.rx-nodes>div{position:relative;background:#fff;border-radius:18px;padding:11px 108px 11px 13px;box-shadow:0 2px 8px #7A1F4814}.rx-nodes .mx{background:linear-gradient(100deg,#FFF6D2,#fff 60%)}.rx-nodes header{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}.rx-nodes header i{font:700 12px system-ui;background:var(--c);color:#fff;border-radius:99px;padding:2px 8px}.rx-nodes header b{font-size:14.500px;color:#3B2340}.rx-nodes header span{font:800 13px system-ui;color:#6E5767}.rx-bar{display:flex;gap:3px;margin:7px 0 5px}.rx-bar i{flex:1;height:9px;border-radius:4px;background:#EFE4EA}.rx-bar .p{background:color-mix(in srgb,var(--c) 26%,#fff)}.rx-bar .y{background:var(--c)}.rx-nodes p{margin:0;font-size:13.500px;line-height:1.400;color:#3B2340}.rx-nodes small{display:block;font-size:12.500px;color:#6E5767;line-height:1.400;margin-top:2px}.rx-nodes .mx small{color:#8A5A00;font-weight:700}
+.rx-pm{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;gap:6px}.rx-pm button{width:44px;height:44px;border:0;border-radius:14px;background:#F6E9F0;color:#7A1F48;font:800 24px/1 system-ui}.rx-pm button+button{background:var(--c);color:#fff}.rx-pm button[disabled]{opacity:.3}.rx-foot,.rx-nav{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px;margin:12px -4px 0;padding:16px 4px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#FFF7F2 30%)}.rx-foot .rg-btn,.rx-nav .rg-btn{flex:1;min-height:48px;padding:8px 6px}.rx-foot .main{flex:1.700}.rx-nav .main{flex:1.500}
+.rx-ring{position:relative;height:372px;border-radius:28px;background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--c) 34%,#fff),#fff 68%);box-shadow:0 4px 14px #7A1F4818;max-width:480px;margin:0 auto}.rx-mid{position:absolute;left:50%;top:50%;width:132px;transform:translate(-50%,-43%);text-align:center}.rx-mid b{font:800 14.500px var(--head,inherit);color:#3B2340}.rx-ring .rx-sl{position:absolute;transform:translate(-50%,-50%)}.rx-ring .rx-sl:nth-child(1){left:50%;top:13%}.rx-ring .rx-sl:nth-child(2){left:85%;top:30%}.rx-ring .rx-sl:nth-child(3){left:85%;top:70%}.rx-ring .rx-sl:nth-child(4){left:50%;top:88%}.rx-ring .rx-sl:nth-child(5){left:15%;top:70%}.rx-ring .rx-sl:nth-child(6){left:15%;top:30%}
+.rx-sl{border:0;background:none;padding:0;width:80px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#3B2340}.rx-sl u{width:54px;height:54px;border-radius:50%;border:2.500px dashed #D9B3C6;background:#FFFFFFc0;display:grid;place-items:center;font:700 24px system-ui;color:#B26A8D;text-decoration:none;box-sizing:border-box}.rx-sl img{filter:drop-shadow(0 3px 4px #0003)}.rx-sl small{font-size:12.500px;font-weight:700;background:#ffffffd9;border-radius:99px;padding:0 7px}
+.rx-act{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.rx-act .rg-btn{flex:1;white-space:nowrap}.rx-set{display:flex;gap:11px;align-items:flex-start;background:#fff;border-radius:18px;padding:11px 13px;margin-bottom:8px;box-shadow:inset 4px 0 0 var(--c),0 2px 8px #7A1F4814;text-align:left}.rx-set img{flex:none}.rx-set>div{flex:1;min-width:0}.rx-set b{font-size:15px;color:#3B2340}.rx-set b i{font:700 12.500px system-ui;color:var(--c)}.rx-set small{display:block;font-size:13px;color:#6E5767}.rx-set span{display:flex;gap:7px;font-size:13.500px;line-height:1.400;color:#8E7A87;margin-top:3px}.rx-set span em{flex:none;font:700 12px/18px system-ui;font-style:normal;background:#EFE4EA;border-radius:99px;padding:0 8px;height:18px}.rx-set .y{color:#3B2340}.rx-set .y em{background:var(--c);color:#fff}.rx-own{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.rx-own u{text-decoration:none;font-size:12.500px;border-radius:99px;padding:2px 8px;background:#F4ECF0;color:#8E7A87}.rx-own .y{background:color-mix(in srgb,var(--c) 18%,#fff);color:#3B2340;font-weight:700}
+.rx-pk{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rx-pk>div{background:#fff;border-radius:18px;padding:9px 6px;display:flex;flex-direction:column;align-items:center;box-shadow:inset 0 0 0 1.500px #F0DFE8}.rx-pk .no img{filter:grayscale(1);opacity:.5}.rx-pk b{font-size:14px}.rx-pk small{font-size:12.500px;color:#6E5767}.rx-pk .rg-btn{font-size:13.500px;margin-top:6px}
+.rx-g{border-radius:28px;background:linear-gradient(color-mix(in srgb,var(--c) 16%,#fff),#FFFDF9 46%);box-shadow:0 0 0 3px var(--c),0 10px 26px #3B234026;overflow:hidden;color:#3B2340}.rx-g header{position:relative;display:grid;grid-template-columns:1.250fr 1fr;min-height:226px;background:linear-gradient(125deg,var(--c),color-mix(in srgb,var(--c) 55%,#fff));color:#fff;overflow:hidden}.rx-g header::before{content:"";position:absolute;right:-60px;top:-50px;width:300px;height:300px;border-radius:50%;background:radial-gradient(#ffffffb8,#fff0 68%)}.rx-gt{position:relative;padding:18px 0 16px 17px;z-index:2;align-self:center}.rx-gt small{font:700 13px system-ui;background:#fff;color:var(--c);border-radius:99px;padding:4px 10px;display:inline-block}.rx-gt b{display:block;font:800 25px/1.250 var(--head,inherit);margin:9px 0 5px;text-shadow:0 2px 0 #0002}.rx-gt p{margin:0 0 10px;font-size:14.500px;line-height:1.450}.rx-gt span{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13.500px;font-weight:700}.rx-gt span i{font-style:normal;color:#FFE36E;letter-spacing:1px;text-shadow:0 1px 2px #0006}.rx-gt span .rg-el{letter-spacing:0;text-shadow:none}.rx-ga{position:relative;align-self:end}.rx-ga .rg-pw{width:118%;margin-left:-14%}.rx-g header>img{position:absolute;right:10px;top:10px;width:52px;height:52px;z-index:3}
+.rx-g section{margin:12px;background:#fff;border-radius:20px;padding:13px;box-shadow:0 2px 8px #3B234012}.rx-g h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:800 17px var(--head,inherit);color:var(--c)}.rx-g h3 i{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:800 15px system-ui}.rx-pl{display:grid;gap:6px}.rx-pl>div{display:grid;grid-template-columns:26px 1fr 46px;gap:0 10px;align-items:center;border-radius:14px;padding:7px 8px 7px 10px;background:#F8F2F5}.rx-pl .top{background:color-mix(in srgb,var(--c) 13%,#fff)}.rx-pl em{grid-row:span 2;font:800 15px/26px system-ui;font-style:normal;text-align:center;border-radius:50%;background:#fff;height:26px}.rx-pl b{font-size:15px}.rx-pl span{grid-column:2;font-size:12.500px;color:#6E5767}.rx-pl strong{grid-column:3;grid-row:1/3;font:800 24px var(--head,inherit);color:var(--c);text-align:center}
+.rx-cb{margin:10px 0 0;border-radius:14px;background:#FFF1B8;padding:10px 12px;font-size:14px;line-height:1.500}.rx-cb b{display:block;color:#7A5200}.rx-xt{margin:8px 0 0;font-size:13.500px;line-height:1.500}.rx-xt b{margin-right:7px;color:var(--c)}.rx-gw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 12px}.rx-g .rx-gw section{margin:0;padding:11px 12px}.rx-gw h4{margin:0 0 5px;font:800 15.500px var(--head,inherit)}.rx-gw ul{margin:0;padding:0;list-style:none}.rx-gw li{position:relative;padding-left:15px;font-size:13.500px;line-height:1.450;margin-bottom:5px}.rx-gw li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:50%;background:currentColor}.rx-g .rx-gw .y{background:#E6F7EA}.rx-gw .y h4,.rx-gw .y li::before{color:#1E7A45}.rx-g .rx-gw .n{background:#FDEBEB}.rx-gw .n h4,.rx-gw .n li::before{color:#B5303F}
+.rx-6 .rx-sl{width:100%;max-width:80px}.rx-6{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center;margin:4px 0 12px}.rx-g .rx-set{box-shadow:none;background:#F8F2F5}.rx-eq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rx-eq>div{display:flex;flex-direction:column;align-items:center;border-radius:16px;background:#F8F2F5;padding:9px 4px}.rx-eq small{font-size:12.500px;color:#6E5767}.rx-tm{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rx-tm button{position:relative;border:0;border-radius:18px;background:#F8F2F5;padding:6px 5px 10px;color:#3B2340;display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-start}.rx-tm b{font-size:13.500px;line-height:1.300}.rx-tm i{font:700 12px system-ui;color:#fff;border-radius:99px;padding:2px 9px}.rx-tm small{font-size:12.500px;line-height:1.400;color:#6E5767}.rx-tm .no .rg-bust{opacity:.5}.rx-tm u{position:absolute;left:50%;top:34%;transform:translateX(-50%);background:#3B2340d9;color:#fff;border-radius:99px;font-size:12px;padding:2px 8px;text-decoration:none;white-space:nowrap}.rx-tm .c-atk{background:#D63A5D}.rx-tm .c-mag{background:#7A4CC8}.rx-tm .c-heal{background:#238A57}.rx-tm .c-tank{background:#346DB4}
+.rx-sy{margin:8px 0 0!important;border-radius:14px;background:#EFE9FF;padding:9px 12px;font-size:13.500px!important;text-align:left}.rx-sy b{color:#5A3EA8;margin-right:7px}.rx-sy span,.rx-sy em{display:block;font-style:normal}.rx-sy em{color:#6E5767}.rx-sy.y{background:#DFF5E6}.rx-sy.y b{color:#1E7A45}.rx-g footer{text-align:center;font-size:13px;color:#6E5767;padding:2px 0 16px}.rx-syn{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.rx-syn span{font-size:13px;background:#EFE9FF;border-radius:99px;padding:5px 11px;color:#3B2340}.rx-syn span b{color:#5A3EA8;margin-right:5px}.rx-syn .n{background:#F4ECF0;color:#6E5767}.rx-syn button{border:0;border-radius:99px;background:#5A3EA8;color:#fff;font-weight:700;font-size:13px;padding:5px 14px;min-height:32px}
+.rx-mile{display:flex;gap:7px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.rx-mile span{flex:none;border-radius:14px;background:#F4ECF0;padding:7px 11px;font-size:12.500px;color:#6E5767;text-align:center}.rx-mile b{display:block;font:800 17px var(--head,inherit)}.rx-mile .y{background:#FFE9A3;color:#5E4300}.rx-stk{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.rx-stk>div{border-radius:16px;background:#F4ECF0;padding:5px 3px 7px;text-align:center}.rx-stk .rg-bust{width:76%;margin:8px auto 0;display:block;filter:brightness(0);opacity:.16}.rx-stk small{font-size:12px;line-height:1.250;display:block;color:#6E5767}.rx-stk .y{background:#fff;transform:rotate(var(--r));box-shadow:0 0 0 3px #fff,0 3px 9px #3B234040}.rx-stk .y .rg-bust{filter:none;opacity:1}.rx-stk .y small{color:#3B2340;font-weight:700}.rx-stk .bs.y{background:linear-gradient(#FFF0B8,#fff)}.rx-stk .rg-bust *{animation:none!important}
+.rx-cl{display:grid;gap:8px}.rx-cl button{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:20px;padding:6px 12px 6px 8px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 24%,#fff),#fff 60%);box-shadow:0 2px 8px #7A1F4814;color:#3B2340}.rx-cl .rg-bust{width:72px;flex:none}.rx-cl div{flex:1;min-width:0}.rx-cl b{display:block;font:800 15.500px var(--head,inherit)}.rx-cl small{font-size:13px;color:#6E5767;line-height:1.400}.rx-cl .no .rg-bust{opacity:.5}.rx-cl .rg-bust *,.rx-tm .rg-bust *{animation:none!important}
+.rx-hm{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#fff;border-radius:99px;padding:4px;margin:0 auto 10px;max-width:420px;box-shadow:0 3px 10px #7A1F481f}.rx-hm button{border:0;background:none;border-radius:99px;min-height:42px;font-weight:800;color:#7A1F48}.rx-hm .on{background:linear-gradient(#FF8FB8,#E5508C);color:#fff}.rx-hm .h.on{background:linear-gradient(#F2703A,#B8282F)}.rg-mhd.rxh .rg-sc{filter:hue-rotate(-28deg) saturate(1.300) brightness(.72)}.rg-mb.rx-bk{background:linear-gradient(110deg,#E4F1FF,#fff 70%)}.rx-bk>span{display:flex}.rx-bk>span img{margin-right:-16px}.rx-bk>span img:last-child{margin:0}
+@media (min-width:760px){.rx-g{max-width:760px;margin:0 auto}.rx-6{grid-template-columns:repeat(6,1fr)}.rx-stk{grid-template-columns:repeat(7,1fr)}.rx-pk{grid-template-columns:repeat(5,1fr)}.rx-nav,.rx-foot{max-width:760px;margin-left:auto;margin-right:auto}.rx-gt b{font-size:32px}.rx-ga .rg-pw{width:92%;margin:0 auto}}
 @media (prefers-reduced-motion: reduce){.rg-root *,.rg-gx *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `; document.head.appendChild(s); })();

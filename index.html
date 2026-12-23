@@ -6284,7 +6284,7 @@ function lineCard(p, d){
   </section>`;
 }
 function lnTick(){
-  const g = document.getElementById('lntr'); if (!g) { clearInterval(lnTimer); lnTimer = 0; return; }
+  const g = document.getElementById('lntr'); if (!g) { clearInterval(lnTimer); lnTimer = 0; return; } if (document.hidden || document.documentElement.classList.contains('covd')) return;
   if (TT) { lnTickTT(g); return; }
   const now = Date.now(), seen = new Set();
   [['e', lnDeps(now, 0), '#F06CA2'], ['w', lnDeps(now, 120e3), '#D94C86']].forEach(([dir, list, c]) => list.forEach(r => {

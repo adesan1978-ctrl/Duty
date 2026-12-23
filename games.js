@@ -3290,7 +3290,9 @@ function dcRender(D, fx){
     <div class="dc-row mon me">${[0, 1, 2].map(z => zone(me, z)).join('')}</div><div class="dc-row trp me">${[0, 1].map(i => tz(me, i)).join('')}</div>${bar(me)}`;
   /* มือเรา */
   const H = gRoot.querySelector('#dcH'), hand = D.hand[me] || [], selU = S.dcSel && S.dcSel.kind === 'hand' ? S.dcSel.u : null;
-  H.innerHTML = hand.map(c => { const ok = myTurn && dcHandOk(live, c); return `<button type="button" class="dc-hc${ok ? ' ok' : ''}${selU === c.u ? ' sel' : ''}" data-u="${c.u}">${dcCard(c.id)}</button>`; }).join('');
+  /* การ์ดใบเดิมใช้ของเดิม วาดใหม่เฉพาะใบที่เพิ่มเข้ามา หน้าการ์ดหนัก วาดใหม่ทุกครั้งแล้วเครื่องกระตุก */
+  { const old = {}; [...H.children].forEach(e => { if (e.dataset && e.dataset.u && e.__id) old[e.dataset.u] = e; else e.remove(); }); let at = H.firstChild;
+    hand.forEach(c => { const ok = myTurn && dcHandOk(live, c), cl = `dc-hc${ok ? ' ok' : ''}${selU === c.u ? ' sel' : ''}`; let e = old[c.u]; if (e && e.__id === c.id) { delete old[c.u]; if (e.className !== cl) e.className = cl; e.style.cssText = ''; e.disabled = false; } else { e = document.createElement('button'); e.type = 'button'; e.className = cl; e.dataset.u = c.u; e.__id = c.id; e.innerHTML = dcCard(c.id); } if (e !== at) H.insertBefore(e, at); else at = at.nextSibling; }); Object.values(old).forEach(e => e.remove()); }
   dcFanHand(H);
   dcBind(B, H, myTurn);
 }
@@ -3502,8 +3504,8 @@ function dcDeckBuilder(){
 
 /* ฉากสนามประลอง (วาดครั้งเดียว ไม่วาดซ้ำตอนเล่น) */
 function dcArenaHtml(){
-  const stars = Array.from({length:40}, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 3).toFixed(2)}s;--s:${(1 + Math.random() * 2).toFixed(1)}px"></i>`).join('');
-  const motes = Array.from({length:22}, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 8).toFixed(2)}s;--t:${(6 + Math.random() * 6).toFixed(1)}s;--s:${(2 + Math.random() * 3).toFixed(1)}px"></i>`).join('');
+  const stars = Array.from({length:16}, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 3).toFixed(2)}s;--s:${(1 + Math.random() * 2).toFixed(1)}px"></i>`).join('');
+  const motes = Array.from({length:10}, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 8).toFixed(2)}s;--t:${(6 + Math.random() * 6).toFixed(1)}s;--s:${(2 + Math.random() * 3).toFixed(1)}px"></i>`).join('');
   const hex = `<svg class="dc-hexg" viewBox="0 0 200 400" preserveAspectRatio="none"><defs><pattern id="dchx" width="20" height="34.6" patternUnits="userSpaceOnUse"><path d="M10 0L20 5.8V17.3L10 23.1L0 17.3V5.8Z M10 23.1V34.6" fill="none" stroke="#9FB6FF" stroke-width=".5"/></pattern></defs><rect width="200" height="400" fill="url(#dchx)"/></svg>`;
   const circ = `<svg class="dc-mcirc" viewBox="-60 -60 120 120"><g fill="none" stroke="#FFD9F0" stroke-width=".8"><circle r="56"/><circle r="50" stroke-dasharray="2 3"/><circle r="30"/><path d="M0-50L43.3 25H-43.3Z M0 50L-43.3-25H43.3Z"/>${Array.from({length:16}, (_, i) => { const a = i * Math.PI / 8; return `<path d="M${(Math.cos(a) * 30).toFixed(1)} ${(Math.sin(a) * 30).toFixed(1)}L${(Math.cos(a) * 50).toFixed(1)} ${(Math.sin(a) * 50).toFixed(1)}" opacity=".5"/>`; }).join('')}</g></svg>`;
   const pillar = side => `<div class="dc-pil ${side}"><i class="dc-flame"><b></b><b></b></i><span></span></div>`;
@@ -6952,8 +6954,14 @@ function dcAppHold(on){
 { const sh0 = gShell; gShell = function(){ const had = !!gRoot, r = sh0.apply(this, arguments); if (!had && gRoot) setTimeout(() => { if (gRoot) dcAppHold(1); }, 50); return r; }; }
 { const c0 = gClose; gClose = function(){ dcAppHold(0); return c0.apply(this, arguments); }; }
 
+/* ---------- ประกายบนการ์ดขยับเฉพาะตอนเปิดดูใบใหญ่ ในมือ ในเด็ค และในสมุดให้นิ่ง เพราะบังคับให้เครื่องวาดใหม่ทุกเฟรม ---------- */
+{ const still = v => { try { if (!v.ownerSVGElement && !v.closest('.dc-insp,.dc-po,.dc-lgd,.dc-starup') && v.querySelector('animate,animateTransform,animateMotion')) v.pauseAnimations(); } catch(_){} };
+  new MutationObserver(L => { if (!gRoot) return; for (const m of L) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; if (n.matches('svg.dc-svg')) still(n); else if (n.firstElementChild) n.querySelectorAll('svg.dc-svg').forEach(still); } }).observe(document.body, {childList:true, subtree:true}); }
+
 /* ---------- CSS: เลี่ยงฟิลเตอร์ที่ต้องคำนวณใหม่ทุกเฟรม ---------- */
 { const st = document.createElement('style'); st.textContent = `
+.dc-z:not(.sum) .dc-fig:not(.lunge):not(.ouch):not(.cheer) .dc-fart:has(.dk-fig){animation:none!important}.dc-stage .dk-fig{will-change:transform}.dc-stage .pcmz *,.dc-stage .dc-bkring,.dc-hand .dc-bkring{animation:none!important}.dc-stage .dc-av>svg{animation:dcAvB 3.2s ease-in-out infinite;transform-origin:50% 100%}@keyframes dcAvB{50%{transform:scale(1.035,.965)}}
+.dc-hc:not(.ok){filter:none!important}.dc-hc:not(.ok)::before{opacity:1!important;background:#0d072470!important}
 .dc-stage .dc-bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#140A30e0}
 .gm-root.dc-fs .gm-top,.gm-root:has(.dc-board) .gm-top{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .dc-hc{filter:none!important}
@@ -8768,7 +8776,7 @@ const cs = document.createElement('style'); cs.textContent = `
 html.gm-lock,html.gm-lock body{overflow:hidden}
 .gm-root{position:fixed;inset:0;z-index:9000;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0%,#FFE9F2,#FFF7EE 55%,#F3F7FF);color:#3B2340;padding-bottom:calc(24px + env(safe-area-inset-bottom));animation:gmIn .3s ease backwards}
 @keyframes gmIn{from{opacity:0;transform:translateY(12px)}}
-.gm-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#FFF4F8f0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 #F3C7D9}
+.gm-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#FFF4F8f7;box-shadow:0 1px 0 #F3C7D9}
 .gm-top b{display:block;font:700 19px var(--head,inherit);color:#7A1F48}.gm-top small{font-size:13px;color:#7B6475}
 .gm-x{width:44px;height:44px;border-radius:14px;border:1.5px solid #F3C7D9;background:#fff;color:#B0296F;display:grid;place-items:center;cursor:pointer}.gm-x svg{width:22px;height:22px}
 .gm-body{max-width:520px;margin:0 auto;padding:12px 16px}
@@ -9806,7 +9814,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .pcx-beam::before{content:'';position:absolute;left:0;right:0;top:9px;height:120px;background:repeating-linear-gradient(90deg,transparent 0 70px,#D9C8D2 70px 82px,transparent 82px 150px);opacity:.45;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
 .pcx-strain{position:absolute;top:calc(34% - 25px);left:-210px;width:190px;opacity:.6;animation:pcxPass 19s linear infinite}
 .pcx-strain svg{width:100%;display:block}
-@keyframes pcxPass{0%{left:-210px}55%,100%{left:105%}}
+@keyframes pcxPass{0%{transform:none}55%,100%{transform:translateX(calc(min(100vw,900px) + 230px))}}
 .th-night .pcx-beam{opacity:.3}.th-night .pcx-strain{opacity:.45}
 .pcx-opps,.pcx-msg,.pcx-log,.pcx-info,.pcx-acts,.pcx-tools,.pcx-stn,.pcx-tmr{position:relative;z-index:1}
 .pcx-mid,.pcx-me,.pcx-hand{z-index:1}
@@ -10025,11 +10033,11 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcHexP{50%{opacity:.18}}
 .dc-half{position:absolute;left:0;right:0;height:50%}.dc-half.op{top:0;background:linear-gradient(180deg,#E5484D33,#8A5CD822 70%,transparent)}.dc-half.me{bottom:0;background:linear-gradient(0deg,#FF8FB833,#3FA9F522 70%,transparent)}
 .dc-mcirc{position:absolute;left:50%;top:50%;width:min(70%,300px);margin-left:calc(min(70%,300px) / -2);transform:translateY(-50%) rotateX(62deg);opacity:.55;filter:drop-shadow(0 0 6px #FF8FB8)}
-.dc-mcirc g{animation:dcSpin 30s linear infinite;transform-origin:0 0}
+.dc-mcirc{animation:dcMc 30s linear infinite}@keyframes dcMc{from{transform:translateY(-50%) rotateX(62deg) rotate(0)}to{transform:translateY(-50%) rotateX(62deg) rotate(360deg)}}
 @keyframes dcSpin{to{transform:rotate(360deg)}}
 .dc-line{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent,#FFD9F0,transparent);box-shadow:0 0 12px #FF8FB8;overflow:hidden}
-.dc-line::after{content:'';position:absolute;top:-2px;width:30%;height:6px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:dcSweep 3s linear infinite}
-@keyframes dcSweep{from{left:-30%}to{left:100%}}
+.dc-line::after{content:'';position:absolute;top:-2px;left:0;width:30%;height:6px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:dcSweep 3s linear infinite}
+@keyframes dcSweep{from{transform:translateX(-100%)}to{transform:translateX(334%)}}
 .dc-pil{position:absolute;top:34%;bottom:34%;width:10px}.dc-pil.l{left:1%}.dc-pil.r{right:1%}
 .dc-pil span{position:absolute;inset:14px 0 0;border-radius:4px;background:linear-gradient(90deg,#8C7BD0,#E3D6FF 50%,#6A58B8);box-shadow:0 0 10px #B48BF0}
 .dc-flame{position:absolute;left:50%;top:-10px;width:14px;height:22px;margin-left:-7px}
@@ -10691,7 +10699,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-fig.k-ghost .dc-fart,.dc-fig.k-wisp .dc-fart,.dc-fig.k-mage .dc-fart{animation:dcIdFl 2.8s ease-in-out infinite}@keyframes dcIdFl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .dc-fig.k-bat .dc-fart,.dc-fig.k-eagle .dc-fart,.dc-fig.k-garuda .dc-fart{animation:dcIdHv 1s ease-in-out infinite}@keyframes dcIdHv{0%,100%{transform:translateY(-2px)}50%{transform:translateY(-9px)}}
 .dc-fig.k-penguin .dc-fart{animation:dcIdWd 1.1s ease-in-out infinite}@keyframes dcIdWd{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-.dc-fig.k-robot .dc-fart,.dc-fig.k-golem .dc-fart,.dc-fig.k-knight .dc-fart{animation:dcIdMc 2.4s steps(4,end) infinite}@keyframes dcIdMc{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.dc-fig.k-robot .dc-fart,.dc-fig.k-golem .dc-fart,.dc-fig.k-knight .dc-fart{animation:dcIdMc 2.4s ease-in-out infinite}@keyframes dcIdMc{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .dc-fig.k-train .dc-fart{animation:dcIdTr .35s linear infinite}@keyframes dcIdTr{0%,100%{transform:translate(0,0)}25%{transform:translate(.6px,-.6px)}75%{transform:translate(-.6px,.4px)}}
 .dc-fig.k-owl .dc-fart{animation:dcIdOw 3.2s ease-in-out infinite}@keyframes dcIdOw{0%,40%,100%{transform:rotate(0)}50%,60%{transform:rotate(-9deg)}70%,80%{transform:rotate(7deg)}}
 .dc-fig.k-unicorn .dc-fart{animation:dcIdPr 1.6s ease-in-out infinite}@keyframes dcIdPr{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-7px) rotate(-3deg)}}

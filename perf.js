@@ -7,7 +7,7 @@ const app = document.getElementById('app'), root = document.documentElement; if 
 const io = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle('offv', !e.isIntersecting)), {rootMargin:'80px 0px'});
 let seen = new Set(), tm = 0;
 const parts = () => { const w = app.querySelector('.wrap') || app; return [...w.children].flatMap(x => x.children.length > 3 && x.offsetHeight > innerHeight * 1.5 ? [...x.children] : [x]); };
-const cover = () => {const c = [...document.querySelectorAll('.fpage,.fx-root')].some(x => { const r = x.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2 && !x.classList.contains('out'); }); root.classList.toggle('covd', c); };
+const cover = () => {const c = [...document.querySelectorAll('.fpage,.fx-root,.gm-root,.rg-root')].some(x => { const r = x.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2 && !x.classList.contains('out'); }); root.classList.toggle('covd', c); };
 const scan = () => { tm = 0; const N = new Set(root.classList.contains('covd') ? [...seen].filter(x => app.contains(x)) : parts()); document.querySelectorAll('.hf,.tw-lane,.tw-top,.hmpage .hm,.dz-card,.dz-hero,.tr-row,.pt-card').forEach(x => N.add(x)); seen.forEach(x => { if (!N.has(x)) { io.unobserve(x); x.classList.remove('offv'); } }); N.forEach(x => { if (!seen.has(x)) io.observe(x); }); seen = N;
   cover(); };
 const ask = () => { if (!tm) tm = setTimeout(scan, 120); };

@@ -837,6 +837,7 @@ function nwGo(x){
   if (k === 'ward') return openWard();
   if (k === 'home') return window.openPet && openPet();
   if (k === 'town') return window.TOWN && TOWN.open();
+  if (k === 'hearts') { if (window.TOWN) { TOWN.open(); if (window.HEARTX && layer.querySelector('.twpage')) HEARTX.page(null); } return; }
   if (k === 'air') return window.openAir && openAir();
   if (k === 'fx') return openFx(v);
   if (k === 'game') return window.openGm && window.openGm();
@@ -905,6 +906,7 @@ function askDate(s){
 function cpAsk(q){
   if (!cpOn() || !st.id) return null;
   const s = q.trim();
+  if (/หัวใจ/.test(s) && !/เต้น|ดูดวง|ไพ่|โรค/.test(s) && window.HEARTX) { const n = HEARTX.ready(); return {t:'หัวใจได้จากเพื่อนกดให้บ้านเราเป็นหลัก และหาเองได้อีกหลายทาง เช่น หาดวงที่ซ่อนในเมือง ดูแลสัตว์เลี้ยง เรียนจบบท ชนะเกมแรกของวัน และเข้าแอปครบ 7 วันติด', sub:n ? 'ตอนนี้มีหัวใจรอรับ ' + n + ' รายการ เปิดเมืองแล้วกด หาหัวใจเพิ่ม' : 'เปิดเมืองสายสีชมพู แล้วกด หาหัวใจเพิ่ม มีวิธีครบทุกทาง'}; }
   if (/ของลอย|หิมะ|ลูกโป่ง|หิ่งห้อย|ฟองสบู่|โคมลอย|โดดร่ม/.test(s)) return {t:'ของลอยในจอมี 10 แบบ หิมะ ลูกโป่ง ฟองสบู่ กลีบดอกไม้ หัวใจ ดาว หิ่งห้อย โคมลอย เครื่องบินกระดาษ แล้วก็เราโดดร่ม', sub:'เลือกเอง ให้เราเลือกให้ หรือปิดก็ได้', mood:'happy', go:{t:'cp', k:'air', label:'เลือกของลอย'}};
   if (/หยุดยาว|ลาวันไหน|ลา.*คุ้ม|ลา.*หยุด.*ติด|อยากหยุดยาว|ลาเพิ่ม/.test(s)) {
     const L = longPlans();

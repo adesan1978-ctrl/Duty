@@ -872,7 +872,7 @@ function planOf(id, pts){ const s = [0, 0, 0, 0, 0]; GD[id].o.forEach(k => { con
 const wantTr = id => { const L = GD[id].set, o = []; L.forEach(([k, n]) => { for (let i = 0; i < n; i++) o.push(k); }); return o.map((k, i) => k + (i + 1)); };
 /* ของรางวัลเพิ่ม: ตรา สติกเกอร์ หมึก */
 function lootX(I, win){
-  if (!win) return []; const L = [], K = 'abcdefghij'[I.c % 10], n = I.tower ? (I.f % 5 ? 0 : 1) : I.h ? (I.boss ? 3 : 2) : I.boss ? 2 : Math.random() < .6 ? 1 : 0;
+  if (!win) return []; if (window.DWIN) DWIN(); const L = [], K = 'abcdefghij'[I.c % 10], n = I.tower ? (I.f % 5 ? 0 : 1) : I.h ? (I.boss ? 3 : 2) : I.boss ? 2 : Math.random() < .6 ? 1 : 0;
   for (let i = 0; i < n; i++) { const k = K + (1 + Math.random() * 6 | 0); trAdd(k); L.push(`ตรา${TSET[K].n} (${TSLOT[k[1] - 1]})`); }
   if (I.h) { R.ink++; L.push('หมึก +1'); }
   const B = I.foes.find(f => FOES[f].boss && !R.stk[f]), nw = [...new Set(I.foes)].filter(f => !R.stk[f]), f = B && Math.random() < .7 ? B : nw[Math.random() * nw.length | 0];

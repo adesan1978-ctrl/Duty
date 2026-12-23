@@ -1978,6 +1978,7 @@ function endPop(){
   const w = S.st.winner, iWin = S.mode === 'local' ? null : ((S.k === 'pc' || S.k === 'bm' || S.k === 'ms') ? w === S.me : w === (S.mode === 'online' ? S.me : 0));
   const title = w === 'draw' ? 'เสมอกัน' : S.mode === 'local' ? `ฝั่ง${w ? 'ฟ้า' : 'ชมพู'}ชนะ!` : iWin ? 'ชนะแล้ว เก่งมาก!' : `${S.names[w] || 'เพื่อน'} ชนะ`;
   if (iWin || S.mode === 'local') { try { confettiBurst(); } catch(e){} gSfx('win'); } else gSfx('pop');
+  if (iWin && window.DWIN) DWIN();
   if (iWin) { try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), w = JSON.parse(localStorage.getItem('dutyRpgWin') || 'null'); localStorage.setItem('dutyRpgWin', JSON.stringify({d:k, n:(w && w.d === k ? w.n : 0) + 1})); } catch(e){} }
   const box = document.createElement('div'); box.className = 'gm-end';
   box.innerHTML = `<div class="gm-endc">${S.k === 'ms' ? `<span class="ms-endtk">${msToken(w)}</span>` : S.k === 'pc' ? pcEndHero() + pcEndExtra() : S.k === 'bm' ? svgBm({k:'fix'}) : S.k === 'ck' ? svgChecker(w === 1 ? 1 : 0, true) : svgMakruk('K', w === 1 ? 1 : 0)}<b>${gEsc(title)}</b>${S.st.resign ? '<small>อีกฝ่ายยอมแพ้</small>' : ''}${S.k === 'ms' ? msEndRecord() + (S.st.winBy ? '' : '<small class="ms-rk">นับทรัพย์สินรวม เงินสด ที่ดิน และตึก</small>') + msRank() : ''}
@@ -3419,7 +3420,7 @@ function dcEndPop(){
     else if (S.dcStage != null) { const sd = dcStory(); if (win) { const first = sd.clear <= S.dcStage; coin = first ? 100 : 30; if (first) { sd.clear = S.dcStage + 1; dcPut('dutyDcStory', sd); const re = DC_STAGES[S.dcStage].re, col = dcCol(); col[re] = (col[re] || 0) + 1; dcPut('dutyDcCol', col); extra = `<div class="dc-endre"><small>ได้การ์ดรางวัล</small><span>${dcCard(re)}</span></div>`; } } }
     else if (S.mode === 'online') coin = win ? 80 : 20; else coin = win ? [30, 50, 80][st.lv] || 50 : 10;
     if (coin) dcAddCoin(coin); if (win && typeof pcRankAdd === 'function' && S.mode !== 'local') pcRankAdd(0); }
-  dcSnd(win ? 'win' : 'lose'); if (win) setTimeout(pcConfetti, 200);
+  dcSnd(win ? 'win' : 'lose'); if (win) setTimeout(pcConfetti, 200); if (win && S.mode !== 'local' && window.DWIN) DWIN();
   const g = S.dcStage != null ? DC_STAGES[S.dcStage] : null, why = st.why === 'deck' ? (win ? 'คู่ต่อสู้การ์ดหมดกอง' : 'การ์ดในกองหมด') : '';
   const b = document.createElement('div'); b.className = 'gm-end dc-end';
   b.innerHTML = `<div class="gm-endc dc-endc ${win ? 'win' : 'lose'}"><b class="dc-endt">${win ? 'ชนะการดวล!' : 'แพ้แล้ว...'}</b>${why ? `<small>${why}</small>` : ''}
@@ -8184,7 +8185,7 @@ function bgUpd(){
   W.querySelector('[data-voice]').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#7A1F48"/>${P.voice ? '<path d="M16 9q2 3 0 6M18.5 7q4 5 0 10" stroke="#7A1F48" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="#7A1F48" stroke-width="1.8" stroke-linecap="round"/>'}</svg><small>${P.voice ? 'เสียงเปิด' : 'เสียงปิด'}</small>`;
 }
 function bgWinFx(){ const W = gRoot && gRoot.querySelector('.bg-wrap'); if (!W || W.dataset.won === S.st.gid) return; W.dataset.won = S.st.gid; const w = S.st.winner;
-  if (w === S.me) { try { confettiBurst(); } catch(e){} gSfx('win'); gVib([40, 60, 40]); }
+  if (w === S.me) { try { confettiBurst(); } catch(e){} gSfx('win'); gVib([40, 60, 40]); if (S.mode !== 'local' && window.DWIN) DWIN(); }
   const b = document.createElement('div'); b.className = 'bg-shout'; b.innerHTML = `<b>บิงโก!</b><small>${gEsc(w === S.me ? 'เราชนะ!' : (S.names[w] || 'เพื่อน') + ' ชนะ')}</small>`; W.appendChild(b); setTimeout(() => b.remove(), 1900); }
 /* ไอคอนหน้าจบเกม และที่นั่งในห้องรอ */
 const endPopBg0 = endPop;

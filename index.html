@@ -2506,12 +2506,12 @@ function renderLogin(msg){
         <div>${I('calplus')}ลงปฏิทิน<br>มือถือได้</div>
       </div>
       <div style="margin-top:14px">${`<div class="warn" role="note">${I('shield')}<span>${CHECK_NOTE}</span></div>`}</div>
-      <p class="foot">ระบบจำรหัสไว้ในเครื่องนี้ ครั้งหน้าเปิดมาเห็น Duty ทันที</p>
+      <p class="foot">เข้าครั้งแรกแอปจะให้ตั้งรหัส 4 ตัวของตัวเอง กันคนอื่นใช้ชื่อเรา เครื่องนี้จำไว้ให้ ครั้งหน้าเปิดมาเห็น Duty ทันที</p>
       <button type="button" class="migpaste" onclick="migPaste()">ย้ายมาจากแอปเดิม กดวางข้อมูลที่คัดลอกไว้</button>
     </div>
   </section>`;
   const inp = document.getElementById('emp'), sg = document.getElementById('sugg');
-  const go = id => { st.id = id; store('dutyId', id); start(); };
+  const go = id => { st.id = id; if (!(window.PINX && PINX.need(id))) store('dutyId', id); else store('dutyId', null); start(); };
   inp.addEventListener('focus', () => setTimeout(() => { try { inp.scrollIntoView({block:'start', behavior:'smooth'}); } catch(e){} }, 350));
   inp.addEventListener('input', () => {
     const q = inp.value.trim();

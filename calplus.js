@@ -817,7 +817,7 @@ window.openGm = openGm;
 let plLoading = null;
 function openPl(){
   if (window.openPlanner) { window.openPlanner(); return; }
-  if (!plLoading) plLoading = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'planner.js?v=' + (Date.now() % 1e6); s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  if (!plLoading) { const ld = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f + '?v=' + (Date.now() % 1e6); s.onload = ok; s.onerror = no; document.head.appendChild(s); }); plLoading = ld('planner-pro.js').catch(() => {}).then(() => ld('planner.js')); plLoading.catch(() => { plLoading = null; }); }
   try { toast('กำลังเปิด Planner...'); } catch(e){}
   plLoading.then(() => window.openPlanner && window.openPlanner()).catch(() => { plLoading = null; try { toast('เปิดไม่ได้ ลองเช็คอินเทอร์เน็ตแล้วลองใหม่'); } catch(e){} });
 }

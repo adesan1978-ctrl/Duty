@@ -2537,6 +2537,7 @@ function renderLogin(msg){
 
 /* ---------- main ---------- */
 function start(){
+  if (window.PINX && !adminNow() && PINX.need(st.id)) { PINX.gate(st.id); return; }
   useMonth(defaultMonth());
   const t = todayInMonth();
   st.focus = t || 1; st.teamDay = st.focus; st.tab = 'today'; st.dir = '';
@@ -5808,10 +5809,12 @@ function viewMore(){
     <button type="button" id="mTheme"><span class="ri" style="background:#ECE6FD;color:#5440A8">${I('contrast')}</span><span class="t">สลับโหมดสว่าง มืด</span>${I('arrow')}</button>
     <button type="button" data-go-tab="today" data-act="qkrem"><span class="ri" style="background:#FFE4D6;color:#9A4A24">${I('calplus')}</span><span class="t">เพิ่มตารางลงปฏิทินมือถือ</span>${I('arrow')}</button>
     <button type="button" data-go-tab="cal" data-act="shareImg"><span class="ri" style="background:#DFF0FC;color:#25648F">${I('share')}</span><span class="t">บันทึกตารางเป็นรูป</span>${I('arrow')}</button>
+    ${window.PINX ? PINX.menu() : ''}
   </div>
   ${mbub('happy', 'มีอะไรใหม่ในเมนูนี้', 'บทเรียน ชั้นหนังสือ นำทาง และระเบียบ ย้ายมารวมไว้ตรงนี้แล้ว แตะการ์ดเพื่อเปิดได้เลย')}`;
 }
 function bindMore(){
+  if (window.PINX) PINX.bind();
   app.querySelectorAll('[data-go-tab]').forEach(b => b.onclick = () => {
     const t = b.dataset.goTab, act = b.dataset.act, lib = b.dataset.goLib;
     setTab(t);
@@ -7273,6 +7276,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="homelife.js"></script>
 <script src="shopx.js"></script>
 <script src="town.js"></script>
+<script src="pin.js"></script>
 <script src="perf.js"></script>
 <script src="air.js"></script>
 </body>

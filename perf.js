@@ -8,9 +8,11 @@ const io = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggl
 let seen = new Set(), tm = 0;
 const parts = () => { const w = app.querySelector('.wrap') || app; return [...w.children].flatMap(x => x.children.length > 3 && x.offsetHeight > innerHeight * 1.5 ? [...x.children] : [x]); };
 const cover = () => {const c = [...document.querySelectorAll('.fpage,.fx-root,.gm-root,.rg-root')].some(x => { const r = x.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2 && !x.classList.contains('out'); }); root.classList.toggle('covd', c); };
-const scan = () => { tm = 0; const N = new Set(root.classList.contains('covd') ? [...seen].filter(x => app.contains(x)) : parts()); document.querySelectorAll('.hf,.tw-lane,.tw-top,.hmpage .hm,.dz-card,.dz-hero,.tr-row,.pt-card').forEach(x => N.add(x)); seen.forEach(x => { if (!N.has(x)) { io.unobserve(x); x.classList.remove('offv'); } }); N.forEach(x => { if (!seen.has(x)) io.observe(x); }); seen = N;
+/* เปิดเกมเต็มจออยู่ ไม่ต้องวัดอะไร จนกว่าจะปิดเกม */
+const inGame = () => { const g = document.body.querySelector(':scope>.gm-root,:scope>.rg-root'); if (g && root.classList.contains('covd')) return true; return false; };
+const scan = () => { tm = 0; if (inGame()) return; const N = new Set(root.classList.contains('covd') ? [...seen].filter(x => app.contains(x)) : parts()); document.querySelectorAll('.hf,.tw-lane,.tw-top,.hmpage .hm,.dz-card,.dz-hero,.tr-row,.pt-card').forEach(x => N.add(x)); seen.forEach(x => { if (!N.has(x)) { io.unobserve(x); x.classList.remove('offv'); } }); N.forEach(x => { if (!seen.has(x)) io.observe(x); }); seen = N;
   cover(); };
 const ask = () => { if (!tm) tm = setTimeout(scan, 120); };
-const now = () => { cover(); ask(); }; new MutationObserver(now).observe(document.body, {childList:true, subtree:false}); new MutationObserver(ask).observe(app, {childList:true, subtree:true}); const ly = document.getElementById('layer'); if (ly) new MutationObserver(now).observe(ly, {childList:true, subtree:true});
+const now = () => { if (inGame()) return; cover(); ask(); }, BIG = '.fpage,.fx-root,.gm-root,.rg-root', big = n => n.nodeType === 1 && n.matches(BIG); new MutationObserver(L => { if (L.some(m => [...m.addedNodes].some(big) || [...m.removedNodes].some(big))) { cover(); ask(); setTimeout(cover, 600); } }).observe(document.body, {childList:true, subtree:false}); new MutationObserver(ask).observe(app, {childList:true, subtree:true}); const ly = document.getElementById('layer'); if (ly) new MutationObserver(now).observe(ly, {childList:true, subtree:true});
 document.addEventListener('click', () => setTimeout(now, 0), true); ask();
 })();

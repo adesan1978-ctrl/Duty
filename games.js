@@ -3614,7 +3614,7 @@ const dcAn = (el, kf, o) => el && el.animate ? el.animate(kf, Object.assign({fil
 function dcCenter(el){ const R = el.getBoundingClientRect(); return {x:R.left + R.width / 2, y:R.top + R.height / 2, R}; }
 function dcShakeDir(ux, uy, k){ const b = gRoot && gRoot.querySelector('.dc-stage'); if (!b || !b.animate) return; k = k || 1;
   b.animate([{transform:'none'}, {transform:`translate(${ux * 9 * k}px,${uy * 9 * k}px)`}, {transform:`translate(${-ux * 5 * k}px,${-uy * 5 * k}px)`}, {transform:`translate(${ux * 2 * k}px,${uy * 2 * k}px)`}, {transform:'none'}], {duration:380 + 120 * k, easing:'ease-out'}); }
-function dcSparks(x, y, col, n){ for (let i = 0; i < (n || 12); i++) { const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 60; s.className = 'dc-spk'; s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.background = col || '#FFE36E';
+function dcSparks(x, y, col, n){ n = n || 12; if (innerWidth < 600) n = Math.min(12, Math.ceil(n * .6)); for (let i = 0; i < n; i++) { const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 60; s.className = 'dc-spk'; s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.background = col || '#FFE36E';
   document.body.appendChild(s); s.animate([{transform:'translate(-50%,-50%) scale(1)', opacity:1}, {transform:`translate(calc(-50% + ${Math.cos(a) * d}px),calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity:0}], {duration:420 + Math.random() * 260, easing:'cubic-bezier(.2,.8,.4,1)'}).finished.then(() => s.remove()); } }
 function dcGhosts(fart, x0, y0, dx, dy, col){ const R = fart.getBoundingClientRect(); for (let i = 1; i <= 3; i++) { const g = document.createElement('div'); g.className = 'dc-ghost'; g.innerHTML = fart.innerHTML; g.style.cssText = `left:${R.left + dx * i * .22}px;top:${R.top + dy * i * .22}px;width:${R.width}px;--gc:${col}`;
   document.body.appendChild(g); g.animate([{opacity:.55 - i * .1}, {opacity:0}], {duration:380, delay:i * 40}).finished.then(() => g.remove()); } }
@@ -3741,12 +3741,12 @@ async function dcBattle(o){
     dcSnd('atk'); dcSay(dcSkillName(o.id)); await wait(620);
     const PA = dcCenter(fA), PT = dcCenter(fT), dx = PT.x - PA.x, dy = PT.y - PA.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
     /* ชาร์จพลัง */
-    dcCharge(PA, EA.c); fA.animate([{transform:'none'}, {transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`, filter:`drop-shadow(0 0 16px ${EA.c}) brightness(1.3)`}], {duration:420, fill:'forwards', easing:'ease-in'});
+    dcCharge(PA, EA.c); fA.animate([{transform:'none'}, {transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}], {duration:420, fill:'forwards', easing:'ease-in'});
     await wait(ult ? 650 : 420);
     /* ท่าโจมตี */
     if (ult) { await dcGodCut(A, o); }
     const uk = DC_ULT_FX[o.id] ? o.id : A.base;
-    if (A.lv >= 5) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:'translateY(-14px) scale(1.15)', filter:`drop-shadow(0 0 24px ${EA.c}) brightness(1.5)`}], {duration:400, fill:'forwards'}); await dcSpirit(A.el, PA, PT, o, DC_GOD[o.id] || DC_GOD[A.base], ult); if (ult && DC_ULT_FX[uk]) await DC_ULT_FX[uk](b, PA, PT, EA, fA, o); }
+    if (A.lv >= 5) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:'translateY(-14px) scale(1.15)'}], {duration:400, fill:'forwards'}); await dcSpirit(A.el, PA, PT, o, DC_GOD[o.id] || DC_GOD[A.base], ult); if (ult && DC_ULT_FX[uk]) await DC_ULT_FX[uk](b, PA, PT, EA, fA, o); }
     else if (A.lv >= 3) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 10}px,${uy * 10}px) scale(1.06)`}, {transform:'none'}], {duration:420, fill:'forwards'}); await dcSpiritMini(A.el, PA, PT, o); }
     else if (ult) { dcFlashScreen(EA.l, 180); await dcBeam(A.el, PA, PT); }
     else if (A.art.ranged || (A.side === 'm' && !['knight', 'golem', 'wolf', 'crab'].includes(A.art.m) && A.lv >= 2)) { fA.animate([{transform:`translate(${-ux * 14}px,${-uy * 14}px) scale(1.12,.9)`}, {transform:`translate(${ux * 16}px,${uy * 16}px) scale(.95,1.06)`}, {transform:'none'}], {duration:380, fill:'forwards'}); dcSnd('atk'); await dcProjectile(A.el, PA, PT, A.lv >= 5); }
@@ -3768,7 +3768,7 @@ async function dcBattle(o){
     if (o.out === 'block') { const C = dcCenter(boxT); dcFloat(boxT, 'กันได้!', 'blk'); }
     await wait(480);
     /* ผลลัพธ์ */
-    const shat = (f, el) => { const C = dcCenter(f); dcSparks(C.x, C.y, el.c, 24); f.animate([{opacity:1, filter:'brightness(1)'}, {opacity:0, transform:'scale(1.3)', filter:'brightness(5) blur(4px)'}], {duration:480, fill:'forwards'}); dcSnd('die'); };
+    const shat = (f, el) => { const C = dcCenter(f); dcSparks(C.x, C.y, el.c, 24); f.animate([{opacity:1}, {opacity:0, transform:'scale(1.35)'}], {duration:480, fill:'forwards'}); dcSnd('die'); };
     if (loserT && T) shat(fT, ET); if (loserA) shat(fA, EA);
     if (!loserA) dcSwapMood(fA, A, 'win');
     fA.animate([{transform:fA.style.transform || 'none'}, {transform:'none'}], {duration:300, fill:'forwards'});
@@ -4410,7 +4410,7 @@ const DC_SCN = {
 };
 function dcStageHtml(el, el2, ult){
   const s = DC_SCN[el] || DC_SCN.dark, g2 = (DC_SCN[el2] || s).glow;
-  const pts = Array.from({length:22}, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;top:${(i * 53 + 7) % 100}%;--d:${(i % 7) * .45}s;--s:${.6 + (i % 4) * .25}"></i>`).join('');
+  const pts = Array.from({length:12}, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;top:${(i * 53 + 7) % 100}%;--d:${(i % 7) * .45}s;--s:${.6 + (i % 4) * .25}"></i>`).join('');
   return `<div class="dc-sg sc-${el}${ult ? ' ult' : ''}" style="--g1:${s.glow};--g2:${g2}">
     <div class="dc-sgsky" style="background:linear-gradient(180deg,${s.sky[0]},${s.sky[1]} 55%,${s.sky[2]})"></div>
     <svg class="dc-sgfar" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">${s.far}</svg>
@@ -4484,6 +4484,8 @@ function dcSpiritSvg(S){ const {a, b, c} = S, eye = S.eye || '#fff';
     <path d="M80 126l5 9l4 -8M120 126l-5 9l-4 -8" fill="#fff"/></svg>`;
 }
 /* ปลดปล่อย: ก่อตัวเหนือผู้โจมตี คำราม พุ่งใส่เป้าหมาย ระเบิด */
+/* เงาตามหลังวิญญาณ ใช้ภาพนิ่งแผ่นเดียวซ้ำ เบากว่าก๊อปตัวเต็มทุกครั้ง */
+function dcSpGhost(sp){ let g; const v = sp.querySelector('svg'); try { if (!sp.__src) { const h = v.outerHTML; sp.__src = URL.createObjectURL(new Blob([/xmlns=/.test(h.slice(0, 300)) ? h : h.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')], {type:'image/svg+xml'})); setTimeout(() => URL.revokeObjectURL(sp.__src), 8000); } g = document.createElement('div'); g.className = sp.className; g.style.cssText = sp.style.cssText; g.innerHTML = `<img src="${sp.__src}" alt="" style="display:block;width:100%">`; } catch(e){ g = sp.cloneNode(true); } g.classList.add('dc-spghost'); return g; }
 async function dcSpirit(el, A, T, o, cus, god){
   const S = cus || DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth * 1.05, 560), skip = () => o && o.skip, sk = document.querySelector('.dc-btsk');
   const dk = document.createElement('div'); dk.className = 'dc-spdark'; dk.style.setProperty('--sc', S.b); document.body.appendChild(dk);
@@ -4509,7 +4511,7 @@ async function dcSpirit(el, A, T, o, cus, god){
       if (god) await dcGodPillars(T, S, skip); sp.animate([{opacity:1}, {opacity:0, transform:getComputedStyle(sp).transform + ' translateY(-60px)'}], {duration:400, fill:'forwards'}); return; }
     /* พุ่งใส่ ทิ้งเงาไว้ข้างหลัง */
     lab.classList.add('bye'); dcSnd('atk');
-    const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 90);
+    const tr = setInterval(() => { dcTrailEl(el, sp); const g = dcSpGhost(sp); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 300); }, 130);
     await dcAn(sp, [pos(sx, sy, 1, ang * .3), pos((sx + T.x) / 2 - 30, (sy + T.y) / 2 - 50, 1.1, ang), pos(T.x, T.y, .7, ang, .9)], {duration:skip() ? 120 : 430, easing:'cubic-bezier(.55,0,.85,.4)', fill:'forwards'});
     clearInterval(tr);
     /* ระเบิด */
@@ -4599,7 +4601,7 @@ function dcDuelistCall(p, id){ return new Promise(res => { const c = DC_CARDS[id
 async function dcSpiritMini(el, A, T, o){ const S = DC_SPIRIT[el] || DC_SPIRIT.dark, W = Math.min(innerWidth, 520);
   const sp = document.createElement('div'); sp.className = 'dc-spirit mini k-' + S.k; sp.style.cssText = `width:${S.k === 'lion' ? W * .38 : W * .62}px;--sc:${S.b};--sa:${S.a}`; sp.innerHTML = dcSpiritSvg(S); document.body.appendChild(sp);
   const ang = S.k === 'dragon' ? Math.atan2(T.y - A.y, T.x - A.x) : 0, pos = (x, y, sc, op) => ({transform:`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${ang}rad) scale(${sc})`, opacity:op});
-  const tr = setInterval(() => { dcTrailEl(el, sp); const g = sp.cloneNode(true); g.classList.add('dc-spghost'); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 260); }, 100);
+  const tr = setInterval(() => { dcTrailEl(el, sp); const g = dcSpGhost(sp); g.style.transform = getComputedStyle(sp).transform; document.body.appendChild(g); setTimeout(() => g.remove(), 260); }, 140);
   try { dcSnd('atk'); await dcAn(sp, [pos(A.x, A.y, .2, 0), pos(A.x + (T.x - A.x) * .35, A.y + (T.y - A.y) * .35 - 50, .95, 1), pos(T.x, T.y, .8, .9)], {duration:o && o.skip ? 100 : 620, easing:'cubic-bezier(.4,0,.8,.5)', fill:'forwards'});
   } finally { clearInterval(tr); dcBurst(T.x, T.y, el, 1.15); const ex = document.createElement('div'); ex.className = 'dc-spexp mini'; ex.style.cssText = `left:${T.x}px;top:${T.y}px;--sc:${S.b};--sa:${S.a}`; ex.innerHTML = Array.from({length:8}, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join(''); document.body.appendChild(ex); setTimeout(() => ex.remove(), 800);
     sp.animate([{opacity:.9}, {opacity:0}], {duration:180, fill:'forwards'}); setTimeout(() => sp.remove(), 200); } }
@@ -4701,7 +4703,7 @@ function dcFigArt(c, mood){ if (!dc3dOk && document.body) { dc3dOk = 1; try { dc
 const DCP = {cv:null, cx:null, L:[], run:0, dpr:1};
 function dcPCanvas(){ if (DCP.cv && DCP.cv.isConnected) return DCP.cx;
   const c = document.createElement('canvas'); c.className = 'dc-pcv'; document.body.appendChild(c); DCP.cv = c; DCP.cx = c.getContext('2d');
-  const fit = () => { DCP.dpr = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * DCP.dpr; c.height = innerHeight * DCP.dpr; DCP.cx.setTransform(DCP.dpr, 0, 0, DCP.dpr, 0, 0); };
+  const fit = () => { DCP.dpr = Math.min(innerWidth < 600 ? 1.25 : 2, devicePixelRatio || 1); c.width = innerWidth * DCP.dpr; c.height = innerHeight * DCP.dpr; DCP.cx.setTransform(DCP.dpr, 0, 0, DCP.dpr, 0, 0); };
   fit(); addEventListener('resize', fit); return DCP.cx; }
 const dcR = (a, b) => a + Math.random() * (b - a);
 const DCSP = {};
@@ -4758,7 +4760,7 @@ function dcTrailEl(el, node){ const r = node.getBoundingClientRect(); if (r.widt
 /* สายฟ้าฟาดลงจากฟ้า */
 function dcBoltDown(x, y, c, n){ for (let i = 0; i < (n || 1); i++) setTimeout(() => dcPAdd({ty:'bolt', x:x + dcR(-40, 40), y:-10, x2:x + dcR(-10, 10), y2:y, vx:0, vy:0, life:12, c:c || '#B8E0FF', add:1}), i * 90); }
 /* เฟรมกระแทกแบบอนิเมะ: กลับสีชั่ววินาที */
-function dcImpactFrame(){ const b = document.querySelector('.dc-bt'); if (!b) return; b.classList.add('dc-ifr'); setTimeout(() => b.classList.replace('dc-ifr', 'dc-ifr2'), 60); setTimeout(() => b.classList.remove('dc-ifr2'), 120); }
+function dcImpactFrame(){ const b = document.querySelector('.dc-bt'); if (!b || innerWidth < 600) return; /* กลับสีทั้งจอหนักเกินไปสำหรับมือถือ */ b.classList.add('dc-ifr'); setTimeout(() => b.classList.replace('dc-ifr', 'dc-ifr2'), 60); setTimeout(() => b.classList.remove('dc-ifr2'), 120); }
 /* ฟิลเตอร์แสงเงา 3 มิติ ใส่ครั้งเดียวในหน้า */
 function dc3dDefs(){ if (document.getElementById('dcStoF')) return; const old = document.getElementById('dc3dF'); if (old) old.closest('svg').remove(); const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute';
   s.innerHTML = `<defs>
@@ -6958,9 +6960,20 @@ function dcAppHold(on){
 { const still = v => { try { if (!v.ownerSVGElement && !v.closest('.dc-insp,.dc-po,.dc-lgd,.dc-starup') && v.querySelector('animate,animateTransform,animateMotion')) v.pauseAnimations(); } catch(_){} };
   new MutationObserver(L => { if (!gRoot) return; for (const m of L) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; if (n.matches('svg.dc-svg')) still(n); else if (n.firstElementChild) n.querySelectorAll('svg.dc-svg').forEach(still); } }).observe(document.body, {childList:true, subtree:true}); }
 
+/* ---------- มีฉากเต็มจอทับอยู่ กระดานข้างหลังหยุดและไม่ต้องวาด ---------- */
+{ let on = 0, t = 0; const COV = '.dc-bt', set = v => { if (gRoot) gRoot.classList.toggle('dc-cov', v); };
+  const chk = () => { if (!gRoot) { on = 0; return; } const b = document.body.querySelector(':scope>' + COV), v = !!b && !b.classList.contains('bye'); if (v === !!on) return; on = v ? 1 : 0; clearTimeout(t); if (v) { t = setTimeout(() => set(true), 260); new MutationObserver(chk).observe(b, {attributes:true, attributeFilter:['class']}); } else set(false); };
+  new MutationObserver(L => { if (L.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.nodeType === 1 && n.matches(COV)))) chk(); }).observe(document.body, {childList:true}); }
+
 /* ---------- CSS: เลี่ยงฟิลเตอร์ที่ต้องคำนวณใหม่ทุกเฟรม ---------- */
 { const st = document.createElement('style'); st.textContent = `
 .dc-z:not(.sum) .dc-fig:not(.lunge):not(.ouch):not(.cheer) .dc-fart:has(.dk-fig){animation:none!important}.dc-stage .dk-fig{will-change:transform}.dc-stage .pcmz *,.dc-stage .dc-bkring,.dc-hand .dc-bkring{animation:none!important}.dc-stage .dc-av>svg{animation:dcAvB 3.2s ease-in-out infinite;transform-origin:50% 100%}@keyframes dcAvB{50%{transform:scale(1.035,.965)}}
+.gm-root.dc-cov .dc,.gm-root.dc-cov .gm-top{visibility:hidden}.gm-root.dc-cov *,.gm-root.dc-cov *::before,.gm-root.dc-cov *::after{animation-play-state:paused!important}
+.dc-bt .dc-platc *,.dc-bt .dc-sgfar *,.dc-bt .dc-btf svg *{animation:none!important}.dc-bt .dc-plat svg{animation:dcPlSp 14s linear infinite}@keyframes dcPlSp{to{transform:rotate(360deg)}}.dc-bt .dc-platc svg{animation:none}
+.dc-sgult{animation:dcUlt 1.6s ease-in-out infinite alternate}@keyframes dcUlt{from{opacity:.35}to{opacity:.7}}.dc-bt .dc-btenv,.dc-godbg::after,.dc-sprays,.dc-spmane{animation:none!important}.dc-godsl{animation:none;mix-blend-mode:normal;opacity:.5}.dc-brar{animation:none}
+.dc-btf{filter:none}.dc-godf{filter:drop-shadow(0 0 18px var(--sc))}.dc-spirit{filter:none}.dc-spirit:not(.dc-spghost)::before{content:'';position:absolute;inset:-12%;background:radial-gradient(closest-side,color-mix(in srgb,var(--sc) 55%,transparent),transparent);z-index:-1}
+.bm-hand>*:not(.sel) .gc-svg *,.bm-stack .gc-svg *,.gh-fan .gc-svg *{animation:none!important}
+.pcx-opps .pcmz .pcm-body,.pcx-opps .pcmz .pcm-sh,.pcx-opps .pcmz .pcm-glint,.pcx-me .pcmz .pcm-body,.pcx-me .pcmz .pcm-sh,.pcx-me .pcmz .pcm-glint{animation:none!important}.pcx-opps svg.pcmz,.pcx-me svg.pcmz{animation:dcAvB 3.2s ease-in-out infinite;transform-origin:50% 100%}
 .dc-hc:not(.ok){filter:none!important}.dc-hc:not(.ok)::before{opacity:1!important;background:#0d072470!important}
 .dc-stage .dc-bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#140A30e0}
 .gm-root.dc-fs .gm-top,.gm-root:has(.dc-board) .gm-top{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -10547,12 +10560,12 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcPlB{0%{opacity:0;transform:rotateX(-90deg) scaleY(.2)}40%{opacity:1}100%{opacity:.35}}
 .dc-plat.duel{width:90%}
 .dc-btf.rise{animation:dcRise .6s cubic-bezier(.2,1.4,.4,1) .12s both}
-@keyframes dcRise{0%{transform:translateY(45%) scale(.15,.05);opacity:0;filter:brightness(5) drop-shadow(0 0 20px #fff)}55%{opacity:1;transform:translateY(-8%) scale(1.08,1.12);filter:brightness(2.2)}100%{transform:none;filter:drop-shadow(0 10px 14px #000a)}}
+@keyframes dcRise{0%{transform:translateY(45%) scale(.15,.05);opacity:0}55%{opacity:1;transform:translateY(-8%) scale(1.08,1.12)}100%{transform:none}}
 .dc-btsk{top:44%;z-index:8}
 .dc-btskip{z-index:8;bottom:calc(7vh - 18px)}
 .dc-shock{position:fixed;z-index:9640;width:30px;height:30px;margin:-15px;border-radius:50%;border:6px solid var(--sc);box-shadow:0 0 20px var(--sc),inset 0 0 20px var(--sc);pointer-events:none;animation:dcShock .6s ease-out forwards}
 .dc-shock.big{border-width:10px;animation-duration:.75s}
-@keyframes dcShock{to{transform:scale(9);opacity:0;border-width:1px}}
+@keyframes dcShock{to{transform:scale(9);opacity:0}}
 .dc-crack{position:fixed;inset:0;z-index:9645;pointer-events:none;animation:dcCrk 1.1s ease-in forwards}
 @keyframes dcCrk{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
 
@@ -10584,8 +10597,8 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .dc-sprays{animation:dcSpinBg 6s linear infinite}.dc-sphalo{animation:dcPls 1s ease-in-out infinite}
 .roar .dc-spspear{animation:dcSpSp .5s ease-out both}@keyframes dcSpSp{from{transform:translateY(20px)}to{transform:translateY(-6px)}}
 .dc-gspear{position:fixed;left:0;top:0;z-index:9628;width:180px;height:18px;margin:-9px 0 0 -160px;pointer-events:none;border-radius:0 50% 50% 0;background:linear-gradient(90deg,transparent,var(--sc) 40%,#fff);box-shadow:0 0 24px var(--sc),0 0 60px #fff;clip-path:polygon(0 35%,82% 35%,82% 0,100% 50%,82% 100%,82% 65%,0 65%)}
-.dc-gpil{position:fixed;z-index:9632;width:46px;height:0;margin-left:-23px;pointer-events:none;transform:translateY(-100%);background:linear-gradient(90deg,transparent,var(--sc),#fff,var(--sc),transparent);box-shadow:0 0 30px var(--sc);animation:dcGpil .6s cubic-bezier(.2,1,.4,1) forwards}
-@keyframes dcGpil{0%{height:0}25%{height:120vh;opacity:1}100%{height:120vh;opacity:0;width:6px;margin-left:-3px}}
+.dc-gpil{position:fixed;z-index:9632;width:46px;height:120vh;margin-left:-23px;margin-top:-120vh;transform-origin:50% 100%;pointer-events:none;transform:scaleY(0);background:linear-gradient(90deg,transparent,var(--sc),#fff,var(--sc),transparent);box-shadow:0 0 30px var(--sc);animation:dcGpil .6s cubic-bezier(.2,1,.4,1) forwards}
+@keyframes dcGpil{0%{transform:scaleY(0)}25%{transform:none;opacity:1}100%{transform:scaleX(.13);opacity:0}}
 .dc-godc{position:fixed;inset:0;z-index:9700;overflow:hidden;cursor:pointer;animation:gmIn .15s both;transition:opacity .25s}.dc-godc.bye{opacity:0}
 .dc-godbg{position:absolute;inset:0;background:radial-gradient(circle at 60% 45%,var(--sl),var(--sc) 35%,var(--sd) 70%,#05020D)}
 .dc-godbg::after{content:'';position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#fff3 0 5deg,transparent 5deg 15deg);animation:dcSpinBg 4s linear infinite}
@@ -10593,7 +10606,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 @keyframes dcGodSl{to{background-position:-160px 0}}
 .dc-godf{position:absolute;left:50%;top:42%;width:min(115vw,560px);transform:translate(-50%,-50%);filter:drop-shadow(0 0 30px #fff) drop-shadow(0 0 60px var(--sc));animation:dcGodF 1.5s cubic-bezier(.2,1,.3,1) both}
 .dc-godf svg{width:100%!important;height:auto!important;overflow:visible}
-@keyframes dcGodF{0%{transform:translate(30%,-50%) scale(2.2);opacity:0;filter:brightness(4)}18%{transform:translate(-50%,-50%) scale(1.05);opacity:1}100%{transform:translate(-56%,-50%) scale(1.15)}}
+@keyframes dcGodF{0%{transform:translate(30%,-50%) scale(2.2);opacity:0}18%{transform:translate(-50%,-50%) scale(1.05);opacity:1}100%{transform:translate(-56%,-50%) scale(1.15)}}
 .dc-godt{position:absolute;left:0;right:0;bottom:12%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;animation:dcGodT .5s cubic-bezier(.3,1.6,.5,1) .3s both}
 @keyframes dcGodT{from{transform:scale(2.5);opacity:0}}
 .dc-godt small{color:#FFE36E;font-size:18px;letter-spacing:2px;text-shadow:0 0 10px #FFD23F,0 2px 0 #000}

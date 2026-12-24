@@ -836,7 +836,7 @@ function nwGo(x){
   const [k, v] = String(x.go || '').split(':');
   if (k === 'planner') return window.openPl();
   if (k === 'ward') return openWard();
-  if (k === 'home') return window.openPet && openPet();
+  if (k === 'home') { if (window.openPet) openPet(v || undefined); if (v) setTimeout(() => { const e = layer.querySelector('.pt-card'); if (e) e.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 500); return; }
   if (k === 'town') return window.TOWN && TOWN.open();
   if (k === 'hearts') { if (window.TOWN) { TOWN.open(); if (window.HEARTX && layer.querySelector('.twpage')) HEARTX.page(null); } return; }
   if (k === 'air') return window.openAir && openAir();

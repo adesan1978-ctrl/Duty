@@ -4,7 +4,7 @@
 let uid = 0;
 const E = (x, y, a, b, f, o = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`, C = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`, P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, L = (d, c, w = 2, o = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
 /* k ชนิด, n ชื่อ, g กลุ่ม, a สีตัว, b เงา, w สีอ่อน, e สีตา, p ลาย, q สีลาย, ear หู, fl ขนฟู, d นิสัย */
-const B = {
+const B0 = {
  wichien:{k:'cat', g:'แมวไทย', n:'วิเชียรมาศ', a:'#F8EBDA', b:'#E3CBB2', w:'#FFF8EE', e:'#4FA3E8', p:'point', q:'#6A4A3E', d:'ช่างคุย ติดคน แต้มสีเข้ม 9 จุด'},
  korat:{k:'cat', g:'แมวไทย', n:'โคราช สีสวาด', a:'#A7B1C6', b:'#76829E', w:'#C3CBDB', e:'#8CC152', d:'สีดอกเลา ตาเขียว ถือเป็นแมวนำโชค'},
  khao:{k:'cat', g:'แมวไทย', n:'ขาวมณี', a:'#FFFFFF', b:'#DED7E2', w:'#FFFFFF', e:'#4FA3E8', e2:'#E8B23A', d:'ขาวทั้งตัว ตาสองสี'},
@@ -41,6 +41,8 @@ const B = {
  guinea:{k:'ham', g:'สัตว์เล็ก', n:'หนูตะเภา', a:'#FFFBF4', b:'#DBCFC4', w:'#FFFFFF', p:'patch', q:'#C98A55', d:'ร้องวี้ดๆ ตอนหิว'},
  hedge:{k:'ham', g:'สัตว์เล็ก', n:'เม่นแคระ', a:'#FBE6CF', b:'#DDBB95', w:'#FFF7EC', p:'spike', q:'#8C7364', small:1, d:'ขี้อาย ม้วนตัวเก่ง'}
 };
+/* แมวปั้นเองใช้รหัส my.... เป็นชื่อพันธุ์ ให้ B ตอบเหมือนเป็นพันธุ์หนึ่ง แต่ไม่โผล่ในรายการ (petmake.js) */
+const cu = k => window.PETX && PETX.custom ? PETX.custom(k) : undefined, B = new Proxy(B0, {get: (t, k) => k in t ? t[k] : cu(k), has: (t, k) => k in t || !!cu(k), getOwnPropertyDescriptor: (t, k) => { const v = Object.prototype.hasOwnProperty.call(t, k) ? t[k] : cu(k); return v ? {value: v, writable: true, enumerable: true, configurable: true} : undefined; }});
 const GR = ['พิเศษ','แมวไทย','แมวบ้าน','แมวนอก','หมา','สัตว์เล็ก'];
 /* ท่าเดินด้านข้าง หันขวา ขาสลับกันด้วย CSS */
 function side(z, q){ const {a, b, w, dk, G, i, f, fur, dog, bun, ham, legC, pt} = q, sh = z.short, by = ham ? -17 : sh ? -21 : -29, lx = (ham ? 25 : 29) * (1 + .2 * f), ly = (ham ? 16 : 15.500) * (1 + (f > 0 ? .5 : .3) * f), cx = -7, leg = (x, c, k) => ham ? E(x, -2, 5, 3, '#F9B9B9', `class="${k}"`) : `<g class="${k}">${P(`M${x - 4.500} ${by + 4}h9.500V-4q0 4-4.700 4t-4.800-4z`, c)}${E(x + 1.500, -2.500, 6.500, 3.800, pt ? dk : z.p === 'tux' || z.p === 'calico' ? '#fff' : w)}</g>`;

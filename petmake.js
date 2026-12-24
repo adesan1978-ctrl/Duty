@@ -3,8 +3,8 @@
 (function(){
 'use strict';
 const X = window.PETX; if (!X) return;
-const DIR2 = 'w3/mp/', V2 = '?v=1';
-const DIR = 'w3/m/', V = '?v=1';
+const DIR2 = 'w3/mp/', V2 = '?v=2';
+const DIR = 'w3/m/', V = '?v=2';
 /* ชื่อ, สีตัว, สีลาย, สีท้อง, แบบพิเศษ */
 const COAT = [
  ['ส้ม', '#F09C46', '#C9661C', '#FFE9CC'], ['ครีม', '#F3D3A2', '#D9A766', '#FFF3DF'], ['ลายเสือ', '#A97F55', '#4E3424', '#E9D3B4'], ['ลายเงิน', '#C6CAD2', '#4A4F5C', '#FFFFFF'],
@@ -34,7 +34,7 @@ const KD = {md: {f: 'd', kind: 'dog', sh: DSH, co: DCO, pt: DPT, pre: PRE('md', 
 Object.keys(KD).forEach(K => { const D = KD[K]; D.def = D.pre[K === 'mb' ? 2 : 0]; D.tab = [['h', 'พันธุ์', N1(D.sh)], ['c', 'สีขน', N1(D.co)], ['p', 'ลาย', N1(D.pt)], ['q', 'สีลาย', N1(PCO)], ['w', 'แต้มขาว', WH2], ['b', 'หุ่น', SHAPE], ['e', 'ตา', N1(EYE2)], ['k', K === 'mb' ? 'โบ' : 'ปลอกคอ', N1(COL2)]]; });
 const enc2 = s => s.K + [s.h, s.c, s.p, s.q, s.w, s.b, s.e, s.f, s.k].map(v => v.toString(36)).join(''), dec2 = id => { const v = [...id.slice(2)].map(x => parseInt(x, 36)); return {K: id.slice(0, 2), h: v[0], c: v[1], p: v[2], q: v[3], w: v[4], b: v[5], e: v[6], f: v[7], k: v[8]}; };
 const ok2 = id => { if (!/^m[db][0-9a-z]{9}$/.test(id)) return false; const s = dec2(id), D = KD[s.K]; return s.h < D.sh.length && s.c < D.co.length && s.p < D.pt.length && s.q < PCO.length && s.w < 5 && s.b < 4 && s.e < 8 && s.f < 8 && s.k < COL2.length; };
-const ok = id => typeof id === 'string' && (RE.test(id) || ok2(id)), needQ = s => KD[s.K].pt[s.p].slice(1).some(x => x[3] === 'q'), isN = f => /^[sh]?[dr]\d/.test(f);
+const ok = id => typeof id === 'string' && (RE.test(id) || ok2(id)), needQ = s => KD[s.K].pt[s.p].slice(1).some(x => x[3] === 'q'), isN = f => /^[sha]?[dr]\d/.test(f);
 const inf2 = s => { const D = KD[s.K], a = D.co[s.c][1]; return {k: D.kind, g: 'แต่งเอง', n: (s.K === 'mb' ? 'กระต่าย' : '') + D.sh[s.h][0], a, b: PCO[s.q][1], w: '#FFF8EE', e: EYE2[s.e][1], ear: s.K === 'mb' ? s.h === 2 || s.h === 6 ? 'lop' : 'long' : 'up', my: 1, d: 'มีตัวเดียวในโลก แต่งเองกับมือ'}; };
 const luck2 = K => { const D = KD[K], r = n => Math.floor(Math.random() * n), h = r(D.sh.length), e = r(8); if (Math.random() < .3) return {...D.pre[h], k: r(COL2.length), b: r(4)}; return {K, h, c: r(D.co.length), p: r(D.pt.length), q: r(PCO.length), w: Math.random() < .5 ? 0 : 1 + r(4), b: r(4), e, f: Math.random() < .15 ? r(8) : e, k: r(COL2.length)}; };
 /* ตัวรุ่นเดิมที่เลือกจากรายการ แปลงมาแต่งต่อได้ */
@@ -67,21 +67,22 @@ const TILE = {}, ORD = [];
 function tiles(f){ if (TILE[f]) return TILE[f]; const p = TILE[f] = new Promise((yes, no) => { const im = new Image(); im.onload = () => { try { const W = im.naturalWidth, N2 = isN(f), H = Math.round(im.naturalHeight / (N2 ? 9.5 : 8)), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', {willReadFrequently: true}), T = []; const grab = () => { const d = g.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H); for (let i = 0, j = 0; i < o.length; i++, j += 4) o[i] = d[j]; T.push(o); };
    for (let k = 0; k < 7; k++) { g.drawImage(im, 0, k * H, W, H, 0, 0, W, H); grab(); }
    for (let k = 0; k < (N2 ? 10 : 4); k++) { g.drawImage(im, k % 2 * W / 2, 7 * H + (k >> 1) * H / 2, W / 2, H / 2, 0, 0, W, H); grab(); } c.width = c.height = 0; yes({W, H, T}); } catch(e){ no(e); } }; im.onerror = () => no(new Error('img')); im.src = (isN(f) ? DIR2 : DIR) + f + '.webp' + (isN(f) ? V2 : V); });
-  p.catch(() => { delete TILE[f]; }); ORD.push(f); while (ORD.length > 4) { const o = ORD.shift(); if (o !== f && !ORD.includes(o)) delete TILE[o]; } return p; }
+  p.catch(() => { delete TILE[f]; }); ORD.push(f); while (ORD.length > 3) { const o = ORD.shift(); if (o !== f && !ORD.includes(o)) delete TILE[o]; } return p; }
 const PT = {pt1: '#4A3228', pt2: '#7E8899'}, TH = [2, .86, .58, .42, .2];
 function paint(t, s, x0 = 0, y0 = 0, w = t.W, h = t.H){ if (s.K) return paint2(t, s, x0, y0, w, h); const [A, S, I1, I2, K, H, N, Tb, Wh, Po, Pa] = t.T, C = COAT[s.c], sp = C[4], base = hex(C[1]), st = hex(C[2]), li = C[3] ? hex(C[3]) : null, p1 = sp === 'cal' ? hex('#EE9440') : sp === 'cow' ? hex('#37313A') : sp === 'tor' ? hex('#D98338') : null, p2 = sp === 'cal' ? hex('#37313A') : null, po = PT[sp] ? hex(PT[sp]) : null, e1 = hex(EYE[s.e][1]), e2 = hex(EYE[s.f][1]), kc = hex(COL[s.k][1]), pk = hex(base[0] + base[1] + base[2] > 230 * 1.02 && sp !== 'tor' ? '#F0A0A6' : '#7A5A62'), tone = [0, .4, .88][s.s], th = TH[s.w];
   const rl = ramp(.45, .85), r1 = sp === 'cal' ? ramp(.62, .68) : sp === 'cow' ? ramp(.6, .66) : ramp(.5, .56), r2 = ramp(.64, .7), rw = th < 1 ? ramp(th - .035, th + .035) : null, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), D = im.data, F = new Float32Array(3);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * t.W + x + x0, a = A[i]; if (a < 3) continue; const j = (y * w + x) * 4, sh = Math.min(1, S[i] * .00443), ei = I1[i] / 255, ej = I2[i] / 255, k = K[i] / 255, hw = H[i] / 255, n = N[i] / 255, lt = li ? rl[Wh[i]] * .75 : 0, tb = tone * Tb[i] / 255, q1 = p1 ? r1[Pa[i]] : 0, q2 = p2 ? r2[255 - Pa[i]] : 0, pp = po ? Po[i] / 268 : 0, ww = rw ? rw[Wh[i]] : 0, gl = Math.max(0, sh - .8) * .06, es = Math.min(1.25, S[i] * .0051);
     for (let m = 0; m < 3; m++) { let v = base[m]; if (lt) v += (li[m] - v) * lt; if (tb) v += (st[m] - v) * tb; if (pp) v += (po[m] - v) * pp; if (q1) v += (p1[m] - v) * q1; if (q2) v += (p2[m] - v) * q2; if (ww) v += ((m === 2 ? 249 : 255) - v) * ww; v = v * sh + (255 - v) * gl; if (n > .02) v += (pk[m] * sh - v) * n; if (ei > .02) v += (e1[m] * es - v) * ei; if (ej > .02) v += (e2[m] * es - v) * ej; if (hw > .02) v += (255 * Math.min(1, sh * 1.05) - v) * hw; if (k > .02) v += (kc[m] * sh - v) * k; D[j + m] = v; } D[j + 3] = a; }
   g.putImageData(im, 0, 0); return c; }
-const url = c => new Promise(r => c.toBlob(b => r(b ? URL.createObjectURL(b) : c.toDataURL()), 'image/png'));
-const file = (s, b, sm) => (sm ? 's' : '') + (s.K ? KD[s.K].f + s.h : s.g) + (b ? 'b' : '');
+const url = c => new Promise(r => c.toBlob(b => { r(b ? URL.createObjectURL(b) : c.toDataURL()); if (b) c.width = c.height = 0; }, 'image/png'));
+const SFX = ['', 's', 'a'], file = (s, b, sm) => SFX[+sm || 0] + (s.K ? KD[s.K].f + s.h : s.g) + (b ? 'b' : '');
 
 /* ---------- แผ่นภาพของแมวแต่ละตัว ใส่เป็นตัวแปร CSS พอวาดเสร็จภาพขึ้นเองทุกจุด ---------- */
 const DONE = {}, Q = []; let busy = false;
-const key = (id, b, sm) => `--${id}${b ? 'b' : ''}${sm ? 's' : ''}`;
-async function run(){ if (busy) return; busy = true; while (Q.length) { const [id, b, sm, k] = Q.shift(); try { const t = await tiles(file(dec(id), b, sm)); await new Promise(r => setTimeout(r, 8)); const u = await url(paint(t, dec(id))); document.documentElement.style.setProperty(k, `url(${u})`); DONE[k] = u; } catch(e){ delete DONE[k]; } } busy = false; }
+const key = (id, b, sm) => `--${id}${b ? 'b' : ''}${SFX[+sm || 0]}`;
+async function run(){ if (busy) return; busy = true; while (Q.length) { const [id, b, sm, k] = Q.shift(); try { const t = await tiles(file(dec(id), b, sm)); await new Promise(r => setTimeout(r, 8)); const u = await url(paint(t, dec(id))); document.documentElement.style.setProperty(k, `url(${u})`); DONE[k] = u; if (sm === 2) { const f = file(dec(id), b, 2); delete TILE[f]; const i = ORD.indexOf(f); if (i >= 0) ORD.splice(i, 1); } } catch(e){ delete DONE[k]; } } busy = false; }
 function need(id, b, sm){ const k = key(id, b, sm); if (!DONE[k]) { DONE[k] = 1; Q.push([id, b, sm, k]); setTimeout(run, 0); } return `var(${k},none)`; }
+const ready = (id, b, sm) => typeof DONE[key(id, b, sm)] === 'string';
 /* รูปใหญ่ท่านั่ง ช่องแรกลืมตา ช่องสองหลับตา */
 async function hero(s, b, f = 0){ const t = await tiles('h' + (s.K ? KD[s.K].f + s.h : s.g) + (b ? 'b' : '')), w = t.W / 2; return paint(t, s, f * w, 0, w, t.H); }
 function heroImg(id, b){ const n = 'mk' + Math.random().toString(36).slice(2, 9); hero(dec(id), b).then(url).then(u => { const e = document.getElementById(n); if (e) e.src = u; }).catch(() => {}); return `<img id="${n}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" draggable="false">`; }
@@ -115,7 +116,7 @@ function make(o){ let s = Object.assign({}, o.id && ok(o.id) ? dec(o.id) : o.kin
   const end = () => { clearTimeout(blk); D.remove(); }; D.querySelector('[data-x]').onclick = () => { snd('tap'); end(); }; D.querySelector('[data-ok]').onclick = () => { const id = enc(s); end(); o.done(id); };
   tabs(); age(); draw(); chips(); }
 
-window.PETMK = {kind: id => String(id).slice(0, 2), from, KD, ok, enc, dec, need, heroImg, hero, make, luck, sx: id => SX[dec(id).b], COAT};
+window.PETMK = {ready, kind: id => String(id).slice(0, 2), from, KD, ok, enc, dec, need, heroImg, hero, make, luck, sx: id => SX[dec(id).b], COAT};
 const css = document.createElement('style'); css.textContent = `
 .mkx{position:fixed;inset:0;z-index:9400;display:flex;flex-direction:column;background:#F7D9C4;color:#4A2F40;-webkit-tap-highlight-color:transparent}.mkx button{font-family:inherit;cursor:pointer}
 .mkx-s{flex:1 1 0;min-height:230px;position:relative;overflow:hidden;background:url(w3/rm/bed_3_0_cream.webp?v=1) 50% 62%/cover}.mkx-s::before{content:"";position:absolute;inset:0;background:linear-gradient(#fff6 0,#fff0 40%,#fff0 60%,#0000 100%)}

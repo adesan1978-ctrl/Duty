@@ -542,13 +542,14 @@ function openBday(){
       <button type="button" class="primary full" id="bdgo">${I('gift')}บันทึกวันเกิด</button>
       ${b ? '<button type="button" class="link full" id="bdrm">ลบวันเกิดออก</button>' : ''}
     </section>
-    <p class="cp-note">เก็บแค่วันกับเดือนไว้ในมือถือเครื่องนี้ ไม่ถามปีเกิด และไม่มีใครเห็น</p>`);
+    <p class="cp-note">เก็บแค่วันกับเดือนไว้ในมือถือเครื่องนี้ ไม่ถามปีเกิด ไม่มีใครเห็นจนกว่าเราจะกดให้เมืองช่วยฉลองเอง</p>${b && window.TOWN && TOWN.bdAsk && TOWN.can() && TOWN.kit.wallet().in ? '<button type="button" class="primary full" id="bdtw">ให้เมืองฉลองวันเกิดให้</button>' : ''}`);
   body.querySelector('#bdgo').onclick = () => {
     const d = +body.querySelector('#bdd').value, m = +body.querySelector('#bdm').value;
     if (d > new Date(2024, m, 0).getDate()) { toast('เดือนนี้ไม่มีวันที่ ' + d + ' นะ'); return; }
     try { localStorage.setItem('dutyBday', String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')); } catch(e){}
     toast('จำวันเกิดไว้แล้ว'); try { confettiBurst(); } catch(e){} openBday();
   };
+  const tw = body.querySelector('#bdtw'); if (tw) tw.onclick = () => TOWN.bdAsk();
   const rm = body.querySelector('#bdrm'); if (rm) rm.onclick = () => { try { localStorage.removeItem('dutyBday'); } catch(e){} openBday(); };
 }
 function bdayParty(){
@@ -996,6 +997,7 @@ if (typeof window.askGo === 'function') {
 try { if (Array.isArray(window.ASK_CHIPS) || typeof ASK_CHIPS !== 'undefined') ['ลาวันไหนได้หยุดยาว', 'พรุ่งนี้แลกกะกับใครได้', 'มีนัดชนกะไหม', 'Cab time 92% ได้เบี้ยเท่าไหร่'].forEach((c, k) => { if (!ASK_CHIPS.includes(c)) ASK_CHIPS.splice(2 + k * 2, 0, c); }); } catch(e){}
 
 window.cpReset = cpReset;
+window.openBday = openBday;
 window.CP = {longPlans, commonDays, swapList, checkPerson, apptState, timeline, friends, appts};
 
 /* ---------- หน้าตา ---------- */

@@ -3120,7 +3120,7 @@ function spotHTML(a, inNews){
   const btns = (inNews ? '' : `<button type="button" class="s1" data-news>อ่านประกาศ ${I('right')}</button>`) + (pk >= 0 ? `<button type="button" class="${inNews ? 's1' : 's2'}" data-poster="${pk}">${I('book')}ดูโปสเตอร์</button>` : '');
   return `<section class="spot fade" role="alert">
     <div class="spot-day" aria-label="${n <= 0 ? 'วันนี้' : 'อีก ' + n + ' วัน'}">${day}</div>
-    <div><span class="spot-tag"><span class="dot"></span>ประกาศสำคัญ ทุกคนต้องอ่าน</span><h3>${esc(a.title)}</h3><div class="when">วัน${DNF[a.until.getDay()]}ที่ ${esc(thDate(a.until))}</div></div>
+    <div><span class="spot-tag"><span class="dot"></span>${/^รับสมัคร/.test(a.title) ? 'เปิดรับสมัครภายในบริษัท' : 'ประกาศสำคัญ ทุกคนต้องอ่าน'}</span><h3>${esc(a.title)}</h3><div class="when">${/^รับสมัคร/.test(a.title) ? 'หมดเขต ' : ''}วัน${DNF[a.until.getDay()]}ที่ ${esc(thDate(a.until))}</div></div>
     ${inNews && a.body ? `<p>${esc(a.body)}</p>` : ''}${btns ? `<div class="spot-act">${btns}</div>` : ''}
   </section>`;
 }

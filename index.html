@@ -313,6 +313,7 @@ html,body{overflow-x:clip}
 .tab{position:relative}
 .nbadge{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#E5484D;color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--card)}
 .alert{border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;border:1.5px solid}
+.svyc{display:grid;grid-template-columns:auto 1fr;gap:12px 13px;align-items:center;border-radius:22px;padding:13px 14px 14px;background:linear-gradient(130deg,#E3F6DF,#CDEDD9);color:#174D34;box-shadow:var(--shadow)}.svyc-p{border:0;padding:0;background:none;border-radius:13px;overflow:hidden;width:104px;cursor:pointer}.svyc-p img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}.svyc-t b{display:block;font-size:16.5px;line-height:1.4}.svyc-t small{font-size:14px;color:#2F6B4C}.svyc-b{grid-column:1/-1;display:flex;gap:9px}.svyc-b a,.svyc-b button{flex:1;min-height:46px;border-radius:99px;display:grid;place-items:center;font:700 16px var(--head,inherit);text-decoration:none;border:0;cursor:pointer}.svyc-b a{flex:1.7;background:#1F7A4D;color:#fff;box-shadow:0 3px 0 #135536}.svyc-b button{background:#FFFFFFB8;color:#174D34}
 .alert.red{background:#FFF0F0;border-color:#F2A7A7;color:#5E1414}
 .alert.amber{background:#FFF6E0;border-color:#E7B24A;color:#5C3D00}
 :root[data-theme="dark"] .alert.red{background:#3A1616;border-color:#7A2E2E;color:#FFD6D6}
@@ -3042,7 +3043,7 @@ function parseNotices(buf){
       const ids = !to || to.includes('ทุกคน') ? null : (to.match(/\d{4,}/g) || []);
       const lv = LEVEL[String(r[c.level] || '').trim()] || LEVEL['ทั่วไป'];
       const link = c.link >= 0 ? String(r[c.link] || '').trim() : '';
-      out.ann.push({date:parseDate(c.date >= 0 ? r[c.date] : ''), title, body:c.body >= 0 ? String(r[c.body] || '').trim() : '', lv, until:parseDate(c.until >= 0 ? r[c.until] : ''), ids, link:/^https?:\/\//i.test(link) ? link : '', poster:/^[\w\-.]+\.(jpe?g|png|webp)$/i.test(link) ? link : ''});
+      out.ann.push({date:parseDate(c.date >= 0 ? r[c.date] : ''), title, body:c.body >= 0 ? String(r[c.body] || '').trim() : '', lv, until:parseDate(c.until >= 0 ? r[c.until] : ''), ids, link:link.split(/\s+/).find(x => /^https?:\/\//i.test(x)) || '', poster:link.split(/\s+/).find(x => /^[\w\-.]+\.(jpe?g|png|webp)$/i.test(x)) || ''});
     });
   }
   rows = sheet('รับทราบ'); h = rows.findIndex(r => isHead(r, ['รหัส','ชื่อเอกสาร','เลขที่','รับทราบภายใน']));
@@ -3124,10 +3125,16 @@ function spotHTML(a, inNews){
     ${inNews && a.body ? `<p>${esc(a.body)}</p>` : ''}${btns ? `<div class="spot-act">${btns}</div>` : ''}
   </section>`;
 }
+/* แบบประเมินที่บริษัทขอให้ช่วยตอบ: การ์ดชวนทำในหน้าวันนี้ กดทำแล้วการ์ดหายเฉพาะเครื่องนี้ แอปไม่รู้คำตอบ */
+const isSvy = a => !!a.link && /แบบประเมิน|แบบสอบถาม/.test(a.title), svyDone = () => { try { return JSON.parse(load('dutySvy') || '[]'); } catch(e) { return []; } };
+function svyHTML(a){ const n = Math.round((a.until - today0()) / 864e5), k = a.poster ? myPosters().findIndex(x => x.file === a.poster) : -1;
+  return `<section class="svyc fade">${k >= 0 ? `<button type="button" class="svyc-p" data-poster="${k}" aria-label="ดูโปสเตอร์"><img src="posters/${esc(a.poster.replace(/\.(\w+)$/, '_t.$1'))}" alt="" loading="lazy"></button>` : ''}<div class="svyc-t"><b>${esc(a.title)}</b><small>${a.until ? (n <= 0 ? 'วันสุดท้ายแล้ว' : n <= 7 ? `เหลืออีก ${n} วัน` : 'ตอบได้ถึง ' + esc(thDate(a.until))) : ''}</small></div><div class="svyc-b"><a href="${esc(a.link)}" target="_blank" rel="noopener">ทำแบบประเมิน</a><button type="button" data-svd="${esc(annKey(a))}">ทำแล้ว</button></div></section>`; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-svd]'); if (!b) return; const L = svyDone(), k = b.dataset.svd, i = L.indexOf(k); i >= 0 ? L.splice(i, 1) : L.push(k); store('dutySvy', JSON.stringify(L.slice(-30))); const c = b.closest('.svyc'); if (c) c.remove(); else { b.textContent = i >= 0 ? 'ทำแล้ว' : 'ทำแล้ว ขอบคุณนะ'; b.setAttribute('aria-pressed', i < 0); } if (i < 0) try { toast('ขอบคุณที่ช่วยตอบนะ'); } catch(_){} });
 function todayAlerts(p){
   const pend = myPend(), r = readSet(), urgent = myAnn().filter(a => a.lv[0] === 'urgent' && !a.until && !r.has(annKey(a)));
   let h = spotAnn().map(a => spotHTML(a, false)).join('');
   if (pend.length) h += `<details class="alert red fade acol" role="alert"><summary class="alert-h"><span class="ic">${I('doc')}</span><span style="flex:1">คุณยังไม่ได้รับทราบเอกสาร ${pend.length} ฉบับ</span><span class="chev">${I('right')}</span></summary><div class="doclist">${pendRows(pend.slice(0, 3))}${pend.length > 3 ? `<div class="small" style="padding-left:4px">และอีก ${pend.length - 3} ฉบับ</div>` : ''}</div><button class="go" type="button" data-news>ดูรายละเอียดและวิธีรับทราบ ${I('right')}</button></details>`;
+  { const D = svyDone(); h += myAnn().filter(a => isSvy(a) && !D.includes(annKey(a))).map(svyHTML).join(''); }
   if (urgent.length) h += `<section class="alert amber fade"><div class="alert-h"><span class="ic">${I('bell')}</span>ประกาศด่วน</div><div><b>${esc(urgent[0].title)}</b>${urgent.length > 1 ? ` และอีก ${urgent.length - 1} เรื่อง` : ''}</div><button class="go" type="button" data-news>อ่านประกาศ ${I('right')}</button></section>`;
   return h;
 }
@@ -3137,7 +3144,7 @@ function viewNews(p){
   const cards = list.filter(a => !spots.includes(a)).map(a => `<article class="ncard fade lvl-${a.lv[0]}">
       <div class="meta"><span class="chip ${a.lv[0]}">${a.lv[2]}</span>${a.date ? `<span>${esc(thDate(a.date))}</span>` : ''}${fresh.has(annKey(a)) ? '<span class="new">ใหม่</span>' : ''}${a.ids ? '<span>ส่งถึงคุณโดยเฉพาะ</span>' : ''}</div>
       <h3>${esc(a.title)}</h3>${a.body ? `<p>${esc(a.body)}</p>` : ''}
-      ${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">${I('link')}เปิดเอกสาร</a>` : ''}
+      ${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">${I('link')}${isSvy(a) ? 'ทำแบบประเมิน' : 'เปิดเอกสาร'}</a>` : ''}${isSvy(a) ? `<button type="button" class="btn" data-svd="${esc(annKey(a))}" aria-pressed="${svyDone().includes(annKey(a))}" style="border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer">${svyDone().includes(annKey(a)) ? 'ทำแล้ว ขอบคุณนะ' : 'ทำแล้ว'}</button>` : ''}
       ${(() => { const k = a.poster ? myPosters().findIndex(x => x.file.toLowerCase() === a.poster.toLowerCase()) : -1; return k >= 0 ? `<button type="button" class="btn" data-poster="${k}" style="border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer">${I('book')}ดูโปสเตอร์</button>` : ''; })()}
       ${a.until ? `<div class="meta">แสดงถึง ${esc(thDate(a.until))}</div>` : ''}
     </article>`).join('');

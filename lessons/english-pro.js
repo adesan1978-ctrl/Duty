@@ -9,7 +9,7 @@ const dTh = t => { const d = new Date(t); return `${d.getDate()} ${MS[d.getMonth
 const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 const IX = {
   today:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', path:'<circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8.4 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.6" />',
-  prac:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', me:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
+  prac:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', pic:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.600"/><path d="M4 17l5-4 3 2.500 4-4.500 4 5"/>', me:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
   recall:'<path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5"/>', ear:'<path d="M7 9a5 5 0 0 1 10 0c0 4-4 4.500-4 8a3 3 0 0 1-5.500 1.600M10 10a2 2 0 0 1 4 0"/>', learn:'<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h5z"/>',
   build:'<rect x="3" y="5" width="8" height="6" rx="2"/><rect x="13" y="5" width="8" height="6" rx="2"/><rect x="7" y="13" width="10" height="6" rx="2"/>', fast:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', check:'<path d="M5 12l5 5 9-10"/>'
 };
@@ -144,7 +144,7 @@ async function voiceBox(el){ const a = await vGet('first'), b = await vGet('last
   r.onclick = async () => { if (wait) return; wait = true; try { if (!on) { await recStart(); on = true; r.classList.add('rec'); r.textContent = 'กำลังอัด อ่านจบแล้วกดหยุด'; } else { const u = await recStop(); on = false; const bl = await (await fetch(u)).blob(), v = {buf:await bl.arrayBuffer(), type:bl.type, t:Date.now()}; await vPut(a ? 'last' : 'first', v); voiceBox(el); } } catch(e) { on = false; r.classList.remove('rec'); r.textContent = 'ลองอัดอีกครั้ง'; el.querySelector('#ve').textContent = `อัดเสียงไม่ได้ ลองอนุญาตไมค์ก่อน (${(e && e.name) || 'ไม่ทราบสาเหตุ'})`; } wait = false; }; }
 
 /* ---------- หน้าแรก 4 แท็บ ---------- */
-const TABS = [['today','วันนี้'],['path','เส้นทาง'],['prac','ฝึกเพิ่ม'],['me','ผลของฉัน']];
+const TABS = [['today','วันนี้'],...(window.EWORLD ? [['pic','ห้องภาพ']] : []),['path','เส้นทาง'],['prac','ฝึกเพิ่ม'],['me','ผลของฉัน']];
 let tab = 'today'; try { tab = sessionStorage.getItem('dutyEngTab') || 'today'; } catch(e){}
 const setTab = t => { tab = t; try { sessionStorage.setItem('dutyEngTab', t); } catch(e){} };
 function week(){ const d = new Date(), w = ['อา','จ','อ','พ','พฤ','ศ','ส']; return `<div class="t-wk">${Array.from({length:7}, (_, j) => { const x = new Date(d); x.setDate(d.getDate() - 6 + j); const on = P.days.includes(dk(x)); return `<span class="${on ? 'on' : ''}${j === 6 ? ' td' : ''}"><i>${on ? ix('check', 15) : ''}</i><small>${w[x.getDay()]}</small></span>`; }).join('')}</div>`; }
@@ -165,7 +165,7 @@ function layout(){ const A = app(); if (!A.querySelector('.tabs2')) return; cons
     if (c.contains('lvh')) { const isLv = /^ระดับ/.test(e.textContent); if (isLv) { sec = 'path'; lvd = document.createElement('details'); lvd.className = 'lvd'; const s = document.createElement('summary'); s.append(e); lvd.append(s); pane.path.append(lvd); if (e.querySelector('.rec')) lvd.open = true; return; } sec = 'prac'; lvd = null; }
     if (sec === 'path' && lvd) { if (c.contains('lvbar')) return lvd.firstElementChild.append(e); if (c.contains('tip') && !lvd.contains(e) && lvd.querySelector('.lvt')) return pane.path.append(e); return lvd.append(e); } pane[sec].append(e); });
   if (!pane.path.querySelector('.lvd[open]')) { const f = pane.path.querySelector('.lvd'); if (f) f.open = true; }
-  pane.today.insertAdjacentHTML('afterbegin', todayHtml()); const h = document.createElement('div'); h.innerHTML = '<h1 data-cd="1" class="pt">ฝึกเพิ่มตามที่อยากได้</h1>'; pane.prac.prepend(h.firstChild); if (cur.plan) pane.prac.append(cur.plan);
+  pane.today.insertAdjacentHTML('afterbegin', todayHtml()); if (window.EWORLD) { const tl = pane.today.querySelector('.t-les') || pane.today.lastElementChild; tl.insertAdjacentHTML('afterend', EWORLD.card()); pane.pic.innerHTML = EWORLD.html(); EWORLD.bind(pane.pic); EWORLD.bind(pane.today); } const h = document.createElement('div'); h.innerHTML = '<h1 data-cd="1" class="pt">ฝึกเพิ่มตามที่อยากได้</h1>'; pane.prac.prepend(h.firstChild); if (cur.plan) pane.prac.append(cur.plan);
   pane.path.insertAdjacentHTML('afterbegin', '<h1 data-cd="1" class="pt">เส้นทางจากศูนย์ถึงโปร</h1>'); pane.me.innerHTML = '<h1 data-cd="1" class="pt">ผลของฉัน</h1>' + meHtml(); if (cur.weak) pane.me.insertBefore(cur.weak, pane.me.querySelector('#vbx')); if (vb) { const p = document.createElement('p'); p.style.textAlign = 'center'; p.append(vb); pane.me.append(p); } if (cur.foot) pane.me.append(cur.foot);
   A.replaceChildren(...TABS.map(([k]) => pane[k])); const nav = document.createElement('nav'); nav.className = 'p-nav'; nav.innerHTML = TABS.map(([k, n]) => `<button type="button" data-tb="${k}">${ix(k)}<span>${n}</span></button>`).join(''); A.append(nav);
   const show = k => { setTab(k); TABS.forEach(([x]) => pane[x].hidden = x !== k); nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.tb === k ? 'page' : 'false')); if (k === 'me' && !pane.me.dataset.v) { pane.me.dataset.v = 1; voiceBox(pane.me.querySelector('#vbx')); } };
@@ -213,5 +213,6 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 O.packs = () => packIds().map(packBy); O.lesson = lesson;
 const h0 = home; home = function(){ document.body.classList.remove('in-pro'); qa('.p-sheet').forEach(x => x.remove()); const r = h0.apply(this, arguments); layout(); O.hideDock(); return r; };
+window.EPK = {kHtml, kSay, ding, buzz, party, setTab};
 if (!q('.cwel')) home();
 })();

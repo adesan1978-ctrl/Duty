@@ -32,6 +32,7 @@ F.first = (q, n) => { const H = get(), D = now(H); if (n || H.hi[q.id] || D.g >=
 F.sum = () => clampN(get().e); const clampN = v => Math.max(0, Math.min(1e6, Math.round(+v) || 0));
 F.seen = v => { v = clampN(v); const H = get(); if (v > H.e) { H.e = v; put(H); } };
 /* ย้ายออกแล้วหัวใจจากเพื่อนเริ่มใหม่ ส่วนที่หาเองเหลือเท่าที่ยังไม่ได้ใช้ */
+F.set = v => { const H = get(); H.e = clampN(v); put(H); };
 F.settle = (lk, spent) => { const H = get(); H.e = clampN(Math.min(H.e, lk + H.e - spent)); put(H); };
 /* ---------- รายการทั้งหมด ---------- */
 const bd = () => { try { return localStorage.getItem('dutyBday') || ''; } catch(e){ return ''; } }, isB = () => { const d = new Date(); return bd() === String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };

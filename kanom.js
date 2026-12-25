@@ -2,7 +2,7 @@
    ไฟล์นี้เล็ก โหลดพร้อมแอป มีแค่ชื่อขนมกับรูปจิ๋วไว้โชว์ในเมือง ตัวเกมอยู่ใน kanom-play.js โหลดตอนกดเล่น */
 (function(){
 'use strict';
-const D = 'w3/kn/', V = '?v=1', KEY = 'dutyKanom';
+const D = 'w3/kn/', V = '?v=2', KEY = 'dutyKanom';
 /* ลำดับคือเลขที่เก็บไว้กับบ้านในเมือง (1 ถึง 12) ห้ามสลับ เพิ่มตัวใหม่ให้ต่อท้าย */
 const L = [['yot', 'ทองหยอด', '#F5A21B', 0], ['yip', 'ทองหยิบ', '#F7B52C', 0], ['foi', 'ฝอยทอง', '#F0862A', 0], ['bualoi', 'บัวลอย', '#F27FA8', 1], ['lot', 'ลอดช่อง', '#5FBF6B', 1], ['muang', 'ข้าวเหนียวมะม่วง', '#F2B21E', 1], ['chan', 'ขนมชั้น', '#3FA357', 2], ['tan', 'ขนมตาล', '#EDBE2A', 2], ['mat', 'ข้าวต้มมัด', '#4F8F43', 2], ['lukchup', 'ลูกชุบ', '#A23A78', 3], ['krok', 'ขนมครก', '#D98A3E', 3], ['tako', 'ตะโก้', '#6FAE55', 3]].map(([id, n, c, g], i) => ({id, n, c, g, i: i + 1}));
 const GANG = [['แก๊งทองวาว', 'เดินเข้ามาแล้วรู้เลยว่ามา', '#C97A12'], ['แก๊งกะทิหวาน', 'อยู่ด้วยแล้วไหล่ไม่เกร็ง', '#C65383'], ['แก๊งหม้อนึ่ง', 'ใจเย็น หนักแน่น ฝากอะไรไว้ก็ได้', '#3E8A4C'], ['แก๊งช่างปั้น', 'ช่างคิดช่างแกล้ง มีของเล่นในหัวตลอด', '#8250B8']];
@@ -14,7 +14,7 @@ const ok = k => Number.isInteger(k) && k >= 1 && k <= L.length;
 /* รูปจิ๋วรวมแผ่นเดียว 6 x 2 */
 const mini = (k, cls = '') => ok(k) ? `<i class="knm ${cls}" style="background-position:${(k - 1) % 6 * 20}% ${k > 6 ? 100 : 0}%" aria-hidden="true"></i>` : '';
 const code = () => { const k = get().sh; return ok(k) ? {m: k} : {}; };
-let lp = null; const load = () => lp || (lp = new Promise((y, n) => { if (window.KNPLAY) return y(); const s = document.createElement('script'); s.src = 'kanom-play.js?v=2'; s.onload = () => y(); s.onerror = () => { lp = null; s.remove(); n(new Error('net')); }; document.head.appendChild(s); }));
+let lp = null; const load = () => lp || (lp = new Promise((y, n) => { if (window.KNPLAY) return y(); const s = document.createElement('script'); s.src = 'kanom-play.js?v=3'; s.onload = () => y(); s.onerror = () => { lp = null; s.remove(); n(new Error('net')); }; document.head.appendChild(s); }));
 let busy = 0; async function open(o){ if (busy || document.querySelector('.kn')) return; busy = 1; try { sfx('hi'); } catch(e){} try { await load(); KNPLAY.open(o || {}); } catch(e){ console.warn('kanom', e); try { toast('เปิดไม่ขึ้น ลองเช็กเน็ตแล้วกดใหม่อีกทีนะ'); } catch(_){} } busy = 0; }
 /* การ์ดชวนเล่น ใช้ทั้งหน้าวันนี้และหน้าเมือง */
 const card = () => { const S = get(), x = ok(S.k) ? L[S.k - 1] : null, half = !x && S.a.length; return `<button type="button" class="kn-cd" onclick="KANOM.open()"><span class="kn-cs" aria-hidden="true">${x ? mini(x.i) : mini(4) + mini(1) + mini(11)}</span><span class="kn-ct"><b>${x ? `ของเราคือ${x.n}` : 'คุณเป็น<u>ขนมไทยตัวไหน</u>'}</b><small>${x ? 'ดูว่าใครอยู่แก๊งเดียวกัน หรือเล่นอีกรอบ' : half ? `ค้างไว้ข้อ ${S.a.length + 1} กลับไปต่อกัน` : 'ตอบ 8 ข้อ แล้วเปิดฝาชีลุ้น'}</small></span><em>${x ? 'ดู' : half ? 'เล่นต่อ' : 'เล่นเลย'}</em></button>`; };

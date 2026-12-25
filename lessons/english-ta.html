@@ -190,7 +190,7 @@ function scanApp(){ const app = document.getElementById('app'); if (!app) return
   app.querySelectorAll('.en, .ex, .bub, .seen-s').forEach(el => { if (el.classList.contains('hid') || el.closest('.hid') || el.closest('.mis')) return; const t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' '); if (/[a-z]/i.test(t)) ch |= meet(t); });
   if (ch) save(); }
 function coin(n){ try { const v = JSON.parse(localStorage.getItem('dutyDcCoin')); localStorage.setItem('dutyDcCoin', JSON.stringify(Math.max(0, (typeof v === 'number' ? v : 300) + n))); } catch(e){} }
-function finish(key){ practiced(); if (key && /\.[vlsrwc]$/.test(key)) P.lsd = today(); if (key && !P.done[key]) { P.done[key] = 1; save(); coin(10); return true; } save(); return false; }
+function finish(key){ practiced(); if (key && /\.[vlsrwc]$/.test(key)) { P.lsd = today(); try { const L = JSON.parse(localStorage.getItem('dutyLes') || '{}'); L['e' + key] = Math.floor((Date.now() + 252e5) / 864e5); localStorage.setItem('dutyLes', JSON.stringify(L)); } catch(e){} } if (key && !P.done[key]) { P.done[key] = 1; save(); coin(10); return true; } save(); return false; }
 
 /* ---------- เสียงอ่าน (เสียงในเครื่อง) ---------- */
 let VO = [];

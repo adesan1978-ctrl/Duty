@@ -3051,7 +3051,7 @@ function parseNotices(buf){
   if (h >= 0) {
     const H = rows[h], c = {id:colOf(H,'รหัส'), doc:colOf(H,'ชื่อเอกสาร','เอกสาร'), no:colOf(H,'เลขที่'), due:colOf(H,'ภายใน','กำหนด'), note:colOf(H,'หมายเหตุ')};
     rows.slice(h + 1).forEach(r => {
-      const id = String(r[c.id] || '').trim(), doc = String(r[c.doc] || '').trim(); if (!/^\d{4,}$/.test(id) || !doc) return;
+      const id = String(r[c.id] || '').trim(), doc = String(r[c.doc] || '').trim(); if (id.startsWith('ตรวจแล้ว')) { const m = /(\d{1,3})\s*\/\s*(\d{2})/.exec(String(r[c.no] || '')); if (m) (out.chk = out.chk || []).push(+m[1] + '/' + m[2]); return; } if (!/^\d{4,}$/.test(id) || !doc) return;
       out.pend.push({id, doc, no:c.no >= 0 ? String(r[c.no] || '').trim() : '', due:parseDate(c.due >= 0 ? r[c.due] : ''), note:c.note >= 0 ? String(r[c.note] || '').trim() : ''});
     });
   }
@@ -7302,12 +7302,12 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="shopx.js?v=5"></script>
 <script src="bday.js"></script>
 <script src="kanom.js?v=3"></script>
-<script src="town.js?v=16"></script>
+<script src="town.js?v=17"></script>
 <script src="fair.js?v=3"></script>
 <script src="khlong.js?v=15"></script>
 <script src="safari.js?v=6"></script>
 <script src="bigpet.js?v=2"></script>
-<script src="hearts.js?v=4"></script>
+<script src="hearts.js?v=5"></script>
 <script src="pin.js?v=2"></script>
 <script src="perf.js?v=6"></script>
 <script src="air.js"></script>

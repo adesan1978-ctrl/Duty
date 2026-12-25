@@ -2727,7 +2727,7 @@ function viewToday(p){
   ${quick2()}
   ${window.houseCard ? houseCard() : ''}
   ${holTrain(p, d)}
-  ${reel2([ny ? '' : festHTML() || nyHTML(p), vapeCard()])}
+  ${reel2([window.KANOM ? KANOM.card() : '', ny ? '' : festHTML() || nyHTML(p), vapeCard()])}
   ${team2(p, d)}
   ${lineCard(p, d)}
   ${dqCard()}
@@ -5648,6 +5648,7 @@ const ASK_APP = [
   [/ซาจู|사주|ดวงเกาหลี|ดวงสี่เสา/, 'ซาจูดวงเกาหลีอยู่ในหอดูดวง แท็บ ซาจู ใส่วันเกิดครั้งเดียว ได้ทั้งดวงรายวัน ปฏิทินดวง สมุดสะสม 60 เสาวัน รายงานฉบับหมอดู และหาฤกษ์', {t:'fx', k:'saju'}],
   [/ปาจื้อ|八字|ซินแส|ปีชง|ฮวงจุ้ย|เลขกัว/, 'ปาจื้อแบบจีนอยู่ในหอดูดวง แท็บ ปาจื้อ มีปีชง 2570 ธาตุเสริมดวง ฮวงจุ้ยประจำตัว และปุ่มถามซินแส 19 เรื่อง', {t:'fx', k:'bazi'}],
   [/ทำนายฝัน|ฝันเห็น|ฝันว่า|เลขฝัน/, 'เล่าฝันทั้งเรื่องให้หมอฝันชมพูฟังได้เลย อยู่ในหอดูดวง หัวข้อทำนายฝัน จะได้คำทำนายจากเรื่องที่เล่า พร้อมเลขจากความฝันและที่มาของแต่ละเลข', {t:'fx', k:'dream'}],
+  [/ขนมไทยตัวไหน|เป็นขนม|ขนมไทย|แบบทดสอบนิสัย|ทายนิสัย|ควิซ/, 'มีแบบทดสอบเล่นๆ ชื่อ คุณเป็นขนมไทยตัวไหน หลงเข้าตลาดขนมกลางคืน ตอบ 8 ข้อ แล้วเปิดฝาชีดูว่าได้ตัวไหนใน 12 ตัว เซฟรูปส่งเพื่อนหรือเอาไปวางหน้าบ้านในเมืองได้', {t:'kanom'}],
   [/ดวงปี|ปี\s*2570|ปีหน้า/, 'ดวงปี 2570 อยู่ในหอดูดวง แท็บ ดวงปี 70 มีคะแนน 4 ด้านและดวง 12 เดือน', {t:'fx', k:'y70'}],
   [/ดูดวง|หอดูดวง|ไพ่ยิปซี|ทาโรต์|เซียมซี|ดวงวันนี้/, 'หอดูดวงเปิดได้จากหน้าวันนี้ มีไพ่ยิปซี เซียมซี ดวงคู่ ซาจู ปาจื้อ ทำนายฝัน และดวงปี 2570', {t:'fx', k:'home'}],
   [/หลุดเกม|เด้งออก|กลับเข้าห้อง|ห้องเกม/, 'ถ้าหลุดจากเกมออนไลน์ เปิดหน้าเกมใหม่ จะมีปุ่มชมพู กลับเข้าห้องที่เล่นค้างไว้ กดแล้วได้นั่งที่เดิม ระหว่างที่หลุด บอทจะเล่นแทนให้ก่อน', {t:'gm'}],
@@ -5663,9 +5664,9 @@ const ASK_APP = [
   [/อัปเดต|ข้อมูลล่าสุด|ตารางใหม่/, 'ข้อมูลตาราง OT ลา และ Brief อัปเดตตามไฟล์ที่ TAS ส่งเข้าแอป ปิดแอปแล้วเปิดใหม่จะได้ข้อมูลล่าสุด', null]
 ];
 function askApp(raw){
-  const s = raw.toLowerCase(); if (!/อยู่ไหน|ตรงไหน|ยังไง|อย่างไร|ทำไง|ใช้|เปิด|ดู|เข้า|หา|มีไหม|มีมั้ย|คืออะไร|หลุด|เด้ง|เล่น|แชร์|ตั้ง/.test(s) && s.length > 14) return null;
+  const s = raw.toLowerCase(); if (!/อยู่ไหน|ตรงไหน|ยังไง|อย่างไร|ทำไง|ใช้|เปิด|ดู|เข้า|หา|มีไหม|มีมั้ย|คืออะไร|หลุด|เด้ง|เล่น|แชร์|ตั้ง|ขนม|ควิซ|แบบทดสอบ/.test(s) && s.length > 14) return null;
   const hit = ASK_APP.find(([re]) => re.test(s)); if (!hit) return null;
-  const LB = {fx:'เปิดหอดูดวง', gm:'เปิดหน้าเกม', wrap:'เปิดสรุปเดือน', otp:'เปิดเงินเก็บจาก OT', news:'ไปที่ข่าวสาร', cal:'ไปที่ปฏิทิน'};
+  const LB = {kanom:'เข้าตลาดขนม', fx:'เปิดหอดูดวง', gm:'เปิดหน้าเกม', wrap:'เปิดสรุปเดือน', otp:'เปิดเงินเก็บจาก OT', news:'ไปที่ข่าวสาร', cal:'ไปที่ปฏิทิน'};
   return {t:hit[1], go:hit[2] ? Object.assign({label:LB[hit[2].t]}, hit[2]) : undefined, mood:'happy'};
 }
 
@@ -5737,6 +5738,7 @@ function askGo(g){
   if (g.t === 'news') { setTab('news'); return; }
   if (g.t === 'route') { st.routeQ = g.q || ''; setTab('route'); return; }
   if (g.t === 'talk') { openTalk(); return; }
+  if (g.t === 'kanom') { if (window.KANOM) KANOM.open(); return; }
   if (g.t === 'fx') { if (typeof openFx === 'function') { openFx('home'); if (g.k !== 'home') setTimeout(() => { if (typeof openFortune === 'function') openFortune(g.k); }, 700); } return; }
   if (g.t === 'gm') { if (typeof openGm === 'function') openGm(); return; }
   if (g.t === 'wrap') { const p = byId[st.id]; if (p) openWrapped(p); return; }
@@ -7285,7 +7287,7 @@ function migCopyBanner(){
 window.addEventListener('load', () => { let done = false; try { done = sessionStorage.getItem('migDone') === '1'; sessionStorage.removeItem('migDone'); } catch(e){} if (done) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุดและของสะสมอยู่ครบนะ'); } catch(e){} }, 1500); setTimeout(migCopyBanner, 1200); });
 window.addEventListener('load', () => { if (window.__migN != null) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุด โน้ต และสีปฏิทินอยู่ครบนะ'); } catch(e){} }, 2500); });
 </script>
-<script src="vfix.js?v=3"></script>
+<script src="vfix.js?v=4"></script>
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
 <script src="cal-fun.js"></script>
@@ -7296,12 +7298,13 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="homelife.js"></script>
 <script src="shopx.js?v=5"></script>
 <script src="bday.js"></script>
-<script src="town.js?v=9"></script>
+<script src="kanom.js?v=1"></script>
+<script src="town.js?v=10"></script>
 <script src="fair.js?v=3"></script>
 <script src="khlong.js?v=12"></script>
 <script src="hearts.js?v=4"></script>
 <script src="pin.js?v=2"></script>
-<script src="perf.js?v=3"></script>
+<script src="perf.js?v=4"></script>
 <script src="air.js"></script>
 </body>
 </html>

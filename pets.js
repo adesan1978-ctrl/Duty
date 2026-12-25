@@ -42,11 +42,11 @@ const B0 = {
  hedge:{k:'ham', g:'สัตว์เล็ก', n:'เม่นแคระ', a:'#FBE6CF', b:'#DDBB95', w:'#FFF7EC', p:'spike', q:'#8C7364', small:1, d:'ขี้อาย ม้วนตัวเก่ง'},
  /* สายเท่ ซื้อด้วยหัวใจ pr ราคา bit ช่องที่จำว่าซื้อแล้ว (ต่อท้ายเสมอ) */
  wolf:{k:'dog', g:'สายเท่', cool:1, pr:120, bit:14, n:'หมาป่าเทา', a:'#8F8D90', b:'#4A484F', w:'#F1E9DC', e:'#F0B02E', ear:'up', p:'husky', fl:1, big:1, d:'จ่าฝูงตาเหลืองอำพัน รักใครรักเดียว'},
- wwolf:{k:'dog', g:'สายเท่', cool:1, pr:150, bit:15, n:'หมาป่าหิมะ', a:'#F7F5F1', b:'#C9C8CE', w:'#FFFFFF', e:'#7CC4F0', ear:'up', fl:1, big:1, d:'ขนขาวตาฟ้า มาจากแดนน้ำแข็ง'},
- panther:{k:'cat', g:'สายเท่', cool:1, pr:180, bit:16, n:'เสือดำ', a:'#2A282E', b:'#141317', w:'#3A3840', e:'#D8D23A', big:1, d:'เงียบ นิ่ง เท่ โผล่มาทีสะดุ้งทุกคน'},
- tiger:{k:'cat', g:'สายเท่', cool:1, pr:220, bit:17, n:'เสือโคร่ง', a:'#E8953A', b:'#B8641E', w:'#FFF6E8', e:'#E8B03A', p:'tabby', q:'#2A1A12', big:1, d:'เจ้าป่าตัวจริง แต่อยู่บ้านแล้วขอเกาคาง'},
- wtiger:{k:'cat', g:'สายเท่', cool:1, pr:280, bit:18, n:'เสือขาว', a:'#F6F3EE', b:'#CFCBCB', w:'#FFFFFF', e:'#5CB4F2', p:'tabby', q:'#2B2A30', big:1, d:'ตาฟ้าขนขาวลายดำ เดินผ่านใครก็ต้องหันมอง'},
- lion:{k:'cat', g:'สายเท่', cool:1, pr:350, bit:19, n:'สิงโต', a:'#D9A35A', b:'#8A4E22', w:'#F4DDB4', e:'#D9942E', fl:1, big:1, d:'ราชาแผงคอฟู ตอนเด็กยังไม่มีแผงคอ ต้องเลี้ยงจนโต'}
+ wwolf:{k:'dog', g:'สายเท่', cool:1, pr:160, bit:15, n:'หมาป่าหิมะ', a:'#F7F5F1', b:'#C9C8CE', w:'#FFFFFF', e:'#7CC4F0', ear:'up', fl:1, big:1, d:'ขนขาวตาฟ้า มาจากแดนน้ำแข็ง'},
+ panther:{k:'cat', g:'สายเท่', cool:1, pr:210, bit:16, n:'เสือดำ', a:'#2A282E', b:'#141317', w:'#3A3840', e:'#D8D23A', big:1, d:'เงียบ นิ่ง เท่ โผล่มาทีสะดุ้งทุกคน'},
+ tiger:{k:'cat', g:'สายเท่', cool:1, pr:280, bit:17, n:'เสือโคร่ง', a:'#E8953A', b:'#B8641E', w:'#FFF6E8', e:'#E8B03A', p:'tabby', q:'#2A1A12', big:1, d:'เจ้าป่าตัวจริง แต่อยู่บ้านแล้วขอเกาคาง'},
+ wtiger:{k:'cat', g:'สายเท่', cool:1, pr:360, bit:18, n:'เสือขาว', a:'#F6F3EE', b:'#CFCBCB', w:'#FFFFFF', e:'#5CB4F2', p:'tabby', q:'#2B2A30', big:1, d:'ตาฟ้าขนขาวลายดำ เดินผ่านใครก็ต้องหันมอง'},
+ lion:{k:'cat', g:'สายเท่', cool:1, pr:450, bit:19, n:'สิงโต', a:'#D9A35A', b:'#8A4E22', w:'#F4DDB4', e:'#D9942E', fl:1, big:1, d:'ราชาแผงคอฟู ตอนเด็กยังไม่มีแผงคอ ต้องเลี้ยงจนโต'}
 };
 /* แมวปั้นเองใช้รหัส my.... เป็นชื่อพันธุ์ ให้ B ตอบเหมือนเป็นพันธุ์หนึ่ง แต่ไม่โผล่ในรายการ (petmake.js) */
 const cu = k => window.PETX && PETX.custom ? PETX.custom(k) : undefined, B = new Proxy(B0, {get: (t, k) => k in t ? t[k] : cu(k), has: (t, k) => k in t || !!cu(k), getOwnPropertyDescriptor: (t, k) => { const v = Object.prototype.hasOwnProperty.call(t, k) ? t[k] : cu(k); return v ? {value: v, writable: true, enumerable: true, configurable: true} : undefined; }});

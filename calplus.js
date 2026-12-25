@@ -838,7 +838,7 @@ function nwGo(x){
   if (k === 'ward') return openWard();
   if (k === 'home') { if (window.openPet) openPet(v || undefined); if (v) setTimeout(() => { const e = layer.querySelector('.pt-card'); if (e) e.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 500); return; }
   if (k === 'town') return window.TOWN && TOWN.open();
-  if (k === 'klong') return window.KLONG && KLONG.open();
+  if (k === 'klong') return window.KLONG && KLONG.open(null, v);
   if (k === 'safari') return window.SAFARI && SAFARI.open();
   if (k === 'kanom') return window.KANOM && KANOM.open();
   if (k === 'hearts') { if (window.TOWN) { TOWN.open(); if (window.HEARTX && layer.querySelector('.twpage')) HEARTX.page(null); } return; }

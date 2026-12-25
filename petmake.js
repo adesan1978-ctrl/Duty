@@ -3,8 +3,8 @@
 (function(){
 'use strict';
 const X = window.PETX; if (!X) return;
-const DIR2 = 'w3/mp/', V2 = '?v=2';
-const DIR = 'w3/m/', V = '?v=2';
+const DIR2 = 'w3/mp/', V2 = '?v=3';
+const DIR = 'w3/m/', V = '?v=3';
 /* ชื่อ, สีตัว, สีลาย, สีท้อง, แบบพิเศษ */
 const COAT = [
  ['ส้ม', '#F09C46', '#C9661C', '#FFE9CC'], ['ครีม', '#F3D3A2', '#D9A766', '#FFF3DF'], ['ลายเสือ', '#A97F55', '#4E3424', '#E9D3B4'], ['ลายเงิน', '#C6CAD2', '#4A4F5C', '#FFFFFF'],
@@ -39,8 +39,8 @@ const inf2 = s => { const D = KD[s.K], a = D.co[s.c][1]; return {k: D.kind, g: '
 const luck2 = K => { const D = KD[K], r = n => Math.floor(Math.random() * n), h = r(D.sh.length), e = r(8); if (Math.random() < .3) return {...D.pre[h], k: r(COL2.length), b: r(4)}; return {K, h, c: r(D.co.length), p: r(D.pt.length), q: r(PCO.length), w: Math.random() < .5 ? 0 : 1 + r(4), b: r(4), e, f: Math.random() < .15 ? r(8) : e, k: r(COL2.length)}; };
 /* ตัวรุ่นเดิมที่เลือกจากรายการ แปลงมาแต่งต่อได้ */
 const OLD = {shiba: 0, corgi: 1, pom: 2, poodle: 3, golden: 4, husky: 8, french: 6, beagle: 5, thai: 11, chihua: 7, xolo: 13}, OLB = {lop: 2, white: 0};
-const OLC = {wichien: [12, 0, 0, 0, 0, 3], korat: [9, 0, 0, 0, 1, 0], khao: [8, 0, 0, 0, 1, 3, 1], supha: [14, 0, 0, 0, 1, 1], konja: [7, 0, 0, 0, 1, 1], orange: [0, 1, 2, 0, 1, 0], calico: [4, 1, 0, 0, 1, 1], tuxedo: [7, 2, 0, 0, 1, 0], british: [9, 0, 0, 0, 3, 5], fold: [1, 1, 2, 1, 2, 2], persian: [1, 0, 0, 2, 3, 2], ragdoll: [12, 2, 0, 2, 2, 3], maine: [2, 1, 2, 2, 2, 0], bengal: [2, 0, 2, 0, 1, 0], ash: [3, 1, 2, 0, 1, 0], munch: [1, 3, 0, 0, 1, 3], sphynx: [15, 0, 0, 0, 0, 3], exotic: [0, 1, 2, 2, 3, 2]};
-const from = id => { if (ok(id)) return id; const z = X.B[id]; if (id in OLD) { const s = {...KD.md.pre[OLD[id]]}; if (id === 'thai') { s.p = 9; s.q = 2; } if (id === 'xolo') { s.c = 10; s.p = 0; } return enc2(s); } if (id in OLB) { const s = {...KD.mb.pre[OLB[id]]}; if (id === 'white') { s.c = 1; s.p = 0; s.e = s.f = 7; } return enc2(s); } if (OLC[id]) { const o = OLC[id]; return encC({c: o[0], w: o[1], s: o[2], g: o[3], b: o[4], e: o[5], f: o[6] == null ? o[5] : o[6], k: 0}); } return z && z.k === 'cat' ? encC(DEF) : null; };
+const OLC = {wichien: [12, 0, 0, 0, 0, 3], korat: [9, 0, 0, 0, 1, 0], khao: [8, 0, 0, 0, 1, 3, 1], supha: [14, 0, 0, 0, 1, 1], konja: [7, 0, 0, 0, 1, 1], orange: [0, 1, 2, 0, 1, 0], calico: [4, 1, 0, 0, 1, 1], tuxedo: [7, 2, 0, 0, 1, 0], british: [9, 0, 0, 0, 3, 5], fold: [1, 1, 2, 1, 2, 2], persian: [8, 0, 0, 2, 3, 2], ragdoll: [12, 2, 0, 2, 2, 3], maine: [2, 1, 2, 2, 2, 0], bengal: [14, 0, 2, 0, 1, 0], ash: [3, 1, 2, 0, 1, 0], munch: [0, 3, 0, 0, 1, 3], sphynx: [15, 0, 0, 0, 0, 3], exotic: [0, 1, 2, 2, 3, 2]};
+const from = id => { if (ok(id)) return id; const z = X.B[id]; if (id in OLD) { const s = {...KD.md.pre[OLD[id]]}; if (id === 'thai') { s.p = 9; s.q = 2; } if (id === 'xolo') { s.c = 10; s.p = 0; } if (id === 'french') s.c = 13; return enc2(s); } if (id in OLB) { const s = {...KD.mb.pre[OLB[id]]}; if (id === 'white') { s.c = 1; s.p = 0; s.e = s.f = 7; } if (id === 'lop') s.c = 6; return enc2(s); } if (OLC[id]) { const o = OLC[id]; return encC({c: o[0], w: o[1], s: o[2], g: o[3], b: o[4], e: o[5], f: o[6] == null ? o[5] : o[6], k: 0}); } return z && z.k === 'cat' ? encC(DEF) : null; };
 const BOW = '<svg viewBox="0 0 52 44"><path d="M26 20Q8 2 5 14t21 8Q44 34 47 14T26 20z" fill="var(--c)"/><path d="M25 22L15 40l8-3 3-12 3 12 8 3-10-18z" fill="var(--c)"/><circle cx="26" cy="20" r="6" fill="var(--c)" stroke="#0002" stroke-width="2"/></svg>';
 /* ระบายสีหมากับกระต่าย ทุกลายใช้สูตรเดียวกัน อ่านจากตารางลาย */
 function paint2(t, s, x0, y0, w, h){ const T = t.T, [A, S, I1, I2, K, H, N] = T, D0 = KD[s.K], base = hex(D0.co[s.c][1]), q = hex(PCO[s.q][1]), li = base.map((v, i) => v * .2 + [255, 249, 238][i] * .8), wt = [255, 253, 249], e1 = hex(EYE2[s.e][1]), e2 = hex(EYE2[s.f][1]), kc = hex(COL2[s.k][1]), pk = hex('#F0A0A6'), th = TH2[s.w];
@@ -116,7 +116,8 @@ function make(o){ let s = Object.assign({}, o.id && ok(o.id) ? dec(o.id) : o.kin
   const end = () => { clearTimeout(blk); D.remove(); }; D.querySelector('[data-x]').onclick = () => { snd('tap'); end(); }; D.querySelector('[data-ok]').onclick = () => { const id = enc(s); end(); o.done(id); };
   tabs(); age(); draw(); chips(); }
 
-window.PETMK = {ready, kind: id => String(id).slice(0, 2), from, KD, ok, enc, dec, need, heroImg, hero, make, luck, sx: id => SX[dec(id).b], COAT};
+const DSP = {}, disp = id => ok(id) ? id : id in DSP ? DSP[id] : (DSP[id] = id !== 'xolo' && id in OLD || id in OLB || OLC[id] ? from(id) : null);
+window.PETMK = {ready, disp, kind: id => String(id).slice(0, 2), from, KD, ok, enc, dec, need, heroImg, hero, make, luck, sx: id => SX[dec(id).b], COAT};
 const css = document.createElement('style'); css.textContent = `
 .mkx{position:fixed;inset:0;z-index:9400;display:flex;flex-direction:column;background:#F7D9C4;color:#4A2F40;-webkit-tap-highlight-color:transparent}.mkx button{font-family:inherit;cursor:pointer}
 .mkx-s{flex:1 1 0;min-height:230px;position:relative;overflow:hidden;background:url(w3/rm/bed_3_0_cream.webp?v=1) 50% 62%/cover}.mkx-s::before{content:"";position:absolute;inset:0;background:linear-gradient(#fff6 0,#fff0 40%,#fff0 60%,#0000 100%)}

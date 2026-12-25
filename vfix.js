@@ -4,14 +4,22 @@
 'use strict';
 const alone = () => navigator.standalone === true, W = () => window.innerWidth, H = () => window.innerHeight, K = 'dutyVH', M = (() => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch(e){ return {}; } })();
 const typing = () => { const e = document.activeElement; return !!e && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable); };
-const full = () => Math.min(M[W()] || 0, Math.max(screen.width, screen.height)), gap = () => { const g = full() - H(); return g > 60 ? g : 0; };
-const learn = () => { const w = W(), h = H(); if (h > (M[w] || 0)) { M[w] = h; try { localStorage.setItem(K, JSON.stringify(M)); } catch(e){} } };
-const css = document.createElement('style'); css.textContent = `html.vhx :is(.fpage,.klg,.fx-root,.gm-root,.rg-root,.pp,.mkx,.tr-show){bottom:calc(-1px*var(--vgap))!important}html.vhx .tabs{bottom:calc(-1px*var(--vgap))!important}`; document.head.appendChild(css);
+/* ความสูงแถบสถานะ (นาฬิกา แบตเตอรี่) ของ iPhone แต่ละจอ เว็บเริ่มใต้แถบนี้ ความสูงเต็มจึงต้องหักออกก่อน
+   ไม่หักแล้ว iPhone 17 Pro ที่แถบสูง 62 จะโดนดันเมนูล่างตกขอบจอ */
+const SB = {'375x812': 44, '390x844': 47, '393x852': 59, '402x874': 62, '414x896': 44, '420x912': 68, '428x926': 47, '430x932': 59, '440x956': 62}, lo = () => Math.min(screen.width, screen.height), hi = () => Math.max(screen.width, screen.height);
+const pb = document.createElement('i'); pb.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;width:0;height:env(safe-area-inset-top,0px)'; const sat = () => { if (!pb.isConnected) (document.body || document.documentElement).appendChild(pb); return pb.offsetHeight; };
+const bar = () => sat() > 0 ? 0 : SB[lo() + 'x' + hi()] || 0, cap = () => W() === lo() ? hi() - bar() : hi();
+const full = () => Math.min(M[W()] || 0, cap()), gap = () => { const g = full() - H(); return g > 120 ? g : 0; };
+/* อีกแบบ: ระบบบอกความสูงเกินจอจริงไปเท่าแถบสถานะ ต้องยกของติดขอบล่างขึ้น เชื่อเมื่อเห็นซ้ำสองครั้งห่างกัน */
+let ot = 0; const over = () => { const b = bar(), g = b && W() === lo() ? H() - cap() : 0; if (g < 20) { ot = 0; return 0; } if (!ot) ot = Date.now(); return Date.now() - ot > 400 ? g : 0; };
+const learn = () => { const w = W(), h = Math.min(H(), cap()); if (h > (M[w] || 0) || (M[w] || 0) > cap()) { M[w] = h; try { localStorage.setItem(K, JSON.stringify(M)); } catch(e){} } };
+const css = document.createElement('style'); css.textContent = `html.vhx :is(.fpage,.klg,.fx-root,.gm-root,.rg-root,.pp,.mkx,.tr-show){bottom:calc(-1px*var(--vgap))!important}html.vhx .tabs{bottom:calc(-1px*var(--vgap))!important}html.vho :is(.fpage,.klg,.fx-root,.gm-root,.rg-root,.pp,.mkx,.tr-show,.tabs){bottom:calc(1px*var(--vover))!important}`; document.head.appendChild(css);
 const mark = () => { const g = gap(), r = document.documentElement; if (!!g === r.classList.contains('vhx') && (!g || r.style.getPropertyValue('--vgap') === String(g))) return; r.classList.toggle('vhx', !!g); if (g) r.style.setProperty('--vgap', String(g)); else r.style.removeProperty('--vgap'); dispatchEvent(new Event('resize')); };
+const lift = () => { const g = over(), r = document.documentElement; if (!!g === r.classList.contains('vho')) return; r.classList.toggle('vho', !!g); if (g) r.style.setProperty('--vover', String(g)); else r.style.removeProperty('--vover'); };
 let last = 0, n = 0, kb = 0;
 /* ซ่อนแล้วโชว์ทั้งหน้าในจังหวะเดียว ระบบจะวัดความสูงใหม่ ตำแหน่งที่เลื่อนไว้คงเดิม */
 function flip(){ const b = document.body, y = scrollY, S = [...document.querySelectorAll('#layer *,.klg *,.pp,.fx-root *,.gm-root *,.rg-root *')].filter(e => e.scrollTop > 0 || e.scrollLeft > 0).map(e => [e, e.scrollTop, e.scrollLeft]), d = b.style.display; b.style.display = 'none'; void b.offsetHeight; b.style.display = d; void b.offsetHeight; S.forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; }); scrollTo(0, y); }
-function check(){ if (!alone()) return; if (typing() || document.hidden) return; learn(); if (!gap()) { n = 0; kb = 0; mark(); return; } const t = Date.now(); if (t - last < 700) return; last = t; if (n < 2) { n++; flip(); setTimeout(() => { learn(); if (!gap()) { n = 0; } mark(); }, 160); } else mark(); }
+function check(){ if (!alone()) return; if (typing() || document.hidden) return; learn(); lift(); if (!gap()) { n = 0; kb = 0; mark(); if (ot && !document.documentElement.classList.contains('vho')) setTimeout(lift, 450); return; } const t = Date.now(); if (t - last < 700) return; last = t; if (n < 2) { n++; flip(); setTimeout(() => { learn(); if (!gap()) { n = 0; } mark(); }, 160); } else mark(); }
 /* ยังค้างอยู่ตอนแตะจอ: เรียกแป้นพิมพ์ขึ้นแล้วเก็บทันที ให้ระบบคืนพื้นที่ ทำครั้งเดียวต่อรอบ */
 function nudge(){ if (!alone() || kb || n < 2 || typing() || !gap()) return; kb = 1; const i = document.createElement('input'); i.readOnly = false; i.setAttribute('aria-hidden', 'true'); i.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0'; document.body.appendChild(i); i.focus({preventScroll: true}); setTimeout(() => { i.blur(); i.remove(); [250, 700].forEach(ms => setTimeout(() => { learn(); mark(); }, ms)); }, 60); }
 const soon = () => [180, 650].forEach(ms => setTimeout(check, ms));

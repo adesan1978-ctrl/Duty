@@ -7285,7 +7285,7 @@ function migCopyBanner(){
 window.addEventListener('load', () => { let done = false; try { done = sessionStorage.getItem('migDone') === '1'; sessionStorage.removeItem('migDone'); } catch(e){} if (done) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุดและของสะสมอยู่ครบนะ'); } catch(e){} }, 1500); setTimeout(migCopyBanner, 1200); });
 window.addEventListener('load', () => { if (window.__migN != null) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุด โน้ต และสีปฏิทินอยู่ครบนะ'); } catch(e){} }, 2500); });
 </script>
-<script src="vfix.js?v=2"></script>
+<script src="vfix.js?v=3"></script>
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
 <script src="cal-fun.js"></script>

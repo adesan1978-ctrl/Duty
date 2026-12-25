@@ -839,6 +839,7 @@ function nwGo(x){
   if (k === 'home') { if (window.openPet) openPet(v || undefined); if (v) setTimeout(() => { const e = layer.querySelector('.pt-card'); if (e) e.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 500); return; }
   if (k === 'town') return window.TOWN && TOWN.open();
   if (k === 'klong') return window.KLONG && KLONG.open();
+  if (k === 'safari') return window.SAFARI && SAFARI.open();
   if (k === 'kanom') return window.KANOM && KANOM.open();
   if (k === 'hearts') { if (window.TOWN) { TOWN.open(); if (window.HEARTX && layer.querySelector('.twpage')) HEARTX.page(null); } return; }
   if (k === 'air') return window.openAir && openAir();
@@ -868,7 +869,7 @@ function nwPop(){
     if (++n > 80 || nwUsed(x)) { clearInterval(nwTm); return; }
     try { if (adminNow()) return; } catch(e){}
     const lay = document.getElementById('layer');
-    if (!st.id || st.tab !== 'today' || (lay && lay.innerHTML.trim()) || document.querySelector('.cp-bd,.unl,.wn,.fpage,.fx-root,.gm-root,.kn,#plRoot') || (typeof unlockQ !== 'undefined' && unlockQ.length)) { idle = 0; return; }
+    if (!st.id || st.tab !== 'today' || (lay && lay.innerHTML.trim()) || document.querySelector('.cp-bd,.unl,.wn,.fpage,.fx-root,.gm-root,.kn,.sfr,#plRoot') || (typeof unlockQ !== 'undefined' && unlockQ.length)) { idle = 0; return; }
     if (++idle < 4) return;
     clearInterval(nwTm); nwMark(x.id); setJ('dutyNwLast', nwDay());
     pop(`<div class="cp-bdc"><span class="cp-lk">ของใหม่ในแอป</span>${mascot(x.mood || 'happy', 108, 'party')}<b>${esc(x.t)}</b><span>${esc(x.d)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}<button type="button" class="primary" data-nwgo>${esc(x.btn || 'ลองเลย')}</button><button type="button" class="link">ไว้ก่อน ดูทีหลังได้ในหน้าข่าวสาร</button></div>`, 'ของใหม่ในแอป ' + x.t);

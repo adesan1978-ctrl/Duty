@@ -3,7 +3,7 @@
 'use strict';
 const U = window.EWORLD && EWORLD._u, Z = window.ENG_WILD; if (!U || !Z) return;
 const {screen, top, sheet, endPage, best, stars, sv, IC2, W, alive, q, qa, K, O} = U, zw = () => { const w = W(); return w.z = w.z || {}; };
-const SF = '../w3/sf/', V = '?v=3', RT = ['prac', 'หน้าฝึก'], calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, all = Z.flatMap(e => e.a), wait = ms => new Promise(r => setTimeout(r, ms));
+const SF = '../w3/sf/', V = '?v=4', RT = ['prac', 'หน้าฝึก'], calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, all = Z.flatMap(e => e.a), wait = ms => new Promise(r => setTimeout(r, ms));
 /* เฟรมยืนสูงจากพื้นเท่าไร (สัดส่วนของความสูงภาพ) */
 const FLY = ['nokngueak', 'nokkaek', 'yiao'];
 /* รูปที่น้องถ่ายเองในเกมส่องสัตว์ อยู่ในเครื่องเดียวกัน อ่านอย่างเดียว */

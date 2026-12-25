@@ -18,3 +18,16 @@ const soon = () => [180, 650].forEach(ms => setTimeout(check, ms));
 if (alone()) { learn(); addEventListener('focusout', soon); addEventListener('pageshow', soon); document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); }); addEventListener('resize', () => setTimeout(check, 260)); addEventListener('orientationchange', () => { n = 0; kb = 0; soon(); }); document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('input,textarea,select,label'))) nudge(); setTimeout(check, 60); }, true); }
 window.VFIX = {check, get gap(){ return gap(); }, _t: {flip, M}};
 })();
+
+/* เปิดแอปค้างไว้นานๆ แล้วมีของใหม่ขึ้น: กลับมาที่หน้าหลักให้โหลดใหม่เอง ถ้ากำลังเล่นอยู่ขึ้นปุ่มเล็กๆ ให้แตะเมื่อพร้อม */
+(function(){
+'use strict';
+let boot = '', at = 0, bar = null, neu = false; const tag = async () => { const r = await fetch('index.html?u=' + Date.now(), {method: 'HEAD', cache: 'no-store'}); return r.ok ? r.headers.get('etag') || r.headers.get('last-modified') || '' : ''; };
+const busy = () => { const l = document.getElementById('layer'), e = document.activeElement; return !!(l && l.firstElementChild) || !!document.querySelector('.klg,.gm-root,.rg-root,.fx-root,.pp,.mkx,.tr-show,.pnx') || (e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
+const css = document.createElement('style'); css.textContent = '.updb{position:fixed;z-index:9990;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;background:#4A2F40;color:#fff;border-radius:99px;padding:4px 4px 4px 18px;box-shadow:0 8px 22px #0005;font:600 15px/1.4 var(--head);width:max-content;max-width:92vw}.updb button{border:0;border-radius:99px;min-height:44px;padding:0 18px;background:#F06CA2;color:#fff;font:700 15px var(--head);cursor:pointer}.updb button+button{background:none;padding:0 12px;font-weight:600}'; document.head.appendChild(css);
+const go = () => { try { localStorage.setItem('dutyUpd', Date.now()); } catch(e){} location.reload(); };
+function show(){ if (bar) return; bar = document.createElement('div'); bar.className = 'updb'; bar.setAttribute('role', 'status'); bar.innerHTML = '<span>แอปมีของใหม่</span><button type="button">อัปเดต</button><button type="button">ไว้ก่อน</button>'; const b = bar.querySelectorAll('button'); b[0].onclick = go; b[1].onclick = () => { bar.remove(); bar = null; at = Date.now() + 18e5; }; document.body.appendChild(bar); }
+async function look(back){ if (document.hidden || Date.now() - at < 18e4) return; at = Date.now(); try { const t = await tag(); if (!t) return; if (!boot) { boot = t; return; } if (t === boot) return; let l = 0; try { l = +localStorage.getItem('dutyUpd') || 0; } catch(e){} if (Date.now() - l < 9e5) return; /* เพิ่งโหลดใหม่ไป รอให้เว็บทุกจุดเปลี่ยนตามกันก่อน */ neu = true; if (back && !busy()) go(); else show(); } catch(e){} }
+addEventListener('load', () => setTimeout(() => look(false), 1500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(true); }); addEventListener('pageshow', e => { if (e.persisted) look(true); }); setInterval(() => look(false), 6e5);
+window.UPDX = {look: b => { at = 0; return look(b); }, get neu(){ return neu; }};
+})();

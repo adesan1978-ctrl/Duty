@@ -1114,14 +1114,16 @@ function msView(){
   let delay = 0;
   if (newSeq && st_.mv && st_.mv.path && st_.mv.path.length) {
     const w = st_.mv.w, el = TK.querySelector(`[data-w="${w}"]`), path = st_.mv.path;
-    if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 980; }
+    const V = msSpd();
+    if (!st_.mv.jump && st_.dice[0]) { msRollAnim(body, st_.dice); delay = 980;
+      if (!st_.mv.fly) { const sum = st_.dice[0] + st_.dice[1], walk = path.length === sum; if (walk) setTimeout(() => { if (!S || S.st !== st_) return; const u = body.querySelector('#msBub'); if (!u) return; u.innerHTML = `<span>ได้ ${st_.dice[0]} กับ ${st_.dice[1]} เดิน ${sum} ช่อง</span>`; u.classList.remove('ms-bpop'); void u.offsetWidth; u.classList.add('ms-bpop'); setTimeout(() => { if (S && S.st === st_ && /^ได้ \d กับ/.test(u.textContent)) u.innerHTML = ''; }, 500 + V.look); }, 900); delay += V.look; } }
     if (st_.mv.fly) { setTimeout(() => { el.classList.add('flying'); gSfx('pop'); msPlace(el, path[path.length - 1], w); if (path.includes(0)) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); setTimeout(() => el.classList.remove('flying'), 1100); }, delay); delay += 1200; }
     else if (st_.mv.jump) { setTimeout(() => { el.classList.add('jump'); msPlace(el, path[path.length - 1], w); setTimeout(() => el.classList.remove('jump'), 600); }, delay); delay += 650; }
-    else if (window.MX && MX.walk && gRoot.querySelector('#msStage.real')) { const from = S.msShown.pos[w], cam = msCamOn() && path.length > 1, W = MX.walk(w, from, path, cam, delay); path.forEach((q, k) => { el.dataset.at = q; setTimeout(() => { if (!gRoot) return; gSfx('tap'); if (q === 0) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, W.at(k)); }); delay = W.end; }
-    else { const cam = msCamOn() && path.length > 1, from = S.msShown.pos[w], step = cam ? 210 : 170;
+    else if (window.MX && MX.walk && gRoot.querySelector('#msStage.real')) { const from = S.msShown.pos[w], cam = msCamOn() && path.length > 1, W = MX.walk(w, from, path, cam, delay); path.forEach((q, k) => { el.dataset.at = q; setTimeout(() => { if (!gRoot) return; gSfx('tap'); if (q === 0) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, W.at(k)); }); delay = W.end + V.rest; }
+    else { const cam = msCamOn() && path.length > 1, from = S.msShown.pos[w], step = Math.round((path.length > 8 ? V.st2 : V.st) * .8);
       if (cam) { setTimeout(() => msCam(from, MS_ZOOM), Math.max(0, delay - 250)); delay += 250; }
       path.forEach((q, k) => setTimeout(() => { msPlace(el, q, w); if (cam) msCam(q, MS_ZOOM); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); gSfx('tap'); if (q === 0 && k < path.length) msFloat(body, w, '+' + msFmt(MS_GO), 'g'); }, delay + k * step));
-      delay += path.length * step + 120;
+      delay += path.length * step + 120 + V.rest;
       if (cam) { setTimeout(() => msCam(null), delay + 380); delay += 380; } }
     S.msShown.pos[w] = path[path.length - 1];
   } else if (newSeq && st_.dice[0] && !st_.mv) { msRollAnim(body, st_.dice); delay = 950; }
@@ -1129,6 +1131,7 @@ function msView(){
   TK.querySelectorAll('.ms-tk').forEach(el => { const w = +el.dataset.w; const same = st_.p.map((p, j) => j).filter(j => S.msShown.pos[j] === S.msShown.pos[w] && !st_.p[j].out); el.style.setProperty('--k', same.indexOf(w)); el.style.setProperty('--nk', same.length); });
   if (newSeq && st_.wheel) { const wh = st_.wheel; setTimeout(() => { if (S && S.st === st_) msWheelPop(wh); }, delay); delay += 3500; }
   S.msDelay = delay;
+  if (newSeq && st_.mv && S.mode !== 'online' && !msPref('dutyMsSpdTip', '')) { try { localStorage.setItem('dutyMsSpdTip', '1'); } catch(e){} setTimeout(() => { if (S && S.k === 'ms') gToast('อยากให้เดินช้าหรือเร็วกว่านี้ กดปุ่มจุดสามจุดมุมขวาบน'); }, delay + 900); }
   const bub = body.querySelector('#msBub');
   setTimeout(() => { if (!S || S.st !== st_) return;
     bub.innerHTML = st_.msg ? `<span>${gEsc(st_.msg)}</span>` : ''; bub.classList.remove('ms-bpop'); void bub.offsetWidth; bub.classList.add('ms-bpop');
@@ -1150,6 +1153,9 @@ function msPt(i, fy){ const C = gRoot && gRoot.querySelector('#msCam'), t = C &&
   return {x:(r.left - q.left + r.width / 2) / z, y:(r.top - q.top + r.height * fy) / z, w:r.width / z, row:msRC(i)[0]}; }
 /* กล้องซูมตามตัวเดิน */
 const MS_ZOOM = 1.75;
+/* ความเร็วเดิน: st เวลาต่อช่อง, st2 เมื่อเดินเกิน 8 ช่อง, look พักให้อ่านแต้มก่อนเดิน, rest พักหลังหยุดก่อนโชว์ผล ออนไลน์ใช้ปกติเท่ากันทุกเครื่อง */
+const MS_SPD = {slow:{n:'ช้า', st:560, st2:500, look:900, rest:650}, normal:{n:'ปกติ', st:410, st2:360, look:650, rest:400}, fast:{n:'เร็ว', st:265, st2:235, look:0, rest:0}};
+const msSpdK = () => { if (S && S.mode === 'online') return 'normal'; let k = ''; try { k = localStorage.getItem('dutyMsSpd') || ''; } catch(e){} return MS_SPD[k] ? k : 'normal'; }, msSpd = () => MS_SPD[msSpdK()];
 const msCamOn = () => { try { return localStorage.getItem('dutyMsCam') !== '0'; } catch(e) { return true; } };
 function msCam(i, z){
   const C = gRoot && gRoot.querySelector('#msCam'); if (!C || gRoot.querySelector('#msStage.real')) return;
@@ -1165,10 +1171,11 @@ function msCam(i, z){
 function msMore(){
   const st = S.st, b = document.createElement('div'); b.className = 'gm-end ms-pop';
   b.innerHTML = `<div class="gm-endc ms-more"><b>เมนูเกม</b><div class="ms-hist"><small>เกิดอะไรขึ้นล่าสุด</small>${st.log.map((t, k) => `<span class="${k ? '' : 'new'}">${gEsc(t)}</span>`).join('') || '<span>ยังไม่มี</span>'}</div>
-    <label class="ms-sw"><input type="checkbox" data-cam ${msCamOn() ? 'checked' : ''}><span>กล้องซูมตามตัวเดิน</span></label>
+    <label class="ms-sw"><input type="checkbox" data-cam ${msCamOn() ? 'checked' : ''}><span>กล้องซูมตามตัวเดิน</span></label>${S.mode === 'online' ? '' : `<div class="ms-spd" role="group" aria-label="ความเร็วตอนเดิน"><small>ความเร็วตอนเดิน</small>${Object.keys(MS_SPD).map(k => `<button type="button" data-spd="${k}" aria-pressed="${k === msSpdK()}">${MS_SPD[k].n}</button>`).join('')}</div>`}
     <button type="button" class="gm-btn" data-stat>สถิติและเหรียญรางวัล</button><button type="button" class="gm-btn" data-rank>อันดับประจำสัปดาห์</button><button type="button" class="gm-btn" data-help>วิธีเล่น</button>${S.mode !== 'online' && st.winner == null ? '<button type="button" class="gm-btn" data-new>เริ่มเกมใหม่</button>' : ''}<button type="button" class="gm-btn main" data-x>กลับไปเล่นต่อ</button></div>`;
   gRoot.appendChild(b); gSfx('tap');
   b.querySelector('[data-cam]').onchange = e => { try { localStorage.setItem('dutyMsCam', e.target.checked ? '1' : '0'); } catch(x){} };
+  b.querySelectorAll('[data-spd]').forEach(x => x.onclick = () => { try { localStorage.setItem('dutyMsSpd', x.dataset.spd); } catch(e){} gSfx('tap'); b.querySelectorAll('[data-spd]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
   b.querySelector('[data-help]').onclick = () => { b.remove(); openHelp('ms'); };
   b.querySelector('[data-stat]').onclick = () => { b.remove(); msStatsSheet(); };
   b.querySelector('[data-rank]').onclick = () => { b.remove(); msRankSheet(); };
@@ -1678,7 +1685,7 @@ function msOnlineWatch(){
   S.msAfkT = setInterval(() => {
     if (!S || S.k !== 'ms' || S.mode !== 'online' || !gRoot || !gRoot.querySelector('.ms-wrap')) { clearInterval(S && S.msAfkT); if (S) S.msAfkT = null; return; }
     const st = S.st, w = st.turn; if (st.winner != null || w === S.me) return;
-    const auto = st.auto && st.auto[w], lim = auto ? 2500 : MS_AFK, left = lim - (Date.now() - S.msAfk.t);
+    const auto = st.auto && st.auto[w], lim = (auto ? 2500 : MS_AFK) + (S.msDelay || 0), left = lim - (Date.now() - S.msAfk.t);
     const A = gRoot.querySelector('#msAct .ms-wait'); if (A && !auto && left < 25000 && left > 0) A.textContent = `รอ ${S.names[w] || 'เพื่อน'} อยู่ ถ้าไม่เล่นใน ${Math.ceil(left / 1000)} วินาที บอทจะเล่นแทน`;
     if (left > 0 || msProxyOf(st, w) !== S.me) return;
     const b = MS.bot(st, w); let ns = b.a === 'pay' ? MS.payJail(st, w, S.names) : b.a === 'decide' ? MS.decide(st, w, b.yes, S.names) : b.a === 'fly' ? MS.fly(st, w, b.i, S.names) : b.a === 'quake' ? MS.quake(st, w, b.i, S.names) : b.a === 'sell' ? MS.sell(st, w, b.i, S.names) : MS.roll(st, w, S.names);
@@ -8679,11 +8686,11 @@ function traffic(e){ if (calm() || !e.isConnected || !e.animate) return; const X
 /* ---------- กล้อง ---------- */
 const camAt = (i, z) => { const e = MX.el, [w, h] = MX.wh || [e.clientWidth, e.clientHeight], k = (MX.k0 || Math.min(w / 392, h / 584)) * z, c = cell(i), lim = (v, a, b, half) => b - a < half * 2 ? (a + b) / 2 : Math.max(a + half, Math.min(b - half, v)), cx = lim(c.x + c.w / 2, -40, 440, w / 2 / k), cy = lim(c.y + c.h / 2 - 52, -10, 632, h / 2 / k); return [w / 2 - cx * k, h / 2 - cy * k, k]; };
 /* เดินเป็นเส้นเดียวจบ ทั้งตัวเดินและกล้องให้การ์ดจอวาดต่อเนื่อง ไม่ตั้งเวลาทีละช่อง */
-MX.walk = function(w, from, path, cam, delay){ const t = MX.tk[w], n = path.length, step = n > 8 ? 235 : 265, z = 1.75, zin = cam && !MX.man && !calm() ? 420 : 0, t0 = delay + (zin ? zin - 160 : 0), hold = zin ? 360 : 0, out = zin ? 560 : 0, res = {at: k => t0 + step * (k + .82), end: t0 + step * n + 90 + (zin ? 260 : 0)};
+MX.walk = function(w, from, path, cam, delay){ const t = MX.tk[w], n = path.length, V = msSpd(), step = n > 8 ? V.st2 : V.st, z = 1.75, zin = cam && !MX.man && !calm() ? 420 : 0, t0 = delay + (zin ? zin - 160 : 0), hold = zin ? 360 : 0, out = zin ? 560 : 0, res = {at: k => t0 + step * (k + .82), end: t0 + step * n + 90 + (zin ? 260 : 0)};
   if (!t || !MX.el || !MX.el.animate) return res; const pt = i => { const c = cell(i); return [c.x + c.w / 2, c.y + c.h * .8]; }, P = [from, ...path].map(pt), last = path[n - 1], cs = getComputedStyle(t.e).transform; t.e.getAnimations().forEach(a => a.playState === 'running' && a.effect && !a.animationName && a.cancel());
   t.i = last; t.e.style.transition = 'none'; layTok(); const end = t.e.style.transform, K = P.map((p, k) => ({offset: k / n, transform: `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`, easing: 'cubic-bezier(.35,.05,.6,.95)'})); if (cs && cs !== 'none') K[0].transform = cs; K[n].transform = end; t.e.style.zIndex = 880;
   t.e.animate(K, {duration: step * n, delay: t0, fill: 'backwards'}); const H = [], sc = 'scale(var(--ks,1))'; for (let k = 0; k < n; k++) H.push({offset: k / n, transform: `translateY(0) ${sc} scale(1.06,.93)`, easing: 'cubic-bezier(.15,.6,.4,1)'}, {offset: (k + .42) / n, transform: `translateY(-19px) ${sc} scale(.97,1.05)`, easing: 'cubic-bezier(.6,0,.9,.5)'}, {offset: (k + .82) / n, transform: `translateY(0) ${sc} scale(1,1)`}); H.push({offset: 1, transform: `translateY(0) ${sc}`}); H[0].transform = `translateY(0) ${sc}`;
-  t.e.querySelector('.hp').animate(H, {duration: step * n, delay: t0}); setTimeout(() => act(t, 'w', step * n), t0); const fl = i => i >= 8 && i < 24; [from, ...path].forEach((q, k) => { if (k < n) setTimeout(() => t.e.classList.toggle('fl', fl(q)), t0 + k * step); }); path.forEach((q, k) => setTimeout(() => dust(q), res.at(k))); setTimeout(() => { t.e.style.transition = ''; layTok(); }, t0 + step * n + 30);
+  t.e.querySelector('.hp').animate(H, {duration: step * n, delay: t0}); setTimeout(() => act(t, 'w', step * n), t0); const fl = i => i >= 8 && i < 24; [from, ...path].forEach((q, k) => { if (k < n) setTimeout(() => t.e.classList.toggle('fl', fl(q)), t0 + k * step); }); { const nb = t.e.querySelector('.nb'), tk = nb._t = (nb._t || 0) + 1, on = f => () => { if (nb._t === tk) f(); }; if (n > 1) { path.forEach((q, k) => setTimeout(on(() => { nb.textContent = k + 1; nb.classList.add('on'); }), res.at(k))); setTimeout(on(() => nb.classList.remove('on')), t0 + step * n + 700); } } path.forEach((q, k) => setTimeout(() => dust(q), res.at(k))); setTimeout(() => { t.e.style.transition = ''; layTok(); }, t0 + step * n + 30);
   if (zin) { const C = MX.cam, L = [from, ...path], base = `translate(0px,0px) scale(1)`, now = getComputedStyle(C).transform, f = v => `translate(${v[0].toFixed(1)}px,${v[1].toFixed(1)}px) scale(${v[2].toFixed(4)})`; if (MX.ca) MX.ca.cancel(); MX.z = 1; MX.at = null; apply(1);
     const V = L.map((_, k) => { const s = [0, 0, 0]; let q = 0; for (let d = -2; d <= 2; d++) { const g = 3 - Math.abs(d), v = camAt(L[Math.max(0, Math.min(n, k + d))], z); s[0] += v[0] * g; s[1] += v[1] * g; s[2] += v[2] * g; q += g; } return s.map(x => x / q); }), D = zin + step * n + hold + out, o = x => Math.min(1, x / D), ease = 'cubic-bezier(.45,0,.3,1)';
     const Kc = [{offset: 0, transform: now === 'none' ? base : now, easing: ease}, ...V.map((v, k) => ({offset: o(zin + step * k), transform: f(v)})), {offset: o(zin + step * n + hold), transform: f(camAt(last, z)), easing: ease}, {offset: 1, transform: C.style.transform}]; MX.ca = C.animate(Kc, {duration: D, delay: t0 - zin > 0 ? t0 - zin : 0, fill: 'backwards'}); MX.el.classList.add('zoom'); const a = MX.ca; a.onfinish = a.oncancel = () => { if (MX.ca === a) MX.ca = null; if (MX.el && MX.z <= 1.02) MX.el.classList.remove('zoom'); }; }
@@ -8702,7 +8709,7 @@ function input(e){ const P = new Map(); let mv = 0, pin = 0, last = null; e.addE
 const FR = {w: [0, 6], i: [6, 6], c: [12, 4], s: [16, 2]};
 const offs = (k, n) => n < 2 ? [0, 0] : n === 2 ? [[-9, 0], [9, 3]][k] : [[-10, -5], [10, -4], [-9, 8], [10, 9]][k] || [0, 0];
 function tokHtml(w){ const kd = msTokKind(w); return kd === 'chibi' || !BX[`r${w}${kd}1`] ? `<span class="mx-c"><img src="${src('t' + w)}" alt="" draggable="false"></span>` : `<span class="mx-v">${['0', '1'].map(j => { const b = BX[`r${w}${kd}${j}`], u = 12.5; return `<img class="v${j}" src="${src(`r${w}${kd}${j}`)}" alt="" style="width:${(b[0] * u).toFixed(1)}px;left:${(-b[2] * u).toFixed(1)}px;top:${(-b[3] * u).toFixed(1)}px">`; }).join('')}</span>`; }
-function tokens(st){ const box = MX.el.querySelector('.mx-tk'); st.p.forEach((p, w) => { let t = MX.tk[w]; const kd = msTokKind(w); if (!t) { const e = document.createElement('div'); e.className = 'mx-k'; e.innerHTML = '<i class="sh"></i><div class="hp"></div><em></em>'; box.appendChild(e); t = MX.tk[w] = {e, i: (S.msShown && S.msShown.pos[w] != null) ? S.msShown.pos[w] : p.pos, kd: ''}; e.style.setProperty('--c', MS_PC[w].d); act(t, 'i'); }
+function tokens(st){ const box = MX.el.querySelector('.mx-tk'); st.p.forEach((p, w) => { let t = MX.tk[w]; const kd = msTokKind(w); if (!t) { const e = document.createElement('div'); e.className = 'mx-k'; e.innerHTML = '<i class="sh"></i><div class="hp"></div><em></em><u class="nb"></u>'; box.appendChild(e); t = MX.tk[w] = {e, i: (S.msShown && S.msShown.pos[w] != null) ? S.msShown.pos[w] : p.pos, kd: ''}; e.style.setProperty('--c', MS_PC[w].d); act(t, 'i'); }
     if (t.kd !== kd) { t.kd = kd; t.e.querySelector('.hp').innerHTML = tokHtml(w); act(t, t.a || 'i'); } t.e.classList.toggle('out', !!p.out); t.e.classList.toggle('turn', st.turn === w && st.winner == null); }); layTok(); }
 function act(t, a, ms){ t.a = a; const s = t.e.querySelector('.mx-c'), [f, n] = FR[a]; t.e.dataset.a = a; if (s) { s.style.setProperty('--f', f); s.style.setProperty('--n', n); s.style.setProperty('--d', {w: .42, i: 1.7, c: .55, s: .9}[a] + 's'); } clearTimeout(t.tm); if (ms) t.tm = setTimeout(() => act(t, 'i'), ms); }
 function layTok(){ const G = {}; MX.tk.forEach((t, w) => { if (S.st.p[w] && S.st.p[w].out) return; (G[t.i] = G[t.i] || []).push(w); }); MX.tk.forEach((t, w) => { const L = G[t.i] || [w], [ox, oy] = offs(L.indexOf(w), L.length), c = cell(t.i), x = c.x + c.w / 2 + ox, y = c.y + c.h * .8 + oy * .8, sd = t.i < 16; t.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; t.e.style.zIndex = Math.round(y) + 12; t.e.classList.toggle('fl', t.i >= 8 && t.i < 24); t.e.style.setProperty('--ks', L.length > 2 ? .84 : 1); }); }
@@ -8780,7 +8787,7 @@ const cs = document.createElement('style'); cs.textContent = `
 .mx-k{position:absolute;left:0;top:0;width:0;height:0;transition:transform .19s cubic-bezier(.4,.1,.6,1)}.mx-k.out{display:none}.mx-k .sh{position:absolute;left:-13px;top:-5px;width:26px;height:10px;border-radius:50%;background:#1b102855}.mx-k .hp{position:absolute;left:0;top:0;transform:scale(var(--ks,1))}.mx-k .hp.hop{animation:mxJ .2s ease-out}@keyframes mxJ{45%{transform:translateY(-17px) scale(var(--ks,1))}}
 .mx-c{position:absolute;left:-26px;top:-48px;width:52px;height:60.700px;overflow:hidden;contain:strict}.mx-c img{position:absolute;left:0;top:0;width:936px;height:60.700px;max-width:none;will-change:transform;animation:mxC var(--d,1.700s) steps(var(--n,6)) infinite}@keyframes mxC{from{transform:translateX(calc(var(--f)*-52px))}to{transform:translateX(calc((var(--f) + var(--n))*-52px))}}.mx-k.fl[data-a=w] .mx-c{transform:scaleX(-1)}
 .mx-v{position:absolute;left:0;top:0;animation:mxB 1.300s ease-in-out infinite}.mx-v img{position:absolute;max-width:none;height:auto}.mx-v .v0{opacity:0}.mx-k[data-a=w] .mx-v .v0{opacity:1}.mx-k[data-a=w] .mx-v .v1{opacity:0}.mx-k.fl .mx-v .v0{transform:scaleX(-1)}.mx-k[data-a=c] .mx-v{animation:mxB .35s ease-in-out infinite}.mx-k[data-a=s] .mx-v{filter:saturate(.5) brightness(.85)}
-.mx-k em{position:absolute;left:-7px;top:-66px;width:14px;height:12px;background:var(--c);clip-path:polygon(0 0,100% 0,50% 100%);opacity:0}.mx-k.turn em{opacity:1;animation:mxB .8s ease-in-out infinite}
+.mx-k em{position:absolute;left:-7px;top:-66px;width:14px;height:12px;background:var(--c);clip-path:polygon(0 0,100% 0,50% 100%);opacity:0}.mx-k .nb{position:absolute;left:-13px;top:-82px;min-width:26px;height:26px;box-sizing:border-box;padding:0 5px;border-radius:13px;background:#fff;border:2.500px solid var(--c);color:#3B2340;font:800 15px/21px var(--head,inherit);text-align:center;text-decoration:none;opacity:0;transition:opacity .15s}.mx-k .nb.on{opacity:1}.mx-k.turn em{opacity:1;animation:mxB .8s ease-in-out infinite}
 .mx-ti{position:absolute;left:100px;width:200px;top:128px;text-align:center;font-family:var(--head,inherit);line-height:1;pointer-events:none}.mx-ti b{display:block;font-weight:700;font-size:35px;line-height:1.350;color:#FFE36E;-webkit-text-stroke:7px #C9356F;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #7E1B45)}.mx-ti span{display:inline-block;margin-top:-1px;background:#fff;color:#1E63B4;font:700 11.500px/18px var(--head);border-radius:99px;padding:0 13px;box-shadow:0 2px 0 #0002}
 .mx-cars{position:absolute;inset:0;pointer-events:none}.mx-car{position:absolute;left:-15px;top:-22px;width:30px;height:32px;overflow:hidden;opacity:0}.mx-car b{position:absolute;left:0;top:0;width:120px;height:32px}.mx-car img{position:absolute;height:auto;max-width:none}.mx-tr{position:absolute;left:64px;width:272px;top:148px;height:40px;overflow:hidden;pointer-events:none}.mx-tr img{position:absolute;left:0;bottom:2px;width:86px;height:auto;animation:mxT 21s linear infinite}@keyframes mxT{0%{transform:translateX(-90px)}40%,50%{transform:translateX(276px)}90%,100%{transform:translateX(-90px)}}
 
@@ -9518,6 +9525,7 @@ html.gm-lock,html.gm-lock body{overflow:hidden}
 .ms-more .ms-hist span.new{background:#FFF0F6;font-weight:700}
 .ms-sw{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;margin:4px 0 8px;cursor:pointer}
 .ms-sw input{width:20px;height:20px;accent-color:#E0699B}
+.ms-spd{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px}.ms-spd small{flex:0 0 100%;text-align:center;font-size:14px}.ms-spd button{border:0;border-radius:99px;min-height:44px;padding:0 16px;font:700 14.5px var(--head,inherit);background:#F3E6EE;color:#6B3A55;cursor:pointer}.ms-spd button[aria-pressed=true]{background:#D63E78;color:#fff}
 .ms-more .gm-btn{width:100%;margin-top:6px}
 @media (prefers-reduced-motion: reduce){.ms-blm,.ms-ray,.ms-mid::before,.ms-roll,.ms-roll .ms-die,.ms-tk.turn::before,.ms-bd.lm{animation:none}}
 

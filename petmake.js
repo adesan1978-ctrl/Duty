@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const X = window.PETX; if (!X) return;
-const DIR2 = 'w3/mp/', V2 = '?v=3';
+const DIR2 = 'w3/mp/', V2 = '?v=4';
 const DIR = 'w3/m/', V = '?v=4';
 /* ชื่อ, สีตัว, สีลาย, สีท้อง, แบบพิเศษ */
 const COAT = [

@@ -46,7 +46,8 @@ const B0 = {
  panther:{k:'cat', g:'สายเท่', cool:1, pr:210, bit:16, n:'เสือดำ', a:'#2A282E', b:'#141317', w:'#3A3840', e:'#D8D23A', big:1, d:'เงียบ นิ่ง เท่ โผล่มาทีสะดุ้งทุกคน'},
  tiger:{k:'cat', g:'สายเท่', cool:1, pr:280, bit:17, n:'เสือโคร่ง', a:'#E8953A', b:'#B8641E', w:'#FFF6E8', e:'#E8B03A', p:'tabby', q:'#2A1A12', big:1, d:'เจ้าป่าตัวจริง แต่อยู่บ้านแล้วขอเกาคาง'},
  wtiger:{k:'cat', g:'สายเท่', cool:1, pr:360, bit:18, n:'เสือขาว', a:'#F6F3EE', b:'#CFCBCB', w:'#FFFFFF', e:'#5CB4F2', p:'tabby', q:'#2B2A30', big:1, d:'ตาฟ้าขนขาวลายดำ เดินผ่านใครก็ต้องหันมอง'},
- lion:{k:'cat', g:'สายเท่', cool:1, pr:450, bit:19, n:'สิงโต', a:'#D9A35A', b:'#8A4E22', w:'#F4DDB4', e:'#D9942E', fl:1, big:1, d:'ราชาแผงคอฟู ตอนเด็กยังไม่มีแผงคอ ต้องเลี้ยงจนโต'}
+ lion:{k:'cat', g:'สายเท่', cool:1, pr:450, bit:19, n:'สิงโต', a:'#D9A35A', b:'#8A4E22', w:'#F4DDB4', e:'#D9942E', fl:1, big:1, d:'ราชาแผงคอฟู ตอนเด็กยังไม่มีแผงคอ ต้องเลี้ยงจนโต'},
+ capy:{k:'ham', g:'สายเท่', cool:1, cap:1, pr:200, bit:20, n:'คาปิบารา', a:'#C08A52', b:'#8A5C34', w:'#E3BE8C', big:1, d:'ใจเย็นที่สุดในหมู่บ้าน เป็นเพื่อนได้กับทุกตัว ชอบแช่น้ำอุ่น วางส้มบนหัวก็ยังเฉย'}
 };
 /* แมวปั้นเองใช้รหัส my.... เป็นชื่อพันธุ์ ให้ B ตอบเหมือนเป็นพันธุ์หนึ่ง แต่ไม่โผล่ในรายการ (petmake.js) */
 const cu = k => window.PETX && PETX.custom ? PETX.custom(k) : undefined, B = new Proxy(B0, {get: (t, k) => k in t ? t[k] : cu(k), has: (t, k) => k in t || !!cu(k), getOwnPropertyDescriptor: (t, k) => { const v = Object.prototype.hasOwnProperty.call(t, k) ? t[k] : cu(k); return v ? {value: v, writable: true, enumerable: true, configurable: true} : undefined; }});

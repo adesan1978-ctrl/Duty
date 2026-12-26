@@ -4,7 +4,7 @@
 const X = window.PETX, W = window.W3; if (!X || !W) return;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, one = a => a[Math.floor(Math.random() * a.length)], snd = k => { try { sfx(k); } catch(e){} }, wait = ms => new Promise(r => setTimeout(r, ms)), night = () => { try { return skyPeriod(new Date().getHours()) === 'night'; } catch(e){ return false; } };
 const HEART = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 20C2 13 4 5 9 5q2 0 3 2.500Q13 5 15 5c5 0 7 8-3 15z" fill="#F0567F"/></svg>';
-const CVO = {cat: ['โฮกก', 'กรร', 'ฟืดด'], dog: ['บรู้วว', 'กรร', 'วู้ฟ']}, VO = {cat: ['เหมียว', 'เมี้ยว'], dog: ['โฮ่ง', 'บ็อกๆ'], bun: ['ฟุดฟิด'], ham: ['จี๊ดๆ']};
+const CVO = {cat: ['โฮกก', 'กรร', 'ฟืดด'], dog: ['บรู้วว', 'กรร', 'วู้ฟ'], ham: ['กุ๊กๆ', 'ฟู่']}, VO = {cat: ['เหมียว', 'เมี้ยว'], dog: ['โฮ่ง', 'บ็อกๆ'], bun: ['ฟุดฟิด'], ham: ['จี๊ดๆ']};
 const shell = (cls, html, label) => { const d = document.createElement('div'); d.className = 'pp ' + cls; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', label); d.innerHTML = html; document.body.appendChild(d); return d; };
 const puff = (box, x, y, n = 5, svg = HEART) => { if (calm()) return; for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'pp-fx'; e.style.cssText = `left:${x + Math.random() * 40 - 20}px;top:${y}px;--x:${Math.random() * 70 - 35}px;animation-delay:${i * .07}s`; e.innerHTML = svg; box.appendChild(e); setTimeout(() => e.remove(), 1700); } };
 

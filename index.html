@@ -2728,7 +2728,7 @@ function viewToday(p){
   ${quick2()}
   ${window.houseCard ? houseCard() : ''}
   ${holTrain(p, d)}
-  ${reel2([window.KANOM ? KANOM.card() : '', ny ? '' : festHTML() || nyHTML(p), vapeCard()])}
+  ${reel2([window.BONUS ? BONUS.card() : '', window.KANOM ? KANOM.card() : '', ny ? '' : festHTML() || nyHTML(p), vapeCard()])}
   ${team2(p, d)}
   ${lineCard(p, d)}
   ${dqCard()}
@@ -3044,7 +3044,7 @@ function parseNotices(buf){
       const ids = !to || to.includes('ทุกคน') ? null : (to.match(/\d{4,}/g) || []);
       const lv = LEVEL[String(r[c.level] || '').trim()] || LEVEL['ทั่วไป'];
       const link = c.link >= 0 ? String(r[c.link] || '').trim() : '';
-      out.ann.push({date:parseDate(c.date >= 0 ? r[c.date] : ''), title, body:c.body >= 0 ? String(r[c.body] || '').trim() : '', lv, until:parseDate(c.until >= 0 ? r[c.until] : ''), ids, link:link.split(/\s+/).find(x => /^https?:\/\//i.test(x)) || '', poster:link.split(/\s+/).find(x => /^[\w\-.]+\.(jpe?g|png|webp)$/i.test(x)) || ''});
+      out.ann.push({date:parseDate(c.date >= 0 ? r[c.date] : ''), title, body:c.body >= 0 ? String(r[c.body] || '').trim() : '', lv, until:parseDate(c.until >= 0 ? r[c.until] : ''), ids, link:link.split(/\s+/).find(x => /^https?:\/\//i.test(x)) || '', app:/(^|\s)app:bonus(\s|$)/i.test(link), poster:link.split(/\s+/).find(x => /^[\w\-.]+\.(jpe?g|png|webp)$/i.test(x)) || ''});
     });
   }
   rows = sheet('รับทราบ'); h = rows.findIndex(r => isHead(r, ['รหัส','ชื่อเอกสาร','เลขที่','รับทราบภายใน']));
@@ -3147,6 +3147,7 @@ function viewNews(p){
       <h3>${esc(a.title)}</h3>${a.body ? `<p>${esc(a.body)}</p>` : ''}
       ${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">${I('link')}${isSvy(a) ? 'ทำแบบประเมิน' : 'เปิดเอกสาร'}</a>` : ''}${isSvy(a) ? `<button type="button" class="btn" data-svd="${esc(annKey(a))}" aria-pressed="${svyDone().includes(annKey(a))}" style="border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer">${svyDone().includes(annKey(a)) ? 'ทำแล้ว ขอบคุณนะ' : 'ทำแล้ว'}</button>` : ''}
       ${(() => { const k = a.poster ? myPosters().findIndex(x => x.file.toLowerCase() === a.poster.toLowerCase()) : -1; return k >= 0 ? `<button type="button" class="btn" data-poster="${k}" style="border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer">${I('book')}ดูโปสเตอร์</button>` : ''; })()}
+      ${a.app && window.BONUS ? `<button type="button" class="btn" data-bonus="all" style="border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer">${I('book')}ไปเรียนและทำข้อสอบ</button>` : ''}
       ${a.until ? `<div class="meta">แสดงถึง ${esc(thDate(a.until))}</div>` : ''}
     </article>`).join('');
   return `
@@ -3274,13 +3275,15 @@ function openLesson(k){
       w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
       const el = new Audio(URL.createObjectURL(new Blob([b], {type: 'audio/wav'}))); el.loop = true; el.setAttribute('playsinline', ''); el.volume = .01; window.__silentEl = el; }
     const pr = window.__silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){}
+  const BX = window.BONUS && {coupling:'xc', 'door-isolation':'xd'}[l.id];
   layer.innerHTML = `<div class="lesson" role="dialog" aria-modal="true" aria-label="${esc(l.title)}">
-    <div class="lesson-h"><button type="button" id="xs" aria-label="ปิดบทเรียน">${I('left')}กลับ</button><b>${esc(l.title)}</b></div>
+    <div class="lesson-h"><button type="button" id="xs" aria-label="ปิดบทเรียน">${I('left')}กลับ</button><b>${esc(l.title)}</b>${BX ? '<button type="button" id="xq" style="background:#D63E78;color:#fff">ทำข้อสอบ</button>' : ''}</div>
     <iframe src="${esc(l.file)}" title="${esc(l.title)}" allow="autoplay; microphone"></iframe></div>`;
   const close = () => { const fr = layer.querySelector('iframe'); try { fr.contentWindow.SFX && fr.contentWindow.SFX.stop(); } catch(e){} layer.innerHTML = ''; document.removeEventListener('keydown', key); const tok = window.__lessonTok; setTimeout(() => { if (tok !== window.__lessonTok) return; try { window.__lessonAC && window.__lessonAC.suspend(); } catch(e){} try { window.__silentEl && window.__silentEl.pause(); } catch(e){} }, 400); };
   const key = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   document.getElementById('xs').onclick = close;
+  if (BX) document.getElementById('xq').onclick = () => { close(); BONUS.open(BX, () => { try { render(); } catch(e){} }); };
   const f = layer.querySelector('iframe'); f.addEventListener('load', () => { try { f.contentWindow.focus(); } catch(e){} });
 }
 /* ---------- ระเบียบการทำงาน (จาก rules.json) ---------- */
@@ -7307,7 +7310,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="khlong.js?v=22"></script>
 <script src="safari.js?v=6"></script>
 <script src="bigpet.js?v=2"></script><script src="capypet.js?v=1"></script>
-<script src="bonus.js?v=1"></script>
+<script src="bonus.js?v=2"></script>
 <script src="hearts.js?v=8"></script>
 <script src="pin.js?v=2"></script>
 <script src="perf.js?v=6"></script>

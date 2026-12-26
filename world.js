@@ -38,6 +38,8 @@ const thumb = (id, z, baby) => { id = al(id); if (my(id)) return `<span class="p
 const pose = p => p.dead || p.stay ? 'sleep' : p.sick || p.food < 12 ? 'sad' : 'sit';
 const pic = (p, z, ps) => `<span class="pbx" style="width:${z}px;height:${Math.round(z * .86)}px">${spr(p.id, ps || pose(p), {b: isB(p), f: X.fat(p)})}</span>`;
 const hero = (id, b) => my(id = al(id)) ? MK.heroImg(id, b ? 1 : 0) : `<img src="${DIR}p/h${id}${b ? 'b' : ''}.webp${cool(id) ? CV : PV}" alt="" draggable="false">`;
+/* แผ่นภาพสำหรับคุมเฟรมเอง m แผ่นหลัก a แผ่นขยับ (สัตว์เล็กไม่มี a) */
+const frames = (id, b) => { id = al(has(id) ? id : 'orange'); b = b ? 1 : 0; const c = cool(id), m = my(id), k = c ? b ? 1.05 : 1.32 : 1; return {id, sx: m ? MK.sx(id) : k, sy: k, m: () => c ? cim(id, b, 0) : m ? MK.need(id, b, 0) : `url(${sheet(id, b, 0)})`, a: () => c ? crd(id, b, 2) ? cim(id, b, 2) : (cim(id, b, 2), '') : m ? MK.ready(id, b, 2) ? MK.need(id, b, 2) : (MK.need(id, b, 2), '') : ''}; };
 const pre = (id, baby, sm) => { id = al(id); if (my(id)) { MK.need(id, baby ? 1 : 0, sm ? 1 : 0); return null; } const i = new Image(); i.src = cool(id) ? csh(id, baby, sm ? 1 : 0) : sheet(id, baby, sm); return i; };
 
 /* ---------- เดินเล่นบนพื้นที่ที่กำหนด ใช้ในเมืองและหน้าบ้าน ---------- */
@@ -50,7 +52,7 @@ function roam(e, R, o = {}){ const box = e.parentNode, sp = o.sp || 5, st = {x: 
 /* กล่องสัตว์เลี้ยงที่เดินเองได้ ใส่ใน HTML แล้วจะเริ่มเดินเอง */
 let wq = 0; const wire = () => { wq = 0; document.querySelectorAll('.w3r[data-r]').forEach(e => { const [id, b, f, sm, sp, z, ...R] = e.dataset.r.split(','); e.removeAttribute('data-r'); roam(e, R.map(Number), {id, b: +b, f: +f, sm: +sm, sp: +sp, z: z === '' ? null : +z}); }); };
 const auto = (p, w, R, o = {}) => { if (!wq) { wq = 1; setTimeout(wire, 40); } return `<b class="w3r${o.c ? ' ' + o.c : ''}" data-r="${[p.id, isB(p) ? 1 : 0, X.fat(p).toFixed(2), o.sm ? 1 : 0, o.sp || 9, o.z == null ? '' : o.z, ...R].join()}" style="width:${w}%"></b>`; };
-window.W3 = {swap, auto, DIR, V, BOX, CAR, fest, house, place, img, spr, sheet, pic, thumb, pose, isB, sz, pre, roam, hero};
+window.W3 = {frames, swap, auto, DIR, V, BOX, CAR, fest, house, place, img, spr, sheet, pic, thumb, pose, isB, sz, pre, roam, hero};
 const css = document.createElement('style'); css.textContent = `
 .w3p{display:block;width:100%;aspect-ratio:36/28;background-size:800% 200%;background-repeat:no-repeat;transform-origin:50% 88.6%;position:relative}.w3p.wk{background-position:0 0;animation:psW var(--pw,.72s) steps(8) infinite}@keyframes psW{to{background-position:114.2857% 0}}
 .w3p.si{animation:psB 4.300s steps(1) infinite}@keyframes psB{0%,95.900%{background-position:0% 100%}96%,99%{background-position:14.286% 100%}}

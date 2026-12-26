@@ -31,7 +31,7 @@ function wk(H){ const W = Math.floor((day() + 3) / 7); if (!H.wk || H.wk.w !== W
 F.gave = () => { const H = get(); wk(H).n++; put(H); };
 function town(H){ const w = wk(H), o = {on: w.w >= WK0, n: w.n, g: 0, m: 0, left: 7}; if (!o.on) return o; try { const x = window.TOWN.kit.wkAll(); o.m = Math.max(300, Math.round(x.n * WKG / 100) * 100); o.g = x.g; o.left = x.left; if (o.g >= o.m && !w.r) { w.r = 1; put(H); } const p = H.wp; if (p && p.w >= WK0 && !p.c && (p.r || x.p >= o.m) && p.n >= WKM) o.last = 1; } catch(e){} o.ok = !!(w.r && !w.c && w.n >= WKM); return o; }
 /* ---------- รางวัลสมุดสะสม นับของที่เจอไปแล้วด้วย ---------- */
-const AL = {af: [[10, 5], [30, 5], [60, 8], [100, 10]], as: [[10, 5], [20, 5], [36, 10]]};
+const AL = {af: [[10, 5], [30, 5], [60, 8], [100, 10], [130, 10], [160, 12]], as: [[10, 5], [20, 5], [36, 10]]};
 const kindsOf = k => { try { if (k === 'af') return KLONG.left().kinds; const Z = SAFARI._t, S = Z.get(); return Z.IDS.filter(x => S.c[x]).length; } catch(e){ return 0; } };
 /* บทที่เคยรับหัวใจแล้ว ครบ 7 วันกลับมาเรียนใหม่รับได้อีก H.les = วันที่รับ (1 คือรับก่อน 26 ธ.ค. 69) dutyLes = วันที่เรียนจบล่าสุด หน้าบทเรียนเป็นคนจด */
 const ENP = 3, RV = 7, lday = v => v === 1 ? 20811 : v;

@@ -1051,7 +1051,7 @@ const css = `
 .cp-pal button svg{width:14px;height:14px}
 .cp-search{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:0 12px;border:1px solid var(--line)}
 .cp-search svg{width:18px;height:18px;color:var(--sub)}
-.cp-search input{flex:1;border:0;background:none;height:42px;font:inherit;font-size:15px;color:var(--ink);outline:none;min-width:0}
+.cp-search input{flex:1;border:0;background:none;height:42px;font:inherit;font-size:16px;color:var(--ink);outline:none;min-width:0}
 .cp-hits{display:flex;flex-direction:column;gap:4px}
 .cp-hits button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:6px 4px;font:inherit;font-size:14px;text-align:left;color:var(--ink);border-radius:12px}
 .cp-hits button:active{background:var(--accent-soft)}
@@ -1094,7 +1094,7 @@ const css = `
 .cp-form label{display:flex;flex-direction:column;gap:4px;font:700 13px var(--head)}
 .cp-form label small{font-weight:500;color:var(--sub)}
 .cp-form .full{grid-column:1/-1}
-.cp-form input{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font:inherit;font-size:15px;color:var(--ink);min-width:0;width:100%}
+.cp-form input{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font:inherit;font-size:16px;color:var(--ink);min-width:0;width:100%}
 .cp-form .primary{height:48px;font-size:15.5px}
 .cp-apl{display:flex;flex-direction:column;gap:8px}
 .cp-ap{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:10px 12px;box-shadow:var(--shadow);border-left:5px solid #8DDBB4}
@@ -1164,7 +1164,7 @@ const css = `
 .cp-pill svg{flex:0 0 auto}
 .cp-shk{display:inline-flex;animation:cpShk 2.8s ease-in-out infinite}
 @keyframes cpShk{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-14deg)}80%{transform:rotate(12deg)}85%{transform:rotate(-10deg)}90%{transform:rotate(6deg)}}
-.cp-form select{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;font-size:15px;color:var(--ink);width:100%}
+.cp-form select{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;font-size:16px;color:var(--ink);width:100%}
 .cp-form .link{background:none;border:0;color:var(--sub);font:600 13px var(--head);padding:4px}
 body:has(.fx-root) .cp-bd{z-index:9600}
 .cp-bd{position:fixed;inset:0;z-index:70;background:rgba(40,20,40,.38);display:grid;place-items:center;padding:24px;animation:cpFadeIn .25s}

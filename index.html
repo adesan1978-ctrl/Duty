@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* iPhone กับ iPad ขยายหน้าเองเวลาแตะช่องพิมพ์ แล้วค้างไว้จนหน้าอื่นล้นจอ ปิดการขยายเอง และคืนขนาดเดิมให้ในหน้าเกมเต็มจอ */
+(function(){ var ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1), m = document.querySelector('meta[name=viewport]'), B = 'width=device-width, initial-scale=1, viewport-fit=cover', V = window.visualViewport, t = 0, FULL = '.sfr,.klg,.gm-root,.rg-root';
+  if (ios) { B += ', maximum-scale=1'; m.content = B; }
+  var big = function(){ return !!V && V.scale > 1.01; }, back = window.unzoom = function(){ if (!big()) return; m.content = B.replace(', maximum-scale=1', '') + ', minimum-scale=1, maximum-scale=1, user-scalable=no'; setTimeout(function(){ m.content = B; }, 350); };
+  var chk = function(){ clearTimeout(t); t = setTimeout(function(){ if (big() && document.querySelector(FULL) && !document.querySelector('.klg-ph')) back(); }, 260); };
+  if (V) V.addEventListener('resize', chk);
+  document.addEventListener('focusout', function(){ setTimeout(function(){ var a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) back(); }, 300); });
+  document.addEventListener('gesturestart', function(e){ if (document.querySelector(FULL) && !(e.target.closest && e.target.closest('.klg-ph'))) e.preventDefault(); }, {passive: false});
+  document.addEventListener('DOMContentLoaded', function(){ new MutationObserver(function(L){ for (var i = 0; i < L.length; i++) for (var j = 0; j < L[i].addedNodes.length; j++) { var n = L[i].addedNodes[j]; if (n.matches && n.matches(FULL)) return chk(); } }).observe(document.body, {childList: true}); });
+})();</script>
 <meta name="theme-color" content="#FFE3EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Duty ของฉัน">
@@ -2000,7 +2010,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .ttswap{justify-self:center;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--accent);display:grid;place-items:center;cursor:pointer;margin:-4px 0}
 .ttswap .i{width:20px;height:20px}
 .ttwhen{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
-.ttwhen input{border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:600 15px inherit;padding:9px 12px}
+.ttwhen input{border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:600 16px inherit;padding:9px 12px}
 .ttday{display:flex;gap:4px;background:var(--bg2);border-radius:14px;padding:4px}
 .ttday button{border:0;border-radius:10px;background:transparent;color:var(--sub);font:600 13px inherit;padding:8px 10px;cursor:pointer}
 .ttday button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -2076,7 +2086,7 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .obadd{display:grid;gap:8px;background:var(--bg2);border-radius:18px;padding:12px}
 .obadd>b{font:700 14px var(--head)}
 .obf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.obf label{display:grid;gap:4px;font-size:12.5px;color:var(--sub)}
-.obf input,.obtxt{border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 15px inherit;padding:9px 10px;width:100%;box-sizing:border-box}
+.obf input,.obtxt{border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 16px inherit;padding:9px 10px;width:100%;box-sizing:border-box}
 .obbtns{margin:10px 0}.obbtns .calbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
 .obhist{display:grid;gap:4px;margin-top:6px}.obhist>b{font:700 14px var(--head);margin-bottom:2px}
 .obhist div{display:grid;grid-template-columns:1fr auto auto;gap:12px;font-size:13px;color:var(--sub);padding:6px 4px;border-bottom:1px solid var(--line)}
@@ -7308,7 +7318,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="town.js?v=20"></script>
 <script src="fair.js?v=3"></script>
 <script src="khlong.js?v=26"></script>
-<script src="safari.js?v=6"></script>
+<script src="safari.js?v=7"></script>
 <script src="bigpet.js?v=2"></script><script src="capypet.js?v=1"></script>
 <script src="bonus.js?v=2"></script>
 <script src="hearts.js?v=8"></script>

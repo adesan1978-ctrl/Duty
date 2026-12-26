@@ -3077,7 +3077,7 @@ function parseNotices(buf){
     if (ch >= 0) { const H = cr[ch], c = {no:colOf(H,'เลขที่'), q:colOf(H,'คำถาม'), a:colOf(H,'ตัวเลือกก'), b:colOf(H,'ตัวเลือกข'), c:colOf(H,'ตัวเลือกค'), ans:colOf(H,'คำตอบ'), ex:colOf(H,'คำอธิบาย')};
       cr.slice(ch + 1).forEach(r => { const b = out.briefs.find(x => x.no === nk(r[c.no])), q = String(r[c.q] || '').trim(); if (!b || !q) return;
         const ch3 = [c.a, c.b, c.c].map(i => i >= 0 ? String(r[i] || '').trim() : '').filter(Boolean), ai = 'กขค'.indexOf(String(r[c.ans] || '').trim().charAt(0));
-        if (ch3.length >= 2 && ai >= 0 && ai < ch3.length) b.quiz = {q, ch:ch3, ai, ex:c.ex >= 0 ? String(r[c.ex] || '').trim() : ''}; }); }
+        if (ch3.length >= 2 && ai >= 0 && ai < ch3.length) { b.quiz = {q, ch:ch3, ai, ex:c.ex >= 0 ? String(r[c.ex] || '').trim() : ''}; (b.qs = b.qs || []).push(b.quiz); } }); }
   }
   // คำถามเกมน้องชมพู
   { const gr = sheet('เกมคำถาม'), gh = gr.findIndex(r => isHead(r, ['หมวด','คำถาม','ตัวเลือก','คำตอบ']));
@@ -7307,7 +7307,8 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="khlong.js?v=22"></script>
 <script src="safari.js?v=6"></script>
 <script src="bigpet.js?v=2"></script><script src="capypet.js?v=1"></script>
-<script src="hearts.js?v=7"></script>
+<script src="bonus.js?v=1"></script>
+<script src="hearts.js?v=8"></script>
 <script src="pin.js?v=2"></script>
 <script src="perf.js?v=6"></script>
 <script src="air.js"></script>

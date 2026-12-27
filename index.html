@@ -5663,6 +5663,7 @@ const ASK_APP = [
   [/ปาจื้อ|八字|ซินแส|ปีชง|ฮวงจุ้ย|เลขกัว/, 'ปาจื้อแบบจีนอยู่ในหอดูดวง แท็บ ปาจื้อ มีปีชง 2570 ธาตุเสริมดวง ฮวงจุ้ยประจำตัว และปุ่มถามซินแส 19 เรื่อง', {t:'fx', k:'bazi'}],
   [/ทำนายฝัน|ฝันเห็น|ฝันว่า|เลขฝัน/, 'เล่าฝันทั้งเรื่องให้หมอฝันชมพูฟังได้เลย อยู่ในหอดูดวง หัวข้อทำนายฝัน จะได้คำทำนายจากเรื่องที่เล่า พร้อมเลขจากความฝันและที่มาของแต่ละเลข', {t:'fx', k:'dream'}],
   [/ชุดสัตว์|ชุดแมว|ชุดหมา|แต่งตัวให้|ร้านชุด|ชุดน้องหมา|ชุดน้องแมว/, 'ร้านชุดสัตว์เลี้ยงอยู่ในบ้านน้องชมพู แท็บสัตว์เลี้ยง กดปุ่มแต่งตัว มี 50 ชุดราคา 3 ถึง 10 ดวง กับชุดไฮโซ 3 ชุด ลองใส่ก่อนซื้อได้ ซื้อครั้งเดียวใส่ได้ทุกตัว', null],
+  [/ปลูกผัก|สวนผัก|สวนหลังบ้าน|รดน้ำ|ผักตาย|เก็บผัก|แปลงผัก/, 'สวนหลังบ้านอยู่ในบ้านน้องชมพู กดเข้าสวน เลือกผักลง 6 แปลง มี 25 ชนิด รดน้ำวันละครั้ง ลืมหนึ่งวันเหี่ยว ลืมสองวันติดกันตาย ผักโต 2 วันได้ 1 ดวง 3 วันได้ 2 ดวง 5 วันได้ 3 ดวง 7 วันได้ 5 ดวง วันหยุดฝากเพื่อนรดให้ได้จากบ้านเราในเมือง แท็บสวนผัก', {t:'veg'}],
   [/ขายปลา|แพปลา|รับซื้อ|ขายภาพ|ขายรูปสัตว์|ร้านรับซื้อ/, 'ร้านรับซื้ออยู่ในหน้าเมือง ต่อจากการ์ดส่องสัตว์ ปลาครบ 20 ตัวหรือภาพสัตว์ป่าครบ 20 ใบได้หัวใจ 1 ดวง ตัวที่ร้านอยากได้ประจำวันนับเป็น 2 ขายแล้วสมุดกับตู้ปลาไม่หาย ร้านละไม่เกิน 10 ดวงต่อวัน', {t:'market'}],
   [/ส่องสัตว์|ซาฟารี|ป่าหมอก|ถ่ายรูปสัตว์|สัตว์ป่า/, 'ส่องสัตว์ป่าหมอกอยู่ในหน้าเมือง ลากนิ้วช้าๆ มองหาสัตว์ กดค้างส่องกล้อง รอวงเขียวแล้วปล่อยนิ้วคือถ่าย ระวังส่องนานสัตว์จะรู้ตัวแล้วหนี มีสัตว์ป่าไทย 36 ชนิด ซื้อกล้องดีๆ ด้วยหัวใจได้ ภาพสวยเอาไปตั้งโชว์หน้าบ้านได้จากสมุดภาพ', {t:'safari'}],
   [/ขนมไทยตัวไหน|เป็นขนม|ขนมไทย|แบบทดสอบนิสัย|ทายนิสัย|ควิซ/, 'มีแบบทดสอบเล่นๆ ชื่อ คุณเป็นขนมไทยตัวไหน หลงเข้าตลาดขนมกลางคืน ตอบ 8 ข้อ แล้วเปิดฝาชีดูว่าได้ตัวไหนใน 12 ตัว เซฟรูปส่งเพื่อนหรือเอาไปวางหน้าบ้านในเมืองได้', {t:'kanom'}],
@@ -5755,6 +5756,7 @@ function askGo(g){
   if (g.t === 'news') { setTab('news'); return; }
   if (g.t === 'route') { st.routeQ = g.q || ''; setTab('route'); return; }
   if (g.t === 'talk') { openTalk(); return; }
+  if (g.t === 'veg') { if (window.VEG) VEG.open(); return; }
   if (g.t === 'market') { if (window.MARKET) MARKET.open(g.k || 'f'); return; }
   if (g.t === 'safari') { if (window.SAFARI) SAFARI.open(); return; }
   if (g.t === 'kanom') { if (window.KANOM) KANOM.open(); return; }
@@ -7313,18 +7315,18 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="team-fun.js"></script>
 <script src="pets.js?v=4"></script><script src="petmake.js?v=12"></script><script src="petwear.js?v=2"></script>
 <script src="world.js?v=14"></script><script src="petplay.js?v=7"></script><script src="petlive.js?v=1"></script><script src="petcare.js?v=8"></script><script src="petfun.js?v=3"></script><script src="petlife.js?v=10"></script><script src="petpals.js?v=4"></script>
-<script src="home.js?v=12"></script>
+<script src="home.js?v=13"></script>
 <script src="homelife.js"></script>
-<script src="shopx.js?v=7"></script>
+<script src="shopx.js?v=7"></script><script src="garden.js?v=1"></script>
 <script src="bday.js"></script>
 <script src="kanom.js?v=3"></script>
-<script src="town.js?v=25"></script>
+<script src="town.js?v=26"></script>
 <script src="fair.js?v=3"></script>
 <script src="khlong.js?v=29"></script>
 <script src="safari.js?v=9"></script><script src="market.js?v=1"></script>
 <script src="bigpet.js?v=3"></script><script src="capypet.js?v=1"></script>
 <script src="bonus.js?v=2"></script>
-<script src="hearts.js?v=9"></script>
+<script src="hearts.js?v=10"></script>
 <script src="pin.js?v=2"></script>
 <script src="perf.js?v=6"></script>
 <script src="air.js"></script>

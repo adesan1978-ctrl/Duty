@@ -839,6 +839,7 @@ function nwGo(x){
   if (k === 'home') { if (window.openPet) openPet(v || undefined); if (v) setTimeout(() => { const e = layer.querySelector('.pt-card'); if (e) e.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 500); return; }
   if (k === 'town') return window.TOWN && TOWN.open();
   if (k === 'klong') return window.KLONG && KLONG.open(null, v);
+  if (k === 'veg') return window.VEG && VEG.open();
   if (k === 'market') return window.MARKET && MARKET.open(v === 's' ? 's' : 'f');
   if (k === 'safari') return window.SAFARI && SAFARI.open();
   if (k === 'kanom') return window.KANOM && KANOM.open();

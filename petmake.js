@@ -134,7 +134,7 @@ function make(o){ let s = Object.assign({}, o.id && ok(o.id) ? dec(o.id) : o.kin
   tabs(); age(); draw(); chips(); }
 
 const DSP = {}, disp = id => ok(id) ? id : id in DSP ? DSP[id] : (DSP[id] = id !== 'xolo' && id in OLD || id in OLB || OLC[id] ? from(id) : null);
-window.PETMK = {ready, disp, kind: id => String(id).slice(0, 2), from, KD, ok, enc, dec, need, heroImg, hero, make, luck, sx: id => { const i = cut(id)[0]; return ok(i) ? SX[dec(i).b] : 1; }, COAT, shot, sit1, wk};
+window.PETMK = {paint, ready, disp, kind: id => String(id).slice(0, 2), from, KD, ok, enc, dec, need, heroImg, hero, make, luck, sx: id => { const i = cut(id)[0]; return ok(i) ? SX[dec(i).b] : 1; }, COAT, shot, sit1, wk};
 const css = document.createElement('style'); css.textContent = `
 .mkx{position:fixed;inset:0;z-index:9400;display:flex;flex-direction:column;background:#F7D9C4;color:#4A2F40;-webkit-tap-highlight-color:transparent}.mkx button{font-family:inherit;cursor:pointer}
 .mkx-s{flex:1 1 0;min-height:230px;position:relative;overflow:hidden;background:url(w3/rm/bed_3_0_cream.webp?v=1) 50% 62%/cover}.mkx-s::before{content:"";position:absolute;inset:0;background:linear-gradient(#fff6 0,#fff0 40%,#fff0 60%,#0000 100%)}

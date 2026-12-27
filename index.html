@@ -261,6 +261,8 @@ label{font-size:13px;font-weight:600}
 /* motion */
 @media (prefers-reduced-motion:no-preference){
   .fade{animation:fade .35s ease both}
+  /* หน้าหลักโชว์ทันที ไม่เริ่มจากโปร่งใส iPhone บางเครื่อง (โหมดประหยัดแบต) ค้างที่เฟรมแรกแล้วหน้าว่างจนกว่าจะเลื่อน */
+  #app .fade{animation:none}
   .fade:nth-child(2){animation-delay:.04s}.fade:nth-child(3){animation-delay:.08s}.fade:nth-child(4){animation-delay:.12s}.fade:nth-child(5){animation-delay:.16s}.fade:nth-child(6){animation-delay:.2s}
   .hero.inL{animation:inL .3s ease both}.hero.inR{animation:inR .3s ease both}
   .scrim{animation:fadeo .2s ease both}.sheet{animation:up .28s cubic-bezier(.2,.8,.2,1) both}
@@ -268,10 +270,10 @@ label{font-size:13px;font-weight:600}
   .dy:active,.cell:active,.act:active,.up:active{transform:scale(.95)}
   .toast{animation:up .25s ease both}
 }
-@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{transform:translateY(8px)}to{transform:none}}
 @keyframes fadeo{from{opacity:0}to{opacity:1}}
-@keyframes inL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-@keyframes inR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes inL{from{transform:translateX(-28px)}to{transform:none}}
+@keyframes inR{from{transform:translateX(28px)}to{transform:none}}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes ride{from{transform:translateX(-160px)}to{transform:translateX(560px)}}
 
@@ -1271,15 +1273,13 @@ details.acol > .go{margin-top:10px}
 .tkf::-webkit-scrollbar{display:none}
 .tkf button{flex:none;border:0;border-radius:999px;padding:7px 14px;font:600 13.5px var(--head);background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line)}
 .tkf button[aria-pressed="true"]{background:var(--p);color:#fff;box-shadow:0 3px 0 var(--pdd)}
-#app.tabin .wrap > *:not(.top){animation:tabin .26s ease both}
-@keyframes tabin{from{opacity:0;transform:translateY(10px)}}
 .bootl{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:30vh}
 .bootl b{font:700 17px var(--head);color:var(--accent)}
 .bdots{display:flex;gap:6px}
 .bdots i{width:9px;height:9px;border-radius:50%;background:var(--p);animation:bdot 1s ease-in-out infinite}
 .bdots i:nth-child(2){animation-delay:.15s}.bdots i:nth-child(3){animation-delay:.3s}
 @keyframes bdot{0%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-7px);opacity:1}}
-@media (prefers-reduced-motion: reduce){#app.tabin .wrap > *{animation:none}.bdots i{animation:none}}
+@media (prefers-reduced-motion: reduce){.bdots i{animation:none}}
 
 /* Admin */
 .adm{gap:12px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
@@ -2556,7 +2556,9 @@ function start(){
   render();
 }
 function goLang(){ sheetShell('เรียนภาษาอะไรดี', `<div class="gpk"><button type="button" data-lg="english-ta"><span>${DOLL.svg('ta', 74)}</span><b>อังกฤษ</b><small>เริ่มต้นถึงโปร พูดกับผู้โดยสาร</small></button><button type="button" data-lg="japanese-ta"><span>${DOLL.svg('', 74)}</span><b>ญี่ปุ่น</b><small>เริ่มจากศูนย์ มีคำอ่านไทยทุกคำ</small></button><button type="button" data-lg="chinese-ta"><span>${DOLL.svg('cny', 74)}</span><b>จีน</b><small>เห็นเส้นเสียงตัวเอง เขียนตัวจีนได้</small></button><button type="button" data-lg="korean-ta"><span>${DOLL.svg('concert', 74)}</span><b>เกาหลี</b><small>จากศูนย์ถึงคุยงาน<br>คำพร้อมภาพ 312 คำ</small></button></div>`); document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { layer.innerHTML = ''; nwOpen({'english-ta':'engpro', 'japanese-ta':'japan', 'chinese-ta':'china', 'korean-ta':'korea'}[b.dataset.lg]); }); }
-function setTab(t){ const ch = st.tab !== t; if (ch) st.mth = 0; st.tab = t; st.dir = ''; if (t === 'team') st.teamDay = st.focus; render(); window.scrollTo({top:0}); if (ch) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } }
+function setTab(t){ const ch = st.tab !== t; if (ch) st.mth = 0; st.tab = t; st.dir = ''; if (t === 'team') st.teamDay = st.focus; render(); window.scrollTo({top:0}); if (ch) repaint(); }
+/* กันหน้าว่างบน iPhone: เปลี่ยนเมนูแล้วบางครั้งระบบไม่วาดเนื้อหาจนกว่าจะเลื่อน จึงขยับหนึ่งจุดแล้วกลับ ให้วาดเอง */
+function repaint(){ if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return; const go = () => { if (scrollY > 1) return; scrollTo(0, 1); requestAnimationFrame(() => { if (scrollY <= 1) scrollTo(0, 0); }); }; requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 350); }
 let BOOTED = false; /* ยังโหลดตารางไม่เสร็จ ห้ามส่วนอื่นวาดหน้าจอ ไม่งั้นจะเด้งหน้าเข้าระบบทั้งที่เข้าไว้แล้ว */
 function render(){
   if (!BOOTED || (window.PINX && PINX.busy)) return;

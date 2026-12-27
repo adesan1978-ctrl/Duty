@@ -99,9 +99,9 @@ const ready = (id, b, sm) => typeof DONE[key(id, b, sm)] === 'string';
 /* รูปใหญ่ท่านั่ง ช่องแรกลืมตา ช่องสองหลับตา */
 async function hero(s, b, f = 0){ const t = await tiles('h' + (s.K ? KD[s.K].f + s.h : s.g) + (b ? 'b' : '')), w = t.W / 2; return paint(t, s, f * w, 0, w, t.H); }
 /* รูปใหญ่พร้อมชุด ใช้ได้ทุกพันธุ์ */
-async function shot(id, b, f = 0){ const [id0, wn] = cut(id); const cv = ok(id0) ? await hero(nk(dec(id0), wn), b, f) : await toCv(raw(bare(id0, wn), b, 3)); if (wn) { try { await PETWEAR.one(cv, wk(id0, b), wn, ok(id0) ? f : 0, 'h'); } catch(e){ console.warn('wear', e); } } return cv; }
+async function shot(id, b, f = 0, fl = 1){ const [id0, wn] = cut(id); const cv = ok(id0) ? await hero(nk(dec(id0), wn), b, f) : await toCv(raw(bare(id0, wn), b, 3)); if (wn) { try { await PETWEAR.one(cv, wk(id0, b), wn, ok(id0) ? f : 0, 'h', fl); } catch(e){ console.warn('wear', e); } } return cv; }
 /* ท่านั่งเฟรมเดียว สำหรับรูปในร้านชุด */
-async function sit1(id, b){ const id0 = cut(id)[0]; if (ok(id0)) { const t = await tiles(file(dec(id0), b, 0)), w = t.W / 8, h = t.H / 2; return paint(t, nk(dec(id0), 1), 0, h, w, h); } const c = await toCv(raw(bare(id0, 1), b, 0)), o = document.createElement('canvas'); o.width = c.width / 8; o.height = c.height / 2; o.getContext('2d', {willReadFrequently: true}).drawImage(c, 0, -o.height); c.width = c.height = 0; return o; }
+async function sit1(id, b, f = 8, own = 0){ const id0 = cut(id)[0], n = own ? 0 : 1; if (ok(id0)) { const t = await tiles(file(dec(id0), b, 0)), w = t.W / 8, h = t.H / 2; return paint(t, nk(dec(id0), n), f % 8 * w, (f >> 3) * h, w, h); } const c = await toCv(raw(bare(id0, n), b, 0)), o = document.createElement('canvas'); o.width = c.width / 8; o.height = c.height / 2; o.getContext('2d', {willReadFrequently: true}).drawImage(c, -(f % 8) * o.width, -(f >> 3) * o.height); c.width = c.height = 0; return o; }
 function heroImg(id, b){ const n = 'mk' + Math.random().toString(36).slice(2, 9); shot(id, b).then(url).then(u => { const e = document.getElementById(n); if (e) e.src = u; }).catch(() => {}); return `<img id="${n}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" draggable="false">`; }
 
 /* ---------- หน้าปั้น ---------- */

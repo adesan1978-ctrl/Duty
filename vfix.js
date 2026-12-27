@@ -39,3 +39,23 @@ async function look(back){ if (document.hidden || Date.now() - at < 18e4) return
 addEventListener('load', () => setTimeout(() => look(false), 1500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(true); }); addEventListener('pageshow', e => { if (e.persisted) look(true); }); setInterval(() => look(false), 6e5);
 window.UPDX = {look: b => { at = 0; return look(b); }, get neu(){ return neu; }};
 })();
+
+/* เปิดหน้าเต็มจอหรือเกมอยู่ หน้าที่โดนบังมิดไม่ต้องวาดค้างไว้ คืนหน่วยความจำให้เครื่อง iPhone จะได้ไม่ปิดแอปทิ้ง
+   ใช้ซ่อนอย่างเดียว ตำแหน่งที่เลื่อนไว้กับข้อมูลในหน้าไม่หาย */
+(function(){
+'use strict';
+const R = document.documentElement, G = '.klg,.sfr,.gm-root,.rg-root,.kn,.bgp', css = document.createElement('style'); css.textContent = '.cov1 :is(#app,.skyb,#air,#tabs),.cov2 :is(#app,.skyb,#air,#tabs,#layer>.fpage){visibility:hidden!important}.cov1 :is(#app,.skyb,#air) *,.cov2 :is(#app,.skyb,#air,#layer>.fpage) *{visibility:hidden!important;animation-play-state:paused!important}'; document.head.appendChild(css);
+let t = 0; const has = q => [...document.body.children].some(e => e.matches(q)), look = () => { const l = document.getElementById('layer'), g = has(G), p = !!(l && l.querySelector(':scope>.fpage')); if (!g) R.classList.remove('cov2'); if (!p) R.classList.remove('cov1'); clearTimeout(t); if (g || p) t = setTimeout(() => { const l2 = document.getElementById('layer'); R.classList.toggle('cov2', has(G)); R.classList.toggle('cov1', !!(l2 && l2.querySelector(':scope>.fpage'))); }, 520); };
+const go = () => { const o = new MutationObserver(look); o.observe(document.body, {childList: true}); const l = document.getElementById('layer'); if (l) o.observe(l, {childList: true}); look(); }; if (document.body && document.getElementById('layer')) go(); else addEventListener('DOMContentLoaded', go);
+})();
+
+/* จับว่าแอปโดนเครื่องปิดกลางคันไหม (ปิดเองหรือสลับแอปจะมีสัญญาณก่อน ถ้าหายไปเฉยๆ คือเครื่องไม่ไหว)
+   ถ้าเพิ่งโดน เปิดรอบใหม่จะใช้โหมดเบาไป 24 ชม. ลดของที่กินเครื่องในบ้านเพื่อน ไม่ได้ส่งข้อมูลไปไหน */
+(function(){
+'use strict';
+const K = 'dutyRun', L = 'dutyLite', rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }, wr = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const o = rd(K); if (o && Date.now() - o.t < 9e4) { const l = rd(L) || {n: 0}; wr(L, {n: l.n + 1, at: Date.now(), p: o.p}); } const l = rd(L); window.LITE = !!(l && Date.now() - l.at < 864e5);
+const where = () => { const g = [...document.body.children].find(e => /\b(klg|sfr|gm-root|rg-root|kn|bgp|pp|mkx)\b/.test(e.className)), p = document.querySelector('#layer>.fpage'); return g ? g.className.split(' ')[0] : p ? p.className : 'home'; };
+const beat = () => { if (!document.hidden) wr(K, {t: Date.now(), p: where()}); }, off = () => wr(K, null); wr(K, null);
+document.addEventListener('visibilitychange', () => document.hidden ? off() : beat()); addEventListener('pagehide', off); addEventListener('load', () => { beat(); setInterval(beat, 15000); });
+})();

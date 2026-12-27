@@ -64,10 +64,10 @@ const info = {}; X.custom = id => ok(id) ? info[id] || (info[id] = (s => s.K ? i
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), ramp = (a, b) => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = Math.max(0, Math.min(1, (i / 255 - a) / (b - a))); t[i] = x * x * (3 - 2 * x); } return t; };
 const TILE = {}, ORD = [];
 /* แผ่นหนึ่งมี 8 แถบ: ขอบ เงา ตาขวา ตาซ้าย ปลอกคอ ขาว ชมพู แล้วแผนที่ลายครึ่งขนาด 4 ช่อง */
-function tiles(f){ if (TILE[f]) return TILE[f]; const p = TILE[f] = new Promise((yes, no) => { const im = new Image(); im.onload = () => { try { const W = im.naturalWidth, N2 = isN(f), H = Math.round(im.naturalHeight / (N2 ? 9.5 : 8)), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', {willReadFrequently: true}), T = []; const grab = () => { const d = g.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H); for (let i = 0, j = 0; i < o.length; i++, j += 4) o[i] = d[j]; T.push(o); };
-   for (let k = 0; k < 7; k++) { g.drawImage(im, 0, k * H, W, H, 0, 0, W, H); grab(); }
-   for (let k = 0; k < (N2 ? 10 : 4); k++) { g.drawImage(im, k % 2 * W / 2, 7 * H + (k >> 1) * H / 2, W / 2, H / 2, 0, 0, W, H); grab(); } c.width = c.height = 0; yes({W, H, T}); } catch(e){ no(e); } }; im.onerror = () => no(new Error('img')); im.src = (isN(f) ? DIR2 : DIR) + f + '.webp' + (isN(f) ? V2 : V); });
-  p.catch(() => { delete TILE[f]; }); ORD.push(f); while (ORD.length > 3) { const o = ORD.shift(); if (o !== f && !ORD.includes(o)) delete TILE[o]; } return p; }
+function tiles(f){ if (TILE[f]) return TILE[f]; const p = TILE[f] = new Promise((yes, no) => { const im = new Image(); im.onload = async () => { try { const W = im.naturalWidth, N2 = isN(f), H = Math.round(im.naturalHeight / (N2 ? 9.5 : 8)), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', {willReadFrequently: true}), T = []; const grab = () => { const d = g.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H); for (let i = 0, j = 0; i < o.length; i++, j += 4) o[i] = d[j]; T.push(o); }, br = () => new Promise(r => setTimeout(r, 0));
+   for (let k = 0; k < 7; k++) { g.drawImage(im, 0, k * H, W, H, 0, 0, W, H); grab(); if (k % 3 === 2) await br(); }
+   for (let k = 0; k < (N2 ? 10 : 4); k++) { g.drawImage(im, k % 2 * W / 2, 7 * H + (k >> 1) * H / 2, W / 2, H / 2, 0, 0, W, H); grab(); if (k % 3 === 2) await br(); } c.width = c.height = 0; im.onload = im.onerror = null; im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; yes({W, H, T}); } catch(e){ no(e); } }; im.onerror = () => no(new Error('img')); im.src = (isN(f) ? DIR2 : DIR) + f + '.webp' + (isN(f) ? V2 : V); });
+  p.catch(() => { delete TILE[f]; }); ORD.push(f); while (ORD.length > 2) { const o = ORD.shift(); if (o !== f && !ORD.includes(o)) delete TILE[o]; } return p; }
 /* เงาบนขนอุ่นกว่าสีขนนิดหนึ่ง เหมือนขนจริง */
 const SHD = [.96, 1.05, 1.18].map(p => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) t[i] = Math.pow(Math.min(1, i * .00443), p); return t; });
 const PT = {pt1: '#4A3228', pt2: '#7E8899'}, TH = [2, .86, .58, .42, .2];
@@ -80,10 +80,16 @@ const url = c => new Promise(r => c.toBlob(b => { r(b ? URL.createObjectURL(b) :
 const SFX = ['', 's', 'a'], file = (s, b, sm) => SFX[+sm || 0] + (s.K ? KD[s.K].f + s.h : s.g) + (b ? 'b' : '');
 
 /* ---------- แผ่นภาพของแมวแต่ละตัว ใส่เป็นตัวแปร CSS พอวาดเสร็จภาพขึ้นเองทุกจุด ---------- */
-const DONE = {}, Q = []; let busy = false;
+const DONE = {}, Q = [], USE = {}; let busy = false, UT = 0;
+/* เก็บแผ่นที่ไม่ได้โชว์อยู่ไว้แค่จำนวนหนึ่ง เกินแล้วล้างแผ่นที่ไม่ได้ใช้นานสุด ไม่อย่างนั้นไล่เยี่ยมหลายบ้านแล้วเครื่องเต็ม แอปโดนปิด */
+const KEEP = [6, 40], inDom = k => !!document.querySelector(`[style*="var(${k},"]`);
+function trim(){ [0, 1].forEach(sm => { const L = Object.keys(DONE).filter(k => typeof DONE[k] === 'string' && (KIND[k] === 1 ? 1 : 0) === sm).sort((a, b) => USE[a] - USE[b]); let n = L.length - (window.LITE ? [3, 24] : KEEP)[sm]; for (const k of L) { if (n <= 0) break; if (inDom(k) || KIND[k] === 2 && inDom(k.slice(0, -1))) continue; const u = DONE[k]; delete DONE[k]; delete USE[k]; delete KIND[k]; document.documentElement.style.removeProperty(k); if (u.startsWith('blob:')) URL.revokeObjectURL(u); n--; } }); }
+const KIND = {}, NM = {};
+/* ตาข่ายกันพลาด: ถ้ามีรูปโชว์อยู่แต่แผ่นถูกล้างไปแล้ว วาดให้ใหม่ */
+setInterval(() => { if (document.hidden) return; const S = new Set(); document.querySelectorAll('[style*="var(--m"]').forEach(e => { for (const m of (e.getAttribute('style') || '').matchAll(/var\((--m[a-z0-9]+)/g)) S.add(m[1]); }); S.forEach(k => { if (DONE[k]) USE[k] = ++UT; else if (NM[k]) need(...NM[k]); }); }, 800);
 const key = (id, b, sm) => `--${id}${b ? 'b' : ''}${SFX[+sm || 0]}`;
-async function run(){ if (busy) return; busy = true; while (Q.length) { const [id, b, sm, k] = Q.shift(); try { const t = await tiles(file(dec(id), b, sm)); await new Promise(r => setTimeout(r, 8)); const u = await url(paint(t, dec(id))); document.documentElement.style.setProperty(k, `url(${u})`); DONE[k] = u; if (sm === 2) { const f = file(dec(id), b, 2); delete TILE[f]; const i = ORD.indexOf(f); if (i >= 0) ORD.splice(i, 1); } } catch(e){ delete DONE[k]; } } busy = false; }
-function need(id, b, sm){ const k = key(id, b, sm); if (!DONE[k]) { DONE[k] = 1; Q.push([id, b, sm, k]); setTimeout(run, 0); } return `var(${k},none)`; }
+async function run(){ if (busy) return; busy = true; while (Q.length) { const [id, b, sm, k, at] = Q.shift(); /* ออกจากบ้านนั้นไปแล้ว ไม่ต้องวาด */ if (Date.now() - at > 260 && !inDom(sm === 2 ? k.slice(0, -1) : k)) { delete DONE[k]; continue; } try { const t = await tiles(file(dec(id), b, sm)); await new Promise(r => setTimeout(r, 8)); const u = await url(paint(t, dec(id))); document.documentElement.style.setProperty(k, `url(${u})`); DONE[k] = u; trim(); if (sm === 2) { const f = file(dec(id), b, 2); delete TILE[f]; const i = ORD.indexOf(f); if (i >= 0) ORD.splice(i, 1); } } catch(e){ delete DONE[k]; } } busy = false; }
+function need(id, b, sm){ const k = key(id, b, sm); USE[k] = ++UT; if (!DONE[k]) { DONE[k] = 1; KIND[k] = +sm || 0; NM[k] = [id, b, sm]; Q.push([id, b, sm, k, Date.now()]); setTimeout(run, 0); } return `var(${k},none)`; }
 const ready = (id, b, sm) => typeof DONE[key(id, b, sm)] === 'string';
 /* รูปใหญ่ท่านั่ง ช่องแรกลืมตา ช่องสองหลับตา */
 async function hero(s, b, f = 0){ const t = await tiles('h' + (s.K ? KD[s.K].f + s.h : s.g) + (b ? 'b' : '')), w = t.W / 2; return paint(t, s, f * w, 0, w, t.H); }

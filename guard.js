@@ -5,12 +5,12 @@
 const WHO = ['491836'], V = '?v=1', COL = 9, ROW = 6, FPS = 19, SP = .197;
 const can = () => { try { return !adminNow() && WHO.includes(String(st.id)); } catch(e){ return false; } }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, rr = (a, b) => a + Math.random() * (b - a), night = () => !!(window.HOUSE && HOUSE.per && HOUSE.per() === 'night'), src = () => `w3/guard_${night() ? 1 : 0}.webp${V}`;
 /* ที่ยืน: กว้าง (% ของฉาก) ระดับเท้า ช่วงเดินซ้ายขวา */
-const SPOT = [['.hf .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1}], ['.twpage .tw-st .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1, own: 1}], ['.twpage .tw-p.me', {w: 46, y: 81.5, a: 26, b: 74}]];
+const SPOT = [['.hf .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1}], ['.twpage .tw-st .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1, own: 1}], ['.twpage .tw-p.me', {w: 46, y: 81.5, a: 26, b: 58}]];
 let IMG = {}; const load = u => { if (!IMG[u]) { const i = IMG[u] = new Image(); i.decoding = 'async'; i.src = u; } return IMG[u]; };
 function put(box, o){ const u = src(), im = load(u); if (!im.complete || !im.naturalWidth) return;
   const e = document.createElement('span'); e.className = 'gd' + (o.big ? ' big' : ''); e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'สิงโตเฝ้าบ้าน แตะเพื่อเปิดดูแบบ 3 มิติ'); e.style.width = o.w + '%'; e.style.top = o.y + '%'; e.innerHTML = `<u></u><i style="background-image:url(${u})"></i>`; box.appendChild(e);
   /* มีกล่องของขวัญวางอยู่ ไม่เดินไปบัง */ if (box.querySelector('.hf-gift')) o = Object.assign({}, o, {a: 46});
-  const p = e.lastChild, S = {x: rr(Math.max(o.a, 62), o.b), d: Math.random() < .5 ? -1 : 1, m: 'look', f: 24, t: 0, n: 0, to: 0, vis: 1, last: 0}, cell = k => { p.style.backgroundPosition = `${k % COL / (COL - 1) * 100}% ${Math.floor(k / COL) / (ROW - 1) * 100}%`; }, pos = () => { e.style.left = S.x.toFixed(2) + '%'; e.style.setProperty('--d', S.d); };
+  const p = e.lastChild, S = {x: rr(Math.max(o.a, Math.min(62, o.b - 4)), o.b), d: Math.random() < .5 ? -1 : 1, m: 'look', f: 24, t: 0, n: 0, to: 0, vis: 1, last: 0}, cell = k => { p.style.backgroundPosition = `${k % COL / (COL - 1) * 100}% ${Math.floor(k / COL) / (ROW - 1) * 100}%`; }, pos = () => { e.style.left = S.x.toFixed(2) + '%'; e.style.setProperty('--d', S.d); };
   /* ภาพหันซ้ายอยู่แล้ว เดินขวาให้กลับด้าน */
   const go = m => { S.m = m; S.n = 0; if (m === 'walk') { S.to = S.x > (o.a + o.b) / 2 ? rr(o.a, o.a + 6) : rr(o.b - 6, o.b); S.d = S.to < S.x ? 1 : -1; } else S.end = m === 'look' ? S.x < 48 ? rr(26, 40) : rr(50, 105) : m === 'lie' ? (night() ? rr(260, 420) : rr(120, 230)) : 0; };
   const pp = (n, a, len, k) => { const q = Math.floor(n / k) % (len * 2 - 2); return a + (q < len ? q : len * 2 - 2 - q); };

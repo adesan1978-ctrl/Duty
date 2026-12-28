@@ -5,7 +5,7 @@
 const WHO = ['491836'], V = '?v=1', COL = 9, ROW = 6, FPS = 19, SP = .197;
 const can = () => { try { return !adminNow() && WHO.includes(String(st.id)); } catch(e){ return false; } }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, rr = (a, b) => a + Math.random() * (b - a), night = () => !!(window.HOUSE && HOUSE.per && HOUSE.per() === 'night'), src = () => `w3/guard_${night() ? 1 : 0}.webp${V}`;
 /* ที่ยืน: กว้าง (% ของฉาก) ระดับเท้า ช่วงเดินซ้ายขวา */
-const SPOT = [['.hf .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1}], ['.twpage .tw-st .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1, own: 1}], ['.twpage .tw-p.me', {w: 62, y: 80, a: 34, b: 68}]];
+const SPOT = [['.hf .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1}], ['.twpage .tw-st .hf-s', {w: 40, y: 84.5, a: 27, b: 73, big: 1, own: 1}], ['.twpage .tw-p.me', {w: 46, y: 81.5, a: 26, b: 74}]];
 let IMG = {}; const load = u => { if (!IMG[u]) { const i = IMG[u] = new Image(); i.decoding = 'async'; i.src = u; } return IMG[u]; };
 function put(box, o){ const u = src(), im = load(u); if (!im.complete || !im.naturalWidth) return;
   const e = document.createElement('span'); e.className = 'gd' + (o.big ? ' big' : ''); e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'สิงโตเฝ้าบ้าน แตะเพื่อเปิดดูแบบ 3 มิติ'); e.style.width = o.w + '%'; e.style.top = o.y + '%'; e.innerHTML = `<u></u><i style="background-image:url(${u})"></i>`; box.appendChild(e);

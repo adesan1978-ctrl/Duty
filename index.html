@@ -3147,7 +3147,7 @@ function todayAlerts(p){
   const pend = myPend(), r = readSet(), urgent = myAnn().filter(a => a.lv[0] === 'urgent' && !a.until && !r.has(annKey(a)));
   let h = spotAnn().map(a => spotHTML(a, false)).join('');
   if (pend.length) h += `<details class="alert red fade acol" role="alert"><summary class="alert-h"><span class="ic">${I('doc')}</span><span style="flex:1">คุณยังไม่ได้รับทราบเอกสาร ${pend.length} ฉบับ</span><span class="chev">${I('right')}</span></summary><div class="doclist">${pendRows(pend.slice(0, 3))}${pend.length > 3 ? `<div class="small" style="padding-left:4px">และอีก ${pend.length - 3} ฉบับ</div>` : ''}</div><button class="go" type="button" data-news>ดูรายละเอียดและวิธีรับทราบ ${I('right')}</button></details>`;
-  if (window.MFA && !MFA.done()) h += myAnn().filter(a => a.mfa).slice(0, 1).map(a => `<section class="svyc mfcard fade">${a.poster ? `<button type="button" class="svyc-p" data-mfa aria-label="${esc(MFA.label())}"><img src="posters/${esc(a.poster.replace(/\.(\w+)$/, '_t.$1'))}" alt="" loading="lazy"></button>` : ''}<div class="svyc-t"><b>${esc(a.title)}</b><small>ทำตามทีละขั้น มีรูปบอกว่ากดตรงไหน</small></div><div class="svyc-b"><button type="button" class="g" data-mfa>${MFA.label()}</button><button type="button" data-mfa-ok>ทำแล้ว</button></div></section>`).join('');
+  if (window.MFA && !MFA.done()) h += myAnn().filter(a => a.mfa).slice(0, 1).map(a => `<section class="svyc mfcard fade">${a.poster ? `<button type="button" class="svyc-p" data-mfa aria-label="${esc(MFA.label())}"><img src="posters/${esc(a.poster.replace(/\.(\w+)$/, '_t.$1'))}" alt="" loading="lazy"></button>` : ''}<div class="svyc-t"><b>${esc(a.title)}</b><small>ทำที่คอมคู่กับมือถือ ไม่ต้องสลับแอป</small></div><div class="svyc-b"><button type="button" class="g" data-mfa>${MFA.label()}</button><button type="button" data-mfa-ok>ทำแล้ว</button></div></section>`).join('');
   { const D = svyDone(); h += myAnn().filter(a => isSvy(a) && !D.includes(annKey(a))).map(svyHTML).join(''); }
   if (urgent.length) h += `<section class="alert amber fade"><div class="alert-h"><span class="ic">${I('bell')}</span>ประกาศด่วน</div><div><b>${esc(urgent[0].title)}</b>${urgent.length > 1 ? ` และอีก ${urgent.length - 1} เรื่อง` : ''}</div><button class="go" type="button" data-news>อ่านประกาศ ${I('right')}</button></section>`;
   return h;
@@ -7331,7 +7331,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="safari.js?v=11"></script><script src="market.js?v=2"></script>
 <script src="bigpet.js?v=3"></script><script src="capypet.js?v=1"></script>
 <script src="bonus.js?v=2"></script>
-<script src="mfa.js?v=1"></script>
+<script src="mfa.js?v=2"></script>
 <script src="hearts.js?v=12"></script>
 <script src="pin.js?v=2"></script>
 <script src="perf.js?v=6"></script>

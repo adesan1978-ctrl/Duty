@@ -6536,10 +6536,20 @@ function petTick(){
   const a = s.ad; if (a.was != null && x.init && a.was > s.lv) x.tell = 1; if (x.tell && !window.__petTell) { window.__petTell = 1; setTimeout(() => petReset(s), 1800); }
   if (a.was == null && x.init && s.lv > x.lv) setTimeout(() => petLevelUp(s), 1500);
   x.lv = a.was != null ? s.lv : Math.max(x.lv, s.lv); x.init = 1; if (a.was != null) { x.v2 = x.v3 = 1; x.off = a.off; x.was = a.was; x.fx = s.xp; }
-  savePet(x);
+  /* 29 ธ.ค. 69 คืน Lv.8 ให้คนที่เคยถึง Lv.8 ขึ้นไปก่อนปรับเมื่อ 22 ธ.ค. แต้มที่เก็บได้หลังวันนั้นนับต่อให้ ทำครั้งเดียวต่อเครื่อง */
+  if (x.v3 && x.was >= 7 && !x.rb) { x.rb = 1; delete x.tell; if (s.lv < 7) { const t = PET_LV[7][0]; x.off = s.xp + a.off - t - Math.max(0, s.xp - PET_LV[6][0]); x.lv = 7; x.fx = t; x.back = 1; } }
+  savePet(x); if (x.back && !window.__petBack) { window.__petBack = 1; setTimeout(petBack, 1800); }
+}
+function petBack(){
+  if (document.querySelector('.unl,.tr-show')) { setTimeout(petBack, 2500); return; }
+  const box = document.createElement('div'); box.className = 'unl'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'คืนเลเวลแล้ว');
+  box.innerHTML = `<div class="unlc"><span class="rays" aria-hidden="true"></span><div class="unli"><div class="pethop">${dress(ward().wear || 'ta', 140)}</div><h3>คืนเลเวลให้แล้ว Lv.8</h3><p>น้องชมพูของเราเคยถึง <b>Lv.8</b> มาก่อน พี่มดคืนให้แล้ว แต้มที่เก็บหลังจากนั้นนับต่อให้ด้วย</p><button type="button" class="primary">เย้ ไปต่อกัน</button></div></div>`;
+  document.body.appendChild(box); try { confettiBurst(); } catch(e){}
+  box.querySelector('button').onclick = () => { box.remove(); const y = pet(); delete y.back; savePet(y); try { render(); } catch(e){} };
 }
 /* บอกครั้งเดียวกับคนที่เลเวลลดจากการปรับเกณฑ์ */
 function petReset(s){
+  if (!pet().tell) return;
   if (document.querySelector('.unl,.tr-show')) { setTimeout(() => petReset(s), 2500); return; }
   const box = document.createElement('div'); box.className = 'unl'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ปรับเลเวลใหม่');
   box.innerHTML = `<div class="unlc"><div class="unli"><div class="pethop">${dress(ward().wear || 'ta', 140)}</div><h3>ปรับเลเวลใหม่ทั้งแอป</h3><p>คนที่ถึง Lv.7 ขึ้นไปแล้ว เริ่มใหม่ที่ <b>Lv.7</b> พร้อมกันทุกคน บ้านหลังใหญ่จะได้น่าอวดขึ้น ชุด หัวใจ สัตว์เลี้ยง และของแต่งห้องที่แลกไว้ยังอยู่ครบ</p><button type="button" class="primary">ค่อยๆ เก็บกันไป</button></div></div>`;

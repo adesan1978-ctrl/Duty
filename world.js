@@ -11,7 +11,7 @@ const fest = () => { const d = new Date(), k = (d.getMonth() + 1) * 100 + d.getD
 const house = (t, th, night) => { const f = (fest() ? 1 : 0) + '' + (night ? 1 : 0); return {src: `${DIR}h${t}_${t ? th : 'cream'}_${f}.webp?v=3`, b: BOX[t + '_' + f]}; };
 const img = (n, c = '', s = '') => `<img src="${DIR}${n}.webp${/^s[0-3]_/.test(n) ? '?v=3' : V}" alt="" decoding="async" draggable="false"${c ? ` class="${c}"` : ''}${s ? ` style="${s}"` : ''}>`;
 /* วางบ้านให้จุดกลางอยู่ที่ (x%, y%) ของกรอบที่กว้าง W หน่วย สูง H หน่วย */
-const place = (t, th, night, x, y, W, H, c = '') => { const h = house(t, th, night), k = [1.08, 1.16, 1.12, 1.12, 1.1, 1, 1][t], b = h.b.map(v => v * k); y -= (t && t < 6 ? 2.6 : 0) / H * 100; return `<img src="${h.src}" alt="" decoding="async" draggable="false" class="w3h ${c}" style="width:${(b[0] / W * 100).toFixed(2)}%;left:${(x - b[2] / W * 100).toFixed(2)}%;bottom:${(100 - y - b[3] / H * 100).toFixed(2)}%">`; };
+const place = (t, th, night, x, y, W, H, c = '') => { const h = house(t, th, night), k = [1.08, 1.16, 1.12, 1.12, 1.1, 1, 1][t] * (c === 'tw-hs' && t > 4 ? .9 : 1), b = h.b.map(v => v * k); y -= (t && t < 6 ? 2.6 : 0) / H * 100; return `<img src="${h.src}" alt="" decoding="async" draggable="false" class="w3h ${c}" style="width:${(b[0] / W * 100).toFixed(2)}%;left:${(x - b[2] / W * 100).toFixed(2)}%;bottom:${(100 - y - b[3] / H * 100).toFixed(2)}%">`; };
 
 /* ---------- สัตว์เลี้ยง ---------- แผ่นภาพ 8 ช่อง 2 แถว แถวบนเดิน แถวล่างท่าอื่น ช่องละ 36 x 28 หน่วย เท้าอยู่เหนือขอบล่าง 11.4% */
 const POSE = {sit: 0, blink: 1, sad: 2, sleep: 3, eat: 4, lie: 5, play: 6, paw: 7}, has = id => Object.prototype.hasOwnProperty.call(X.B, id);

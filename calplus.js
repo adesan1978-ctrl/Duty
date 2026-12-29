@@ -846,6 +846,7 @@ function nwGo(x){
   if (k === 'safari') return window.SAFARI && SAFARI.open();
   if (k === 'kanom') return window.KANOM && KANOM.open();
   if (k === 'hearts') { if (window.TOWN) { TOWN.open(); if (window.HEARTX && layer.querySelector('.twpage')) HEARTX.page(null); } return; }
+  if (k === 'keep') return window.KEEP && KEEP.sheet();
   if (k === 'air') return window.openAir && openAir();
   if (k === 'fx') return openFx(v);
   if (k === 'game') return window.openGm && window.openGm();

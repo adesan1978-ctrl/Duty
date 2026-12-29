@@ -5911,7 +5911,7 @@ function bind(p){ app.querySelectorAll('[data-open-lc]').forEach(x => x.onclick 
 tabs.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 // เปลี่ยนวันแล้ว (เปิดแอปค้างข้ามเที่ยงคืน หรือกลับมาเปิดวันใหม่) ให้โหลดใหม่ ปฏิทินกับการ์ดวันนี้จะขยับตามวันจริง
 const BOOT_DAY = new Date().toDateString();
-function dayCheck(){ if (document.visibilityState === 'visible' && new Date().toDateString() !== BOOT_DAY) location.reload(); }
+function dayCheck(){ if (document.visibilityState === 'visible' && new Date().toDateString() !== BOOT_DAY && !document.querySelector('.klg')) location.reload(); }   /* กำลังตกปลาข้ามเที่ยงคืน รอให้ออกจากริมคลองก่อน ปลาจะได้ไม่หลุด */
 document.addEventListener('visibilitychange', dayCheck); setInterval(dayCheck, 60000);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const ins = document.getElementById('install'); if (ins && st.id) { ins.hidden = false; ins.onclick = () => { deferredInstall.prompt(); deferredInstall = null; ins.hidden = true; }; } });
 window.addEventListener('deviceorientation', e => {

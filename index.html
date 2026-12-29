@@ -3289,7 +3289,7 @@ function openLesson(k){
       w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
       const el = new Audio(URL.createObjectURL(new Blob([b], {type: 'audio/wav'}))); el.loop = true; el.setAttribute('playsinline', ''); el.volume = .01; window.__silentEl = el; }
     const pr = window.__silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){}
-  const BX = window.BONUS && {coupling:'xc', 'door-isolation':'xd'}[l.id];
+  const BX = window.BONUS && {coupling:'xc', 'door-isolation':'xd', 'cityflo650-play':'xf'}[l.id];
   layer.innerHTML = `<div class="lesson" role="dialog" aria-modal="true" aria-label="${esc(l.title)}">
     <div class="lesson-h"><button type="button" id="xs" aria-label="ปิดบทเรียน">${I('left')}กลับ</button><b>${esc(l.title)}</b>${BX ? '<button type="button" id="xq" style="background:#D63E78;color:#fff">ทำข้อสอบ</button>' : ''}</div>
     <iframe src="${esc(l.file)}" title="${esc(l.title)}" allow="autoplay; microphone"></iframe></div>`;
@@ -7341,9 +7341,10 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="khlong.js?v=35"></script>
 <script src="safari.js?v=13"></script><script src="market.js?v=2"></script>
 <script src="bigpet.js?v=3"></script><script src="capypet.js?v=1"></script>
-<script src="bonus.js?v=3"></script>
+<script src="cfexam.js?v=1"></script>
+<script src="bonus.js?v=4"></script>
 <script src="mfa.js?v=2"></script>
-<script src="hearts.js?v=15"></script>
+<script src="hearts.js?v=16"></script>
 <script src="pin.js?v=2"></script>
 <script src="perf.js?v=8"></script>
 <script src="air.js"></script>

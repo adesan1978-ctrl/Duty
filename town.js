@@ -211,7 +211,7 @@ const ride = (q, y, rev, sec, dl, n, ex) => { const S = SX.side(rideZ(q), n); if
 const walker = (q, cls, st) => `<button type="button" class="tw-wk ${cls}" data-w="${q.id}" style="${st}" aria-label="ทัก${esc(q.n)}"><span class="fl"><b>${dollI(q.w)}</b>${q.p ? `<svg class="tw-ls" viewBox="0 0 40 30" aria-hidden="true"><path d="M2 4Q18 26 36 17" stroke="#E0407A" stroke-width="1.800" fill="none" stroke-linecap="round"/></svg><em>${W3.spr(ouI(q.p), 'walk', {sm: 1})}</em>` : ''}</span></button>`;
 const hid = (i, w, r) => window.HEARTX ? HEARTX.spot(i, w, r) : '';
 /* แปลงบ้านสูง 322 ของในแปลงยังวางตามสัดส่วน 286 เดิมโดยยึดขอบล่าง ส่วนตัวบ้าน ป้ายชื่อ และของหลังบ้านเลื่อนขึ้นไปอีก 64 (YUP) สนามหน้าบ้านเลยโล่ง มีที่ให้ของใหม่ในอนาคต */
-const PLH = 286, RH = 322, RAIL = 96, PKH = 196, SHH = 286; let KZ = 1; const rowsOf = n => Math.max(4, Math.ceil(n / 2) * 2) / 2, PZH = 292, soiOn = () => !!window.SOI && mode === 'lane' && !!LIST, laneH = n => Math.round((RAIL + rowsOf(n) * RH + SHH + PKH + (soiOn() ? PZH : 0)) * KZ);
+const PLH = 286, RH = 322, RAIL = 96, PKH = 196, SHH = 286; let KZ = 1; const rowsOf = n => Math.max(4, Math.ceil(n / 2) * 2) / 2, PZH = 336, soiOn = () => !!window.SOI && mode === 'lane' && !!LIST, laneH = n => Math.round((RAIL + rowsOf(n) * RH + SHH + PKH + (soiOn() ? PZH : 0)) * KZ);
 /* บ้านที่มีสิงโตเฝ้า ให้เห็นสิงโตอยู่หน้าบ้านตลอด ไม่จูงออกไปเดิน */
 const lionQ = q => !!window.GUARD && [q.p, ...(q.pp || [])].some(x => x && GUARD.tag(ouI(x)));
 /* ธงแชมป์ศึกตกปลาระหว่างซอยของสัปดาห์ก่อน */

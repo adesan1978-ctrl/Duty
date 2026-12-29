@@ -1634,6 +1634,14 @@ function msStatsSheet(){
   gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
 }
 
+/* อันดับเกม จำไว้ในเครื่อง 20 นาที กันโควตาอ่านฟรีต่อวันหมด ถ้าระบบกลางเต็มให้โชว์อันดับล่าสุดที่เคยเห็นแทน แต้มของเราใส่ค่าล่าสุดให้เสมอ */
+async function rkList(key, wk, ask, uid, mine){
+  const K = 'dutyRk_' + key; let c = null; try { c = JSON.parse(localStorage.getItem(K)); } catch(e){} if (!c || c.wk !== wk || !Array.isArray(c.L)) c = null;
+  if (!c || Math.abs(Date.now() - c.t) > 12e5) try { const L = []; (await ask()).forEach(d => L.push(Object.assign({id:d.id}, d.data()))); c = {wk, t:Date.now(), L}; try { localStorage.setItem(K, JSON.stringify(c)); } catch(e){} } catch(e) { if (!c) throw e; }
+  const L = c.L.slice(); if (mine && mine.pts > 0 && uid) { const i = L.findIndex(v => v.id === uid); if (i >= 0) L[i] = Object.assign({}, L[i], {pts:Math.max(mine.pts, +L[i].pts || 0)}); else L.push({id:uid, n:mine.n, pts:mine.pts}); }
+  return L.sort((a, b) => b.pts - a.pts);
+}
+window.rkList = rkList;
 /* ---------- อันดับประจำสัปดาห์ (Firestore: msrank/{สัปดาห์}/p/{uid}) ---------- */
 function msWeek(){ const d = new Date(Date.now() + 7 * 3600e3), t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
   const y = t.getUTCFullYear(), wk = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return y + 'W' + String(wk).padStart(2, '0'); }
@@ -1650,8 +1658,7 @@ function msRankSheet(){
     <p class="ms-note">ชนะบอท +3 ชนะเพื่อนออนไลน์ +6 ชนะทันทีได้เพิ่มอีก +2 เล่นจนจบเกม +1<br>เริ่มนับใหม่ทุกวันจันทร์</p><button type="button" class="gm-btn main" data-x>ปิด</button></div>`;
   gRoot.appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
   (async () => { const box = b.querySelector('#msRkl');
-    try { if (mine) await msRankPush(R); const {X, db, uid} = await fbReady(), q = X.query(X.collection(db, 'msrank', wk, 'p'), X.orderBy('pts', 'desc'), X.limit(30)), sn = await X.getDocs(q); const L = [];
-      sn.forEach(d => L.push(Object.assign({id:d.id}, d.data())));
+    try { if (mine) await msRankPush(R); const {X, db, uid} = await fbReady(), L = await rkList('ms', wk, () => X.getDocs(X.query(X.collection(db, 'msrank', wk, 'p'), X.orderBy('pts', 'desc'), X.limit(20))), uid, {n:myName().slice(0, 40), pts:mine});
       box.innerHTML = L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>${v.pts} แต้ม</em></div>`).join('') : '<p class="ms-note">สัปดาห์นี้ยังไม่มีใครเล่น เป็นคนแรกเลย!</p>';
     } catch(e) { console.warn(e); box.innerHTML = '<p class="ms-note">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; } })();
 }
@@ -2622,8 +2629,7 @@ function pcRankSheet(){
     <p class="ms-note">ชนะบอท +3 (บอทเก่ง +4) ชนะเพื่อนออนไลน์ +6 เล่นจนจบเกม +1 ทำภารกิจรายวันสำเร็จ +1<br>เริ่มนับใหม่ทุกวันจันทร์</p><button type="button" class="gm-btn main" data-x>ปิด</button></div>`;
   (gRoot || document.body).appendChild(b); b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
   (async () => { const box = b.querySelector('#pcRkl');
-    try { if (mine) await pcRankPush(R); const {X, db, uid} = await fbReady(), q = X.query(X.collection(db, 'msrank', 'pc' + wk, 'p'), X.orderBy('pts', 'desc'), X.limit(30)), sn = await X.getDocs(q); const L = [];
-      sn.forEach(d => L.push(Object.assign({id:d.id}, d.data())));
+    try { if (mine) await pcRankPush(R); const {X, db, uid} = await fbReady(), L = await rkList('pc', wk, () => X.getDocs(X.query(X.collection(db, 'msrank', 'pc' + wk, 'p'), X.orderBy('pts', 'desc'), X.limit(20))), uid, {n:myName().slice(0, 40), pts:mine});
       box.innerHTML = L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>${v.pts} แต้ม</em></div>`).join('') : '<p class="ms-note">สัปดาห์นี้ยังไม่มีใครเล่น เป็นคนแรกเลย!</p>';
     } catch(e) { console.warn(e); box.innerHTML = '<p class="ms-note">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; } })();
 }
@@ -7888,8 +7894,7 @@ let ckLastWin = '';
 function ckWins(){ try { return +localStorage.getItem('dutyCkWins') || 0; } catch(e) { return 0; } }
 async function ckRankPush(n){ try { const {X, db, uid} = await fbReady(); await X.setDoc(X.doc(db, 'msrank', 'ckall', 'p', uid), {n:myName().slice(0, 40), pts:n, ts:Date.now()}); return uid; } catch(e) { console.warn('ckrank', e); return null; } }
 async function ckRankList(box, mark){
-  try { const {X, db, uid} = await fbReady(), sn = await X.getDocs(X.query(X.collection(db, 'msrank', 'ckall', 'p'), X.orderBy('pts', 'desc'), X.limit(20))); const L = [];
-    sn.forEach(d => L.push(Object.assign({id:d.id}, d.data())));
+  try { const {X, db, uid} = await fbReady(), L = await rkList('ck', 'all', () => X.getDocs(X.query(X.collection(db, 'msrank', 'ckall', 'p'), X.orderBy('pts', 'desc'), X.limit(20))), uid, {n:myName().slice(0, 40), pts:ckWins()});
     const me = L.findIndex(v => v.id === uid);
     box.innerHTML = (mark && me >= 0 ? `<p class="ck-hfme">ตอนนี้เราอยู่อันดับที่ <b>${me + 1}</b></p>` : '') + (L.length ? L.map((v, i) => `<div class="ms-rkr${v.id === uid ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${gEsc(v.n || '')}</b><em>ชนะ ${v.pts}</em></div>`).join('') : '<p class="ms-note">ยังไม่มีใครขึ้นทำเนียบ ชนะเพื่อนออนไลน์ตาแรกได้ขึ้นอันดับ 1 เลย</p>');
   } catch(e) { console.warn(e); box.innerHTML = '<p class="ms-note">ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง</p>'; }

@@ -1757,8 +1757,10 @@ async function loadRank(){
   const box = () => RR && RR.querySelector('#rgRank');
   try {
     if (R.tw) await pushRank();
-    const {X, db} = await rfbReady(), q = X.query(X.collection(db, 'tower'), X.orderBy('f', 'desc'), X.limit(60)), s = await X.getDocs(q);
-    const best = {}; s.forEach(d => { const v = d.data(); if (!best[v.n] || best[v.n] < v.f) best[v.n] = v.f; });
+    let c = null; try { c = JSON.parse(localStorage.getItem('dutyRk_tw')); } catch(e){} if (!c || !Array.isArray(c.L)) c = null;
+    /* จำอันดับไว้ 20 นาที กันโควตาอ่านฟรีหมด ถ้าระบบกลางเต็มให้โชว์ล่าสุดที่เคยเห็น */
+    if (!c || Math.abs(Date.now() - c.t) > 12e5) try { const {X, db} = await rfbReady(), L = []; (await X.getDocs(X.query(X.collection(db, 'tower'), X.orderBy('f', 'desc'), X.limit(36)))).forEach(d => { const v = d.data(); L.push([v.n, v.f]); }); c = {t:Date.now(), L}; try { localStorage.setItem('dutyRk_tw', JSON.stringify(c)); } catch(e){} } catch(e) { if (!c) throw e; }
+    const best = {}; c.L.concat(R.tw && meName() ? [[meName(), R.tw]] : []).forEach(([n, f]) => { if (!best[n] || best[n] < f) best[n] = f; });
     const list = Object.entries(best).sort((a, b) => b[1] - a[1]).slice(0, 30), me = meName();
     if (!box()) return;
     box().innerHTML = list.length ? list.map(([n, f], i) => `<div class="rg-rk${n === me ? ' me' : ''}"><span class="p${i < 3 ? i + 1 : ''}">${i + 1}</span><b>${rEsc(n)}</b><em>ชั้น ${f}</em></div>`).join('') : '<p class="rg-small">ยังไม่มีใครปีน เป็นคนแรกเลย!</p>';

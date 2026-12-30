@@ -6319,7 +6319,7 @@ function lineCard(p, d){
   </section>`;
 }
 function lnTick(){
-  const g = document.getElementById('lntr'); if (!g) { clearInterval(lnTimer); lnTimer = 0; return; } if (document.hidden || document.documentElement.classList.contains('covd')) return;
+  const g = document.getElementById('lntr'); if (!g) { clearInterval(lnTimer); lnTimer = 0; return; } if (document.hidden || document.documentElement.classList.contains('covd') || (g.childElementCount && g.closest('.offv'))) return;
   if (TT) { lnTickTT(g); return; }
   const now = Date.now(), seen = new Set();
   [['e', lnDeps(now, 0), '#F06CA2'], ['w', lnDeps(now, 120e3), '#D94C86']].forEach(([dir, list, c]) => list.forEach(r => {
@@ -7338,7 +7338,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="kanom.js?v=3"></script>
 <script src="town.js?v=53"></script><script src="guard.js?v=5"></script>
 <script src="fair.js?v=3"></script>
-<script src="khlongx.js?v=2"></script><script src="khlong.js?v=38"></script>
+<script src="khlongx.js?v=2"></script><script src="khlong.js?v=39"></script>
 <script src="safari.js?v=13"></script><script src="market.js?v=2"></script>
 <script src="bigpet.js?v=3"></script><script src="capypet.js?v=1"></script>
 <script src="cfexam.js?v=1"></script>
@@ -7346,7 +7346,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="mfa.js?v=2"></script>
 <script src="hearts.js?v=16"></script>
 <script src="keep.js?v=1"></script><script src="pin.js?v=4"></script>
-<script src="perf.js?v=8"></script>
+<script src="perf.js?v=9"></script>
 <script src="air.js"></script>
 </body>
 </html>

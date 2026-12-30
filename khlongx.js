@@ -24,8 +24,8 @@ const ING = {ram: 'รำข้าว', kluai: 'กล้วยสุก', kati:
 const RR = id => { const t = K(); return t.RARE(t.FISH[id]); }, inB = (id, ...b) => b.some(x => K().BAIT[x][2].has(id));
 /* i ส่วนผสม at ใช้ที่ไหน (ว่าง = ทุกที่) f ปลาที่ชอบ c สีก้อนเหยื่อ */
 const REC = [
- {k: 'x0', n: 'ลูกกลอนทอง', i: ['ram', 'kluai', 'phueng'], at: [0], d: 'ปลาใหญ่กินพืชตัวหายากในคลอง', c: ['#F2B632', '#B9741A'], f: id => K().KL.includes(id) && RR(id) > 1 && inB(id, 'dough', 'bread')},
- {k: 'x1', n: 'เหยื่อหมักแม่นาก', i: ['kung', 'mak', 'khai'], at: [0], d: 'นักล่าตัวหายากในคลอง', c: ['#D9704A', '#8A3A22'], f: id => K().KL.includes(id) && RR(id) > 1 && inB(id, 'shrimp', 'worm')},
+ {k: 'x0', n: 'ลูกกลอนทอง', i: ['ram', 'kluai', 'phueng'], at: [0], d: 'ปลาใหญ่กินพืชตัวหายากในคลอง', c: ['#F2B632', '#B9741A'], f: id => (K().KL.includes(id) || K().FISH[id].mg) && RR(id) > 1 && inB(id, 'dough', 'bread')},
+ {k: 'x1', n: 'เหยื่อหมักแม่นาก', i: ['kung', 'mak', 'khai'], at: [0], d: 'นักล่าตัวหายากในคลอง', c: ['#D9704A', '#8A3A22'], f: id => (K().KL.includes(id) || K().FISH[id].mg) && RR(id) > 1 && inB(id, 'shrimp', 'worm')},
  {k: 'x2', n: 'มาลัยล่อกัด', i: ['mali', 'ram', 'khai'], at: [1], d: 'ปลากัดทุกชนิดในบึงบัว', c: ['#FFFDF2', '#C9B27A'], f: id => K().PD.includes(id) && /ปลากัด/.test(K().FISH[id].n)},
  {k: 'x3', n: 'บัวลอยใบเตย', i: ['kati', 'toei', 'mak'], at: [1], d: 'ปลาหายากในบึงบัวที่ไม่ใช่ปลากัด', c: ['#A9D46A', '#5C8A2C'], f: id => K().PD.includes(id) && !/ปลากัด/.test(K().FISH[id].n) && RR(id) > 0},
  {k: 'x4', n: 'กะปิชาวเล', i: ['kung', 'ram', 'mak'], at: [2], d: 'ปลาหายากแถวท่าเรือ', c: ['#B56A8A', '#6E3450'], f: id => K().POOL[2].includes(id) && RR(id) > 1},

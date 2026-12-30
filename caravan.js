@@ -20,7 +20,7 @@ const act = L => L.filter(q => !q.wait && dec(q.tr)).map(q => ({q, x: dec(q.tr)}
 const fw = (x, y, w, i, dl) => `<i class="bd-f" style="left:${x}%;top:${y}px;width:${w}px;--t:4.800s;animation-delay:${dl}s"><b style="animation-delay:${dl}s"><img src="w3/b/f${i % 5}.webp?v=1" alt="" draggable="false"></b></i>`;
 function lane(L, i, n, K, rows, G){ const A = act(L), N = n ? 1 : 0; let h = '';
   if (here() && i === dayN() % Math.max(1, G)) h += `<button type="button" class="cv-pk${n ? ' n' : ''}" data-cv style="bottom:${10 * K}px;width:${186 * K}px" aria-label="รถของลุงแรค พ่อค้าเร่">${img('caravan_' + N)}${img('raccoon', 'rc')}<em>ลุงแรคมาแล้ว แวะดูไหม</em></button>`;
-  if (!A.length) return h; const {q, x} = A[0], RY = r => (96 + r * 322) * K;
+  if (!A.length) return h; const {q, x} = A[0], RY = r => (150 + r * 322) * K;
   h += `<button type="button" class="cv-bn k-${x.k}" data-cvb="${esc(q.id)}" style="top:${11 * K}px"><s></s><b>${esc(q.n)}</b><span>${KD[x.k][2]}</span></button>`;
   A.slice(0, 4).forEach(a => { const j = L.indexOf(a.q); if (j >= 0) h += `<i class="cv-ho" style="left:${j % 2 * 50 + 25}%;top:${RY(j >> 1) + 33 * K}px">เจ้ามือ</i>`; });
   for (const k of new Set(A.map(a => a.x.k))) {

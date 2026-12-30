@@ -9,7 +9,7 @@ const CAR = {"c0_0":[11.61,5.54,5.22,1.54],"c0_1":[10.96,5.61,5.74,1.67],"c1_0":
 const fest = () => { const d = new Date(), k = (d.getMonth() + 1) * 100 + d.getDate(); return k >= 1215 || k <= 107; };
 /* th สีบ้าน กระท่อมมีสีเดียว */
 const house = (t, th, night) => { const f = (fest() ? 1 : 0) + '' + (night ? 1 : 0); return {src: `${DIR}h${t}_${t ? th : 'cream'}_${f}.webp?v=3`, b: BOX[t + '_' + f]}; };
-const img = (n, c = '', s = '') => `<img src="${DIR}${n}.webp${/^s[0-3]_/.test(n) ? '?v=3' : V}" alt="" decoding="async" draggable="false"${c ? ` class="${c}"` : ''}${s ? ` style="${s}"` : ''}>`;
+const img = (n, c = '', s = '') => `<img src="${DIR}${n}.webp${/^(s[0-4]|k[0-6]|n[0-2]|rail)_/.test(n) ? '?v=4' : V}" alt="" decoding="async" draggable="false"${c ? ` class="${c}"` : ''}${s ? ` style="${s}"` : ''}>`;
 /* วางบ้านให้จุดกลางอยู่ที่ (x%, y%) ของกรอบที่กว้าง W หน่วย สูง H หน่วย */
 const place = (t, th, night, x, y, W, H, c = '') => { const h = house(t, th, night), k = [1.08, 1.16, 1.12, 1.12, 1.1, 1, 1][t] * (c === 'tw-hs' && t > 4 ? .9 : 1), b = h.b.map(v => v * k); y -= (t && t < 6 ? 2.6 : 0) / H * 100; return `<img src="${h.src}" alt="" decoding="async" draggable="false" class="w3h ${c}" style="width:${(b[0] / W * 100).toFixed(2)}%;left:${(x - b[2] / W * 100).toFixed(2)}%;bottom:${(100 - y - b[3] / H * 100).toFixed(2)}%">`; };
 

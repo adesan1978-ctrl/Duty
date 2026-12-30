@@ -42,11 +42,11 @@ const item = (a, i, n, z0) => { const r = k => ((i * 37 + k * 53) % 97) / 97, z 
  return `<i class="ar-${a.m}" style="left:calc(${L.toFixed(1)}% - ${z >> 1}px);width:${z}px;--y:${Math.round(8 + r(4) * 74)}%;--t:${T.toFixed(1)}s;--e:${(-T * ((i * .618) % 1)).toFixed(1)}s;--s:${(3 + r(5) * 3).toFixed(1)}s"><b>${a.d(i)}</b></i>`; };
 let key = '';
 function draw(){
- let el = document.getElementById('air'); const pv = !!document.querySelector('.airp'), k = cur(), ok = k !== 'off' && !calm() && (pv || (st.tab === 'today' && st.id && !adminNow()));
+ let el = document.getElementById('air'); const pv = !!document.querySelector('.airp'), k = cur(), ok = k !== 'off' && (pv || !(window.SLOW > 1)) && !calm() && (pv || (st.tab === 'today' && st.id && !adminNow()));
  if (!ok) { if (el) el.remove(); key = ''; return; }
- const kk = k + amt(); if (!el) { el = document.createElement('div'); el.id = 'air'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); key = ''; }
+ const kk = k + amt() + (window.SLOW ? 's' : ''); if (!el) { el = document.createElement('div'); el.id = 'air'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); key = ''; }
  el.classList.toggle('pv', pv); if (kk === key) return; key = kk;
- const a = A[k], n = Math.max(2, Math.round(a.c * [0, .55, 1, 1.7][amt()])); el.innerHTML = Array.from({length: n}, (_, i) => item(a, i, n)).join('');
+ const a = A[k], n = Math.max(2, Math.round(a.c * [0, .55, 1, 1.7][amt()] * (window.SLOW ? .45 : 1))); el.innerHTML = Array.from({length: n}, (_, i) => item(a, i, n)).join('');
 }
 window.airDraw = draw;
 setInterval(() => { if (!document.hidden) { draw(); btn(); } }, 6e4);

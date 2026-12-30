@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th">
-<head>
+<head><!--b:08cc27c2-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* iPhone กับ iPad ขยายหน้าเองเวลาแตะช่องพิมพ์ แล้วค้างไว้จนหน้าอื่นล้นจอ ปิดการขยายเอง และคืนขนาดเดิมให้ในหน้าเกมเต็มจอ */
@@ -995,7 +995,7 @@ h2{font-weight:700}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fest:not(.fest-loy){filter:brightness(.85)}}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:3px;animation:conf linear forwards}
-@keyframes conf{to{top:105%;transform:rotate(720deg) translateX(40px)}}
+@keyframes conf{to{transform:translateY(108vh) rotate(720deg) translateX(40px)}}
 /* หน้าเต็มจอ คุยกับผู้โดยสาร และสรุปเดือน */
 .fpage{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 .fphead{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
@@ -7323,13 +7323,13 @@ function migCopyBanner(){
 window.addEventListener('load', () => { let done = false; try { done = sessionStorage.getItem('migDone') === '1'; sessionStorage.removeItem('migDone'); } catch(e){} if (done) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุดและของสะสมอยู่ครบนะ'); } catch(e){} }, 1500); setTimeout(migCopyBanner, 1200); });
 window.addEventListener('load', () => { if (window.__migN != null) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุด โน้ต และสีปฏิทินอยู่ครบนะ'); } catch(e){} }, 2500); });
 </script>
-<script src="vfix.js?v=7"></script>
+<script src="vfix.js?v=8"></script>
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
 <script src="cal-fun.js"></script>
 <script src="team-fun.js"></script>
 <script src="pets.js?v=5"></script><script src="petmake.js?v=21"></script><script src="petwear.js?v=12"></script>
-<script src="world.js?v=21"></script><script src="petplay.js?v=7"></script><script src="petlive.js?v=1"></script><script src="petcare.js?v=8"></script><script src="petfun.js?v=3"></script><script src="petlife.js?v=11"></script><script src="petpals.js?v=4"></script>
+<script src="world.js?v=22"></script><script src="petplay.js?v=7"></script><script src="petlive.js?v=1"></script><script src="petcare.js?v=8"></script><script src="petfun.js?v=3"></script><script src="petlife.js?v=11"></script><script src="petpals.js?v=4"></script>
 <script src="home.js?v=16"></script>
 <script src="homelife.js?v=2"></script>
 <script src="shopx.js?v=18"></script><script src="tune.js?v=3"></script><script src="garden.js?v=3"></script>
@@ -7346,7 +7346,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="mfa.js?v=2"></script>
 <script src="hearts.js?v=16"></script>
 <script src="keep.js?v=1"></script><script src="pin.js?v=4"></script>
-<script src="perf.js?v=9"></script>
-<script src="air.js"></script>
+<script src="perf.js?v=10"></script>
+<script src="air.js?v=2"></script>
 </body>
 </html>

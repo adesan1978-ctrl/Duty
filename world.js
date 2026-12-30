@@ -37,7 +37,7 @@ function lifeTick(){ if (document.hidden || calm()) return; const L = document.q
   const cl = cool(s.id) && !wr(s.id), rdy = cl ? crd : MK.ready, nd = cl ? cim : MK.need; if (cl) nd(s.id, s.b, 0); if (!rdy(s.id, s.b, 0)) return; if (!rdy(s.id, s.b, 2)) { if (!s.lo && t - s.at > 500) nd(s.id, s.b, 2); return; }
   const put = f => { const a = f[0] === 'a', im = nd(s.id, s.b, a ? 2 : 0); if (f[0] !== s.last) { if (s.last && f[1] > 190) fade(e, s.img); s.last = f[0]; } if (s.img !== im) { e.style.backgroundImage = im; s.img = im; } e.style.backgroundPosition = `${(+f[1] / 7 * 100).toFixed(3)}% 100%`; };
   if (s.ps === 'walk') { const im = nd(s.id, s.b, e.closest('.run,.prun') ? 2 : 0); if (s.img !== im) { e.style.backgroundImage = im; s.img = im; } return; } if (!SEQ[s.ps]) return; if (t < s.n) return; if (!s.q.length) { if (!s.on) { s.on = 1; e.classList.remove('si'); } s.q = SEQ[s.ps](s.k); } const f = s.q.shift(); put(f[0]); s.n = t + f[1] - 16; }); }
-setInterval(lifeTick, 45);
+setInterval(lifeTick, 50);
 const isB = p => X.baby(p) > .45, sz = p => .74 + .26 * Math.min(1, ((p.age || 0) / 24) / 20);
 const TH = Object.keys(X.B);
 /* รูปเล็กในรายการ */

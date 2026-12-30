@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th">
-<head><!--b:0d8f16da-->
+<head><!--b:9c2c3390-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* iPhone กับ iPad ขยายหน้าเองเวลาแตะช่องพิมพ์ แล้วค้างไว้จนหน้าอื่นล้นจอ ปิดการขยายเอง และคืนขนาดเดิมให้ในหน้าเกมเต็มจอ */
@@ -1937,10 +1937,10 @@ body .pose{color:#3B2F3A}body .pose.pose-N{color:#fff}
 .pethop{animation:prjump 1s cubic-bezier(.3,1.6,.5,1) 2}
 @media (prefers-reduced-motion: reduce){.prm,.prtr,.prlit path,.pethop{animation:none}}
 /* ของตกจากฟ้าตามเทศกาล */
-.ffx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.ffx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden;background:none!important;box-shadow:none!important}
 .ffx i{position:absolute;top:-50px;display:block;animation:ffall linear both}
 .ffx i svg{width:100%;height:100%}
-.ffx.up i{top:auto;bottom:-60px;animation-name:frise}
+.ffx.rise i{top:auto;bottom:-60px;animation-name:frise}
 @keyframes ffall{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),110vh) rotate(160deg);opacity:.2}}
 @keyframes frise{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),-115vh);opacity:.15}}
 .fest{cursor:pointer}
@@ -6655,7 +6655,7 @@ function festFx(force){
   const f = festNow(); if (!f || (festOff() && !force) || (festFxDone && !force) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fx = FEST_FX[f.id]; if (!fx) return; festFxDone = true;
   let seen = ''; try { seen = sessionStorage.getItem('festFx'); } catch(e){} if (seen === f.key && !force) return; try { sessionStorage.setItem('festFx', f.key); } catch(e){}
-  const box = document.createElement('div'); box.className = 'ffx' + (fx.up ? ' up' : ''); box.setAttribute('aria-hidden', 'true');
+  const box = document.createElement('div'); box.className = 'ffx' + (fx.up ? ' rise' : ''); box.setAttribute('aria-hidden', 'true');
   for (let k = 0; k < fx.n; k++) { const s = document.createElement('i'); s.innerHTML = fx.svg; const z = 18 + Math.random() * 18; s.style.cssText = `left:${Math.random() * 96}%;width:${z}px;height:${z * 1.3}px;animation-delay:${(Math.random() * 2.6).toFixed(2)}s;animation-duration:${(4.5 + Math.random() * 3).toFixed(2)}s;--dx:${Math.round(Math.random() * 60 - 30)}px`; box.appendChild(s); }
   document.body.appendChild(box); setTimeout(() => box.remove(), 10000);
 }

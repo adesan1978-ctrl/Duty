@@ -2,12 +2,12 @@
    เสียงเล่ามีสองทาง ถ้าเรื่องมีไฟล์เสียง (a กับ ts เวลาเริ่มแต่ละบรรทัด) ใช้ไฟล์นั้น ถ้าไม่มีให้เสียงไทยในเครื่องอ่าน บรรยากาศสร้างสดในเครื่องทั้งหมด */
 (function(){
 'use strict';
-const D = 'w3/gh/', V = '?v=4', KEY = 'dutyGhost', esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), snd = k => { try { sfx(k); } catch(e){} }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D = 'w3/gh/', V = '?v=5', KEY = 'dutyGhost', esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), snd = k => { try { sfx(k); } catch(e){} }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const get = () => { try { return Object.assign({h: {}, p: {}, v: 1}, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){ return {h: {}, p: {}, v: 1}; } }, put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){} };
 const I = {x: '<path d="M6 6l12 12M18 6L6 18"/>', b: '<path d="M15 5l-7 7 7 7"/>', p: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', s: '<path d="M8 5v14M16 5v14"/>', pv: '<path d="M19 6l-8 6 8 6zM6 6v12"/>', nx: '<path d="M5 6l8 6-8 6zM18 6v12"/>', v1: '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>', v0: '<path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/>', ok: '<path d="M5 12l5 5 9-10"/>'}, ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 let NEXT = null, DATA = null, R = null, stop = null;
 const today = () => { const d = new Date(Date.now() + 252e5); return d.toISOString().slice(0, 10); };
-const load = async () => { if (!DATA) { const r = await fetch('ghost.json?x=' + Math.floor(Date.now() / 36e5)); if (!r.ok) throw 0; DATA = await r.json(); } NEXT = DATA.w.filter(w => w.on > today()).sort((a, b) => a.on < b.on ? -1 : 1)[0]; return DATA.w.filter(w => w.on <= today()).sort((a, b) => a.on < b.on ? 1 : -1); };
+const load = async () => { if (!DATA) { const r = await fetch('ghost.json' + V + '&x=' + Math.floor(Date.now() / 36e5)); if (!r.ok) throw 0; DATA = await r.json(); } NEXT = DATA.w.filter(w => w.on > today()).sort((a, b) => a.on < b.on ? -1 : 1)[0]; return DATA.w.filter(w => w.on <= today()).sort((a, b) => a.on < b.on ? 1 : -1); };
 /* ---------- เสียงบรรยากาศ ---------- */
 function amb(m){ const C = window.AudioContext || window.webkitAudioContext; let c; try { c = new C(); } catch(e){ return {cue(){}, end(){}, vol(){}, hold(){}, go(){}}; }
   const out = c.createGain(); out.gain.value = 0; out.connect(c.destination); out.gain.linearRampToValueAtTime(1, c.currentTime + 3);

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th">
-<head><!--b:b47baed2-->
+<head><!--b:07ed3229-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* iPhone กับ iPad ขยายหน้าเองเวลาแตะช่องพิมพ์ แล้วค้างไว้จนหน้าอื่นล้นจอ ปิดการขยายเอง และคืนขนาดเดิมให้ในหน้าเกมเต็มจอ */
@@ -5671,6 +5671,7 @@ const ASK_APP = [
   [/ทำอาหาร|เข้าครัว|ครัวบ้านสวน|เมนูวันนี้|ปุ๋ย|หนอน|ผักยักษ์/, 'เก็บผักหนึ่งแปลงได้ผักเข้าครัว 3 ส่วน กดครัวบ้านสวนในสวนหลังบ้าน ทำได้ 16 เมนู เมนูใหม่ได้ 3 ดวง เมนูวันนี้ได้ 2 ดวง ทำซ้ำได้ 1 ดวง วันละไม่เกิน 3 จาน ส่วนจับหนอน ถอนหญ้า ได้เศษผัก ครบ 3 เป็นปุ๋ย 1 ถุง ใส่แล้วโตเร็วขึ้น 1 วัน และมีลุ้นผักยักษ์หัวใจคูณสอง', {t:'veg'}],
   [/ปลูกผัก|สวนผัก|สวนหลังบ้าน|รดน้ำ|ผักตาย|เก็บผัก|แปลงผัก/, 'สวนหลังบ้านอยู่ในบ้านน้องชมพู กดเข้าสวน เลือกผักลง 6 แปลง มี 25 ชนิด รดน้ำวันละครั้ง ลืมหนึ่งวันเหี่ยว ลืมสองวันติดกันตาย ผักโต 2 วันได้ 1 ดวง 3 วันได้ 2 ดวง 5 วันได้ 3 ดวง 7 วันได้ 5 ดวง วันหยุดฝากเพื่อนรดให้ได้จากบ้านเราในเมือง แท็บสวนผัก', {t:'veg'}],
   [/ขายปลา|แพปลา|รับซื้อ|ขายภาพ|ขายรูปสัตว์|ร้านรับซื้อ/, 'ร้านรับซื้ออยู่ในหน้าเมือง ต่อจากการ์ดส่องสัตว์ ปลาครบ 20 ตัวหรือภาพสัตว์ป่าครบ 20 ใบได้หัวใจ 1 ดวง ตัวที่ร้านอยากได้ประจำวันนับเป็น 2 ขายแล้วสมุดกับตู้ปลาไม่หาย ร้านละไม่เกิน 10 ดวงต่อวัน', {t:'market'}],
+  [/เรื่องผี|เรื่องหลอน|เล่าผี|เรื่องเล่า|ฟังผี/, 'เรื่องเล่าตอนตีสามอยู่ในหน้าเมือง ต่อจากการ์ดส่องสัตว์ มีเรื่องหลอนใหม่สัปดาห์ละ 5 เรื่อง ใส่หูฟังแล้วกดฟังได้เลย', {t:'ghost'}],
   [/ส่องสัตว์|ซาฟารี|ป่าหมอก|ถ่ายรูปสัตว์|สัตว์ป่า/, 'ส่องสัตว์ป่าหมอกอยู่ในหน้าเมือง ลากนิ้วช้าๆ มองหาสัตว์ กดค้างส่องกล้อง รอวงเขียวแล้วปล่อยนิ้วคือถ่าย ระวังส่องนานสัตว์จะรู้ตัวแล้วหนี มีสัตว์ป่าไทย 36 ชนิด ซื้อกล้องดีๆ ด้วยหัวใจได้ ภาพสวยเอาไปตั้งโชว์หน้าบ้านได้จากสมุดภาพ', {t:'safari'}],
   [/ขนมไทยตัวไหน|เป็นขนม|ขนมไทย|แบบทดสอบนิสัย|ทายนิสัย|ควิซ/, 'มีแบบทดสอบเล่นๆ ชื่อ คุณเป็นขนมไทยตัวไหน หลงเข้าตลาดขนมกลางคืน ตอบ 8 ข้อ แล้วเปิดฝาชีดูว่าได้ตัวไหนใน 12 ตัว เซฟรูปส่งเพื่อนหรือเอาไปวางหน้าบ้านในเมืองได้', {t:'kanom'}],
   [/ดวงปี|ปี\s*2570|ปีหน้า/, 'ดวงปี 2570 อยู่ในหอดูดวง แท็บ ดวงปี 70 มีคะแนน 4 ด้านและดวง 12 เดือน', {t:'fx', k:'y70'}],
@@ -5690,7 +5691,7 @@ const ASK_APP = [
 function askApp(raw){
   const s = raw.toLowerCase(); if (!/อยู่ไหน|ตรงไหน|ยังไง|อย่างไร|ทำไง|ใช้|เปิด|ดู|เข้า|หา|มีไหม|มีมั้ย|คืออะไร|หลุด|เด้ง|เล่น|แชร์|ตั้ง|สัตว์|ป่า|ขนม|ควิซ|แบบทดสอบ/.test(s) && s.length > 14) return null;
   const hit = ASK_APP.find(([re]) => re.test(s)); if (!hit) return null;
-  const LB = {safari:'เข้าป่า', kanom:'เข้าตลาดขนม', fx:'เปิดหอดูดวง', gm:'เปิดหน้าเกม', wrap:'เปิดสรุปเดือน', otp:'เปิดเงินเก็บจาก OT', news:'ไปที่ข่าวสาร', cal:'ไปที่ปฏิทิน'};
+  const LB = {ghost:'เปิดเรื่องผี', safari:'เข้าป่า', kanom:'เข้าตลาดขนม', fx:'เปิดหอดูดวง', gm:'เปิดหน้าเกม', wrap:'เปิดสรุปเดือน', otp:'เปิดเงินเก็บจาก OT', news:'ไปที่ข่าวสาร', cal:'ไปที่ปฏิทิน'};
   return {t:hit[1], go:hit[2] ? Object.assign({label:LB[hit[2].t]}, hit[2]) : undefined, mood:'happy'};
 }
 
@@ -5764,6 +5765,7 @@ function askGo(g){
   if (g.t === 'talk') { openTalk(); return; }
   if (g.t === 'veg') { if (window.VEG) VEG.open(); return; }
   if (g.t === 'market') { if (window.MARKET) MARKET.open(g.k || 'f'); return; }
+  if (g.t === 'ghost') { if (window.GHOST) GHOST.open(); return; }
   if (g.t === 'safari') { if (window.SAFARI) SAFARI.open(); return; }
   if (g.t === 'kanom') { if (window.KANOM) KANOM.open(); return; }
   if (g.t === 'fx') { if (typeof openFx === 'function') { openFx('home'); if (g.k !== 'home') setTimeout(() => { if (typeof openFortune === 'function') openFortune(g.k); }, 700); } return; }
@@ -7337,10 +7339,10 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="bday.js"></script>
 <script src="caravan.js?v=3"></script><script src="duck.js?v=2"></script><script src="soiwheel.js?v=2"></script><script src="soi.js?v=5"></script>
 <script src="kanom.js?v=3"></script>
-<script src="town.js?v=54"></script><script src="guard.js?v=5"></script>
+<script src="town.js?v=55"></script><script src="guard.js?v=5"></script>
 <script src="fair.js?v=5"></script>
 <script src="khlongx.js?v=7"></script><script src="khsea.js?v=1"></script><script src="khlong.js?v=44"></script>
-<script src="safari.js?v=13"></script><script src="market.js?v=2"></script>
+<script src="safari.js?v=13"></script><script src="ghost.js?v=1"></script><script src="market.js?v=2"></script>
 <script src="bigpet.js?v=3"></script><script src="capypet.js?v=1"></script>
 <script src="cfexam.js?v=1"></script>
 <script src="rsexam.js?v=1"></script>

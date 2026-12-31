@@ -843,6 +843,7 @@ function nwGo(x){
   if (k === 'veg') return window.VEG && VEG.open();
   if (k === 'market') return window.MARKET && MARKET.open(v === 's' ? 's' : 'f');
   if (k === 'mfa') return window.MFA && MFA.open();
+  if (k === 'ghost') return window.GHOST && GHOST.open();
   if (k === 'safari') return window.SAFARI && SAFARI.open();
   if (k === 'kanom') return window.KANOM && KANOM.open();
   if (k === 'hearts') { if (window.TOWN) { TOWN.open(); if (window.HEARTX && layer.querySelector('.twpage')) HEARTX.page(null); } return; }

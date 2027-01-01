@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th">
-<head><!--b:4091cff3-->
+<head><!--b:1f3053c3-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* iPhone กับ iPad ขยายหน้าเองเวลาแตะช่องพิมพ์ แล้วค้างไว้จนหน้าอื่นล้นจอ ปิดการขยายเอง และคืนขนาดเดิมให้ในหน้าเกมเต็มจอ */
@@ -2470,6 +2470,8 @@ function openLook(){
     <h3>ฉากด้านบน</h3>
     <button type="button" class="lsw" id="skyT" aria-pressed="${skyOn()}"><span><b>ท้องฟ้าตามเวลาจริง</b><small>เช้าฟ้าส้มอ่อน กลางวันฟ้าใส เย็นสีชมพู กลางคืนมีดาว</small></span><span class="tg"></span></button>
     <button type="button" class="lsw" data-air style="margin-top:8px"><span><b>ของลอยในจอ</b><small>หิมะ ลูกโป่ง ฟองสบู่ หิ่งห้อย มี 10 แบบ เลือกเองหรือให้น้องชมพูเลือกให้</small></span>${I('right')}</button>
+    <h3>ความลื่น</h3>
+    <button type="button" class="lsw" id="smT" aria-pressed="${window.SLOW > 1}"><span><b>โหมดลื่น</b><small>มือถือกระตุกหรือค้าง เปิดอันนี้ไว้ ของตกแต่งที่ขยับจะหยุดพัก เล่นได้ครบเหมือนเดิม</small></span><span class="tg"></span></button>
     <h3>เสียงน้องชมพู</h3>
     <button type="button" class="lsw" id="sndT" aria-pressed="${load('dutySnd') !== 'off'}"><span><b>เปิดเสียงน้องชมพู</b><small>เสียงทักตอนเปิดแอป เสียงตอนแตะน้องชมพู ตอบคำถาม และหมุนตู้กาชา ถ้ามือถือเปิดโหมดเงียบอยู่ จะไม่มีเสียง</small></span><i></i></button>
     <button type="button" class="lsw" id="voiceT" aria-pressed="${load('dutyVoice') !== 'off'}" style="margin-top:8px"><span><b>ให้น้องชมพูพูดทักทาย</b><small>เปิดแอปครั้งแรกของวัน น้องชมพูจะพูดทักชื่อเรา และบอกกะวันนี้ ใช้เสียงอ่านภาษาไทยที่มีในมือถือ</small></span><i></i></button>
@@ -2482,6 +2484,7 @@ function openLook(){
   document.getElementById('scrim').onclick = e => { if (e.target.id === 'scrim') close(); };
   layer.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { store('dutyTheme', b.dataset.mode === 'auto' ? null : b.dataset.mode); applyTheme(); layer.querySelectorAll('[data-mode]').forEach(y => y.setAttribute('aria-pressed', y === b)); });
   layer.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { store('dutyAccent', b.dataset.acc === 'pink' ? null : b.dataset.acc); applyAccent(); layer.querySelectorAll('[data-acc]').forEach(y => y.setAttribute('aria-pressed', y === b)); });
+  document.getElementById('smT').onclick = e => { const on = !(window.SLOW > 1); window.smoothSet && smoothSet(on); e.currentTarget.setAttribute('aria-pressed', on); toast(on ? 'เปิดโหมดลื่นแล้ว' : 'ปิดโหมดลื่นแล้ว'); };
   document.getElementById('winT').onclick = e => { const on = !winOn(); store('dutyWin', on ? null : 'off'); e.currentTarget.setAttribute('aria-pressed', on); render(); };
   document.getElementById('sndT').onclick = e => { const on = load('dutySnd') === 'off'; store('dutySnd', on ? null : 'off'); e.currentTarget.setAttribute('aria-pressed', on); if (on) sfx('hi'); };
   document.getElementById('voiceT').onclick = e => { const on = load('dutyVoice') === 'off'; store('dutyVoice', on ? null : 'off'); e.currentTarget.setAttribute('aria-pressed', on); };
@@ -7328,13 +7331,13 @@ function migCopyBanner(){
 window.addEventListener('load', () => { let done = false; try { done = sessionStorage.getItem('migDone') === '1'; sessionStorage.removeItem('migDone'); } catch(e){} if (done) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุดและของสะสมอยู่ครบนะ'); } catch(e){} }, 1500); setTimeout(migCopyBanner, 1200); });
 window.addEventListener('load', () => { if (window.__migN != null) setTimeout(() => { try { toast('ย้ายข้อมูลจากแอปเดิมมาครบแล้ว ชุด โน้ต และสีปฏิทินอยู่ครบนะ'); } catch(e){} }, 2500); });
 </script>
-<script src="vfix.js?v=8"></script>
+<script src="vfix.js?v=9"></script>
 <script src="calplus.js"></script>
 <script src="today-fun.js"></script>
 <script src="cal-fun.js"></script>
 <script src="team-fun.js"></script>
 <script src="pets.js?v=5"></script><script src="petmake.js?v=22"></script><script src="petwear.js?v=12"></script>
-<script src="world.js?v=24"></script><script src="petplay.js?v=7"></script><script src="petlive.js?v=1"></script><script src="petcare.js?v=8"></script><script src="petfun.js?v=3"></script><script src="petlife.js?v=12"></script><script src="petpals.js?v=5"></script>
+<script src="world.js?v=25"></script><script src="petplay.js?v=7"></script><script src="petlive.js?v=1"></script><script src="petcare.js?v=8"></script><script src="petfun.js?v=3"></script><script src="petlife.js?v=12"></script><script src="petpals.js?v=5"></script>
 <script src="home.js?v=17"></script>
 <script src="homelife.js?v=2"></script>
 <script src="shopx.js?v=20"></script><script src="tune.js?v=5"></script><script src="garden.js?v=3"></script>
@@ -7353,7 +7356,7 @@ window.addEventListener('load', () => { if (window.__migN != null) setTimeout(()
 <script src="mfa.js?v=2"></script>
 <script src="hearts.js?v=19"></script>
 <script src="keep.js?v=1"></script><script src="pin.js?v=4"></script>
-<script src="perf.js?v=10"></script>
+<script src="perf.js?v=11"></script>
 <script src="air.js?v=2"></script>
 </body>
 </html>
